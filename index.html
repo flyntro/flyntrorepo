@@ -804,6 +804,7 @@ function step(dt) {
     cityLabel(city, cityW);
   }
   camera.position.copy(camPos); camera.up.copy(camUp); camera.lookAt(camLook);
+  camera.updateMatrixWorld(); // labels project with this frame's camera, not last frame's (no lag/sliding)
 
   // marker pulse
   const t = performance.now() / 1000;
@@ -850,7 +851,7 @@ function refreshLayer(L, camAlt, focus, camDir, horizon) {
     c.w = c.el.offsetWidth; c.h = c.el.offsetHeight;   // measured once, used for collision boxes
   }
   // important first: big countries / big cities, then the ones nearest the view
-  L.active = next.sort((x, y) => L.pri(y) - L.pri(x) || angDist(focus, x.lab) - angDist(focus, y.lab));
+  L.active = next.sort((x, y) => L.pri(y) - L.pri(x) || (x.name < y.name ? -1 : 1));   // stable order: labels keep their spot while you move
 }
 function updateLabels(dt) {
   const camAlt = Math.max(0.0005, camera.position.length() - 1), focus = viewFocus();
