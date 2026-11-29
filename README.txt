@@ -14,7 +14,7 @@ The camera works automatically during a flight
 - After the jet stops, the camera rises over the destination and shows the whole area with the city name.
 
 Map
-- Pure black land and blue oceans, with lighter shallow water along the coasts.
+- Pure black land and blue oceans,.
 - Coastlines stay sharp and smooth at every zoom level, with no pixels or blur.
 - Country borders are sharp vector lines.
 - Country and city names fill the visible area and never overlap.
