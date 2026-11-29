@@ -897,24 +897,25 @@ function updateLabels(dt) {
   const camAlt = Math.max(0.0005, camera.position.length() - 1), focus = viewFocus();
   const camDir = camera.position.clone().normalize(), horizon = 1 / (1 + camAlt);
   const W = innerWidth, H = innerHeight, placed = [], PAD = 4;
+  const ls = clamp(1.25 - camAlt * 0.3, 0.6, 1);   // smaller labels when zoomed out, so they stay inside their countries
   for (const L of layers) {
     if (!L.items().length || S.mode === 'intro') { L.active.forEach(c => { c.el.style.display = 'none'; lblPool[L.cls].push(c.el); c.el = null; }); L.active = []; continue; }
     L.t -= dt; if (L.t <= 0) { L.t = 0.25; refreshLayer(L, camAlt, focus, camDir, horizon); }
     for (const c of L.active) {
       proj.copy(c.lab).project(camera);
       const x = (proj.x + 1) / 2 * W, y = (1 - proj.y) / 2 * H;
-      const facing = (c.lab.dot(camDir) - horizon) / 0.015;          // fade near the horizon instead of popping
+      const facing = (c.lab.dot(camDir) - horizon) / (0.03 + 0.22 * (1 - horizon));          // fade near the horizon instead of popping
       let want = clamp(facing, 0, 1);
       if (proj.z > 1 || x < -60 || x > W + 60 || y < 150 || y > H + 20) want = 0;
       if (want > 0.05) {
-        const box = [x - c.w / 2 - PAD, y - c.h / 2 - PAD / 2, x + c.w / 2 + PAD, y + c.h / 2 + PAD / 2];
+        const bw = c.w * ls, bh = c.h * ls, box = [x - bw / 2 - PAD, y - bh / 2 - PAD / 2, x + bw / 2 + PAD, y + bh / 2 + PAD / 2];
         if (placed.some(p => box[0] < p[2] && box[2] > p[0] && box[1] < p[3] && box[3] > p[1])) want = 0;
         else placed.push(box);
       }
       c.op += (want - c.op) * Math.min(1, dt * 9);
       c.el.style.opacity = c.op.toFixed(2);
       c.el.style.visibility = c.op < 0.02 ? 'hidden' : 'visible';
-      c.el.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0) translate(-50%,-50%)';
+      c.el.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0) translate(-50%,-50%) scale(' + ls.toFixed(2) + ')';
     }
   }
 }
