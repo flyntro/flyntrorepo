@@ -539,8 +539,10 @@ function buildJet() {
   const cheat = new THREE.Mesh(new THREE.CylinderGeometry(0.0838, 0.0838, 0.52, 28, 1, true, Math.PI / 2 - 0.1325, 0.025), gold); cheat.rotation.x = Math.PI / 2; cheat.position.z = 0.05;
   const cheat2 = new THREE.Mesh(new THREE.CylinderGeometry(0.0838, 0.0838, 0.52, 28, 1, true, -Math.PI / 2 + 0.1075, 0.025), gold); cheat2.rotation.x = Math.PI / 2; cheat2.position.z = 0.05;
   j.add(cheat, cheat2);
-  // cockpit windshield
-  const ws = new THREE.Mesh(new THREE.SphereGeometry(0.066, 20, 10, -Math.PI * 0.42, Math.PI * 0.84, Math.PI * 0.22, Math.PI * 0.2), glass); ws.position.z = 0.43; ws.rotation.x = Math.PI / 2; ws.scale.set(1, 1.6, 1); j.add(ws);
+  // cockpit windshield: a dark glass panel that hugs the nose, wrapping over the top (pilot side up front)
+  const radAt = z => { for (let k = 0; k < prof.length - 1; k++) { const p = prof[k], q = prof[k + 1]; if (z <= p.y && z >= q.y) return q.x + (p.x - q.x) * (z - q.y) / (p.y - q.y); } return 0; };
+  const wsPts = []; for (let k = 0; k <= 8; k++) { const z = 0.36 + k * 0.02; wsPts.push(new THREE.Vector2(radAt(z) * 1.012 + 0.0015, z)); }
+  const ws = new THREE.Mesh(new THREE.LatheGeometry(wsPts, 24, Math.PI - 0.62, 1.24), glass); ws.rotation.x = Math.PI / 2; j.add(ws);
   // cabin windows (oval)
   const winG = new THREE.SphereGeometry(0.012, 10, 8);
   for (let i = 0; i < 6; i++) for (const s of [1, -1]) { const w = new THREE.Mesh(winG, glass); w.scale.set(0.5, 1, 1.3); w.position.set(s * 0.0805, 0.022, 0.26 - i * 0.07); j.add(w); }
