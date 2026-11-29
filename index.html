@@ -284,13 +284,17 @@ const SDF_RANGE = 8; // texels of coastline distance stored in the land texture
 /* ---------- accurate world time -> sun position -> day / night ---------- */
 let clockOffset = 0; // real UTC time minus this device's clock, in ms
 async function syncClock() {
-  const sources = [
-    async () => { const j = await (await fetch('https://timeapi.io/api/Time/current/zone?timeZone=UTC', { cache: 'no-store' })).json(); return Date.parse(j.dateTime.slice(0, 23) + 'Z'); },
-    async () => { const j = await (await fetch('https://worldtimeapi.org/api/timezone/Etc/UTC', { cache: 'no-store' })).json(); return Date.parse(j.utc_datetime); },
+  const sources = [   // all of these allow browser requests (CORS); the first that works wins
+    async () => Date.parse((await (await fetch('https://time.now/developer/api/timezone/Etc/UTC', { cache: 'no-store' })).json()).utc_datetime),
+    async () => { const m = (await (await fetch('https://cloudflare.com/cdn-cgi/trace', { cache: 'no-store' })).text()).match(/ts=([\d.]+)/); return parseFloat(m[1]) * 1000; },
     async () => { const r = await fetch(location.href.split('#')[0], { method: 'HEAD', cache: 'no-store' }); return Date.parse(r.headers.get('date')); }
   ];
   for (const src of sources) {
-    try { const t0 = Date.now(), t = await src(), t1 = Date.now(); if (isFinite(t)) { clockOffset = t + (t1 - t0) / 2 - t1; return; } } catch (e) {}
+    let best = null;
+    for (let k = 0; k < 4; k++) {   // several samples; the one with the shortest round trip is the most precise
+      try { const t0 = performance.now(), w0 = Date.now(), t = await src(), rtt = performance.now() - t0; if (isFinite(t) && (!best || rtt < best.rtt)) best = { rtt, off: t + rtt / 2 - (w0 + rtt) }; } catch (e) { break; }
+    }
+    if (best) { clockOffset = best.off; return; }
   }
 }
 syncClock(); setInterval(syncClock, 600000);
