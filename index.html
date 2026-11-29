@@ -1,0 +1,908 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#06101d">
+<title>Flyntro: Meet Someone Anywhere in the World</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--line:#2c4a66aa;--muted:#94abc0;--acc:#54e1ff;--acc2:#4389ff;--glass:#081726b3;--pink:#ff6fa8;--gold:#ffd34d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#030810;color:#edf7ff;font-family:"DM Sans",system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}
+.ic{width:1.15em;height:1.15em;flex:0 0 auto;vertical-align:-.2em;display:inline-block}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.glass{background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px}
+.hud-top{position:fixed;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none;z-index:5}
+.hud-top>*{pointer-events:auto}
+.brand{display:flex;align-items:center;gap:8px;padding:7px 10px;font:700 13px "Space Grotesk";letter-spacing:1.4px}
+.mark{display:grid;place-items:center;width:26px;height:26px;border-radius:8px;background:linear-gradient(140deg,var(--acc),var(--acc2));color:#03111c}
+.mark .ic{width:16px;height:16px}
+.stats{display:flex;gap:10px;font-size:11px;color:#cfe3f3;margin-top:6px;padding:6px 10px;align-items:center}
+.stats span{display:flex;align-items:center;gap:4px}.stats .ic{color:var(--acc)}
+.stats b{font-family:"Space Grotesk";color:#fff}
+.tools{display:flex;gap:6px}
+.tool{width:42px;height:42px;display:grid;place-items:center;position:relative;color:#dcefff}
+.tool .ic{width:20px;height:20px}
+.tool .dot{position:absolute;top:-4px;right:-4px;min-width:17px;height:17px;border-radius:9px;background:var(--pink);font-size:10px;font-weight:800;display:none;place-items:center;padding:0 4px;color:#fff}
+.status{position:fixed;top:calc(104px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:4;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;width:min(94vw,420px)}
+.chip{display:flex;align-items:center;gap:6px;padding:6px 13px;font:700 13px "Space Grotesk";white-space:nowrap;max-width:100%;overflow:hidden}
+.chip span{overflow:hidden;text-overflow:ellipsis}
+.chip .ic{color:var(--acc)}
+.chip.small{font:500 11.5px "DM Sans";color:#d6e8f6}
+.citylabel{position:fixed;z-index:3;transform:translate(-50%,-50%);text-align:center;pointer-events:none;display:none;text-shadow:0 2px 10px #000,0 0 20px #000a}
+.citylabel b{display:block;font:700 26px "Space Grotesk";letter-spacing:5px;text-transform:uppercase}
+.citylabel small{display:block;font:600 11px "DM Sans";letter-spacing:2.5px;text-transform:uppercase;color:#d6ecff}
+#tlabel{position:fixed;z-index:3;transform:translate(-50%,-125%);display:none;align-items:center;gap:6px;padding:4px 9px 4px 4px;border-radius:20px;background:#ffd34dee;color:#1b1400;font-size:11px;font-weight:800;white-space:nowrap;pointer-events:none}
+#tlabel .av{width:22px;height:22px;flex-basis:22px}
+#tlabel:after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-5px;border:5px solid transparent;border-bottom:0;border-top-color:#ffd34dee}
+.dock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:5;width:min(94vw,420px);padding:12px;display:flex;flex-direction:column;gap:10px;transition:transform .35s,opacity .35s}
+.dock.hide{transform:translate(-50%,140%);opacity:0;pointer-events:none}
+.label{font-size:10px;letter-spacing:1.6px;color:var(--muted);text-transform:uppercase;text-align:center}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.seg button{display:flex;align-items:center;justify-content:center;gap:6px;padding:11px 4px;border-radius:12px;background:#ffffff0c;border:1px solid var(--line);font-weight:700;font-size:13px;color:#cfe0ee}
+.seg button.on[data-g="f"]{background:#ff6fa833;border-color:var(--pink);color:#fff}
+.seg button.on[data-g="m"]{background:#4389ff33;border-color:var(--acc2);color:#fff}
+.seg button.on[data-g="all"]{background:#54e1ff22;border-color:var(--acc);color:#fff}
+.fly{display:flex;align-items:center;justify-content:center;gap:10px;padding:16px;border-radius:15px;font-weight:800;letter-spacing:1.6px;font-size:16px;background:linear-gradient(100deg,var(--acc),var(--acc2));color:#03111b;box-shadow:0 9px 35px #259bff66}
+.fly .ic{width:20px;height:20px}
+.fly:disabled{opacity:.55}
+/* avatar */
+.av{width:52px;height:52px;border-radius:50%;flex:0 0 52px;position:relative;overflow:hidden;display:block}
+.av.f{background:linear-gradient(150deg,#ffc69a,#ff6fa8)}.av.m{background:linear-gradient(150deg,#8fe0ff,#4f6dff)}
+.av svg{width:100%;height:100%;display:block}
+.online{position:relative}.online:after{content:"";position:absolute;right:1px;bottom:1px;width:12px;height:12px;border-radius:50%;background:#3ee089;border:2px solid #091727}
+/* sheet */
+.sheet{position:fixed;z-index:8;left:50%;bottom:0;transform:translate(-50%,110%);width:min(100%,460px);height:min(82vh,640px);display:flex;flex-direction:column;gap:10px;padding:14px 14px calc(14px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;background:#091727f4;border:1px solid var(--line);box-shadow:0 -10px 50px #000a;transition:transform .4s cubic-bezier(.2,.9,.3,1)}
+.sheet.open{transform:translate(-50%,0)}
+.grab{width:40px;height:4px;border-radius:2px;background:#ffffff30;margin:0 auto -2px}
+.person{display:flex;align-items:center;gap:12px}
+.person strong{display:block;font:700 17px "Space Grotesk"}.person small{display:flex;align-items:center;gap:4px;color:var(--muted);font-size:12px}
+.x{margin-left:auto;width:36px;height:36px;border-radius:50%;background:#ffffff10;flex:0 0 36px;display:grid;place-items:center}
+.bio{font-size:12.5px;color:#cfe0ee;line-height:1.5;margin:0}
+.row{display:flex;gap:8px}
+.btn{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:11px;border-radius:12px;font-weight:800;font-size:13px;background:#438dff25;border:1px solid #4c9cff66;color:#d8edff}
+.btn.primary{background:linear-gradient(100deg,var(--acc),var(--acc2));color:#03111b;border:0}
+.btn:disabled{opacity:.45}
+.messages{flex:1;min-height:80px;overflow:auto;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:14px;background:#00000025;touch-action:pan-y;user-select:text;-webkit-user-select:text}
+.bubble{max-width:82%;padding:8px 11px;border-radius:14px 14px 14px 4px;background:#ffffff14;font-size:13px;overflow-wrap:anywhere;animation:pop .25s}
+.mine{align-self:flex-end;background:#2678d8;border-radius:14px 14px 4px 14px}
+.sys{align-self:center;background:none;color:var(--muted);font-size:11px;text-align:center}
+.typing{color:var(--muted);font-size:11px;padding-left:4px;min-height:14px}
+@keyframes pop{from{transform:scale(.9);opacity:0}}
+.send{display:flex;gap:6px}.send input{flex:1;min-width:0;background:#ffffff0d;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:16px;outline:0;user-select:text;-webkit-user-select:text}
+.send button{width:48px;border-radius:12px;background:#4c9cff;color:#06111e;display:grid;place-items:center}
+.note{font-size:10px;color:#7890a5;text-align:center}
+.panel{position:fixed;z-index:9;inset:auto 0 0 0;margin:0 auto;width:min(100%,460px);max-height:70vh;overflow:auto;padding:16px 16px calc(16px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;background:#091727f6;border:1px solid var(--line);transform:translateY(110%);transition:transform .35s}
+.panel.open{transform:none}
+.panel h3{margin:0 0 10px;font:700 16px "Space Grotesk";display:flex;justify-content:space-between;align-items:center}
+.item{display:flex;align-items:center;gap:10px;padding:9px;border-radius:12px;background:#ffffff08;margin-bottom:6px;width:100%;text-align:left}
+.item .av{width:40px;height:40px;flex-basis:40px}
+.item strong{display:flex;align-items:center;gap:5px;font-size:13px}.item small{display:block;color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.empty{color:var(--muted);font-size:12px;text-align:center;padding:16px}
+.overlay{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at 50% 40%,#0a2238cc,#020710ee);transition:opacity .4s}
+.overlay.hide{opacity:0;pointer-events:none}
+.intro{max-width:400px;width:100%;text-align:center;display:flex;flex-direction:column;gap:12px}
+.intro .mark{width:60px;height:60px;border-radius:18px;margin:0 auto}.intro .mark .ic{width:32px;height:32px}
+.intro h1{font:700 30px "Space Grotesk";letter-spacing:2px;margin:0}
+.intro p{color:#bcd2e4;font-size:14px;line-height:1.55;margin:0}
+#loadmsg{font-size:11px;color:var(--muted);min-height:14px}
+.clabel.city{font:600 11px "DM Sans";letter-spacing:.2px;text-transform:none;color:#fff;display:none}
+.clabel.city:before{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:#fff;box-shadow:0 0 6px #000;margin-right:5px;vertical-align:1px}
+.clabel{position:fixed;left:0;top:0;z-index:2;will-change:transform,opacity;font:700 10.5px "Space Grotesk";letter-spacing:1px;text-transform:uppercase;color:#e9f6ff;text-shadow:0 1px 4px #000,0 0 10px #000a;white-space:nowrap;pointer-events:none;display:none}
+.toast{position:fixed;z-index:11;bottom:calc(26px + env(safe-area-inset-bottom));left:50%;transform:translate(-50%,8px);display:flex;align-items:center;gap:7px;padding:10px 15px;font-size:12.5px;opacity:0;transition:.25s;pointer-events:none;white-space:nowrap;border-color:#54d9ff66}
+.toast .ic{color:var(--gold)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+body.docked .toast{bottom:calc(178px + env(safe-area-inset-bottom))}
+@media (min-width:900px){.sheet{left:auto;right:16px;bottom:16px;transform:translateX(130%);border-radius:22px;height:calc(100vh - 32px);max-height:720px}.sheet.open{transform:none}}
+</style>
+</head>
+<body class="docked">
+<canvas id="c"></canvas>
+<div id="tlabel"></div>
+<div class="citylabel" id="cityLabel"><b></b><small></small></div>
+
+<div class="hud-top">
+  <div>
+    <div class="brand glass"><div class="mark"><i data-i="plane"></i></div>FLYNTRO</div>
+    <div class="stats glass"><span><i data-i="globe"></i><b id="sCountries">0</b> countries</span><span><i data-i="users"></i><b id="sFriends">0</b> friends</span><span><i data-i="plane"></i><b id="sFlights">0</b></span></div>
+  </div>
+  <div class="tools">
+    <button class="tool glass" id="btnChats" title="Chats"><i data-i="chat"></i><span class="dot" id="unread"></span></button>
+  </div>
+</div>
+
+<div class="status">
+  <div class="chip glass" id="country"></div>
+  <div class="chip small glass" id="statusTxt"></div>
+</div>
+
+<div class="dock glass" id="dock">
+  <div class="label">Who do you want to meet?</div>
+  <div class="seg">
+    <button data-g="f"><i data-i="female"></i>Women</button>
+    <button data-g="m"><i data-i="male"></i>Men</button>
+    <button data-g="all"><i data-i="globe"></i>Everyone</button>
+  </div>
+  <button class="fly" id="flyBtn"><i data-i="plane"></i>FLY</button>
+</div>
+
+<div class="sheet" id="sheet">
+  <div class="grab"></div>
+  <div class="person"><div class="online"><div class="av" id="pAvatar"></div></div><div style="min-width:0"><strong id="pName">—</strong><small id="pLoc">—</small></div><button class="x" id="closeSheet" title="Close"><i data-i="x"></i></button></div>
+  <p class="bio" id="pBio"></p>
+  <div class="row"><button class="btn" id="addFriend"></button><button class="btn primary" id="again"><i data-i="plane"></i>Fly to someone new</button></div>
+  <div class="messages" id="messages"></div>
+  <div class="typing" id="typing"></div>
+  <div class="send"><input id="msg" placeholder="Write a message…" maxlength="300" enterkeyhint="send"><button id="send" title="Send"><i data-i="send"></i></button></div>
+  <div class="note">Profiles and chats are demos, not real people.</div>
+</div>
+
+<div class="panel" id="chats"><h3>Chats <button class="x" id="closeChats"><i data-i="x"></i></button></h3><div id="chatList"></div></div>
+<div class="toast glass" id="toast"></div>
+
+<div class="overlay" id="overlay">
+  <div class="intro">
+    <div class="mark"><i data-i="plane"></i></div>
+    <h1>FLYNTRO</h1>
+    <p>Spin the globe, choose who you want to meet, and tap FLY. Your private jet flies on its own to someone random anywhere in the world, lands, and the chat opens right away.</p>
+    <div class="label" style="margin-top:6px">Who do you want to meet?</div>
+    <div class="seg">
+      <button data-g="f"><i data-i="female"></i>Women</button>
+      <button data-g="m"><i data-i="male"></i>Men</button>
+      <button data-g="all"><i data-i="globe"></i>Everyone</button>
+    </div>
+    <button class="fly" id="start" disabled><i data-i="globe"></i>GET STARTED</button>
+    <div id="loadmsg">Loading the 3D Earth…</div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
+<script type="module">
+const $ = id => document.getElementById(id);
+
+/* ---------- SVG icons ---------- */
+const IC = {
+  plane: '<path fill="currentColor" stroke="none" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/>',
+  chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  video: '<rect x="2" y="6" width="14" height="12" rx="2"/><path d="M22 8l-6 4 6 4z"/>',
+  globe: '<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/>',
+  users: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+  pin: '<path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>',
+  female: '<circle cx="12" cy="9" r="5"/><path d="M12 14v8M9 19h6"/>',
+  male: '<circle cx="10" cy="14" r="5"/><path d="M14 10l6-6M15 4h5v5"/>',
+  x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  send: '<path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+  waves: '<path d="M2 10c2-2 4-2 6 0s4 2 6 0 4-2 6 0M2 16c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/>',
+  heart: '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/>',
+  land: '<path d="M2 22h20"/><path fill="currentColor" stroke="none" d="M3.8 9.6 5.6 9l3 3.3 4.4-1.2-3-6.5 2.4-.7 5.6 5.9 4-1.1a1.6 1.6 0 1 1 .8 3.1L5.4 16.4 2 11z"/>',
+  takeoff: '<path d="M2 22h20"/><path fill="currentColor" stroke="none" d="M2.5 17.5 21 12.6a1.6 1.6 0 1 0-.8-3.1l-4.4 1.2-6-5.4-2.3.6 3.4 6.3-4.3 1.1-2.9-2.2-1.7.4 1.6 3.9z"/>'
+};
+const icon = n => '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (IC[n] || '') + '</svg>';
+document.querySelectorAll('i[data-i]').forEach(el => el.outerHTML = icon(el.dataset.i));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const setIT = (el, ic, text) => { const k = ic + '|' + text; if (el._k === k) return; el._k = k; el.innerHTML = icon(ic) + '<span>' + esc(text) + '</span>'; };
+
+const toastEl = $('toast'); let toastT;
+function toast(ic, m, ms = 2400) { setIT(toastEl, ic, m); toastEl.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), ms); }
+setIT($('country'), 'pin', 'Pristina, Kosovo');
+setIT($('statusTxt'), 'heart', 'Choose who you want to meet and tap FLY');
+
+let THREE;
+try { THREE = await import('https://unpkg.com/three@0.160.0/build/three.module.js'); }
+catch (e) {
+  try { THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'); }
+  catch (e2) { $('loadmsg').textContent = 'The 3D Earth could not load. Check your internet connection and open the page in Chrome.'; throw e2; }
+}
+
+/* ---------- storage ---------- */
+const SKEY = 'worldfly_v05';
+let save = { pref: 'all', countries: [], friends: [], flights: 0, chats: {} };
+try { const s = JSON.parse(localStorage.getItem(SKEY) || 'null'); if (s) save = Object.assign(save, s); } catch (e) {}
+function persist() { try { localStorage.setItem(SKEY, JSON.stringify(save)); } catch (e) {} }
+const visited = new Set(save.countries);
+function refreshStats() { $('sCountries').textContent = visited.size; $('sFriends').textContent = save.friends.length; $('sFlights').textContent = save.flights; }
+refreshStats();
+
+/* ---------- people (demo) ---------- */
+const SKIN = ['#f6d2b8', '#eab894', '#d39a6f', '#a86f47', '#7a4a2c', '#5b3720'];
+const HAIR = ['#2a1a12', '#5a3420', '#8b5a2b', '#d9a24a', '#1b1b1f', '#b0422c'];
+// g, name, age, city, country, lat, lng, skin, hair, bio
+const P = [
+  ['f', 'Emma', 24, 'Tokyo', 'Japan', 35.68, 139.65, 0, 5, 'Photographer who loves coffee and discovering new cultures.'],
+  ['f', 'Aisha', 26, 'London', 'United Kingdom', 51.51, -0.13, 3, 0, 'Designer who loves meeting people from all over the world.'],
+  ['f', 'Mia', 23, 'New York', 'United States', 40.71, -74.01, 4, 4, 'Bookstores, city walks, and good conversations.'],
+  ['f', 'Sara', 25, 'Marrakesh', 'Morocco', 31.63, -7.98, 2, 0, 'Stories, food, and travel inspiration.'],
+  ['f', 'Arta', 22, 'Tirana', 'Albania', 41.33, 19.82, 1, 1, 'Architecture student who is crazy about the Albanian coast.'],
+  ['f', 'Priya', 27, 'Mumbai', 'India', 19.08, 72.88, 3, 4, 'Bollywood dancing and spicy food.'],
+  ['f', 'Chloe', 24, 'Sydney', 'Australia', -33.87, 151.21, 0, 3, 'Surfing in the morning, coding during the day.'],
+  ['f', 'Sofía', 25, 'Mexico City', 'Mexico', 19.43, -99.13, 2, 0, 'Tacos, museums, and colorful murals.'],
+  ['f', 'Yasmin', 28, 'Cairo', 'Egypt', 30.04, 31.24, 2, 4, 'Pyramid historian, always full of questions.'],
+  ['f', 'Valentina', 23, 'Rome', 'Italy', 41.90, 12.50, 1, 1, 'Pizza, Vespas, and Roman history.'],
+  ['f', 'Ingrid', 26, 'Oslo', 'Norway', 59.91, 10.75, 0, 3, 'Fjords, skiing, and the northern lights.'],
+  ['f', 'Camila', 24, 'São Paulo', 'Brazil', -23.55, -46.63, 3, 0, 'Samba, Brazilian coffee, and live concerts.'],
+  ['f', 'Elif', 25, 'Istanbul', 'Turkey', 41.01, 28.98, 1, 0, 'Tea by the Bosphorus and old bazaars.'],
+  ['m', 'Lucas', 25, 'Rio de Janeiro', 'Brazil', -22.91, -43.17, 3, 0, 'Music, soccer, and sunsets on the beach.'],
+  ['m', 'Noah', 27, 'Berlin', 'Germany', 52.52, 13.40, 0, 3, 'Tech, travel, and home cooking.'],
+  ['m', 'Leo', 26, 'Paris', 'France', 48.86, 2.35, 0, 1, 'Art, cinema, and tiny cafés.'],
+  ['m', 'Omar', 28, 'Dubai', 'United Arab Emirates', 25.20, 55.27, 3, 4, 'Amateur pilot and desert lover.'],
+  ['m', 'Thabo', 24, 'Cape Town', 'South Africa', -33.92, 18.42, 5, 4, 'Mountains, the ocean, and late-night jazz.'],
+  ['m', 'Liam', 25, 'Toronto', 'Canada', 43.65, -79.38, 0, 2, 'Hockey, long winters, and warm people.'],
+  ['m', 'Wei', 27, 'Shanghai', 'China', 31.23, 121.47, 1, 4, 'Night photography and street food.'],
+  ['m', 'Mateo', 26, 'Buenos Aires', 'Argentina', -34.60, -58.38, 2, 0, 'Tango and soccer, in that order.'],
+  ['m', 'Dren', 23, 'Prizren', 'Kosovo', 42.21, 20.74, 1, 0, 'Dokufest, the old fortress, and kebabs with friends.'],
+  ['m', 'Kenji', 24, 'Osaka', 'Japan', 34.69, 135.50, 0, 4, 'Anime, ramen, and video games.'],
+  ['m', 'Diego', 27, 'Madrid', 'Spain', 40.42, -3.70, 2, 0, 'Real Madrid, tapas, and long nights out.'],
+  ['m', 'Jake', 25, 'Los Angeles', 'United States', 34.05, -118.24, 0, 3, 'Skateboarding, the beach, and movies.'],
+  ['m', 'Arjun', 26, 'Bangalore', 'India', 12.97, 77.59, 3, 4, 'Programmer, cricket fan, and masala chai lover.']
+];
+const people = P.map((a, i) => ({ id: 'p' + i, g: a[0], name: a[1], age: a[2], city: a[3], country: a[4], lat: a[5], lng: a[6], skin: SKIN[a[7]], hair: HAIR[a[8]], bio: a[9] }));
+function avatarSVG(p) {
+  const shirt = p.g === 'f' ? '#7b2a5a' : '#1e3a73';
+  const backHair = p.g === 'f' ? `<path fill="${p.hair}" d="M18 30c0-12 6-19 14-19s14 7 14 19v15c-3 3-7 3-9 0V31H27v14c-2 3-6 3-9 0z"/>` : '';
+  const front = p.g === 'f'
+    ? `<path fill="${p.hair}" d="M20.5 26c1.5-9 6.5-13 11.5-13s10 4 11.5 13c-4-4-8-5.5-11.5-5.5S24.5 22 20.5 26z"/>`
+    : `<path fill="${p.hair}" d="M20.6 25c0-9 5-13.5 11.4-13.5S43.4 16 43.4 25c-2.5-3.5-6-5.2-11.4-5.2S23.1 21.5 20.6 25z"/>`;
+  return `<svg viewBox="0 0 64 64">${backHair}<path fill="${shirt}" d="M8 66c2-15 12-21 24-21s22 6 24 21z"/><rect x="28" y="36" width="8" height="10" rx="3" fill="${p.skin}"/><circle cx="32" cy="27" r="11" fill="${p.skin}"/>${front}</svg>`;
+}
+const setAv = (el, p) => { el.className = 'av ' + p.g; el.innerHTML = avatarSVG(p); };
+const openers = ['Hey! I saw your jet land near me.', 'Hi there! Welcome to {city}.', 'Oh, a new traveler! Where are you from?', 'Hiii, how is your day going?', 'Welcome! Is this your first time in {country}?'];
+const replies = ['Haha, that\'s awesome!', 'Really? Tell me more!', 'I\'ve never been to Kosovo. What is it like?', 'I love that too!', 'What do you like to do in your free time?', 'Haha, you\'re funny.', 'You should come visit {city} sometime!', 'How old are you?', 'I\'m good, how about you?'];
+const fill = (s, p) => s.replace('{city}', p.city).replace('{country}', p.country);
+
+/* ---------- preference ---------- */
+function setPref(g) { save.pref = g; persist(); document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.g === g)); if (typeof highlight === 'function') highlight(S.target); }
+document.querySelectorAll('.seg button').forEach(b => b.onclick = () => setPref(b.dataset.g));
+
+/* ---------- math ---------- */
+const V3 = THREE.Vector3, D = Math.PI / 180, R_KM = 6371;
+function ll2v(lat, lng, r = 1) { const phi = (90 - lat) * D, th = (lng + 180) * D; return new V3(-r * Math.sin(phi) * Math.cos(th), r * Math.cos(phi), r * Math.sin(phi) * Math.sin(th)); }
+function v2ll(v) { const n = v.clone().normalize(); const lat = 90 - Math.acos(Math.max(-1, Math.min(1, n.y))) / D; let lng = Math.atan2(n.z, -n.x) / D - 180; if (lng < -180) lng += 360; if (lng >= 180) lng -= 360; return { lat, lng }; }
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const smooth = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+const angDist = (a, b) => Math.acos(clamp(a.dot(b), -1, 1));
+
+/* ---------- scene ---------- */
+const canvas = $('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, logarithmicDepthBuffer: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(55, 1, 0.0004, 160);
+scene.add(camera);
+scene.add(new THREE.AmbientLight(0xffffff, 0.8));
+const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(0.4, 0.8, 1); camera.add(sun);
+function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+
+const earthMat = new THREE.MeshPhongMaterial({ color: 0x1569b8, shininess: 6, specular: 0x1a2a3a });
+const SDF_RANGE = 8; // texels of coastline distance stored in the land texture
+earthMat.onBeforeCompile = sh => {
+  sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `
+  #ifdef USE_MAP
+    float sd = (texture2D(map, vMapUv).r - 0.5) * ${2 * 8}.0;      // signed distance to the coast in texels (+ = land)
+    float aa = max(fwidth(sd), 1e-4) * 0.7;
+    float land = smoothstep(-aa, aa, sd);
+    float lat = abs(vMapUv.y - 0.5) * 2.0;
+    vec3 ocean = mix(vec3(0.0075, 0.141, 0.479), vec3(0.004, 0.050, 0.188), lat);     // deep blue, darker toward the poles
+    ocean = mix(ocean, vec3(0.157, 0.578, 0.876), (1.0 - smoothstep(0.0, 7.0, -sd)) * 0.42); // lighter shallow water
+    diffuseColor.rgb = mix(ocean, vec3(0.0), land);                // land is pure black
+  #endif`);
+};
+scene.add(new THREE.Mesh(new THREE.SphereGeometry(1, 256, 192), earthMat));
+// Earth texture painted from the country shapes: green land, blue water
+// Land texture = signed distance to the coastline, computed in a Web Worker from the real coastline segments.
+// Runs inside a Web Worker. Exact signed distance (in texels) to the real coastline segments,
+// inside/outside taken from the land coverage. Result: one byte per texel, north row first flipped.
+function sdfFromSegments(cov, W, H, segs, RANGE) {
+  const N = W * H, d = new Float32Array(N).fill(RANGE);
+  const R = RANGE + 1;
+  for (let k = 0; k < segs.length; k += 4) {
+    const x1 = segs[k], y1 = segs[k + 1], x2 = segs[k + 2], y2 = segs[k + 3];
+    const vx = x2 - x1, vy = y2 - y1, vv = vx * vx + vy * vy || 1e-9;
+    const y0 = Math.max(0, Math.floor(Math.min(y1, y2) - R)), yE = Math.min(H - 1, Math.ceil(Math.max(y1, y2) + R));
+    const xa = Math.floor(Math.min(x1, x2) - R), xb = Math.ceil(Math.max(x1, x2) + R);
+    for (let y = y0; y <= yE; y++) {
+      const py = y + 0.5, row = y * W;
+      for (let xx = xa; xx <= xb; xx++) {
+        const px = xx + 0.5;
+        let t = ((px - x1) * vx + (py - y1) * vy) / vv; t = t < 0 ? 0 : t > 1 ? 1 : t;
+        const dx = px - x1 - t * vx, dy = py - y1 - t * vy, dist = Math.sqrt(dx * dx + dy * dy);
+        const x = ((xx % W) + W) % W, i = row + x;
+        if (dist < d[i]) d[i] = dist;
+      }
+    }
+  }
+  const out = new Uint8Array(N);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x, sd = cov[i] >= 128 ? d[i] : -d[i];
+    out[(H - 1 - y) * W + x] = Math.max(0, Math.min(255, Math.round((0.5 + sd / (2 * RANGE)) * 255)));
+  }
+  return out;
+}
+
+function paintEarth(feats, coast) {
+  const W = 4096, H = 2048;
+  const X = lng => (lng + 180) / 360 * W, Y = lat => (90 - lat) / 180 * H;
+  // land coverage (tells inside from outside)
+  const landPath = new Path2D();
+  for (const f of feats) {
+    if (!f.geometry) continue;
+    const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates;
+    for (const poly of polys) for (const ring of poly) {
+      // unwrap longitudes so a ring that crosses the 180° line stays one shape
+      let off = 0, prev = ring[0][0]; const pts = [];
+      for (const q of ring) { const d = q[0] + off - prev; if (d > 180) off -= 360; else if (d < -180) off += 360; prev = q[0] + off; pts.push([prev, q[1]]); }
+      // a ring that goes all the way around a pole (Antarctica) is closed through the pole
+      if (Math.abs(pts[pts.length - 1][0] - pts[0][0]) > 180) {
+        const pole = pts.reduce((a, q) => a + q[1], 0) < 0 ? -90 : 90;
+        pts.push([pts[pts.length - 1][0], pole], [pts[0][0], pole]);
+      }
+      for (const shift of [-360, 0, 360]) {
+        pts.forEach((q, i) => i ? landPath.lineTo(X(q[0] + shift), Y(q[1])) : landPath.moveTo(X(q[0] + shift), Y(q[1])));
+        landPath.closePath();
+      }
+    }
+  }
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.fillStyle = '#fff'; g.fill(landPath, 'evenodd');
+  const img = g.getImageData(0, 0, W, H).data, cov = new Uint8Array(W * H);
+  for (let i = 0; i < cov.length; i++) cov[i] = img[i * 4];
+  c.width = c.height = 1; // free the big canvas
+  // coastline segments in texel units (skip the artificial cuts along the 180° line and the poles)
+  const sg = [];
+  for (const line of coast.coordinates) for (let i = 1; i < line.length; i++) {
+    const a = line[i - 1], b = line[i];
+    if (Math.abs(a[0] - b[0]) > 180) continue;
+    if (Math.abs(a[0]) > 179.99 && Math.abs(b[0]) > 179.99) continue;
+    if (Math.abs(a[1]) > 89.99 && Math.abs(b[1]) > 89.99) continue;
+    sg.push(X(a[0]), Y(a[1]), X(b[0]), Y(b[1]));
+  }
+  const segs = new Float32Array(sg);
+  const apply = bytes => {
+    const tex = new THREE.DataTexture(bytes, W, H, renderer.capabilities.isWebGL2 ? THREE.RedFormat : THREE.LuminanceFormat, THREE.UnsignedByteType);
+    tex.wrapS = THREE.RepeatWrapping; tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.generateMipmaps = true; tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); tex.needsUpdate = true;
+    earthMat.map = tex; earthMat.color.set(0xffffff); earthMat.needsUpdate = true;
+  };
+  try {
+    const src = sdfFromSegments.toString() + ';onmessage=e=>{const o=sdfFromSegments(e.data.cov,e.data.W,e.data.H,e.data.segs,e.data.R);postMessage(o,[o.buffer]);};';
+    const wk = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+    wk.onmessage = e => { apply(e.data); wk.terminate(); };
+    wk.onerror = () => { wk.terminate(); apply(sdfFromSegments(cov, W, H, segs, SDF_RANGE)); };
+    wk.postMessage({ cov, W, H, segs, R: SDF_RANGE });
+  } catch (e) { apply(sdfFromSegments(cov, W, H, segs, SDF_RANGE)); }
+}
+
+{
+  const n = 2200, pos = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { const v = new V3().randomDirection().multiplyScalar(60 + Math.random() * 40); pos.set([v.x, v.y, v.z], i * 3); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xcfe6ff, size: 0.18 })));
+}
+
+// sharp vector border lines, a hair above the surface
+const R_LINE = 1.00026, T_LINE = 0.5;
+const segLen = (a, b) => { const cl = Math.cos((a[1] + b[1]) * 0.5 * D); return Math.hypot((a[0] - b[0]) * cl, a[1] - b[1]); };
+function borderLines(mesh) {
+  const pts = [];
+  for (const line of mesh.coordinates) for (let i = 1; i < line.length; i++) {
+    const a = line[i - 1], b = line[i]; if (Math.abs(a[0] - b[0]) > 180) continue;
+    const n = Math.max(1, Math.ceil(segLen(a, b) / T_LINE));
+    for (let k = 0; k < n; k++) for (const t of [k / n, (k + 1) / n]) {
+      const lng = a[0] + (b[0] - a[0]) * t, lat = a[1] + (b[1] - a[1]) * t;
+      const phi = (90 - lat) * D, th = (lng + 180) * D, sp = Math.sin(phi);
+      pts.push(-R_LINE * sp * Math.cos(th), R_LINE * Math.cos(phi), R_LINE * sp * Math.sin(th));
+    }
+  }
+  return new Float32Array(pts);
+}
+
+/* ---------- countries ---------- */
+let countries = [];
+function pointInRing(lng, lat, ring) { let inside = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1]; if (((yi > lat) !== (yj > lat)) && (lng < (xj - xi) * (lat - yi) / (yj - yi) + xi)) inside = !inside; } return inside; }
+function countryAt(lat, lng) {
+  for (const c of countries) {
+    const b = c.bbox; if (lng < b[0] || lng > b[2] || lat < b[1] || lat > b[3]) continue;
+    for (const poly of c.polys) if (pointInRing(lng, lat, poly[0])) { let hole = false; for (let k = 1; k < poly.length; k++) if (pointInRing(lng, lat, poly[k])) { hole = true; break; } if (!hole) return c.name; }
+  }
+  return null;
+}
+const borderPromise = fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json')
+  .then(r => { if (!r.ok) throw Error('map'); return r.json(); })
+  .catch(() => fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json').then(r => r.json()))
+  .then(topo => {
+    const feats = topojson.feature(topo, topo.objects.countries).features;
+    try { paintEarth(feats, topojson.mesh(topo, topo.objects.countries, (a, b) => a === b)); } catch (e) { console.warn('paint', e); }
+    try {
+      // sharp border lines between countries (the coastline comes from the land texture)
+      const lp = borderLines(topojson.mesh(topo, topo.objects.countries, (a, b) => a !== b));
+      const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.BufferAttribute(lp, 3));
+      scene.add(new THREE.LineSegments(bg, new THREE.LineBasicMaterial({ color: 0xf2fff0, transparent: true, opacity: 0.6, depthWrite: false })));
+    } catch (e) { console.warn('vector map', e); }
+    for (const f of feats) {
+      if (!f.geometry) continue;
+      const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates;
+      const bbox = [180, 90, -180, -90];
+      for (const poly of polys) for (const ring of poly) for (let i = 0; i < ring.length; i++) {
+        const [x, y] = ring[i];
+        if (x < bbox[0]) bbox[0] = x; if (x > bbox[2]) bbox[2] = x; if (y < bbox[1]) bbox[1] = y; if (y > bbox[3]) bbox[3] = y;
+      }
+      // label point: average of the largest polygon's outer ring
+      let big = polys[0][0]; for (const poly of polys) if (poly[0].length > big.length) big = poly[0];
+      let A = 0, cx = 0, cy = 0;
+      for (let i = 0, j = big.length - 1; i < big.length; j = i++) { const cr = big[j][0] * big[i][1] - big[i][0] * big[j][1]; A += cr; cx += (big[j][0] + big[i][0]) * cr; cy += (big[j][1] + big[i][1]) * cr; }
+      let lo, la;
+      if (Math.abs(A) > 1e-9) { lo = cx / (3 * A); la = cy / (3 * A); } else { lo = 0; la = 0; for (const q of big) { lo += q[0]; la += q[1]; } lo /= big.length; la /= big.length; }
+      countries.push({ name: f.properties.name || '', polys, bbox, lab: ll2v(la, lo, 1.0012), size: big.length, area: Math.abs(A) * Math.cos(la * D), el: null });
+    }
+  })
+  .catch(() => toast('globe', 'Country borders could not be loaded'));
+
+/* ---------- cities shown as labels when zoomed in (tier 1 = biggest) ---------- */
+const CITY_DATA = '1|Tokyo|35.68|139.69;1|Delhi|28.61|77.21;1|Shanghai|31.23|121.47;1|São Paulo|-23.55|-46.63;1|Mexico City|19.43|-99.13;1|Cairo|30.04|31.24;1|Mumbai|19.08|72.88;1|Beijing|39.90|116.40;1|Dhaka|23.81|90.41;1|Osaka|34.69|135.50;1|New York|40.71|-74.01;1|Karachi|24.86|67.01;1|Buenos Aires|-34.60|-58.38;1|Istanbul|41.01|28.98;1|Kolkata|22.57|88.36;1|Lagos|6.52|3.38;1|Manila|14.60|120.98;1|Rio de Janeiro|-22.91|-43.17;1|Moscow|55.76|37.62;1|Los Angeles|34.05|-118.24;1|Paris|48.86|2.35;1|London|51.51|-0.13;1|Jakarta|-6.21|106.85;1|Seoul|37.57|126.98;1|Bangkok|13.76|100.50;1|Lima|-12.05|-77.04;1|Tehran|35.69|51.39;1|Bogotá|4.71|-74.07;1|Sydney|-33.87|151.21;1|Berlin|52.52|13.40;1|Madrid|40.42|-3.70;1|Rome|41.90|12.50;1|Toronto|43.65|-79.38;1|Chicago|41.88|-87.63;1|Johannesburg|-26.20|28.05;1|Nairobi|-1.29|36.82;1|Kinshasa|-4.44|15.27;1|Riyadh|24.71|46.68;1|Dubai|25.20|55.27;1|Singapore|1.35|103.82;1|Hong Kong|22.32|114.17;1|Pristina|42.66|21.17;1|Tirana|41.33|19.82;1|Washington|38.91|-77.04;1|Ottawa|45.42|-75.70;1|Canberra|-35.28|149.13;1|Ankara|39.93|32.86;1|Athens|37.98|23.73;1|Vienna|48.21|16.37;1|Warsaw|52.23|21.01;1|Kyiv|50.45|30.52;1|Stockholm|59.33|18.07;1|Oslo|59.91|10.75;1|Lisbon|38.72|-9.14;1|Amsterdam|52.37|4.90;1|Brussels|50.85|4.35;1|Bern|46.95|7.45;1|Belgrade|44.79|20.45;1|Skopje|41.99|21.43;1|Podgorica|42.43|19.26;1|Sarajevo|43.86|18.41;1|Zagreb|45.81|15.98;1|Budapest|47.50|19.04;1|Bucharest|44.43|26.10;1|Sofia|42.70|23.32;1|Prague|50.08|14.44;1|Copenhagen|55.68|12.57;1|Helsinki|60.17|24.94;1|Dublin|53.35|-6.26;1|Brasília|-15.79|-47.88;1|Santiago|-33.45|-70.67;1|Caracas|10.48|-66.90;1|Havana|23.11|-82.37;1|Reykjavik|64.15|-21.94;1|Wellington|-41.29|174.78;1|Addis Ababa|9.03|38.74;1|Algiers|36.75|3.06;1|Baghdad|33.31|44.36;1|Kabul|34.56|69.21;1|Islamabad|33.68|73.05;1|Hanoi|21.03|105.85;1|Kuala Lumpur|3.14|101.69;1|Taipei|25.03|121.57;1|Astana|51.17|71.45;1|Ulaanbaatar|47.89|106.91;2|Ljubljana|46.06|14.51;2|Zurich|47.38|8.54;2|Munich|48.14|11.58;2|Hamburg|53.55|9.99;2|Frankfurt|50.11|8.68;2|Milan|45.46|9.19;2|Barcelona|41.39|2.17;2|Marseille|43.30|5.37;2|Manchester|53.48|-2.24;2|Edinburgh|55.95|-3.19;2|Minsk|53.90|27.56;2|Riga|56.95|24.11;2|Vilnius|54.69|25.28;2|Tallinn|59.44|24.75;2|St. Petersburg|59.93|30.34;2|Baku|40.41|49.87;2|Tbilisi|41.72|44.79;2|Yerevan|40.18|44.51;2|Damascus|33.51|36.28;2|Beirut|33.89|35.50;2|Jerusalem|31.77|35.21;2|Amman|31.95|35.93;2|Doha|25.29|51.53;2|Kuwait City|29.38|47.98;2|Abu Dhabi|24.45|54.38;2|Muscat|23.59|58.41;2|Lahore|31.55|74.34;2|Kathmandu|27.72|85.32;2|Chennai|13.08|80.27;2|Hyderabad|17.39|78.49;2|Colombo|6.93|79.86;2|Yangon|16.84|96.17;2|Ho Chi Minh City|10.82|106.63;2|Guangzhou|23.13|113.26;2|Shenzhen|22.54|114.06;2|Chengdu|30.57|104.07;2|Wuhan|30.59|114.31;2|Xi\'an|34.34|108.94;2|Almaty|43.24|76.89;2|Tashkent|41.30|69.24;2|Novosibirsk|55.01|82.93;2|Vladivostok|43.12|131.89;2|Busan|35.18|129.08;2|Pyongyang|39.04|125.76;2|Melbourne|-37.81|144.96;2|Brisbane|-27.47|153.03;2|Perth|-31.95|115.86;2|Auckland|-36.85|174.76;2|Casablanca|33.57|-7.59;2|Marrakesh|31.63|-7.98;2|Tunis|36.81|10.18;2|Tripoli|32.89|13.19;2|Khartoum|15.50|32.56;2|Dakar|14.72|-17.47;2|Accra|5.60|-0.19;2|Abidjan|5.36|-4.01;2|Luanda|-8.84|13.23;2|Dar es Salaam|-6.79|39.21;2|Kampala|0.35|32.58;2|Cape Town|-33.92|18.42;2|Antananarivo|-18.88|47.51;2|San Francisco|37.77|-122.42;2|Seattle|47.61|-122.33;2|Las Vegas|36.17|-115.14;2|Denver|39.74|-104.99;2|Dallas|32.78|-96.80;2|Houston|29.76|-95.37;2|Miami|25.76|-80.19;2|Atlanta|33.75|-84.39;2|Boston|42.36|-71.06;2|Philadelphia|39.95|-75.17;2|Detroit|42.33|-83.05;2|Phoenix|33.45|-112.07;2|Montreal|45.50|-73.57;2|Vancouver|49.28|-123.12;2|Calgary|51.05|-114.07;2|Guatemala City|14.63|-90.51;2|Panama City|8.98|-79.52;2|Quito|-0.18|-78.47;2|La Paz|-16.50|-68.15;2|Asunción|-25.26|-57.58;2|Montevideo|-34.90|-56.16;2|Salvador|-12.97|-38.50;2|Manaus|-3.12|-60.02;2|Anchorage|61.22|-149.90;2|Honolulu|21.31|-157.86;2|Nuuk|64.18|-51.72;3|Prizren|42.21|20.74;3|Peja|42.66|20.29;3|Gjakova|42.38|20.43;3|Mitrovica|42.89|20.87;3|Ferizaj|42.37|21.16;3|Gjilan|42.46|21.47;3|Durrës|41.32|19.45;3|Vlorë|40.47|19.49;3|Shkodër|42.07|19.51;3|Elbasan|41.11|20.08;3|Korçë|40.62|20.78;3|Tetovo|42.01|20.97;3|Thessaloniki|40.64|22.94;3|Niš|43.32|21.90;3|Split|43.51|16.44;3|Dubrovnik|42.65|18.09;3|Naples|40.85|14.27;3|Bari|41.12|16.87;3|Venice|45.44|12.33;3|Florence|43.77|11.26;3|Lyon|45.76|4.84;3|Nice|43.70|7.27;3|Seville|37.39|-5.98;3|Valencia|39.47|-0.38;3|Porto|41.15|-8.61;3|Cologne|50.94|6.96;3|Stuttgart|48.78|9.18;3|Geneva|46.20|6.14;3|Kraków|50.06|19.94;3|Izmir|38.42|27.14;3|Antalya|36.90|30.71;3|Odesa|46.48|30.72;3|Glasgow|55.86|-4.25;3|Birmingham|52.49|-1.90;3|Gothenburg|57.71|11.97;3|Bergen|60.39|5.32';
+const cityList = CITY_DATA.split(';').map(r => { const [t, n, la, lo] = r.split('|'); return { tier: +t, name: n, lab: ll2v(+la, +lo, 1.0012), el: null }; });
+
+/* ---------- people markers (small, on the ground) ---------- */
+const UP = new V3(0, 1, 0);
+people.forEach(p => {
+  p.v = ll2v(p.lat, p.lng);
+  p.col = p.g === 'f' ? 0xff6fa8 : 0x4f9dff;
+  const g = new THREE.Group(); g.position.copy(p.v).multiplyScalar(1.0003); g.quaternion.setFromUnitVectors(UP, p.v);
+  const dotMat = new THREE.MeshBasicMaterial({ color: p.col, transparent: true, opacity: 0.95, depthWrite: false });
+  const dot = new THREE.Mesh(new THREE.CircleGeometry(0.0016, 24), dotMat); dot.rotation.x = -Math.PI / 2;
+  const ringMat = new THREE.MeshBasicMaterial({ color: p.col, transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false });
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.0022, 0.0028, 32), ringMat); ring.rotation.x = -Math.PI / 2;
+  g.add(dot, ring); scene.add(g);
+  Object.assign(p, { g3: g, ring, ringMat, dotMat });
+});
+function highlight(t) {
+  people.forEach(p => {
+    p.g3.visible = save.pref === 'all' || p.g === save.pref || p === t;
+    const c = p === t ? 0xffd34d : p.col; p.dotMat.color.set(c); p.ringMat.color.set(c);
+  });
+}
+
+/* ---------- private jet ---------- */
+function buildJet() {
+  const j = new THREE.Group();
+  const white = new THREE.MeshPhongMaterial({ color: 0xf6f8fb, shininess: 90, specular: 0x8899aa });
+  const navy = new THREE.MeshPhongMaterial({ color: 0x14244a, shininess: 60 });
+  const gold = new THREE.MeshPhongMaterial({ color: 0xc9a24a, shininess: 80 });
+  const metal = new THREE.MeshPhongMaterial({ color: 0x9aa6b4, shininess: 70 });
+  const glass = new THREE.MeshPhongMaterial({ color: 0x0c1626, shininess: 140, specular: 0xffffff });
+  const dark = new THREE.MeshPhongMaterial({ color: 0x222831 });
+  // fuselage (lathe profile: x=radius, y=length; nose at +y)
+  const prof = [[0, 0.62], [0.02, 0.6], [0.045, 0.55], [0.065, 0.48], [0.078, 0.38], [0.082, 0.25], [0.082, -0.1], [0.075, -0.25], [0.058, -0.38], [0.035, -0.48], [0.012, -0.53], [0, -0.54]].map(a => new THREE.Vector2(a[0], a[1]));
+  const body = new THREE.Mesh(new THREE.LatheGeometry(prof, 28), white); body.rotation.x = Math.PI / 2; j.add(body);
+  // navy belly stripe + gold cheatline
+  const stripe = new THREE.Mesh(new THREE.CylinderGeometry(0.0835, 0.0835, 0.5, 28, 1, true, Math.PI * 0.62, Math.PI * 0.76), navy); stripe.rotation.x = Math.PI / 2; stripe.position.z = 0.05; j.add(stripe);
+  const cheat = new THREE.Mesh(new THREE.CylinderGeometry(0.0838, 0.0838, 0.52, 28, 1, true, Math.PI * 0.6, Math.PI * 0.02), gold); cheat.rotation.x = Math.PI / 2; cheat.position.z = 0.05;
+  const cheat2 = new THREE.Mesh(new THREE.CylinderGeometry(0.0838, 0.0838, 0.52, 28, 1, true, Math.PI * 1.38, Math.PI * 0.02), gold); cheat2.rotation.x = Math.PI / 2; cheat2.position.z = 0.05;
+  j.add(cheat, cheat2);
+  // cockpit windshield
+  const ws = new THREE.Mesh(new THREE.SphereGeometry(0.066, 20, 10, -Math.PI * 0.42, Math.PI * 0.84, Math.PI * 0.22, Math.PI * 0.2), glass); ws.position.z = 0.43; ws.rotation.x = Math.PI / 2; ws.scale.set(1, 1.6, 1); j.add(ws);
+  // cabin windows (oval)
+  const winG = new THREE.SphereGeometry(0.012, 10, 8);
+  for (let i = 0; i < 6; i++) for (const s of [1, -1]) { const w = new THREE.Mesh(winG, glass); w.scale.set(0.5, 1, 1.3); w.position.set(s * 0.08, 0.022, 0.26 - i * 0.07); j.add(w); }
+  // swept low wings with winglets
+  const ws2 = new THREE.Shape(); ws2.moveTo(0, 0.1); ws2.lineTo(0.5, -0.1); ws2.lineTo(0.52, -0.17); ws2.lineTo(0.48, -0.19); ws2.lineTo(0, -0.12); ws2.closePath();
+  const wingGeo = new THREE.ExtrudeGeometry(ws2, { depth: 0.018, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 1 });
+  for (const s of [1, -1]) {
+    const w = new THREE.Mesh(wingGeo, white); w.rotation.x = Math.PI / 2; w.scale.x = s; w.position.set(0, -0.04, 0.02); j.add(w);
+    const wl = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.09, 0.07), navy); wl.position.set(s * 0.505, 0.0, -0.13); wl.rotation.x = -0.35; j.add(wl);
+  }
+  // T-tail
+  const fs = new THREE.Shape(); fs.moveTo(0, 0); fs.lineTo(0.16, 0); fs.lineTo(0.08, 0.24); fs.lineTo(-0.02, 0.24); fs.closePath();
+  const fin = new THREE.Mesh(new THREE.ExtrudeGeometry(fs, { depth: 0.014, bevelEnabled: false }), navy);
+  fin.rotation.y = Math.PI / 2; fin.position.set(-0.007, 0.05, -0.32); j.add(fin);
+  const hs = new THREE.Shape(); hs.moveTo(0, 0.04); hs.lineTo(0.2, -0.04); hs.lineTo(0.2, -0.09); hs.lineTo(0, -0.06); hs.closePath();
+  const hGeo = new THREE.ExtrudeGeometry(hs, { depth: 0.012, bevelEnabled: false });
+  for (const s of [1, -1]) { const h = new THREE.Mesh(hGeo, white); h.rotation.x = Math.PI / 2; h.scale.x = s; h.position.set(0, 0.296, -0.49); j.add(h); }
+  // rear-mounted engines
+  for (const s of [1, -1]) {
+    const nac = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.036, 0.2, 18), metal); nac.rotation.x = Math.PI / 2; nac.position.set(s * 0.14, 0.05, -0.3); j.add(nac);
+    const inlet = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.01, 18), dark); inlet.rotation.x = Math.PI / 2; inlet.position.set(s * 0.14, 0.05, -0.198); j.add(inlet);
+    const pylon = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.015, 0.08), white); pylon.position.set(s * 0.09, 0.045, -0.3); j.add(pylon);
+  }
+  // nav lights
+  const red = new THREE.Mesh(new THREE.SphereGeometry(0.008, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff3344 })); red.position.set(0.505, 0.045, -0.14);
+  const green = red.clone(); green.material = new THREE.MeshBasicMaterial({ color: 0x33ff77 }); green.position.x = -0.505;
+  j.add(red, green);
+  return j;
+}
+const JET_SCALE = 0.0075;
+const plane = buildJet(); plane.scale.setScalar(JET_SCALE); scene.add(plane);
+const GEAR_H = 0.09 * JET_SCALE + 0.0003; // height of the jet's center above the ground when it is on the ground
+
+const RW_LEN = 0.07; // ground-roll length used for takeoff/landing distances
+
+// size of the area around a destination that the landing view shows
+const CITY_R = 0.028;
+
+/* ---------- path, arc and contrail ---------- */
+const S = { explore: false, p: ll2v(42.6629, 21.1655), f: new V3(), alt: GEAR_H, mode: 'intro', camCity: null, roll0: 0.0245, target: null, last: null,
+  A: null, axis: null, total: 0, s: 0, v: 0, vc: 0, hMax: 0, sTD: 0, climbD: 0, descD: 0, rollV: 0, dec: 0, phase: '', country: 'Kosovo', cTimer: 0 };
+S.f.copy(ll2v(42.6629, 21.6655)).sub(S.p).normalize();
+const qTmp = new THREE.Quaternion();
+function pathPos(s) { qTmp.setFromAxisAngle(S.axis, s); return S.A.clone().applyQuaternion(qTmp).normalize(); }
+function altAt(s) {
+  if (s <= S.roll0 || s >= S.sTD) return 0;
+  // linear glide slope near the ground, smooth transition to cruise higher up
+  const prof = x => { x = clamp(x, 0, 1); return x < 0.3 ? 0.18 * x / 0.3 : 0.18 + 0.82 * smooth((x - 0.3) / 0.7); };
+  return S.hMax * Math.min(prof((s - S.roll0) / S.climbD), prof((S.sTD - s) / S.descD));
+}
+const TRAIL = 140, trailPts = [], trailGeo = new THREE.BufferGeometry();
+trailGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(TRAIL * 3), 3));
+const tcol = new Float32Array(TRAIL * 3); for (let i = 0; i < TRAIL; i++) { const k = i / (TRAIL - 1); tcol.set([0.75 * k, 0.85 * k, k], i * 3); }
+trailGeo.setAttribute('color', new THREE.BufferAttribute(tcol, 3));
+const trail = new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+trail.frustumCulled = false; scene.add(trail);
+
+/* ---------- flight ---------- */
+function pickPerson() {
+  const match = p => (save.pref === 'all' || p.g === save.pref) && p !== S.last;
+  let pool = people.filter(p => match(p) && angDist(p.v, S.p) > 0.13);
+  if (!pool.length) pool = people.filter(match);
+  if (!pool.length) pool = people.filter(p => p !== S.last);
+  const fresh = pool.filter(p => !save.chats[p.id]);
+  const list = fresh.length ? fresh : pool;
+  return list[Math.floor(Math.random() * list.length)];
+}
+const setStatus = (ic, t) => setIT($('statusTxt'), ic, t);
+function fly() {
+  if (S.mode === 'searching' || S.mode === 'flying') return;
+  if (S.explore) { S.explore = false; camBlend = 0; ptrs.clear(); }
+  $('sheet').classList.remove('open'); $('msg').blur();
+  $('dock').classList.add('hide'); document.body.classList.remove('docked');
+  setStatus('search', save.pref === 'f' ? 'Searching for women online…' : save.pref === 'm' ? 'Searching for men online…' : 'Searching for someone online…');
+  const t = pickPerson(); S.target = t;
+  S.A = S.p.clone();
+  S.axis = new V3().crossVectors(S.A, t.v); if (S.axis.lengthSq() < 1e-12) S.axis.set(0, 1, 0).cross(S.A); S.axis.normalize();
+  S.f0 = new V3().crossVectors(S.axis, S.A).normalize();   // takeoff heading
+  S.total = Math.max(angDist(S.A, t.v), RW_LEN * 1.6);  // the jet comes to a stop right on the person's dot
+  const cruise = S.total - RW_LEN;
+  S.sTD = S.total - RW_LEN * 0.62;                       // touchdown point
+  S.hMax = 0.008 + Math.min(1, cruise / 0.6) * 0.05;
+  S.climbD = clamp(cruise * 0.3, 0.02, 0.18);
+  S.descD = clamp(cruise * 0.45, 0.03, 0.32);           // descent starts well before the destination
+  S.vc = clamp(S.total / 6, 0.025, 0.15);
+  S.roll0 = RW_LEN * 0.35;
+  S.s = 0; S.v = 0; S.phase = 'taxi'; S.searchT = 1.4;
+  trailPts.length = 0;
+  S.mode = 'searching';
+}
+function startFlight() {
+  const t = S.target; highlight(t);
+  S.mode = 'flying'; setStatus('takeoff', 'Rolling for takeoff…');
+  toast('heart', 'Match found: ' + t.name + ', ' + t.age + ' · ' + t.city);
+}
+$('flyBtn').onclick = fly; $('again').onclick = fly;
+
+/* ---------- chat ---------- */
+let active = null, typingT = null, unread = 0;
+const chatOf = p => save.chats[p.id] || (save.chats[p.id] = []);
+function bubble(text, who) { const b = document.createElement('div'); b.className = 'bubble' + (who === 'me' ? ' mine' : who === 'sys' ? ' sys' : ''); b.textContent = text; $('messages').appendChild(b); $('messages').scrollTop = 1e6; }
+function renderChat(p) { $('messages').innerHTML = ''; bubble('You met in ' + p.city, 'sys'); chatOf(p).forEach(m => bubble(m.t, m.w)); }
+function showUnread() { const d = $('unread'); d.textContent = unread; d.style.display = unread ? 'grid' : 'none'; }
+function theyWrite(p, text, delay) {
+  clearTimeout(typingT); $('typing').textContent = p.name + ' is typing…';
+  typingT = setTimeout(() => {
+    $('typing').textContent = ''; chatOf(p).push({ w: 'them', t: text }); persist();
+    if (active === p && $('sheet').classList.contains('open')) bubble(text, 'them'); else { unread++; showUnread(); }
+  }, delay);
+}
+function friendBtn(p) { const fr = save.friends.includes(p.id); $('addFriend').disabled = fr; $('addFriend').innerHTML = icon(fr ? 'check' : 'plus') + (fr ? 'Friends' : 'Add friend'); }
+function openChat(p, isNew) {
+  active = p; setAv($('pAvatar'), p);
+  $('pName').textContent = p.name + ', ' + p.age;
+  $('pLoc').innerHTML = icon('pin') + esc(p.city + ', ' + p.country) + ' · Online';
+  $('pBio').textContent = p.bio; friendBtn(p);
+  renderChat(p); $('typing').textContent = '';
+  $('sheet').classList.add('open'); $('dock').classList.add('hide'); document.body.classList.remove('docked');
+  if (isNew && !chatOf(p).length) theyWrite(p, fill(openers[Math.floor(Math.random() * openers.length)], p), 1200);
+}
+function send() {
+  const v = $('msg').value.trim(); if (!v || !active) return;
+  const p = active; chatOf(p).push({ w: 'me', t: v }); persist(); bubble(v, 'me'); $('msg').value = '';
+  theyWrite(p, fill(replies[Math.floor(Math.random() * replies.length)], p), 900 + Math.random() * 1500);
+}
+$('send').onclick = send; $('msg').addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
+$('addFriend').onclick = () => { if (!active || save.friends.includes(active.id)) return; save.friends.push(active.id); persist(); refreshStats(); friendBtn(active); toast('users', active.name + ' was added to your friends'); };
+function showDock() { $('dock').classList.remove('hide'); document.body.classList.add('docked'); }
+$('closeSheet').onclick = () => { $('sheet').classList.remove('open'); $('msg').blur(); if (S.mode !== 'flying' && S.mode !== 'searching') showDock(); };
+$('btnChats').onclick = () => {
+  const ids = Object.keys(save.chats).filter(id => save.chats[id].length);
+  $('chatList').innerHTML = ids.length ? '' : '<div class="empty">No chats yet. Tap FLY to meet someone.</div>';
+  ids.reverse().forEach(id => {
+    const p = people.find(x => x.id === id); if (!p) return;
+    const last = save.chats[id][save.chats[id].length - 1];
+    const b = document.createElement('button'); b.className = 'item';
+    b.innerHTML = '<div class="av"></div><div style="min-width:0;flex:1"><strong></strong><small></small></div>';
+    setAv(b.querySelector('.av'), p);
+    b.querySelector('strong').innerHTML = esc(p.name + ' · ' + p.city) + (save.friends.includes(p.id) ? icon('users') : '');
+    b.querySelector('small').textContent = (last.w === 'me' ? 'You: ' : '') + last.t;
+    b.onclick = () => { $('chats').classList.remove('open'); openChat(p, false); };
+    $('chatList').appendChild(b);
+  });
+  unread = 0; showUnread(); $('chats').classList.add('open');
+};
+$('closeChats').onclick = () => $('chats').classList.remove('open');
+
+
+/* ---------- start ---------- */
+setPref(save.pref);
+borderPromise.finally(() => { $('start').disabled = false; $('loadmsg').textContent = 'Ready for takeoff'; });
+setTimeout(() => { $('start').disabled = false; }, 6000);
+$('start').onclick = () => {
+  $('overlay').classList.add('hide'); S.mode = 'idle'; startExplore(); showDock();
+  setStatus('globe', 'Drag to spin the globe, then tap FLY');
+  toast('globe', 'Drag to spin the globe. Pinch to zoom.', 3200);
+};
+
+/* ---------- spin and zoom the globe (whenever the jet is parked and the chat is closed) ---------- */
+const orbit = { lat: 30, lng: 20, dist: 2.6, tLat: 30, tLng: 20, tDist: 2.6 };
+function startExplore() {
+  if (S.explore) return;
+  const ll = v2ll(camPos), d = camPos.length();
+  orbit.lat = orbit.tLat = clamp(ll.lat, -85, 85); orbit.lng = orbit.tLng = ll.lng; orbit.dist = orbit.tDist = clamp(d, 1.04, 4);
+  S.explore = true;
+}
+const canExplore = () => $('overlay').classList.contains('hide') && (S.mode === 'idle' || S.mode === 'landed') && !$('sheet').classList.contains('open') && !$('chats').classList.contains('open');
+const ptrs = new Map(); let pinch0 = 0;
+const pinchDist = () => { const [a, b] = [...ptrs.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
+canvas.addEventListener('pointerdown', e => {
+  if (!canExplore()) return;
+  startExplore(); canvas.setPointerCapture(e.pointerId);
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (ptrs.size === 2) pinch0 = pinchDist();
+});
+canvas.addEventListener('pointermove', e => {
+  const prev = ptrs.get(e.pointerId); if (!prev || !S.explore) return;
+  const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (ptrs.size === 1) {
+    const k = (orbit.tDist - 1) * 60 / innerHeight;  // degrees per pixel, slower when zoomed in
+    orbit.tLng -= dx * k / Math.max(0.25, Math.cos(orbit.tLat * D));
+    orbit.tLat = clamp(orbit.tLat + dy * k, -85, 85);
+  } else if (ptrs.size === 2) {
+    const d = pinchDist(); orbit.tDist = clamp(orbit.tDist * pinch0 / d, 1.04, 4); pinch0 = d;
+  }
+});
+const ptrEnd = e => { ptrs.delete(e.pointerId); if (ptrs.size === 2) pinch0 = pinchDist(); };
+canvas.addEventListener('pointerup', ptrEnd); canvas.addEventListener('pointercancel', ptrEnd);
+canvas.addEventListener('wheel', e => { if (!canExplore()) return; startExplore(); orbit.tDist = clamp(orbit.tDist * (e.deltaY > 0 ? 1.12 : 0.89), 1.04, 4); }, { passive: true });
+
+/* ---------- loop ---------- */
+const tmpM = new THREE.Matrix4(), bankQ = new THREE.Quaternion(), pitchQ = new THREE.Quaternion(), Z = new V3(0, 0, 1), X = new V3(1, 0, 0);
+const camPos = new V3(0, 0, 4), camUp = new V3(0, 1, 0), camLook = new V3();
+let last = performance.now(), trailAcc = 0, spin = 0, pitch = 0, camBlend = 0;
+// camera offsets relative to the jet: r = right, u = up, f = forward; l* = look-at point; upF = 0 horizon-up, 1 heading-up
+// nw = how much the view is turned so north stays at the top (0 = follow the jet, 1 = north up)
+const cam = { r: 0.022, u: 0.009, f: -0.004, lr: 0, lu: 0, lf: 0.003, upF: 0, nw: 0 };
+// One automatic camera: close behind the jet at takeoff, pulls back (north up) during cruise,
+// comes back down on approach, then rises over the destination so the whole city is in view.
+// Near the ground the camera looks at the jet from its right side and a little from above (the jet flies left to right);
+// up high it pulls back to the south so you see the globe with north at the top.
+function camSpec(z) {
+  const side = 1 - smooth(z * 1.6);
+  return { r: 0.022 * side, u: 0.009 + 0.45 * z, f: -0.004 * side - 0.3 * z, lr: 0, lu: 0, lf: 0.003 + 0.1 * z, upF: 0, nw: smooth(z * 1.4) };
+}
+let cityW = 0; // 0 = follow the jet, 1 = city overview
+camera.position.copy(camPos);
+
+function updateFlight(dt) {
+  const prevAlt = S.alt;
+  const toTD = S.sTD - S.s;
+  if (S.phase === 'taxi' || S.phase === 'air') {
+    // speed: accelerate on the departure runway, cruise, slow down on approach
+    const accel = S.vc * (0.18 + 0.82 * smooth(S.s / (S.roll0 + S.climbD * 0.6)));
+    const appr = S.vc * (0.32 + 0.68 * smooth(toTD / S.descD));
+    const want = Math.min(accel, appr);
+    S.v += (want - S.v) * Math.min(1, dt * 2.2);
+    S.v = Math.max(S.v, 0.006);
+    S.s += S.v * dt;
+    if (S.phase === 'taxi' && S.s > S.roll0) { S.phase = 'air'; setStatus('takeoff', 'Taking off…'); }
+    if (S.s >= S.sTD) { S.s = S.sTD; S.phase = 'roll'; S.rollV = S.v; S.dec = S.v * S.v / (2 * (S.total - S.sTD)); setStatus('land', 'Touchdown · Braking'); }
+  } else if (S.phase === 'roll') {
+    S.rollV = Math.max(0, S.rollV - S.dec * dt); S.v = S.rollV; S.s = Math.min(S.total, S.s + S.v * dt);
+    if (S.rollV < 0.0015 || S.s >= S.total - 1e-5) { land(); return; }
+  }
+  S.p.copy(pathPos(S.s)); S.f.crossVectors(S.axis, S.p).normalize();
+  S.alt = GEAR_H + altAt(S.s);
+  // pitch from climb angle (+ flare right before touchdown)
+  const slope = (S.alt - prevAlt) / Math.max(S.v * dt, 1e-6);
+  let wantPitch = clamp(slope * 2.2, -0.12, 0.28);
+  if (S.phase === 'air' && toTD < S.descD * 0.06) wantPitch = 0.12;
+  if (S.phase === 'roll') wantPitch = 0;
+  pitch += (wantPitch - pitch) * Math.min(1, dt * 3);
+  // status text
+  if (S.phase === 'air') {
+    const km = Math.max(0, angDist(S.p, S.target.v)) * R_KM;
+    if (toTD < S.descD) setStatus('land', 'Descending to land · ' + Math.round(km * 0.621371).toLocaleString('en-US') + ' mi');
+    else if (S.s < S.climbD) setStatus('takeoff', 'Climbing toward ' + S.target.city + ' · ' + Math.round(km * 0.621371).toLocaleString('en-US') + ' mi');
+    else setStatus('plane', 'Flying to ' + S.target.name + ' in ' + S.target.city + ' · ' + Math.round(km * 0.621371).toLocaleString('en-US') + ' mi');
+  }
+}
+
+function land() {
+  S.mode = 'landed'; S.phase = ''; S.v = 0; const p = S.target; S.last = p;
+  S.country = p.country; setIT($('country'), 'pin', p.city + ', ' + p.country);
+  if (!visited.has(p.country)) visited.add(p.country);
+  save.countries = [...visited]; save.flights++; persist(); refreshStats();
+  setStatus('chat', 'Landed in ' + p.city + ' · Chat is open');
+  setTimeout(() => openChat(p, true), 600);
+}
+
+function step(dt) {
+  if (S.mode === 'flying') updateFlight(dt);
+  else if (S.mode === 'searching') {
+    // turn on the ground toward the takeoff heading while searching
+    const ang = Math.atan2(new V3().crossVectors(S.f, S.f0).dot(S.p), S.f.dot(S.f0));
+    qTmp.setFromAxisAngle(S.p, Math.sign(ang) * Math.min(Math.abs(ang), dt * 1.6)); S.f.applyQuaternion(qTmp);
+    S.f.addScaledVector(S.p, -S.f.dot(S.p)).normalize();
+    S.searchT -= dt; if (S.searchT <= 0 && Math.abs(ang) < 0.02) startFlight();
+  }
+  // jet transform
+  const pos = S.p.clone().multiplyScalar(1 + S.alt);
+  plane.position.copy(pos);
+  tmpM.makeBasis(new V3().crossVectors(S.p, S.f), S.p, S.f); plane.quaternion.setFromRotationMatrix(tmpM);
+  pitchQ.setFromAxisAngle(X, -pitch); plane.quaternion.multiply(pitchQ);
+  bankQ.setFromAxisAngle(Z, 0); plane.quaternion.multiply(bankQ);
+
+  if (S.mode === 'flying' && S.phase === 'air') { trailAcc += dt; if (trailAcc > 0.04) { trailAcc = 0; trailPts.push(pos.clone().addScaledVector(S.f, -0.004)); if (trailPts.length > TRAIL) trailPts.shift(); } }
+  else if (trailPts.length && S.mode !== 'flying') trailPts.shift();
+  const arr = trailGeo.attributes.position.array, n = trailPts.length;
+  for (let i = 0; i < TRAIL; i++) { const pt = trailPts[Math.max(0, n - TRAIL + i)] || pos; arr[i * 3] = pt.x; arr[i * 3 + 1] = pt.y; arr[i * 3 + 2] = pt.z; }
+  trailGeo.attributes.position.needsUpdate = true;
+
+  // camera
+  if (S.explore) {
+    // the user is spinning / zooming the globe
+    const k = Math.min(1, dt * 10);
+    orbit.lat += (orbit.tLat - orbit.lat) * k; orbit.lng += (orbit.tLng - orbit.lng) * k; orbit.dist += (orbit.tDist - orbit.dist) * k;
+    camPos.copy(ll2v(orbit.lat, orbit.lng, orbit.dist)); camLook.set(0, 0, 0);
+    camUp.lerp(new V3(0, 1, 0), Math.min(1, dt * 5)).normalize();
+    cityLabel(S.camCity, cityW);
+  } else if (S.mode === 'intro') {
+    spin += dt * 0.08; const ll = v2ll(S.p);
+    camPos.lerp(ll2v(ll.lat - 8, ll.lng - 30 + Math.sin(spin) * 25, 2.6), Math.min(1, dt * 1.5)); camUp.set(0, 1, 0); camLook.set(0, 0, 0);
+  } else {
+    const lift = S.mode === 'flying' && S.hMax ? clamp((S.alt - GEAR_H) / S.hMax, 0, 1) : 0;
+    const want = camSpec(lift * Math.min(1, S.total / 0.4));
+    const k = Math.min(1, dt * 2.5);
+    for (const key in want) cam[key] += (want[key] - cam[key]) * k;
+    // reference direction: the jet's heading blended toward true north
+    const north = new V3(0, 1, 0).addScaledVector(S.p, -S.p.y);
+    if (north.lengthSq() < 1e-6) north.copy(S.f); north.normalize();
+    let fr = S.f.clone().multiplyScalar(1 - cam.nw).addScaledVector(north, cam.nw);
+    if (fr.lengthSq() < 0.01) fr = cam.nw > 0.5 ? north.clone() : S.f.clone().addScaledVector(new V3().crossVectors(S.f, S.p), 0.2);
+    fr.addScaledVector(S.p, -fr.dot(S.p)).normalize();
+    const right = new V3().crossVectors(fr, S.p);
+    const wp = pos.clone().addScaledVector(right, cam.r).addScaledVector(S.p, cam.u).addScaledVector(fr, cam.f);
+    if (wp.length() < 1.0015) wp.setLength(1.0015);
+    const wl = pos.clone().addScaledVector(right, cam.lr).addScaledVector(S.p, cam.lu).addScaledVector(fr, cam.lf);
+    const wu = S.p.clone().multiplyScalar(1 - cam.upF).addScaledVector(fr, cam.upF).normalize();
+    // city overview: above the destination (or the city we're parked in), a little to the south, north up
+    const wantCity = S.mode === 'landed' ? 1 : 0;
+    if (wantCity) S.camCity = S.target;   // keep the same city while the view eases back to the jet
+    const city = S.camCity;
+    cityW += (wantCity - cityW) * Math.min(1, dt * (wantCity ? 0.9 : 1.4));
+    if (city && cityW > 0.001) {
+      const c = city.v, cn = new V3(0, 1, 0).addScaledVector(c, -c.y); if (cn.lengthSq() < 1e-6) cn.set(1, 0, 0); cn.normalize();
+      const cp = c.clone().multiplyScalar(1 + CITY_R * 2.9).addScaledVector(cn, -CITY_R * 2.6);
+      const cl = c.clone().addScaledVector(cn, CITY_R * 0.15);
+      const w = smooth(cityW);
+      wp.lerp(cp, w); wl.lerp(cl, w); wu.lerp(c, w).normalize();
+    }
+    camBlend = Math.min(1, camBlend + dt * 0.8);           // smooth hand-off from the intro orbit
+    const b = camBlend >= 1 ? 1 : Math.min(1, dt * 2.5);
+    camPos.lerp(wp, b); camLook.lerp(wl, b); camUp.lerp(wu, b).normalize();
+    cityLabel(city, cityW);
+  }
+  camera.position.copy(camPos); camera.up.copy(camUp); camera.lookAt(camLook);
+
+  // marker pulse
+  const t = performance.now() / 1000;
+  people.forEach((p, i) => { const ph = (t * 0.7 + i * 0.13) % 1; p.ring.scale.setScalar(1 + ph * 1.6); p.ringMat.opacity = 0.75 * (1 - ph); });
+
+  if (S.mode === 'flying') {
+    S.cTimer -= dt;
+    if (S.cTimer <= 0 && countries.length) {
+      S.cTimer = 0.25; const ll = v2ll(S.p), c = countryAt(ll.lat, ll.lng);
+      if (c !== S.country) { S.country = c; c ? setIT($('country'), 'pin', c) : setIT($('country'), 'waves', 'Over the ocean'); if (c && !visited.has(c)) { visited.add(c); save.countries = [...visited]; persist(); refreshStats(); } }
+    }
+  }
+  targetLabel();
+  updateLabels(dt);
+}
+
+// Map labels (countries and cities). The list of nearby items is refreshed a few times per second,
+// every label is re-projected every frame (so it stays glued to the map), and labels never overlap:
+// more important labels are placed first and any label that would collide fades out.
+function makeLayer(cls, max, items, rangeOf, allow, pri) { return { cls, max, items, rangeOf, allow, pri, active: [], t: Math.random() * 0.2 }; }
+const layers = [
+  makeLayer('clabel', 45, () => countries, null, (c, a) => !(c.size < 6 && a > 0.05), c => c.area),
+  makeLayer('clabel city', 30, () => cityList, null,
+    (c, a) => (c.tier === 1 ? a < 0.5 : c.tier === 2 ? a < 0.18 : a < 0.07) && !(cityW > 0.5 && S.camCity && S.camCity.city === c.name), c => 10 - c.tier)
+];
+const lblPool = { clabel: [], 'clabel city': [] };
+const viewFocus = () => S.explore ? camPos.clone().normalize() : S.p;
+function refreshLayer(L, camAlt, focus, camDir, horizon) {
+  // every item that is on the visible side of the globe and inside the screen, most important first
+  const list = [], W = innerWidth, H = innerHeight;
+  for (const c of L.items()) {
+    if (!L.allow(c, camAlt) || c.lab.dot(camDir) <= horizon) continue;
+    proj.copy(c.lab).project(camera);
+    const x = (proj.x + 1) / 2 * W, y = (1 - proj.y) / 2 * H;
+    if (proj.z > 1 || x < -40 || x > W + 40 || y < 140 || y > H + 20) continue;
+    list.push(c);
+  }
+  list.sort((x, y) => L.pri(y) - L.pri(x) || angDist(focus, x.lab) - angDist(focus, y.lab));
+  const next = list.slice(0, L.max);
+  for (const c of L.active) if (!next.includes(c)) { c.el.style.display = 'none'; lblPool[L.cls].push(c.el); c.el = null; }
+  for (const c of next) if (!c.el) {
+    c.el = lblPool[L.cls].pop() || document.body.appendChild(Object.assign(document.createElement('div'), { className: L.cls }));
+    c.el.textContent = c.name; c.el.style.display = 'block'; c.el.style.opacity = 0; c.op = 0;
+    c.w = c.el.offsetWidth; c.h = c.el.offsetHeight;   // measured once, used for collision boxes
+  }
+  // important first: big countries / big cities, then the ones nearest the view
+  L.active = next.sort((x, y) => L.pri(y) - L.pri(x) || angDist(focus, x.lab) - angDist(focus, y.lab));
+}
+function updateLabels(dt) {
+  const camAlt = Math.max(0.0005, camera.position.length() - 1), focus = viewFocus();
+  const camDir = camera.position.clone().normalize(), horizon = 1 / (1 + camAlt);
+  const W = innerWidth, H = innerHeight, placed = [], PAD = 4;
+  for (const L of layers) {
+    if (!L.items().length || S.mode === 'intro') { L.active.forEach(c => { c.el.style.display = 'none'; lblPool[L.cls].push(c.el); c.el = null; }); L.active = []; continue; }
+    L.t -= dt; if (L.t <= 0) { L.t = 0.25; refreshLayer(L, camAlt, focus, camDir, horizon); }
+    for (const c of L.active) {
+      proj.copy(c.lab).project(camera);
+      const x = (proj.x + 1) / 2 * W, y = (1 - proj.y) / 2 * H;
+      const facing = (c.lab.dot(camDir) - horizon) / 0.015;          // fade near the horizon instead of popping
+      let want = clamp(facing, 0, 1);
+      if (proj.z > 1 || x < -60 || x > W + 60 || y < 150 || y > H + 20) want = 0;
+      if (want > 0.05) {
+        const box = [x - c.w / 2 - PAD, y - c.h / 2 - PAD / 2, x + c.w / 2 + PAD, y + c.h / 2 + PAD / 2];
+        if (placed.some(p => box[0] < p[2] && box[2] > p[0] && box[1] < p[3] && box[3] > p[1])) want = 0;
+        else placed.push(box);
+      }
+      c.op += (want - c.op) * Math.min(1, dt * 9);
+      c.el.style.opacity = c.op.toFixed(2);
+      c.el.style.visibility = c.op < 0.02 ? 'hidden' : 'visible';
+      c.el.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0) translate(-50%,-50%)';
+    }
+  }
+}
+
+const proj = new V3();
+function cityLabel(city, w) {
+  const L = $('cityLabel');
+  if (!city || w < 0.5) { L.style.display = 'none'; return; }
+  proj.copy(city.v).multiplyScalar(1 + CITY_R * 0.5).project(camera);
+  if (proj.z > 1) { L.style.display = 'none'; return; }
+  if (L.dataset.id !== city.id) { L.querySelector('b').textContent = city.city; L.querySelector('small').textContent = city.country; L.dataset.id = city.id; }
+  L.style.display = 'block'; L.style.opacity = ((w - 0.5) * 2).toFixed(2);
+  L.style.left = ((proj.x + 1) / 2 * innerWidth) + 'px'; L.style.top = ((1 - proj.y) / 2 * innerHeight - 40) + 'px';
+}
+function targetLabel() {
+  const L = $('tlabel'), t = S.target;
+  if (!t || S.mode !== 'flying' || cityW > 0.3) { L.style.display = 'none'; return; }
+  if (camera.position.clone().sub(t.v).dot(t.v) < 0) { L.style.display = 'none'; return; }
+  proj.copy(t.v).multiplyScalar(1.004).project(camera);
+  if (proj.z > 1 || Math.abs(proj.x) > 1.05 || Math.abs(proj.y) > 1.05) { L.style.display = 'none'; return; }
+  const sy = (1 - proj.y) / 2 * innerHeight;
+  if (sy < 170) { L.style.display = 'none'; return; } // keep clear of the top chips
+  if (L.dataset.id !== t.id) { L.innerHTML = '<span class="av ' + t.g + '">' + avatarSVG(t) + '</span>' + esc(t.name + ', ' + t.age + ' · ' + t.city); L.dataset.id = t.id; }
+  L.style.display = 'flex'; L.style.left = ((proj.x + 1) / 2 * innerWidth) + 'px'; L.style.top = sy + 'px';
+}
+
+function loop(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now; step(dt); renderer.render(scene, camera); requestAnimationFrame(loop); }
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
