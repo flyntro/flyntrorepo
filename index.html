@@ -298,7 +298,7 @@ async function syncClock() {
   }
 }
 syncClock(); setInterval(syncClock, 600000);
-const sunU = { value: new V3(1, 0, 0) };
+const sunU = { value: new V3(1, 0, 0) }, camU = { value: new V3(0, 0, 5) };
 function sunDirection(ms) {
   const n = ms / 86400000 + 2440587.5 - 2451545.0, R = Math.PI / 180;
   const L = 280.460 + 0.9856474 * n, g = (357.528 + 0.9856003 * n) * R;
@@ -314,14 +314,14 @@ const sunSprite = (() => {
   g.addColorStop(0, '#fff'); g.addColorStop(0.18, '#fff6b0'); g.addColorStop(0.4, '#ffd34daa'); g.addColorStop(1, '#ffb02000');
   x.fillStyle = g; x.fillRect(0, 0, 128, 128);
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }));
-  sp.scale.setScalar(0.22); sp.renderOrder = 5; scene.add(sp); return sp;
+  sp.scale.setScalar(6); sp.renderOrder = 5; scene.add(sp); return sp;
 })();
-function updateSun() { sunU.value.copy(sunDirection(Date.now() + clockOffset)); sunSprite.position.copy(sunU.value).multiplyScalar(1.03); }
+function updateSun() { sunU.value.copy(sunDirection(Date.now() + clockOffset)); sunSprite.position.copy(sunU.value).multiplyScalar(40); /* far away in space, not on the ground */ }
 updateSun();
 earthMat.onBeforeCompile = sh => {
-  sh.uniforms.sunDir = sunU;
+  sh.uniforms.sunDir = sunU; sh.uniforms.camPosW = camU;
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWN = position;');
-  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWN; uniform vec3 sunDir;');
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWN; uniform vec3 sunDir; uniform vec3 camPosW;');
   sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `
   #ifdef USE_MAP
     float sd = (texture2D(map, vMapUv).r - 0.5) * ${2 * 8}.0;      // signed distance to the coast in texels (+ = land)
@@ -329,11 +329,21 @@ earthMat.onBeforeCompile = sh => {
     float land = smoothstep(-aa, aa, sd);
     float lat = abs(vMapUv.y - 0.5) * 2.0;
     vec3 ocean = mix(vec3(0.0075, 0.141, 0.479), vec3(0.004, 0.050, 0.188), lat);     // deep blue, darker toward the poles
-    float dayness = smoothstep(-0.06, 0.10, dot(normalize(vWN), sunDir));   // 1 = day, 0 = night
-    float twi = 1.0 - smoothstep(0.0, 0.07, abs(dot(normalize(vWN), sunDir)));  // thin band on the day/night line
-    ocean = mix(ocean * vec3(0.10, 0.12, 0.22), ocean * 1.35 + vec3(0.03, 0.07, 0.10), dayness); // dark navy night, bright blue day
-    ocean += vec3(1.0, 0.62, 0.22) * twi * 0.28;                    // warm sunrise/sunset line
-    diffuseColor.rgb = mix(ocean, vec3(0.0), land);                // land is pure black
+    vec3 N = normalize(vWN), V = normalize(camPosW - vWN), Ls = normalize(sunDir);
+    float d = dot(N, Ls);                                              // 1 = sun overhead, 0 = sunrise/sunset line, -1 = midnight
+    float light = smoothstep(-0.30, 0.55, d);                           // gradual: brightest at noon, fading through dusk
+    float dayness = smoothstep(-0.12, 0.30, d);
+    vec3 night = ocean * vec3(0.07, 0.09, 0.17);
+    vec3 dayc = ocean * (0.85 + 0.65 * light) + vec3(0.02, 0.05, 0.08);
+    ocean = mix(night, dayc, light);
+    float dusk = smoothstep(-0.22, 0.0, d) * (1.0 - smoothstep(0.0, 0.22, d));    // wide soft dusk glow, not a hard line
+    ocean += vec3(0.55, 0.22, 0.30) * dusk * 0.18;
+    vec3 Hh = normalize(Ls + V);                                         // sun glint on the water
+    ocean += vec3(1.0, 0.93, 0.78) * pow(max(dot(N, Hh), 0.0), 140.0) * dayness * 0.75;
+    vec3 col = mix(ocean, vec3(0.0), land);                              // land is pure black
+    float rim = pow(1.0 - max(dot(N, V), 0.0), 3.0);                    // thin atmosphere at the edge, bright on the sunlit side
+    col += vec3(0.20, 0.45, 0.95) * rim * (0.08 + 0.55 * dayness);
+    diffuseColor.rgb = col;                // land is pure black
   #endif`);
 };
 scene.add(new THREE.Mesh(new THREE.SphereGeometry(1, 256, 192), earthMat));
@@ -946,7 +956,7 @@ function targetLabel() {
   L.style.display = 'flex'; L.style.left = ((proj.x + 1) / 2 * innerWidth) + 'px'; L.style.top = sy + 'px';
 }
 
-function loop(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now; updateSun(); step(dt); renderer.render(scene, camera); requestAnimationFrame(loop); }
+function loop(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now; updateSun(); step(dt); camU.value.copy(camera.position); renderer.render(scene, camera); requestAnimationFrame(loop); }
 requestAnimationFrame(loop);
 </script>
 </body>
