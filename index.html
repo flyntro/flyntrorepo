@@ -12,7 +12,7 @@
 <title>Flyntro: Meet Someone Anywhere in the World</title>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261201235120';
+window.APP_VERSION='20261201235601';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -1040,7 +1040,7 @@ function fly(test, instant) {
   tryPair();
 }
 function flyTo(t) {
-  if (!hinted) { hinted = true; setTimeout(() => toast('camera', 'Drag up or down to tilt the view, pinch to zoom. Double-tap to reset.', 4200), 2500); }
+  if (!hinted) { hinted = true; setTimeout(() => toast('camera', 'Drag with one finger to move the camera around the jet, pinch to zoom. Double-tap to reset.', 4200), 2500); }
   if (t.real && SESSION) addRecent(t.uid);
   if (S.explore) { S.explore = false; camBlend = 0; ptrs.clear(); }
   $('sheet').classList.remove('open'); $('msg').blur();
@@ -1256,7 +1256,7 @@ function sphereLerp(a, b, t) {
 let cityW = 0; // 0 = follow the jet, 1 = city overview
 // the person can rotate (drag) and zoom (pinch / wheel) the view around the jet while it flies
 const uv = { yaw: 0, pitch: 0, zoom: 1, tYaw: 0, tPitch: 0, tZoom: 1 };
-if (save.view && isFinite(save.view.yaw)) { uv.yaw = uv.tYaw = 0; uv.pitch = uv.tPitch = save.view.pitch; uv.zoom = uv.tZoom = save.view.zoom; }   // the view you left last time
+if (save.view && isFinite(save.view.yaw)) { uv.yaw = uv.tYaw = save.view.yaw; uv.pitch = uv.tPitch = save.view.pitch; uv.zoom = uv.tZoom = save.view.zoom; }   // the view you left last time
 let viewSaveT = 0;
 const saveView = () => { clearTimeout(viewSaveT); viewSaveT = setTimeout(() => { save.view = { yaw: uv.tYaw, pitch: uv.tPitch, zoom: uv.tZoom }; persist(); }, 400); };
 function resetView() { uv.tYaw = uv.tPitch = 0; uv.tZoom = 1; save.view = null; persist(); toast('camera', 'Camera reset', 1600); }
@@ -1276,7 +1276,7 @@ canvas.addEventListener('pointerdown', e => { if (!viewOn() || !$('overlay').cla
 canvas.addEventListener('pointermove', e => {
   const prev = vp.get(e.pointerId); if (!prev || !viewOn()) return;
   const dx = e.clientX - prev.x, dy = e.clientY - prev.y; vp.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (vp.size === 1) { uv.tPitch = clamp(uv.tPitch + dy * 0.006, -1.25, 1.25); }   // only tilt: north stays at the top
+  if (vp.size === 1) { uv.tYaw -= dx * 0.008; uv.tPitch = clamp(uv.tPitch + dy * 0.006, -1.25, 1.25); }   // one finger: move the camera around the jet; the poles stay locked (north is always the top of the screen)
   else if (vp.size === 2) { const d = vpDist(); uv.tZoom = clamp(uv.tZoom * vp0 / d, 0.1, 40); vp0 = d; }
 });
 const vpEnd = e => { vp.delete(e.pointerId); if (vp.size === 2) vp0 = vpDist(); saveView(); };
