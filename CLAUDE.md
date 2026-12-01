@@ -63,6 +63,9 @@ Done: globe, flight and cameras, real-time day/night with sun, jet model fixes, 
 - Camera moves along the globe (`sphereLerp`), never through it, and is clamped above the surface.
 - Contact email: mendurb@gmail.com (Terms + Privacy).
 
+- FLY searches up to 5 s for a real person (countdown on the button, min 1.5 s; click again cancels). TEST and "Fly to someone new" in a chat pick instantly. If the person is within ~760 km, or in the same country within ~2200 km, the jet flies the long way around the globe and lands in that city (`S.loop`, axis negated, `S.total = 2π − distance`).
+- Chat: real chats are rendered incrementally (no re-draw, no flicker, keeps your scroll place unless near the bottom), pending messages are dimmed, a failed message returns to the input, opening a chat no longer rewrites the chat document. Viewport meta has `interactive-widget=resizes-content` so the keyboard doesn't hide the input.
+
 ## TODO (next)
 - Moderation: review `reports` in the Firebase console; maybe a simple admin view. Ban = delete the user's profile and disable the account in Firebase Auth.
 - Delete a user's messages on account deletion (needs Cloud Functions = Blaze plan, or a manual cleanup).

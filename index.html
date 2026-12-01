@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#06101d">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -12,7 +12,7 @@
 <title>Flyntro: Meet Someone Anywhere in the World</title>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261201223041';
+window.APP_VERSION='20261201224145';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -149,6 +149,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .btn.primary{background:linear-gradient(100deg,var(--acc),var(--acc2));color:#03111b;border:0}
 .btn:disabled{opacity:.45}
 .messages{flex:1;min-height:80px;overflow:auto;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:14px;background:#00000025;touch-action:pan-y;user-select:text;-webkit-user-select:text}
+.bubble.still{animation:none}.bubble.pending{opacity:.6}
 .bubble{max-width:82%;padding:8px 11px;border-radius:14px 14px 14px 4px;background:#ffffff14;font-size:13px;overflow-wrap:anywhere;animation:pop .25s}
 .mine{align-self:flex-end;background:#2678d8;border-radius:14px 14px 4px 14px}
 .sys{align-self:center;background:none;color:var(--muted);font-size:11px;text-align:center}
@@ -932,11 +933,31 @@ function pickPerson(test) {
   return list[Math.floor(Math.random() * list.length)];
 }
 const setStatus = (ic, t) => setIT($('statusTxt'), ic, t);
-function fly(test) {
+let finding = null;
+const resetFlyBtn = () => { $('flyBtn').innerHTML = icon('plane') + 'FLY'; };
+function cancelFinding() { if (!finding) return; clearInterval(finding.iv); finding = null; resetFlyBtn(); }
+function fly(test, instant) {
   if (S.mode === 'searching' || S.mode === 'flying') return;
   test = test === true;
-  const t = pickPerson(test);
-  if (!t) { toast(test ? 'search' : 'users', test ? 'No demo profile fits your filters.' : 'No one online fits your choices right now. Try again later, or tap TEST for a demo.', 3600); return; }
+  if (finding) { cancelFinding(); if (!test) { setStatus('globe', 'Drag to spin the globe, then tap FLY'); toast('search', 'Search cancelled', 1800); return; } }
+  if (test || !me || instant) {
+    const t = pickPerson(test);
+    if (!t) { toast(test ? 'search' : 'users', test ? 'No demo profile fits your filters.' : 'No one online fits your choices right now. Try again later, or tap TEST for a demo.', 3600); return; }
+    flyTo(t); return;
+  }
+  // FLY: look for a real person for up to 5 seconds, with a countdown on the button
+  const t0 = performance.now(); finding = { iv: 0 };
+  setStatus('search', 'Looking for someone online…');
+  const tick = () => {
+    const el = (performance.now() - t0) / 1000;
+    $('flyBtn').innerHTML = icon('search') + 'Searching… ' + Math.max(0, Math.ceil(5 - el)) + 's';
+    const t = el >= 1.5 ? pickPerson(false) : null;   // a short moment of searching even when someone is found right away
+    if (t) { cancelFinding(); flyTo(t); return; }
+    if (el >= 5) { cancelFinding(); setStatus('globe', 'Drag to spin the globe, then tap FLY'); toast('users', 'No one online fits your choices right now. Try again in a moment, or tap TEST for a demo.', 3800); }
+  };
+  finding.iv = setInterval(tick, 300); tick();
+}
+function flyTo(t) {
   if (S.explore) { S.explore = false; camBlend = 0; ptrs.clear(); }
   $('sheet').classList.remove('open'); $('msg').blur();
   $('dock').classList.add('hide'); document.body.classList.remove('docked');
@@ -944,14 +965,17 @@ function fly(test) {
   S.target = t;
   S.A = S.p.clone();
   S.axis = new V3().crossVectors(S.A, t.v); if (S.axis.lengthSq() < 1e-12) S.axis.set(0, 1, 0).cross(S.A); S.axis.normalize();
+  const dist = angDist(S.A, t.v), here = (() => { const ll = v2ll(S.A); return canon(countryAt(ll.lat, ll.lng) || S.country || ''); })();
+  S.loop = dist < 0.12 || (!!t.country && t.country === here && dist < 0.35);   // close by or same country: fly far away and come back to land in the same city
+  if (S.loop) S.axis.negate();
   S.f0 = new V3().crossVectors(S.axis, S.A).normalize();   // takeoff heading
-  S.total = Math.max(angDist(S.A, t.v), RW_LEN * 1.6);  // the jet comes to a stop right on the person's dot
+  S.total = S.loop ? 2 * Math.PI - dist : Math.max(dist, RW_LEN * 1.6);  // the jet comes to a stop right on the person's dot
   const cruise = S.total - RW_LEN;
   S.sTD = S.total - RW_LEN * 0.62;                       // touchdown point
   S.hMax = 0.008 + Math.min(1, cruise / 0.6) * 0.05;
   S.climbD = clamp(cruise * 0.3, 0.02, 0.18);
   S.descD = clamp(cruise * 0.45, 0.03, 0.32);           // descent starts well before the destination
-  S.vc = clamp(S.total / 6, 0.025, 0.15);
+  S.vc = S.loop ? 0.34 : clamp(S.total / 6, 0.025, 0.15);
   S.roll0 = RW_LEN * 0.35;
   S.s = 0; S.v = 0; S.phase = 'taxi'; S.searchT = 1.4;
   trailPts.length = 0;
@@ -962,13 +986,19 @@ function startFlight() {
   S.mode = 'flying'; setStatus('takeoff', 'Rolling for takeoff…');
   toast('users', 'Found someone: ' + t.name + ', ' + t.age + ' · ' + t.city);
 }
-$('flyBtn').onclick = () => fly(false); $('testBtn').onclick = () => fly(true); $('again').onclick = () => fly(!!(active && active.demo));
+$('flyBtn').onclick = () => fly(false); $('testBtn').onclick = () => fly(true); $('again').onclick = () => fly(!!(active && active.demo), true);
 
 /* ---------- chat ---------- */
 let active = null, typingT = null, unread = 0;
 const chatOf = p => save.chats[p.id] || (save.chats[p.id] = []);
-function bubble(text, who) { const b = document.createElement('div'); b.className = 'bubble' + (who === 'me' ? ' mine' : who === 'sys' ? ' sys' : ''); b.textContent = text; $('messages').appendChild(b); $('messages').scrollTop = 1e6; }
-function renderChat(p) { $('messages').innerHTML = ''; bubble('You met in ' + p.city, 'sys'); chatOf(p).forEach(m => bubble(m.t, m.w)); }
+const nearBottom = () => { const m = $('messages'); return m.scrollHeight - m.scrollTop - m.clientHeight < 90; };
+const toBottom = () => { const m = $('messages'); m.scrollTop = m.scrollHeight; };
+function bubble(text, who, id, still) {   // keeps your place if you scrolled up; sticks to the bottom otherwise
+  const m = $('messages'), stick = who === 'me' || nearBottom();
+  const b = document.createElement('div'); b.className = 'bubble' + (who === 'me' ? ' mine' : who === 'sys' ? ' sys' : '') + (still ? ' still' : '');
+  b.textContent = text; if (id) b.dataset.id = id; m.appendChild(b); if (stick) toBottom(); return b;
+}
+function renderChat(p) { $('messages').innerHTML = ''; bubble('You met in ' + p.city, 'sys'); chatOf(p).forEach(m => bubble(m.t, m.w, null, true)); toBottom(); }
 function showUnread() { let n = unread; realChats.forEach(c => { if (c.unread) n++; }); const d = $('unread'); d.textContent = n; d.style.display = n ? 'grid' : 'none'; }
 function theyWrite(p, text, delay) {
   clearTimeout(typingT); $('typing').textContent = p.name + ' is typing…';
@@ -999,11 +1029,12 @@ function openChat(p, isNew) {
 }
 function send() {
   const v = $('msg').value.trim(); if (!v || !active) return;
-  if (active.real) { sendReal(active, v); $('msg').value = ''; return; }
+  if (active.real) { $('msg').value = ''; sendReal(active, v).then(ok => { if (ok === false && !$('msg').value) $('msg').value = v; }); return; }
   const p = active; chatOf(p).push({ w: 'me', t: v }); persist(); bubble(v, 'me'); $('msg').value = '';
   theyWrite(p, fill(replies[Math.floor(Math.random() * replies.length)], p), 900 + Math.random() * 1500);
 }
-$('send').onclick = send; $('msg').addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
+$('msg').addEventListener('focus', () => setTimeout(toBottom, 350));
+$('send').onclick = send; $('msg').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); send(); } });
 $('addFriend').onclick = () => { if (!active || save.friends.includes(active.id)) return; save.friends.push(active.id); persist(); refreshStats(); friendBtn(active); toast('users', active.name + ' was added to your friends'); };
 /* ---------- who to meet: age and country filters ---------- */
 const filterSummary = () => { const f = save.filters; return 'Ages ' + f.ageMin + '–' + f.ageMax + ' · ' + (f.mode === 'all' || !f.countries.length ? 'All countries' : f.mode === 'only' ? f.countries.length + (f.countries.length === 1 ? ' country only' : ' countries only') : 'Except ' + f.countries.length + (f.countries.length === 1 ? ' country' : ' countries')); };
@@ -1170,7 +1201,7 @@ function updateFlight(dt) {
   pitch += (wantPitch - pitch) * Math.min(1, dt * 3);
   // status text
   if (S.phase === 'air') {
-    const km = Math.max(0, angDist(S.p, S.target.v)) * R_KM;
+    const km = Math.max(0, S.total - S.s) * R_KM;
     if (toTD < S.descD) setStatus('land', 'Descending to land · ' + Math.round(km * 0.621371).toLocaleString('en-US') + ' mi');
     else if (S.s < S.climbD) setStatus('takeoff', 'Climbing toward ' + S.target.city + ' · ' + Math.round(km * 0.621371).toLocaleString('en-US') + ' mi');
     else setStatus('plane', 'Flying to ' + S.target.name + ' in ' + S.target.city + ' · ' + Math.round(km * 0.621371).toLocaleString('en-US') + ' mi');
@@ -1435,7 +1466,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) pres
 function stopRealChat() { if (unsubMsgs) { unsubMsgs(); unsubMsgs = null; } openChatId = null; }
 async function ensureChat(p) {
   const members = [SESSION.uid, p.uid].sort(), id = members.join('_');
-  try { await fb.setDoc(fb.doc(fb.db, 'chats', id), { members, updatedAt: fb.serverTimestamp() }, { merge: true }); } catch (e) { console.warn('chat', e); }
+  try { const ref = fb.doc(fb.db, 'chats', id); if (!(await fb.getDoc(ref)).exists()) await fb.setDoc(ref, { members, updatedAt: fb.serverTimestamp() }); } catch (e) { console.warn('chat', e); }
   return id;
 }
 async function openRealChat(p, isNew) {
@@ -1446,20 +1477,28 @@ async function openRealChat(p, isNew) {
   const id = await ensureChat(p); if (active !== p) return;
   openChatId = id;
   const q = fb.query(fb.collection(fb.db, 'chats', id, 'messages'), fb.orderBy('at'), fb.limitToLast(200));
-  unsubMsgs = fb.onSnapshot(q, snap => {
+  const sys = $('messages').firstChild; let first = true;
+  unsubMsgs = fb.onSnapshot(q, { includeMetadataChanges: true }, snap => {
     if (openChatId !== id) return;
-    $('messages').innerHTML = ''; bubble(isNew && snap.empty ? hello : 'Chat with ' + p.name, 'sys');
-    snap.forEach(m => { const d = m.data(); bubble(d.text, d.from === SESSION.uid ? 'me' : 'them'); });
+    // only add or update what changed, so the chat never re-draws, flickers or jumps
+    snap.docChanges({ includeMetadataChanges: true }).forEach(ch => {
+      const d = ch.doc.data(), mid = ch.doc.id; let el = $('messages').querySelector('[data-id="' + mid + '"]');
+      if (ch.type === 'removed') { if (el) el.remove(); return; }
+      if (!el) el = bubble(d.text, d.from === SESSION.uid ? 'me' : 'them', mid, first);
+      el.classList.toggle('pending', ch.doc.metadata.hasPendingWrites);
+    });
+    if (first) { first = false; if (sys) sys.textContent = isNew && snap.empty ? hello : 'Chat with ' + p.name; toBottom(); }
     const c = realChats.get(id); save.read[id] = Date.now(); if (c) c.unread = false; persist(); showUnread();
   }, e => { console.warn('messages', e); bubble('Messages could not be loaded.', 'sys'); });
 }
 async function sendReal(p, text) {
-  if (!me) { toast('user', 'Finish your profile first', 2600); return; }
+  if (!me) { toast('user', 'Finish your profile first', 2600); return false; }
   const id = openChatId || await ensureChat(p);
   try {
     await fb.addDoc(fb.collection(fb.db, 'chats', id, 'messages'), { from: SESSION.uid, text: text.slice(0, 500), at: fb.serverTimestamp() });
     await fb.updateDoc(fb.doc(fb.db, 'chats', id), { lastText: text.slice(0, 100), lastFrom: SESSION.uid, updatedAt: fb.serverTimestamp() });
-  } catch (e) { console.warn('send', e); toast('x', 'Message not sent. Check your connection.', 3000); }
+    return true;
+  } catch (e) { console.warn('send', e); toast('x', 'Message not sent. Check your connection.', 3000); return false; }
 }
 function reportReal(p, reason) {
   if (!me || !p.real) return;
