@@ -12,7 +12,7 @@
 <title>Flyntro: Meet Someone Anywhere in the World</title>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261201232952';
+window.APP_VERSION='20261201233422';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -1217,8 +1217,8 @@ const camPos = new V3(0, 0, 4), camUp = new V3(0, 1, 0), camLook = new V3();
 let last = performance.now(), trailAcc = 0, spin = 0, pitch = 0, camBlend = 0;
 // camera offsets relative to the jet: r = right, u = up, f = forward; l* = look-at point; upF = 0 horizon-up, 1 heading-up
 // nw = how much the view is turned so north stays at the top (0 = follow the jet, 1 = north up)
-// no automatic camera movement: a fixed starting view (right/up/behind the jet, looking at it) that the person rotates and zooms
-const cam = { r: 0.05, u: 0.03, f: -0.02, lr: 0, lu: 0, lf: 0, upF: 0, nw: 0 };
+// no automatic camera movement and no self-rotation: a fixed north-up view (from the south, above, looking at the jet) that the person rotates and zooms
+const cam = { r: 0.02, u: 0.07, f: -0.08, lr: 0, lu: 0, lf: 0, upF: 0, nw: 1 };   // north always at the top (nw: 1), a bit farther from the jet
 // One automatic camera: close behind the jet at takeoff, pulls back (north up) during cruise,
 // comes back down on approach, then rises over the destination so the whole city is in view.
 // Near the ground the camera looks at the jet from its right side and a little from above (the jet flies left to right);
