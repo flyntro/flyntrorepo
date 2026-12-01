@@ -69,7 +69,7 @@ Done: globe, flight and cameras, real-time day/night with sun, jet model fixes, 
 - **Location is mandatory**: after sign-in `requireLocation()` locks the app (`#locGate`) until GPS is allowed; city is found only from the device (BigDataCloud reverse geocode + Open-Meteo for the city centre), the profile city is read-only and re-synced on launch/foreground (`syncLocation`). Exact GPS is never stored; profile keeps city, country and city-centre coordinates rounded to 2 decimals.
 - Pairing is random but shared: everyone sorts the searchers by `hash32(uid + 15-second slot)`, greedy pairs; each search carries `avoid` (uids met in the last hour, kept in localStorage) and both sides must accept each other.
 
-- Camera: the 20 numbered presets were removed (owner liked none). The automatic camera (`camSpec`) stays; during flight the person can drag to rotate and pinch / wheel to zoom around the jet (`uv`, `applyUserView`), double-tap resets; it resets at each new flight.
+- Camera: **no automatic movement** (owner's wish). Fixed starting view (`cam`: right/up/behind the jet, looking at it); the person rotates (drag) and zooms (pinch / wheel, 0.1×–40×) around the jet (`uv`, `applyUserView`). The last view is saved per account (`save.view`) and restored next time; the reset button (top right, only while flying / landed) or a double-tap clears it. No city overview on landing.
 
 ## TODO (next)
 - Moderation: review `reports` in the Firebase console; maybe a simple admin view. Ban = delete the user's profile and disable the account in Firebase Auth.

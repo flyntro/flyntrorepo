@@ -12,7 +12,7 @@
 <title>Flyntro: Meet Someone Anywhere in the World</title>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261201232408';
+window.APP_VERSION='20261201232952';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -214,6 +214,7 @@ body.docked .toast{bottom:calc(262px + env(safe-area-inset-bottom))}
     <div class="stats glass"><span><i data-i="globe"></i><b id="sCountries">0</b> countries</span><span><i data-i="users"></i><b id="sFriends">0</b> friends</span><span><i data-i="plane"></i><b id="sFlights">0</b></span></div>
   </div>
   <div class="tools">
+    <button class="tool glass" id="btnCamReset" title="Reset camera" hidden><i data-i="reset"></i></button>
     <button class="tool glass" id="btnAcct" title="Account"><i data-i="user"></i></button>
     <button class="tool glass" id="btnChats" title="Chats"><i data-i="chat"></i><span class="dot" id="unread"></span></button>
   </div>
@@ -352,6 +353,7 @@ const $ = id => document.getElementById(id);
 const IC = {
   plane: '<path fill="currentColor" stroke="none" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/>',
   camera: '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
+  reset: '<path d="M1 4v6h6"/><path d="M3.5 15a9 9 0 1 0 2.1-9.4L1 10"/>',
   sliders: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
   flag: '<path d="M4 22V4"/><path d="M4 4h13l-2.5 4.5L17 13H4"/>',
   chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
@@ -1016,8 +1018,7 @@ function fly(test, instant) {
   tryPair();
 }
 function flyTo(t) {
-  uv.tYaw = uv.tPitch = 0; uv.tZoom = 1;
-  if (!hinted) { hinted = true; setTimeout(() => toast('camera', 'Drag to rotate the view, pinch to zoom. Double-tap to reset.', 4200), 2500); }
+  if (!hinted) { hinted = true; setTimeout(() => toast('camera', 'Drag to rotate the view, pinch to zoom. Use the reset button to go back.', 4200), 2500); }
   if (t.real && SESSION) addRecent(t.uid);
   if (S.explore) { S.explore = false; camBlend = 0; ptrs.clear(); }
   $('sheet').classList.remove('open'); $('msg').blur();
@@ -1216,15 +1217,12 @@ const camPos = new V3(0, 0, 4), camUp = new V3(0, 1, 0), camLook = new V3();
 let last = performance.now(), trailAcc = 0, spin = 0, pitch = 0, camBlend = 0;
 // camera offsets relative to the jet: r = right, u = up, f = forward; l* = look-at point; upF = 0 horizon-up, 1 heading-up
 // nw = how much the view is turned so north stays at the top (0 = follow the jet, 1 = north up)
-const cam = { r: 0.022, u: 0.009, f: -0.004, lr: 0, lu: 0, lf: 0.003, upF: 0, nw: 0 };
+// no automatic camera movement: a fixed starting view (right/up/behind the jet, looking at it) that the person rotates and zooms
+const cam = { r: 0.05, u: 0.03, f: -0.02, lr: 0, lu: 0, lf: 0, upF: 0, nw: 0 };
 // One automatic camera: close behind the jet at takeoff, pulls back (north up) during cruise,
 // comes back down on approach, then rises over the destination so the whole city is in view.
 // Near the ground the camera looks at the jet from its right side and a little from above (the jet flies left to right);
 // up high it pulls back to the south so you see the globe with north at the top.
-function camSpec(z) {
-  const side = 1 - smooth(z * 1.6);
-  return { r: 0.042 * side, u: 0.026 + 0.45 * z, f: -0.008 * side - 0.3 * z, lr: 0, lu: 0, lf: 0.003 + 0.1 * z, upF: 0, nw: smooth(z * 1.4) };
-}
 // move a point toward another one along the globe (keep the distance from the center blended too), never through it
 function sphereLerp(a, b, t) {
   const la = a.length(), lb = b.length(); if (la < 1e-6 || lb < 1e-6) return a.lerp(b, t);
@@ -1235,7 +1233,11 @@ function sphereLerp(a, b, t) {
 let cityW = 0; // 0 = follow the jet, 1 = city overview
 // the person can rotate (drag) and zoom (pinch / wheel) the view around the jet while it flies
 const uv = { yaw: 0, pitch: 0, zoom: 1, tYaw: 0, tPitch: 0, tZoom: 1 };
-const viewOn = () => S.mode === 'flying' || S.mode === 'searching';
+if (save.view && isFinite(save.view.yaw)) { uv.yaw = uv.tYaw = save.view.yaw; uv.pitch = uv.tPitch = save.view.pitch; uv.zoom = uv.tZoom = save.view.zoom; }   // the view you left last time
+let viewSaveT = 0;
+const saveView = () => { clearTimeout(viewSaveT); viewSaveT = setTimeout(() => { save.view = { yaw: uv.tYaw, pitch: uv.tPitch, zoom: uv.tZoom }; persist(); }, 400); };
+function resetView() { uv.tYaw = uv.tPitch = 0; uv.tZoom = 1; save.view = null; persist(); toast('camera', 'Camera reset', 1600); }
+const viewOn = () => S.mode === 'flying' || S.mode === 'searching' || S.mode === 'landed';
 function applyUserView(wp, wl, dt) {
   const k = Math.min(1, dt * 8);
   uv.yaw += (uv.tYaw - uv.yaw) * k; uv.pitch += (uv.tPitch - uv.pitch) * k; uv.zoom += (uv.tZoom - uv.zoom) * k;
@@ -1245,6 +1247,7 @@ function applyUserView(wp, wl, dt) {
   const ax = new V3().crossVectors(S.p, d); if (ax.lengthSq() > 1e-12) { ax.normalize(); d.applyAxisAngle(ax, -uv.pitch); }
   wp.copy(wl).add(d.setLength(len));
 }
+$('btnCamReset').onclick = resetView;
 const vp = new Map(); let vp0 = 0, hinted = false;
 const vpDist = () => { const [a, b] = [...vp.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
 canvas.addEventListener('pointerdown', e => { if (!viewOn() || !$('overlay').classList.contains('hide')) return; canvas.setPointerCapture(e.pointerId); vp.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (vp.size === 2) vp0 = vpDist(); });
@@ -1252,12 +1255,12 @@ canvas.addEventListener('pointermove', e => {
   const prev = vp.get(e.pointerId); if (!prev || !viewOn()) return;
   const dx = e.clientX - prev.x, dy = e.clientY - prev.y; vp.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (vp.size === 1) { uv.tYaw -= dx * 0.008; uv.tPitch = clamp(uv.tPitch + dy * 0.006, -1.25, 1.25); }
-  else if (vp.size === 2) { const d = vpDist(); uv.tZoom = clamp(uv.tZoom * vp0 / d, 0.15, 8); vp0 = d; }
+  else if (vp.size === 2) { const d = vpDist(); uv.tZoom = clamp(uv.tZoom * vp0 / d, 0.1, 40); vp0 = d; }
 });
-const vpEnd = e => { vp.delete(e.pointerId); if (vp.size === 2) vp0 = vpDist(); };
+const vpEnd = e => { vp.delete(e.pointerId); if (vp.size === 2) vp0 = vpDist(); saveView(); };
 canvas.addEventListener('pointerup', vpEnd); canvas.addEventListener('pointercancel', vpEnd);
-canvas.addEventListener('wheel', e => { if (viewOn()) uv.tZoom = clamp(uv.tZoom * (e.deltaY > 0 ? 1.12 : 0.89), 0.15, 8); }, { passive: true });
-canvas.addEventListener('dblclick', () => { uv.tYaw = uv.tPitch = 0; uv.tZoom = 1; });   // double-tap: back to the automatic view
+canvas.addEventListener('wheel', e => { if (viewOn()) { uv.tZoom = clamp(uv.tZoom * (e.deltaY > 0 ? 1.12 : 0.89), 0.1, 40); saveView(); } }, { passive: true });
+canvas.addEventListener('dblclick', () => { if (viewOn()) resetView(); });   // double-tap: back to the starting view
 camera.position.copy(camPos);
 
 function updateFlight(dt) {
@@ -1337,10 +1340,6 @@ function step(dt) {
     spin += dt * 0.08; const ll = v2ll(S.p);
     sphereLerp(camPos, ll2v(ll.lat - 8, ll.lng - 30 + Math.sin(spin) * 25, 2.6), Math.min(1, dt * 1.5)); camUp.set(0, 1, 0); camLook.set(0, 0, 0);
   } else {
-    const lift = S.mode === 'flying' && S.hMax ? clamp((S.alt - GEAR_H) / S.hMax, 0, 1) : 0;
-    const want = camSpec(lift * Math.min(1, S.total / 0.4));
-    const k = Math.min(1, dt * 2.5);
-    for (const key in want) cam[key] += (want[key] - cam[key]) * k;
     // reference direction: the jet's heading blended toward true north
     const north = new V3(0, 1, 0).addScaledVector(S.p, -S.p.y);
     if (north.lengthSq() < 1e-6) north.copy(S.f); north.normalize();
@@ -1352,9 +1351,9 @@ function step(dt) {
     if (wp.length() < 1.0015) wp.setLength(1.0015);
     const wl = pos.clone().addScaledVector(right, cam.lr).addScaledVector(S.p, cam.lu).addScaledVector(fr, cam.lf);
     const wu = S.p.clone().multiplyScalar(1 - cam.upF).addScaledVector(fr, cam.upF).normalize();
-    if (viewOn()) applyUserView(wp, wl, dt); else { uv.tYaw = uv.tPitch = 0; uv.tZoom = 1; uv.yaw = uv.pitch = 0; uv.zoom = 1; }
+    if (viewOn()) applyUserView(wp, wl, dt);
     // city overview: above the destination (or the city we're parked in), a little to the south, north up
-    const wantCity = S.mode === 'landed' ? 1 : 0;
+    const wantCity = 0;   // no automatic city overview either
     if (wantCity) S.camCity = S.target;   // keep the same city while the view eases back to the jet
     const city = S.camCity;
     cityW += (wantCity - cityW) * Math.min(1, dt * (wantCity ? 0.9 : 1.4));
@@ -1422,6 +1421,7 @@ function refreshLayer(L, camAlt, focus, camDir, horizon) {
   L.active = next.sort((x, y) => L.pri(y) - L.pri(x) || (x.name < y.name ? -1 : 1));   // stable order: labels keep their spot while you move
 }
 function updateLabels(dt) {
+  { const show = viewOn(); if ($('btnCamReset').hidden === show) $('btnCamReset').hidden = !show; }
   const camAlt = Math.max(0.0005, camera.position.length() - 1), focus = viewFocus();
   const camDir = camera.position.clone().normalize(), horizon = 1 / (1 + camAlt);
   const W = innerWidth, H = innerHeight, placed = [], PAD = 4;
