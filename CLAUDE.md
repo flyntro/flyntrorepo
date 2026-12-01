@@ -72,6 +72,8 @@ Done: globe, flight and cameras, real-time day/night with sun, jet model fixes, 
 - Camera: north-up and never rotates by itself (`cam`, `nw: 1`). **Automatic zoom only** (`autoScale`: close on the ground, farther in the air, smooth); the person adds rotate (drag) and zoom (pinch / wheel) around the jet (`uv`, `applyUserView`), saved per account (`save.view`); double-tap resets (there is no reset button, owner removed it). No city overview on landing.
 - Contrail: a camera-facing ribbon (`updateTrail`), constant ~2-3 px wide, head glued to the jet's tail, points spaced by distance (`TRAIL_STEP`); after touchdown it shortens toward the jet and fades out (40 points/s).
 
+- Flight altitude: gentle S-curve (cosine) for the climb and the descent (`altAt`), climb over ~40% and descent over ~50% of the cruise distance, cruise height `hMax` up to 0.085 earth radii. No sudden rise or drop.
+
 ## TODO (next)
 - Moderation: review `reports` in the Firebase console; maybe a simple admin view. Ban = delete the user's profile and disable the account in Firebase Auth.
 - Delete a user's messages on account deletion (needs Cloud Functions = Blaze plan, or a manual cleanup).

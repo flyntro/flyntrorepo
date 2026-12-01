@@ -12,7 +12,7 @@
 <title>Flyntro: Meet Someone Anywhere in the World</title>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261201234028';
+window.APP_VERSION='20261201234622';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -921,8 +921,8 @@ const qTmp = new THREE.Quaternion();
 function pathPos(s) { qTmp.setFromAxisAngle(S.axis, s); return S.A.clone().applyQuaternion(qTmp).normalize(); }
 function altAt(s) {
   if (s <= S.roll0 || s >= S.sTD) return 0;
-  // linear glide slope near the ground, smooth transition to cruise higher up
-  const prof = x => { x = clamp(x, 0, 1); return x < 0.3 ? 0.18 * x / 0.3 : 0.18 + 0.82 * smooth((x - 0.3) / 0.7); };
+  // one long, gentle S-curve for the climb and the same for the descent: no sudden jump up or down
+  const prof = x => { x = clamp(x, 0, 1); return 0.5 - 0.5 * Math.cos(Math.PI * x); };
   return S.hMax * Math.min(prof((s - S.roll0) / S.climbD), prof((S.sTD - s) / S.descD));
 }
 // contrail: a flat ribbon with the same width on screen at any zoom (a 1-pixel line flickers). Its head is always exactly at the jet's tail.
@@ -1053,9 +1053,9 @@ function flyTo(t) {
   S.total = S.loop ? 2 * Math.PI - dist : Math.max(dist, RW_LEN * 1.6);  // the jet comes to a stop right on the person's dot
   const cruise = S.total - RW_LEN;
   S.sTD = S.total - RW_LEN * 0.62;                       // touchdown point
-  S.hMax = 0.008 + Math.min(1, cruise / 0.6) * 0.05;
-  S.climbD = clamp(cruise * 0.3, 0.02, 0.18);
-  S.descD = clamp(cruise * 0.45, 0.03, 0.32);           // descent starts well before the destination
+  S.hMax = 0.010 + Math.min(1, cruise / 0.6) * 0.075;   // cruises higher than before
+  S.climbD = clamp(cruise * 0.4, 0.03, 0.55);           // long, gradual climb
+  S.descD = clamp(cruise * 0.5, 0.04, 0.7);             // long, gradual descent that starts early
   S.vc = S.loop ? 0.34 : clamp(S.total / 6, 0.025, 0.15);
   S.roll0 = RW_LEN * 0.35;
   S.s = 0; S.v = 0; S.phase = 'taxi'; S.searchT = 1.4;
