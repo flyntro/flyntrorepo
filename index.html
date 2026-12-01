@@ -12,7 +12,7 @@
 <title>Flyntro: Meet Someone Anywhere in the World</title>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261201224145';
+window.APP_VERSION='20261201224954';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -77,6 +77,8 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .fly{display:flex;align-items:center;justify-content:center;gap:10px;padding:16px;border-radius:15px;font-weight:800;letter-spacing:1.6px;font-size:16px;background:linear-gradient(100deg,var(--acc),var(--acc2));color:#03111b;box-shadow:0 9px 35px #259bff66}
 .fly .ic{width:20px;height:20px}
 .flyrow{display:flex;gap:8px}.flyrow .fly{flex:1}
+.fly.busy{animation:pulse 1.4s ease-in-out infinite}.fly.busy span{display:flex;flex-direction:column;align-items:center;line-height:1.1}.fly.busy small{font-size:10px;font-weight:600;letter-spacing:.6px;opacity:.75;text-transform:none}
+@keyframes pulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.25)}}
 .fly.test{flex:0 0 27%;background:#ffffff14;border:1px dashed #ffffff44;color:#d8edff;box-shadow:none;font-size:13px;letter-spacing:1.4px}
 .fly:disabled{opacity:.55}
 /* avatar */
@@ -380,7 +382,7 @@ const FIREBASE_CONFIG = {
   messagingSenderId: '491899364230',
   appId: '1:491899364230:web:cd98fa79e3bb70069d0207'
 };
-const LEGAL_VERSION = '2026-12-01';   // change this date every time terms.html or privacy.html change
+const LEGAL_VERSION = '2026-12-01.2';   // change this date every time terms.html or privacy.html change
 const LS = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
 const SESSION = LS.get('flyntro_session', null);
 const toHex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -916,12 +918,7 @@ function passes(p) {   // gender, age, countries and blocked list; these are nev
   return true;
 }
 function pickPerson(test) {
-  if (me && !test) {   // FLY: real people only (online ones first)
-    const now = Date.now(), ok = p => p.real && passes(p) && p !== S.last;
-    const online = people.filter(p => ok(p) && now - p.seen < ONLINE_MS), recent = people.filter(ok);
-    const pool = online.length ? online : recent;
-    return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
-  }
+  if (me && !test) return null;   // real people are only found through the live search (findPartner)
   // TEST (or when not signed in): demo profiles only
   const fits = p => p.demo && passes(p) && p !== S.last;
   let pool = people.filter(p => fits(p) && angDist(p.v, S.p) > 0.13);
@@ -933,29 +930,60 @@ function pickPerson(test) {
   return list[Math.floor(Math.random() * list.length)];
 }
 const setStatus = (ic, t) => setIT($('statusTxt'), ic, t);
+/* ---------- FLY: pair with people who are searching at the same moment ---------- */
 let finding = null;
-const resetFlyBtn = () => { $('flyBtn').innerHTML = icon('plane') + 'FLY'; };
-function cancelFinding() { if (!finding) return; clearInterval(finding.iv); finding = null; resetFlyBtn(); }
+const SEARCH_FRESH_MS = 20000, nowMs = () => Date.now() + clockOffset;
+const resetFlyBtn = () => { $('flyBtn').classList.remove('busy'); $('flyBtn').innerHTML = icon('plane') + 'FLY'; };
+const mySearch = () => { const f = save.filters; return { pref: save.pref, ageMin: f.ageMin, ageMax: f.ageMax, mode: f.mode, countries: f.mode === 'all' ? [] : f.countries.slice(0, 250) }; };
+function okFor(s, p) {   // does person p fit the meeting choices s?
+  if (!s) return false;
+  if (!(s.pref === 'all' || p.g === s.pref)) return false;
+  if (p.age < s.ageMin || p.age > s.ageMax) return false;
+  if (s.mode === 'only' && !s.countries.includes(p.country)) return false;
+  if (s.mode === 'except' && s.countries.includes(p.country)) return false;
+  return true;
+}
+function findPartner() {
+  const t = nowMs(), mine = { uid: SESSION.uid, self: true, g: me.gender, age: me.age, country: canon(me.country || ''), search: mySearch() };
+  const pool = [mine].concat(people.filter(p => p.real && p.search && p.searchAt && t - p.searchAt < SEARCH_FRESH_MS && !save.blocked.includes(p.id)));
+  pool.sort((a, b) => a.uid < b.uid ? -1 : 1);   // everyone runs the same pairing on the same list, so two people pick each other
+  const used = new Set();
+  for (let i = 0; i < pool.length; i++) {
+    const x = pool[i]; if (used.has(x.uid)) continue;
+    for (let j = i + 1; j < pool.length; j++) {
+      const y = pool[j]; if (used.has(y.uid)) continue;
+      if (okFor(x.search, y) && okFor(y.search, x)) { used.add(x.uid); used.add(y.uid); if (x.self) return y; if (y.self) return x; break; }
+    }
+  }
+  return null;
+}
+function writeSearch(on) {
+  if (!me || !fb) return Promise.resolve();
+  const data = on ? { searchAt: fb.serverTimestamp(), search: mySearch() } : { searchAt: fb.deleteField(), search: fb.deleteField() };
+  return fb.updateDoc(fb.doc(fb.db, 'users', SESSION.uid), data).catch(e => console.warn('search', e));
+}
+function cancelFinding() { if (!finding) return; clearInterval(finding.iv); clearInterval(finding.hb); finding = null; resetFlyBtn(); writeSearch(false); }
+function tryPair() { if (!finding || !me) return; const t = findPartner(); if (t) { cancelFinding(); flyTo(t); } }
 function fly(test, instant) {
   if (S.mode === 'searching' || S.mode === 'flying') return;
   test = test === true;
-  if (finding) { cancelFinding(); if (!test) { setStatus('globe', 'Drag to spin the globe, then tap FLY'); toast('search', 'Search cancelled', 1800); return; } }
-  if (test || !me || instant) {
+  if (finding) { cancelFinding(); if (!test) { setStatus('globe', 'Drag to spin the globe, then tap FLY'); toast('search', 'Search stopped', 1800); return; } }
+  if (test || !me) {
     const t = pickPerson(test);
-    if (!t) { toast(test ? 'search' : 'users', test ? 'No demo profile fits your filters.' : 'No one online fits your choices right now. Try again later, or tap TEST for a demo.', 3600); return; }
+    if (!t) { toast('search', 'No demo profile fits your filters.', 3200); return; }
     flyTo(t); return;
   }
-  // FLY: look for a real person for up to 5 seconds, with a countdown on the button
-  const t0 = performance.now(); finding = { iv: 0 };
-  setStatus('search', 'Looking for someone online…');
-  const tick = () => {
-    const el = (performance.now() - t0) / 1000;
-    $('flyBtn').innerHTML = icon('search') + 'Searching… ' + Math.max(0, Math.ceil(5 - el)) + 's';
-    const t = el >= 1.5 ? pickPerson(false) : null;   // a short moment of searching even when someone is found right away
-    if (t) { cancelFinding(); flyTo(t); return; }
-    if (el >= 5) { cancelFinding(); setStatus('globe', 'Drag to spin the globe, then tap FLY'); toast('users', 'No one online fits your choices right now. Try again in a moment, or tap TEST for a demo.', 3800); }
-  };
-  finding.iv = setInterval(tick, 300); tick();
+  // FLY: wait until someone else who fits is searching at the same time. Tap again to stop.
+  finding = { iv: 0, hb: 0, t0: performance.now() };
+  $('flyBtn').classList.add('busy'); $('flyBtn').innerHTML = icon('search') + '<span>Searching…<small>tap to stop</small></span>';
+  setStatus('search', 'Looking for someone who is searching right now…');
+  writeSearch(true);
+  finding.hb = setInterval(() => { if (me && fb) fb.updateDoc(fb.doc(fb.db, 'users', SESSION.uid), { searchAt: fb.serverTimestamp() }).catch(() => {}); }, 6000);
+  finding.iv = setInterval(() => {
+    if (performance.now() - finding.t0 > 45000) setStatus('search', 'Still looking… try wider ages or countries, or try again later');
+    tryPair();
+  }, 1000);
+  tryPair();
 }
 function flyTo(t) {
   if (S.explore) { S.explore = false; camBlend = 0; ptrs.clear(); }
@@ -986,7 +1014,7 @@ function startFlight() {
   S.mode = 'flying'; setStatus('takeoff', 'Rolling for takeoff…');
   toast('users', 'Found someone: ' + t.name + ', ' + t.age + ' · ' + t.city);
 }
-$('flyBtn').onclick = () => fly(false); $('testBtn').onclick = () => fly(true); $('again').onclick = () => fly(!!(active && active.demo), true);
+$('flyBtn').onclick = () => fly(false); $('testBtn').onclick = () => fly(true); $('again').onclick = () => { if (active && active.demo) fly(true); else { $('closeSheet').click(); fly(false); } };
 
 /* ---------- chat ---------- */
 let active = null, typingT = null, unread = 0;
@@ -1423,7 +1451,8 @@ function setMe(d) {
 function toPerson(uid, d) {
   return { id: 'u_' + uid, uid, real: true, g: d.gender, name: d.name, age: d.age, city: d.city || '', country: canon(d.country || ''),
     lat: d.lat, lng: d.lng, bio: d.bio || '', photo: d.photo || '', skin: SKIN[uid.charCodeAt(0) % SKIN.length], hair: HAIR[uid.charCodeAt(1) % HAIR.length],
-    seen: d.lastSeen && d.lastSeen.toMillis ? d.lastSeen.toMillis() : Date.now() };
+    seen: d.lastSeen && d.lastSeen.toMillis ? d.lastSeen.toMillis() : Date.now(),
+    searchAt: d.searchAt && d.searchAt.toMillis ? d.searchAt.toMillis() : 0, search: d.search || null };
 }
 function upsertReal(uid, d) {
   if (uid === SESSION.uid) return;
@@ -1441,7 +1470,7 @@ function startRealtime() {
   const since = fb.Timestamp.fromMillis(Date.now() - 30 * 864e5);   // everyone active in the last 30 days
   unsubUsers = fb.onSnapshot(fb.query(fb.collection(fb.db, 'users'), fb.where('lastSeen', '>', since)), snap => {
     snap.docChanges().forEach(ch => { if (ch.type === 'removed') dropReal(ch.doc.id); else upsertReal(ch.doc.id, ch.doc.data()); });
-    highlight(S.target);
+    highlight(S.target); tryPair();
   }, e => console.warn('users', e));
   unsubChats = fb.onSnapshot(fb.query(fb.collection(fb.db, 'chats'), fb.where('members', 'array-contains', SESSION.uid)), snap => {
     snap.docChanges().forEach(ch => {
