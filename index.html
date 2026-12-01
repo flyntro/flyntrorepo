@@ -10,6 +10,27 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Flyntro">
 <title>Flyntro: Meet Someone Anywhere in the World</title>
+<script>
+/* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
+window.APP_VERSION='20261201223041';
+(function () {
+  var V = window.APP_VERSION;
+  function check(fromBack) {
+    fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j || !j.v || j.v === V) return;
+      var sh = document.getElementById('sheet'), busy = fromBack && ((sh && sh.classList.contains('open')) || !document.body.classList.contains('docked'));
+      if (busy) return;
+      try { if (sessionStorage.getItem('flyntro_upd') === j.v) return; sessionStorage.setItem('flyntro_upd', j.v); } catch (e) {}
+      var m = document.getElementById('loadmsg'); if (m) m.textContent = 'Updating to the newest version…';
+      var go = function () { location.replace(location.pathname + '?v=' + j.v); };
+      Promise.resolve(window.caches ? caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }) : 0).catch(function () {})
+        .then(function () { return navigator.serviceWorker ? navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }) : 0; }).catch(function () {}).then(go);
+    }).catch(function () {});
+  }
+  check(false);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) check(true); });
+})();
+</script>
 <link rel="preconnect" href="https://unpkg.com" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="modulepreload" href="https://unpkg.com/three@0.160.0/build/three.module.js" crossorigin>

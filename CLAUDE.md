@@ -9,13 +9,16 @@ Read this first in every new session. Keep it up to date: when you finish a piec
 ## Rules (must follow)
 1. **Legal pages stay current.** Any change touching accounts, stored data, permissions, third-party services (CDNs, APIs, analytics, ads, databases), age rules, moderation or user content → update `terms.html` and `privacy.html` **in the same commit**, then set the same new date in both "Last updated" lines and in `LEGAL_VERSION` (in `index.html`).
 2. **Account creation requires both boxes:** 18+ and agreement to Terms of Service + Privacy Policy.
-3. **Publishing:** push to **both** `claude/new-session-9obd4f` and `main`. GitHub Pages serves `main` (`/ (root)`). Command:
+3. **Publishing:** first run `./bump-version.sh` (new version number in `index.html`, `sw.js`, `version.json`; this makes every open or cached copy update itself, see Auto-update below), then commit and push to **both** `claude/new-session-9obd4f` and `main`. GitHub Pages serves `main` (`/ (root)`). Command:
    `git push -q origin claude/new-session-9obd4f && git push -q origin HEAD:main`
 4. Commit messages end with the attribution lines given by the session reminder.
 5. Never put secrets (API keys, passwords) in the repo. A Firebase **web** config is public by design, but protect data with Firestore security rules.
 6. Don't open pull requests unless asked.
 
 7. **Not a dating app.** Never use dating words in the UI, legal pages, store listing or code comments shown to users: no "match", "matched", "date", "dating", "single", "crush", "love"; no heart icons. Use "meet", "find", "people", "friends", "travel", "explore". Position the app as meeting people around the world (friendship, language and culture exchange).
+
+## Auto-update
+The page checks `version.json` (no-store) at start and when the app returns to the foreground. If the version differs from `window.APP_VERSION`, it clears caches, unregisters the service worker and reloads ("Updating to the newest version…" on the loading screen; once per version per tab, so no loops). `sw.js` fetches same-origin files with `cache: 'no-cache'`. **Forgetting `./bump-version.sh` means users keep the old copy until their browser cache expires.**
 
 ## Architecture (all in `index.html`)
 Single file: HTML, CSS, then one `<script type="module">` (Three.js from CDN, topojson from jsDelivr).
