@@ -30,7 +30,7 @@ Single file: HTML, CSS, then one `<script type="module">` (Three.js from CDN, to
 | Install (PWA) | `manifest.webmanifest`, `sw.js` (network first, same-origin only), `icons/`, `#aInstall` (beforeinstallprompt) |
 | Saved data | `SKEY` (per account), `save = {pref, countries, friends, flights, chats, blocked, reports}`, `persist()` |
 | People | demo: `const P = [[gender,name,age,city,country,lat,lng,skin,hair,bio],…]` (`demo: true`); real users are pushed into `people` (`real: true`, `uid`); markers via `addMarker`/`removeMarker` |
-| Match filters | `save.filters` (ageMin/ageMax/mode all|only|except/countries), `passes()`, `pickPerson()` (returns null if nobody matches), `openFilters()` (modal `#fmodal`) |
+| Meeting filters | `save.filters` (ageMin/ageMax/mode all|only|except/countries), `passes()`, `pickPerson()` (returns null if nobody fits), `openFilters()` (modal `#fmodal`) |
 | Chat | `openChat`, `renderChat`, `flagImg` (flags from flagcdn.com), `#reportBtn` / `#rDo` (report and block) |
 | Globe + shader | `earthMat.onBeforeCompile` (ocean colors, **day/night + sun glint + atmosphere**), land = pure black |
 | Time and sun | `syncClock()` (time.now → Cloudflare trace → page Date header), `sunDirection()`, `updateSun()`, sun sprite far in space |
@@ -41,13 +41,13 @@ Single file: HTML, CSS, then one `<script type="module">` (Three.js from CDN, to
 ## Decisions so far
 - Backend: **Firebase project `flyntro`** (owner's Google account mendurb@gmail.com), **Spark free plan**. Auth: Email/Password + Google. Firestore `(default)` in **eur3 (Europe)**, Standard edition, production mode. Authorized domains: localhost, flyntro.firebaseapp.com, flyntro.web.app, **flyntro.github.io**.
 - Firestore data: `users/{uid}` (public profile: name, age int 18–99, gender f|m, city, country, lat/lng of the city, bio ≤160, photo, lastSeen, accepted), `chats/{uidA_uidB}` (members sorted, lastText, lastFrom, updatedAt) with `messages` (from, text ≤500, at), `reports` (from, about, reason). Rules live in `firestore.rules` – **keep the file and the console identical** (console → Firestore → Rules → Publish).
-- Matching: real people first (online = lastSeen < 5 min, then active in the last 30 days), demo profiles only through the TEST button (FLY never shows demos; if nobody real matches it says so) (clearly labeled). Only the chosen **city** is stored, never GPS.
+- Finding people: real people first (online = lastSeen < 5 min, then active in the last 30 days), demo profiles only through the TEST button (FLY never shows demos; if nobody real fits it says so) (clearly labeled). Only the chosen **city** is stored, never GPS.
 - Old device-only (PBKDF2) accounts no longer work with Firebase on; a stale session is logged out on load.
 - Time sources must allow browser requests (CORS). `timeapi.io` and `worldtimeapi.org` are blocked, so `time.now` is first.
 - Labels scale down when zoomed out and fade near the globe edge so they stay inside the globe.
 - The shallow-water outline along coasts was removed on purpose (owner didn't like it).
 - Chat is full screen on phones (<900px), side panel on desktop.
-- Report and block is **one** button (flag icon in the chat header). Blocked people are never matched again and their chat is deleted.
+- Report and block is **one** button (flag icon in the chat header). Blocked people are never met again and their chat is deleted.
 
 ## Status (last updated 2026-12-01, Firebase)
 Firebase is live: email/password + Google sign-in, profile form (first name, age, gender, city, bio, 18+ and Terms boxes on first save), real people on the globe, real-time chat, unread dots, server-side reports, delete account removes the profile too, installable web app (PWA).

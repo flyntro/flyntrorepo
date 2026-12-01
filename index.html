@@ -277,7 +277,7 @@ body.docked .toast{bottom:calc(262px + env(safe-area-inset-bottom))}
   <div class="intro">
     <div class="mark"><i data-i="plane"></i></div>
     <h1>FLYNTRO</h1>
-    <p id="introP">Spin the globe, choose who you want to meet, and tap FLY. Your private jet flies on its own to someone random anywhere in the world, lands, and the chat opens right away.</p>
+    <p id="introP">Fly around the globe and meet people from other countries. Chat, make friends, practice languages and share cultures. Tap FLY and your private jet takes you to someone new.</p>
     <div class="loader" id="loaderBox" hidden><div class="bar"><i></i></div></div>
     <div class="auth" id="authBox" hidden>
       <div class="tabs"><button id="tabLogin" class="on" type="button">Log in</button><button id="tabSignup" type="button">Create account</button></div>
@@ -495,8 +495,8 @@ const SKIN = ['#f6d2b8', '#eab894', '#d39a6f', '#a86f47', '#7a4a2c', '#5b3720'];
 const HAIR = ['#2a1a12', '#5a3420', '#8b5a2b', '#d9a24a', '#1b1b1f', '#b0422c'];
 // g, name, age, city, country, lat, lng, skin, hair, bio
 const P = [
-  ['f', 'Emma', 24, 'Tokyo', 'Japan', 35.68, 139.65, 0, 5, 'Photographer who loves coffee and discovering new cultures.'],
-  ['f', 'Aisha', 26, 'London', 'United Kingdom', 51.51, -0.13, 3, 0, 'Designer who loves meeting people from all over the world.'],
+  ['f', 'Emma', 24, 'Tokyo', 'Japan', 35.68, 139.65, 0, 5, 'Photographer who enjoys coffee and discovering new cultures.'],
+  ['f', 'Aisha', 26, 'London', 'United Kingdom', 51.51, -0.13, 3, 0, 'Designer who enjoys meeting people from all over the world.'],
   ['f', 'Mia', 23, 'New York', 'United States', 40.71, -74.01, 4, 4, 'Bookstores, city walks, and good conversations.'],
   ['f', 'Sara', 25, 'Marrakesh', 'Morocco', 31.63, -7.98, 2, 0, 'Stories, food, and travel inspiration.'],
   ['f', 'Arta', 22, 'Tirana', 'Albania', 41.33, 19.82, 1, 1, 'Architecture student who is crazy about the Albanian coast.'],
@@ -511,7 +511,7 @@ const P = [
   ['m', 'Lucas', 25, 'Rio de Janeiro', 'Brazil', -22.91, -43.17, 3, 0, 'Music, soccer, and sunsets on the beach.'],
   ['m', 'Noah', 27, 'Berlin', 'Germany', 52.52, 13.40, 0, 3, 'Tech, travel, and home cooking.'],
   ['m', 'Leo', 26, 'Paris', 'France', 48.86, 2.35, 0, 1, 'Art, cinema, and tiny cafés.'],
-  ['m', 'Omar', 28, 'Dubai', 'United Arab Emirates', 25.20, 55.27, 3, 4, 'Amateur pilot and desert lover.'],
+  ['m', 'Omar', 28, 'Dubai', 'United Arab Emirates', 25.20, 55.27, 3, 4, 'Amateur pilot and desert explorer.'],
   ['m', 'Thabo', 24, 'Cape Town', 'South Africa', -33.92, 18.42, 5, 4, 'Mountains, the ocean, and late-night jazz.'],
   ['m', 'Liam', 25, 'Toronto', 'Canada', 43.65, -79.38, 0, 2, 'Hockey, long winters, and warm people.'],
   ['m', 'Wei', 27, 'Shanghai', 'China', 31.23, 121.47, 1, 4, 'Night photography and street food.'],
@@ -520,7 +520,7 @@ const P = [
   ['m', 'Kenji', 24, 'Osaka', 'Japan', 34.69, 135.50, 0, 4, 'Anime, ramen, and video games.'],
   ['m', 'Diego', 27, 'Madrid', 'Spain', 40.42, -3.70, 2, 0, 'Real Madrid, tapas, and long nights out.'],
   ['m', 'Jake', 25, 'Los Angeles', 'United States', 34.05, -118.24, 0, 3, 'Skateboarding, the beach, and movies.'],
-  ['m', 'Arjun', 26, 'Bangalore', 'India', 12.97, 77.59, 3, 4, 'Programmer, cricket fan, and masala chai lover.']
+  ['m', 'Arjun', 26, 'Bangalore', 'India', 12.97, 77.59, 3, 4, 'Programmer, cricket fan, and always up for masala chai.']
 ];
 const people = P.map((a, i) => ({ id: 'p' + i, demo: true, g: a[0], name: a[1], age: a[2], city: a[3], country: a[4], lat: a[5], lng: a[6], skin: SKIN[a[7]], hair: HAIR[a[8]], bio: a[9] }));
 function avatarSVG(p) {
@@ -534,7 +534,7 @@ function avatarSVG(p) {
 const avHTML = p => p.photo ? '<img src="' + esc(p.photo) + '" referrerpolicy="no-referrer" alt="">' : avatarSVG(p);
 const setAv = (el, p) => { el.className = 'av ' + p.g; el.innerHTML = avHTML(p); };
 const openers = ['Hey! I saw your jet land near me.', 'Hi there! Welcome to {city}.', 'Oh, a new traveler! Where are you from?', 'Hiii, how is your day going?', 'Welcome! Is this your first time in {country}?'];
-const replies = ['Haha, that\'s awesome!', 'Really? Tell me more!', 'I\'ve never been to Kosovo. What is it like?', 'I love that too!', 'What do you like to do in your free time?', 'Haha, you\'re funny.', 'You should come visit {city} sometime!', 'How old are you?', 'I\'m good, how about you?'];
+const replies = ['Haha, that\'s awesome!', 'Really? Tell me more!', 'I\'ve never been to Kosovo. What is it like?', 'Same here!', 'What do you like to do in your free time?', 'Haha, you\'re funny.', 'You should come visit {city} sometime!', 'Where are you from?', 'I\'m good, how about you?'];
 const fill = (s, p) => s.replace('{city}', p.city).replace('{country}', p.country);
 
 /* ---------- preference ---------- */
@@ -901,9 +901,9 @@ function pickPerson(test) {
     return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
   }
   // TEST (or when not signed in): demo profiles only
-  const match = p => p.demo && passes(p) && p !== S.last;
-  let pool = people.filter(p => match(p) && angDist(p.v, S.p) > 0.13);
-  if (!pool.length) pool = people.filter(match);
+  const fits = p => p.demo && passes(p) && p !== S.last;
+  let pool = people.filter(p => fits(p) && angDist(p.v, S.p) > 0.13);
+  if (!pool.length) pool = people.filter(fits);
   if (!pool.length) pool = people.filter(p => p.demo && passes(p));
   if (!pool.length) return null;
   const fresh = pool.filter(p => !save.chats[p.id]);
@@ -984,7 +984,7 @@ function send() {
 }
 $('send').onclick = send; $('msg').addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
 $('addFriend').onclick = () => { if (!active || save.friends.includes(active.id)) return; save.friends.push(active.id); persist(); refreshStats(); friendBtn(active); toast('users', active.name + ' was added to your friends'); };
-/* ---------- match filters: age and countries ---------- */
+/* ---------- who to meet: age and country filters ---------- */
 const filterSummary = () => { const f = save.filters; return 'Ages ' + f.ageMin + '–' + f.ageMax + ' · ' + (f.mode === 'all' || !f.countries.length ? 'All countries' : f.mode === 'only' ? f.countries.length + (f.countries.length === 1 ? ' country only' : ' countries only') : 'Except ' + f.countries.length + (f.countries.length === 1 ? ' country' : ' countries')); };
 const refreshFilterText = () => { $('filtSum2').textContent = filterSummary(); };
 let fDraft = null;
