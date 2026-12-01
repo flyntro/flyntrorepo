@@ -69,7 +69,8 @@ Done: globe, flight and cameras, real-time day/night with sun, jet model fixes, 
 - **Location is mandatory**: after sign-in `requireLocation()` locks the app (`#locGate`) until GPS is allowed; city is found only from the device (BigDataCloud reverse geocode + Open-Meteo for the city centre), the profile city is read-only and re-synced on launch/foreground (`syncLocation`). Exact GPS is never stored; profile keeps city, country and city-centre coordinates rounded to 2 decimals.
 - Pairing is random but shared: everyone sorts the searchers by `hash32(uid + 15-second slot)`, greedy pairs; each search carries `avoid` (uids met in the last hour, kept in localStorage) and both sides must accept each other.
 
-- Camera: **no automatic movement** (owner's wish). Fixed **north-up** starting view (`cam`, `nw: 1`: from the south, above, a bit farther; the camera never turns by itself with the jet's heading); the person rotates (drag) and zooms (pinch / wheel, 0.1×–40×) around the jet (`uv`, `applyUserView`). The last view is saved per account (`save.view`) and restored next time; the reset button (top right, only while flying / landed) or a double-tap clears it. No city overview on landing.
+- Camera: north-up and never rotates by itself (`cam`, `nw: 1`). **Automatic zoom only** (`autoScale`: close on the ground, farther in the air, smooth); the person adds rotate (drag) and zoom (pinch / wheel) around the jet (`uv`, `applyUserView`), saved per account (`save.view`); double-tap resets (there is no reset button, owner removed it). No city overview on landing.
+- Contrail: a camera-facing ribbon (`updateTrail`), constant ~2-3 px wide, head glued to the jet's tail, points spaced by distance (`TRAIL_STEP`); after touchdown it shortens toward the jet and fades out (40 points/s).
 
 ## TODO (next)
 - Moderation: review `reports` in the Firebase console; maybe a simple admin view. Ban = delete the user's profile and disable the account in Firebase Auth.
