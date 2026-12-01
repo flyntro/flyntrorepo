@@ -55,6 +55,8 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .seg button.on[data-g="all"]{background:#54e1ff22;border-color:var(--acc);color:#fff}
 .fly{display:flex;align-items:center;justify-content:center;gap:10px;padding:16px;border-radius:15px;font-weight:800;letter-spacing:1.6px;font-size:16px;background:linear-gradient(100deg,var(--acc),var(--acc2));color:#03111b;box-shadow:0 9px 35px #259bff66}
 .fly .ic{width:20px;height:20px}
+.flyrow{display:flex;gap:8px}.flyrow .fly{flex:1}
+.fly.test{flex:0 0 27%;background:#ffffff14;border:1px dashed #ffffff44;color:#d8edff;box-shadow:none;font-size:13px;letter-spacing:1.4px}
 .fly:disabled{opacity:.55}
 /* avatar */
 .av{width:52px;height:52px;border-radius:50%;flex:0 0 52px;position:relative;overflow:hidden;display:block}
@@ -206,7 +208,7 @@ body.docked .toast{bottom:calc(178px + env(safe-area-inset-bottom))}
     <button data-g="all"><i data-i="globe"></i>Everyone</button>
   </div>
   <button class="filt" id="filtBtn2" type="button"><i data-i="sliders"></i><span>Age and countries<small id="filtSum2"></small></span></button>
-  <button class="fly" id="flyBtn"><i data-i="plane"></i>FLY</button>
+  <div class="flyrow"><button class="fly" id="flyBtn"><i data-i="plane"></i>FLY</button><button class="fly test" id="testBtn" title="Fly to a demo profile (for testing)">TEST</button></div>
 </div>
 
 <div class="sheet" id="sheet">
@@ -891,14 +893,14 @@ function passes(p) {   // gender, age, countries and blocked list; these are nev
   if (f.mode === 'except' && f.countries.includes(p.country)) return false;
   return true;
 }
-function pickPerson() {
-  if (me) {   // real people first (online ones first), demo profiles only if nobody real matches
+function pickPerson(test) {
+  if (me && !test) {   // FLY: real people only (online ones first)
     const now = Date.now(), ok = p => p.real && passes(p) && p !== S.last;
     const online = people.filter(p => ok(p) && now - p.seen < ONLINE_MS), recent = people.filter(ok);
     const pool = online.length ? online : recent;
-    if (pool.length) return pool[Math.floor(Math.random() * pool.length)];
-    toast('users', 'Nobody real matches right now, so here is a demo profile', 3400);
+    return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
   }
+  // TEST (or when not signed in): demo profiles only
   const match = p => p.demo && passes(p) && p !== S.last;
   let pool = people.filter(p => match(p) && angDist(p.v, S.p) > 0.13);
   if (!pool.length) pool = people.filter(match);
@@ -909,10 +911,11 @@ function pickPerson() {
   return list[Math.floor(Math.random() * list.length)];
 }
 const setStatus = (ic, t) => setIT($('statusTxt'), ic, t);
-function fly() {
+function fly(test) {
   if (S.mode === 'searching' || S.mode === 'flying') return;
-  const t = pickPerson();
-  if (!t) { toast('search', 'No one matches your filters. Change them and try again.', 3200); return; }
+  test = test === true;
+  const t = pickPerson(test);
+  if (!t) { toast(test ? 'search' : 'users', test ? 'No demo profile matches your filters.' : 'Nobody real matches right now. Try again later, or tap TEST for a demo.', 3600); return; }
   if (S.explore) { S.explore = false; camBlend = 0; ptrs.clear(); }
   $('sheet').classList.remove('open'); $('msg').blur();
   $('dock').classList.add('hide'); document.body.classList.remove('docked');
@@ -938,7 +941,7 @@ function startFlight() {
   S.mode = 'flying'; setStatus('takeoff', 'Rolling for takeoff…');
   toast('heart', 'Match found: ' + t.name + ', ' + t.age + ' · ' + t.city);
 }
-$('flyBtn').onclick = fly; $('again').onclick = fly;
+$('flyBtn').onclick = () => fly(false); $('testBtn').onclick = () => fly(true); $('again').onclick = () => fly(!!(active && active.demo));
 
 /* ---------- chat ---------- */
 let active = null, typingT = null, unread = 0;

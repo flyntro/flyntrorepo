@@ -39,7 +39,7 @@ Single file: HTML, CSS, then one `<script type="module">` (Three.js from CDN, to
 ## Decisions so far
 - Backend: **Firebase project `flyntro`** (owner's Google account mendurb@gmail.com), **Spark free plan**. Auth: Email/Password + Google. Firestore `(default)` in **eur3 (Europe)**, Standard edition, production mode. Authorized domains: localhost, flyntro.firebaseapp.com, flyntro.web.app, **flyntro.github.io**.
 - Firestore data: `users/{uid}` (public profile: name, age int 18–99, gender f|m, city, country, lat/lng of the city, bio ≤160, photo, lastSeen, accepted), `chats/{uidA_uidB}` (members sorted, lastText, lastFrom, updatedAt) with `messages` (from, text ≤500, at), `reports` (from, about, reason). Rules live in `firestore.rules` – **keep the file and the console identical** (console → Firestore → Rules → Publish).
-- Matching: real people first (online = lastSeen < 5 min, then active in the last 30 days), demo profiles only when nobody real passes the filters (clearly labeled). Only the chosen **city** is stored, never GPS.
+- Matching: real people first (online = lastSeen < 5 min, then active in the last 30 days), demo profiles only through the TEST button (FLY never shows demos; if nobody real matches it says so) (clearly labeled). Only the chosen **city** is stored, never GPS.
 - Old device-only (PBKDF2) accounts no longer work with Firebase on; a stale session is logged out on load.
 - Time sources must allow browser requests (CORS). `timeapi.io` and `worldtimeapi.org` are blocked, so `time.now` is first.
 - Labels scale down when zoomed out and fade near the globe edge so they stay inside the globe.
