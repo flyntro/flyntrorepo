@@ -12,7 +12,7 @@
 <title>Flyntro: Meet Someone Anywhere in the World</title>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261201234622';
+window.APP_VERSION='20261201235120';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -932,12 +932,15 @@ trailGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array((TRAIL
 { const idx = []; for (let k = 0; k < TRAIL; k++) idx.push(2 * k, 2 * k + 1, 2 * k + 2, 2 * k + 1, 2 * k + 3, 2 * k + 2); trailGeo.setIndex(idx); }
 const trail = new THREE.Mesh(trailGeo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
 trail.frustumCulled = false; trail.renderOrder = 3; scene.add(trail);
-let trailShed = 0;
-function updateTrail(dt, headPos, inAir) {
-  const head = headPos.clone().addScaledVector(S.f, -0.004);
-  if (inAir) { trailShed = 0; if (!trailPts.length || trailPts[trailPts.length - 1].distanceTo(head) > TRAIL_STEP) { trailPts.push(head); if (trailPts.length > TRAIL) trailPts.shift(); } }
-  else if (trailPts.length) { trailShed += dt * 40; while (trailShed >= 1 && trailPts.length) { trailPts.shift(); trailShed--; } }   // after landing it shortens toward the jet and disappears
-  const pts = trailPts.slice(); if (inAir) pts.push(head);
+let trailShed = 0, trailN0 = 0;
+function updateTrail(dt, headPos, phase) {   // phase: 'air' | 'roll' (landing run) | '' (parked)
+  const head = headPos.clone().addScaledVector(S.f, -0.004), attached = phase === 'air' || phase === 'roll';
+  if (phase === 'air') { trailShed = 0; trailN0 = trailPts.length; if (!trailPts.length || trailPts[trailPts.length - 1].distanceTo(head) > TRAIL_STEP) { trailPts.push(head); if (trailPts.length > TRAIL) trailPts.shift(); trailN0 = trailPts.length; } }
+  else if (phase === 'roll') {   // from touchdown until the jet stops at the destination the line gets shorter and shorter, and is gone exactly when it arrives
+    const frac = clamp((S.total - S.s) / Math.max(1e-6, S.total - S.sTD), 0, 1), keep = Math.floor(trailN0 * frac);
+    while (trailPts.length > keep) trailPts.shift();
+  } else if (trailPts.length) { trailShed += dt * 60; while (trailShed >= 1 && trailPts.length) { trailPts.shift(); trailShed--; } }
+  const pts = trailPts.slice(); if (attached && trailPts.length) pts.push(head);
   const n = pts.length, pa = trailGeo.attributes.position.array, ca = trailGeo.attributes.color.array, cp = camera.position;
   for (let i = 0; i < n; i++) {
     const p = pts[i], a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)];
@@ -1037,7 +1040,7 @@ function fly(test, instant) {
   tryPair();
 }
 function flyTo(t) {
-  if (!hinted) { hinted = true; setTimeout(() => toast('camera', 'Drag to rotate the view, pinch to zoom. Double-tap to reset.', 4200), 2500); }
+  if (!hinted) { hinted = true; setTimeout(() => toast('camera', 'Drag up or down to tilt the view, pinch to zoom. Double-tap to reset.', 4200), 2500); }
   if (t.real && SESSION) addRecent(t.uid);
   if (S.explore) { S.explore = false; camBlend = 0; ptrs.clear(); }
   $('sheet').classList.remove('open'); $('msg').blur();
@@ -1253,7 +1256,7 @@ function sphereLerp(a, b, t) {
 let cityW = 0; // 0 = follow the jet, 1 = city overview
 // the person can rotate (drag) and zoom (pinch / wheel) the view around the jet while it flies
 const uv = { yaw: 0, pitch: 0, zoom: 1, tYaw: 0, tPitch: 0, tZoom: 1 };
-if (save.view && isFinite(save.view.yaw)) { uv.yaw = uv.tYaw = save.view.yaw; uv.pitch = uv.tPitch = save.view.pitch; uv.zoom = uv.tZoom = save.view.zoom; }   // the view you left last time
+if (save.view && isFinite(save.view.yaw)) { uv.yaw = uv.tYaw = 0; uv.pitch = uv.tPitch = save.view.pitch; uv.zoom = uv.tZoom = save.view.zoom; }   // the view you left last time
 let viewSaveT = 0;
 const saveView = () => { clearTimeout(viewSaveT); viewSaveT = setTimeout(() => { save.view = { yaw: uv.tYaw, pitch: uv.tPitch, zoom: uv.tZoom }; persist(); }, 400); };
 function resetView() { uv.tYaw = uv.tPitch = 0; uv.tZoom = 1; save.view = null; persist(); toast('camera', 'Camera reset', 1600); }
@@ -1273,7 +1276,7 @@ canvas.addEventListener('pointerdown', e => { if (!viewOn() || !$('overlay').cla
 canvas.addEventListener('pointermove', e => {
   const prev = vp.get(e.pointerId); if (!prev || !viewOn()) return;
   const dx = e.clientX - prev.x, dy = e.clientY - prev.y; vp.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (vp.size === 1) { uv.tYaw -= dx * 0.008; uv.tPitch = clamp(uv.tPitch + dy * 0.006, -1.25, 1.25); }
+  if (vp.size === 1) { uv.tPitch = clamp(uv.tPitch + dy * 0.006, -1.25, 1.25); }   // only tilt: north stays at the top
   else if (vp.size === 2) { const d = vpDist(); uv.tZoom = clamp(uv.tZoom * vp0 / d, 0.1, 40); vp0 = d; }
 });
 const vpEnd = e => { vp.delete(e.pointerId); if (vp.size === 2) vp0 = vpDist(); saveView(); };
@@ -1341,7 +1344,7 @@ function step(dt) {
   pitchQ.setFromAxisAngle(X, -pitch); plane.quaternion.multiply(pitchQ);
   bankQ.setFromAxisAngle(Z, 0); plane.quaternion.multiply(bankQ);
 
-  updateTrail(dt, pos, S.mode === 'flying' && S.phase === 'air');
+  updateTrail(dt, pos, S.mode === 'flying' ? S.phase : '');
 
   // camera
   if (S.explore) {
@@ -1367,7 +1370,11 @@ function step(dt) {
     const wp = pos.clone().addScaledVector(right, cam.r * autoScale).addScaledVector(S.p, cam.u * autoScale).addScaledVector(fr, cam.f * autoScale);
     if (wp.length() < 1.0015) wp.setLength(1.0015);
     const wl = pos.clone().addScaledVector(right, cam.lr).addScaledVector(S.p, cam.lu).addScaledVector(fr, cam.lf);
-    const wu = S.p.clone().multiplyScalar(1 - cam.upF).addScaledVector(fr, cam.upF).normalize();
+    let wu = S.p.clone().multiplyScalar(1 - cam.upF).addScaledVector(fr, cam.upF).normalize();
+    { // true north is the top of the screen at all times (screen-up = the Earth's axis); near the poles blend to the local north to avoid flipping
+      const vd = wl.clone().sub(wp).normalize(), t = smooth(clamp((Math.abs(vd.y) - 0.85) / 0.12, 0, 1));
+      wu = new V3(0, 1, 0).multiplyScalar(1 - t).addScaledVector(fr, t).normalize();
+    }
     if (viewOn()) applyUserView(wp, wl, dt);
     // city overview: above the destination (or the city we're parked in), a little to the south, north up
     const wantCity = 0;   // no automatic city overview either
