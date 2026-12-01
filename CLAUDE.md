@@ -53,11 +53,14 @@ Firebase is live: email/password + Google sign-in, profile form (first name, age
 Earlier:
 Done: globe, flight and cameras, real-time day/night with sun, jet model fixes, smaller jet, full-screen chat, flags in chat, report+block, Terms + Privacy pages, login / create account (18+ and Terms+Privacy), delete account, README + CLAUDE.md, match filters (age range slider + include/exclude countries) in the bottom dock. No "Get started" screen: signed-in users see an opaque loading screen, then the globe opens by itself (map is fetched in parallel with Three.js; preconnect/modulepreload in `<head>`). Account button (top right) opens the account panel (log out, delete account, Terms, Privacy). Chat panel is opaque and has no legal links.
 
+- Countries: `COUNTRY_LIST` (all 237 countries/territories, ISO codes → flags from flagcdn). Filters list all of them with a search box. `canon()` maps atlas names to our names.
+- City in the profile is typed, not picked from a fixed list: Open-Meteo geocoding suggestions (+ local `CITY_DATA`), or "Use my location" (BigDataCloud reverse geocode). Only city, country and rounded city coordinates are stored. Both services are listed in `privacy.html`.
+- Camera moves along the globe (`sphereLerp`), never through it, and is clamped above the surface.
+- Contact email: mendurb@gmail.com (Terms + Privacy).
+
 ## TODO (next)
 - Moderation: review `reports` in the Firebase console; maybe a simple admin view. Ban = delete the user's profile and disable the account in Firebase Auth.
 - Delete a user's messages on account deletion (needs Cloud Functions = Blaze plan, or a manual cleanup).
-- More cities in the profile city list (`CITY_DATA`).
-- Fill `[YOUR CONTACT EMAIL]` in `terms.html` and `privacy.html` (ask the owner which email).
 - Camera: owner found the takeoff/landing angle "bad" at times; the current setting is farther and higher. Ask what they want if they complain again.
 - Android package (Capacitor/TWA) and Play Store listing (data safety form, content rating, account deletion URL).
 - Optional: "unblock" list, night-side city lights.

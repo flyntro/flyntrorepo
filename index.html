@@ -113,6 +113,8 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .rbox label:has(input:checked){border-color:#ff8a8a;background:#ff8a8a18}
 .rbox input[type=radio]{accent-color:#ff6b6b}
 .rbox .row{margin-top:4px}.btn.danger{background:#ff4d4d33;border-color:#ff7a7a88;color:#ffd6d6}.btn.danger:disabled{opacity:.45}
+.sug{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#0c1a2b;max-height:210px;overflow-y:auto}.sug[hidden],.pplace[hidden]{display:none}.sug button{text-align:left;padding:10px 12px;font-size:14px;color:#e6f2ff;background:none;border:0;border-bottom:1px solid #ffffff12}.sug button small{color:var(--muted)}.pplace{font-size:13px;color:#9fe8b0;display:flex;align-items:center;gap:4px}
+.fsearch{width:100%;box-sizing:border-box;margin:6px 0;font:inherit;font-size:16px;color:#fff;background:#ffffff0d;border:1px solid var(--line);border-radius:10px;padding:9px 12px}.fsearch[hidden],.clist label[hidden]{display:none}
 .flag{height:.8em;width:auto;border-radius:3px;margin-left:6px;vertical-align:-.04em;box-shadow:0 0 0 1px #ffffff33}
 .grab{width:40px;height:4px;border-radius:2px;background:#ffffff30;margin:0 auto -2px}
 .person{display:flex;align-items:center;gap:12px}
@@ -233,7 +235,9 @@ body.docked .toast{bottom:calc(178px + env(safe-area-inset-bottom))}
       <label>Age<input id="pfAge" type="number" min="18" max="99" inputmode="numeric"></label>
       <div><span class="plabel">I am</span><div class="seg2" id="pfGender"><button data-v="f" type="button"><i data-i="female"></i>Woman</button><button data-v="m" type="button"><i data-i="male"></i>Man</button></div></div>
     </div>
-    <label>City<select id="pfCity"></select></label>
+    <label>City<input id="pfCity" maxlength="60" autocomplete="off" autocapitalize="words" placeholder="Type your city, anywhere in the world"></label>
+    <div class="sug" id="pfSug" hidden></div>
+    <div class="pplace" id="pfPlace" hidden></div>
     <button class="btn" id="pfLocate" type="button"><i data-i="pin"></i>Use my location to find my city</button>
     <label>About you<textarea id="pfBio" maxlength="160" rows="2" placeholder="A few words about you (optional)"></textarea></label>
     <label class="chk" id="pfAgeRow"><input type="checkbox" id="pfAge18"><span>I confirm that I am <b>18 years old or older</b>.</span></label>
@@ -251,6 +255,7 @@ body.docked .toast{bottom:calc(178px + env(safe-area-inset-bottom))}
   <div class="dual"><div class="trk"><div class="fill" id="fFill"></div></div><input type="range" id="fAgeMin" min="18" max="99" step="1"><input type="range" id="fAgeMax" min="18" max="99" step="1"></div>
   <h4>Countries</h4>
   <div class="cmode"><button type="button" data-m="all">All countries</button><button type="button" data-m="only">Only these</button><button type="button" data-m="except">All except</button></div>
+  <input id="fSearch" class="fsearch" type="search" placeholder="Search countries" autocomplete="off" hidden>
   <div class="clist" id="fList" hidden></div>
   <div class="err" id="fErr" style="color:#ff9d9d;font-size:12.5px;min-height:16px;text-align:center"></div>
   <div class="row"><button class="btn" id="fReset" type="button">Reset</button><button class="btn primary" id="fSave" type="button">Save</button></div>
@@ -949,8 +954,12 @@ function theyWrite(p, text, delay) {
   }, delay);
 }
 function friendBtn(p) { const fr = save.friends.includes(p.id); $('addFriend').disabled = fr; $('addFriend').innerHTML = icon(fr ? 'check' : 'plus') + (fr ? 'Friends' : 'Add friend'); }
-const ISO = { Albania: 'al', Argentina: 'ar', Australia: 'au', Brazil: 'br', Canada: 'ca', China: 'cn', Egypt: 'eg', France: 'fr', Germany: 'de', India: 'in', Italy: 'it', Japan: 'jp', Kosovo: 'xk', Mexico: 'mx', Morocco: 'ma', Norway: 'no', 'South Africa': 'za', Spain: 'es', Turkey: 'tr', 'United Arab Emirates': 'ae', 'United Kingdom': 'gb', 'United States': 'us' };
-function flagImg(country) { const c = ISO[country]; return c ? ' <img class="flag" alt="" title="' + esc(country) + '" src="https://flagcdn.com/w40/' + c + '.png" onerror="this.remove()">' : ''; }
+const COUNTRY_LIST = 'AF Afghanistan;AX Åland Islands;AL Albania;DZ Algeria;AS American Samoa;AD Andorra;AO Angola;AI Anguilla;AG Antigua and Barbuda;AR Argentina;AM Armenia;AW Aruba;AU Australia;AT Austria;AZ Azerbaijan;BS Bahamas;BH Bahrain;BD Bangladesh;BB Barbados;BY Belarus;BE Belgium;BZ Belize;BJ Benin;BM Bermuda;BT Bhutan;BO Bolivia;BA Bosnia and Herzegovina;BW Botswana;BR Brazil;VG British Virgin Islands;BN Brunei;BG Bulgaria;BF Burkina Faso;BI Burundi;KH Cambodia;CM Cameroon;CA Canada;CV Cape Verde;KY Cayman Islands;CF Central African Republic;TD Chad;CL Chile;CN China;CO Colombia;KM Comoros;CG Republic of the Congo;CD DR Congo;CK Cook Islands;CR Costa Rica;CI Ivory Coast;HR Croatia;CU Cuba;CW Curaçao;CY Cyprus;CZ Czechia;DK Denmark;DJ Djibouti;DM Dominica;DO Dominican Republic;EC Ecuador;EG Egypt;SV El Salvador;GQ Equatorial Guinea;ER Eritrea;EE Estonia;SZ Eswatini;ET Ethiopia;FK Falkland Islands;FO Faroe Islands;FJ Fiji;FI Finland;FR France;GF French Guiana;PF French Polynesia;GA Gabon;GM Gambia;GE Georgia;DE Germany;GH Ghana;GI Gibraltar;GR Greece;GL Greenland;GD Grenada;GP Guadeloupe;GU Guam;GT Guatemala;GG Guernsey;GN Guinea;GW Guinea-Bissau;GY Guyana;HT Haiti;HN Honduras;HK Hong Kong;HU Hungary;IS Iceland;IN India;ID Indonesia;IR Iran;IQ Iraq;IE Ireland;IM Isle of Man;IL Israel;IT Italy;JM Jamaica;JP Japan;JE Jersey;JO Jordan;KZ Kazakhstan;KE Kenya;KI Kiribati;XK Kosovo;KW Kuwait;KG Kyrgyzstan;LA Laos;LV Latvia;LB Lebanon;LS Lesotho;LR Liberia;LY Libya;LI Liechtenstein;LT Lithuania;LU Luxembourg;MO Macau;MG Madagascar;MW Malawi;MY Malaysia;MV Maldives;ML Mali;MT Malta;MH Marshall Islands;MQ Martinique;MR Mauritania;MU Mauritius;YT Mayotte;MX Mexico;FM Micronesia;MD Moldova;MC Monaco;MN Mongolia;ME Montenegro;MS Montserrat;MA Morocco;MZ Mozambique;MM Myanmar;NA Namibia;NR Nauru;NP Nepal;NL Netherlands;NC New Caledonia;NZ New Zealand;NI Nicaragua;NE Niger;NG Nigeria;NU Niue;KP North Korea;MK North Macedonia;MP Northern Mariana Islands;NO Norway;OM Oman;PK Pakistan;PW Palau;PS Palestine;PA Panama;PG Papua New Guinea;PY Paraguay;PE Peru;PH Philippines;PL Poland;PT Portugal;PR Puerto Rico;QA Qatar;RE Réunion;RO Romania;RU Russia;RW Rwanda;BL Saint Barthélemy;SH Saint Helena;KN Saint Kitts and Nevis;LC Saint Lucia;MF Saint Martin;PM Saint Pierre and Miquelon;VC Saint Vincent and the Grenadines;WS Samoa;SM San Marino;ST São Tomé and Príncipe;SA Saudi Arabia;SN Senegal;RS Serbia;SC Seychelles;SL Sierra Leone;SG Singapore;SX Sint Maarten;SK Slovakia;SI Slovenia;SB Solomon Islands;SO Somalia;ZA South Africa;KR South Korea;SS South Sudan;ES Spain;LK Sri Lanka;SD Sudan;SR Suriname;SE Sweden;CH Switzerland;SY Syria;TW Taiwan;TJ Tajikistan;TZ Tanzania;TH Thailand;TL Timor-Leste;TG Togo;TK Tokelau;TO Tonga;TT Trinidad and Tobago;TN Tunisia;TR Turkey;TM Turkmenistan;TC Turks and Caicos Islands;TV Tuvalu;UG Uganda;UA Ukraine;AE United Arab Emirates;GB United Kingdom;US United States;UY Uruguay;UZ Uzbekistan;VU Vanuatu;VA Vatican City;VE Venezuela;VN Vietnam;VI U.S. Virgin Islands;WF Wallis and Futuna;EH Western Sahara;YE Yemen;ZM Zambia;ZW Zimbabwe';
+const ISO = {}, ISO_NAME = {};
+COUNTRY_LIST.split(';').forEach(r => { const i = r.indexOf(' '), c = r.slice(0, i).toLowerCase(), n = r.slice(i + 1); ISO[n] = c; ISO_NAME[c] = n; });
+const ATLAS_ALIAS = { 'United States of America': 'United States', 'Dem. Rep. Congo': 'DR Congo', 'Congo': 'Republic of the Congo', 'Bosnia and Herz.': 'Bosnia and Herzegovina', 'Central African Rep.': 'Central African Republic', 'Dominican Rep.': 'Dominican Republic', 'Eq. Guinea': 'Equatorial Guinea', 'eSwatini': 'Eswatini', 'Solomon Is.': 'Solomon Islands', 'S. Sudan': 'South Sudan', 'W. Sahara': 'Western Sahara', 'Falkland Is.': 'Falkland Islands', 'N. Cyprus': 'Cyprus', 'Macedonia': 'North Macedonia', "Côte d'Ivoire": 'Ivory Coast', 'Somaliland': 'Somalia', 'Czech Republic': 'Czechia' };
+const canon = n => ATLAS_ALIAS[n] || n;
+function flagImg(country) { const c = ISO[country]; return c ? ' <img class="flag" alt="" loading="lazy" title="' + esc(country) + '" src="https://flagcdn.com/w40/' + c + '.png" onerror="this.remove()">' : ''; }
 function openChat(p, isNew) {
   active = p; setAv($('pAvatar'), p);
   const on = p.demo || Date.now() - p.seen < ONLINE_MS;
@@ -978,7 +987,7 @@ const refreshFilterText = () => { $('filtSum2').textContent = filterSummary(); }
 let fDraft = null;
 function renderFilterModal() {
   document.querySelectorAll('.cmode button').forEach(b => b.classList.toggle('on', b.dataset.m === fDraft.mode));
-  $('fList').hidden = fDraft.mode === 'all';
+  $('fList').hidden = fDraft.mode === 'all'; $('fSearch').hidden = fDraft.mode === 'all';
   $('fAgeMin').value = fDraft.ageMin; $('fAgeMax').value = fDraft.ageMax; ageUI();
 }
 function ageUI(from) {
@@ -991,8 +1000,9 @@ function ageUI(from) {
 $('fAgeMin').oninput = () => ageUI('min'); $('fAgeMax').oninput = () => ageUI('max');
 function openFilters() {
   fDraft = JSON.parse(JSON.stringify(save.filters)); $('fErr').textContent = '';
-  const names = [...new Set(people.map(p => p.country).filter(Boolean))].sort();
+  const names = Object.keys(ISO).sort((a, b) => a.localeCompare(b)); $('fSearch').value = '';
   $('fList').innerHTML = names.map(n => '<label><input type="checkbox" value="' + esc(n) + '"' + (fDraft.countries.includes(n) ? ' checked' : '') + '>' + flagImg(n).replace(' class="flag"', '').replace('<img ', '<img ') + esc(n) + '</label>').join('');
+  $('fSearch').oninput = () => { const q = $('fSearch').value.trim().toLowerCase(); $('fList').querySelectorAll('label').forEach(l => l.hidden = q && !l.textContent.toLowerCase().includes(q)); };
   $('fList').querySelectorAll('input').forEach(i => i.onchange = () => { fDraft.countries = [...$('fList').querySelectorAll('input:checked')].map(x => x.value); });
   renderFilterModal(); $('fmodal').classList.add('open');
 }
@@ -1099,6 +1109,13 @@ function camSpec(z) {
   const side = 1 - smooth(z * 1.6);
   return { r: 0.042 * side, u: 0.026 + 0.45 * z, f: -0.008 * side - 0.3 * z, lr: 0, lu: 0, lf: 0.003 + 0.1 * z, upF: 0, nw: smooth(z * 1.4) };
 }
+// move a point toward another one along the globe (keep the distance from the center blended too), never through it
+function sphereLerp(a, b, t) {
+  const la = a.length(), lb = b.length(); if (la < 1e-6 || lb < 1e-6) return a.lerp(b, t);
+  const d = a.clone().divideScalar(la).lerp(b.clone().divideScalar(lb), t);
+  if (d.lengthSq() < 1e-8) return a.lerp(b, t);
+  return a.copy(d.normalize().multiplyScalar(la + (lb - la) * t));
+}
 let cityW = 0; // 0 = follow the jet, 1 = city overview
 camera.position.copy(camPos);
 
@@ -1177,7 +1194,7 @@ function step(dt) {
     cityLabel(S.camCity, cityW);
   } else if (S.mode === 'intro') {
     spin += dt * 0.08; const ll = v2ll(S.p);
-    camPos.lerp(ll2v(ll.lat - 8, ll.lng - 30 + Math.sin(spin) * 25, 2.6), Math.min(1, dt * 1.5)); camUp.set(0, 1, 0); camLook.set(0, 0, 0);
+    sphereLerp(camPos, ll2v(ll.lat - 8, ll.lng - 30 + Math.sin(spin) * 25, 2.6), Math.min(1, dt * 1.5)); camUp.set(0, 1, 0); camLook.set(0, 0, 0);
   } else {
     const lift = S.mode === 'flying' && S.hMax ? clamp((S.alt - GEAR_H) / S.hMax, 0, 1) : 0;
     const want = camSpec(lift * Math.min(1, S.total / 0.4));
@@ -1204,13 +1221,14 @@ function step(dt) {
       const cp = c.clone().multiplyScalar(1 + CITY_R * 2.9).addScaledVector(cn, -CITY_R * 2.6);
       const cl = c.clone().addScaledVector(cn, CITY_R * 0.15);
       const w = smooth(cityW);
-      wp.lerp(cp, w); wl.lerp(cl, w); wu.lerp(c, w).normalize();
+      sphereLerp(wp, cp, w); wl.lerp(cl, w); wu.lerp(c, w).normalize();
     }
     camBlend = Math.min(1, camBlend + dt * 0.8);           // smooth hand-off from the intro orbit
     const b = camBlend >= 1 ? 1 : Math.min(1, dt * 2.5);
-    camPos.lerp(wp, b); camLook.lerp(wl, b); camUp.lerp(wu, b).normalize();
+    sphereLerp(camPos, wp, b); camLook.lerp(wl, b); camUp.lerp(wu, b).normalize();
     cityLabel(city, cityW);
   }
+  if (camPos.length() < 1.0012) camPos.setLength(1.0012);   // never inside the globe
   camera.position.copy(camPos); camera.up.copy(camUp); camera.lookAt(camLook);
   camera.updateMatrixWorld(); // labels project with this frame's camera, not last frame's (no lag/sliding)
 
@@ -1348,7 +1366,7 @@ function setMe(d) {
   highlight(S.target);
 }
 function toPerson(uid, d) {
-  return { id: 'u_' + uid, uid, real: true, g: d.gender, name: d.name, age: d.age, city: d.city || '', country: d.country || '',
+  return { id: 'u_' + uid, uid, real: true, g: d.gender, name: d.name, age: d.age, city: d.city || '', country: canon(d.country || ''),
     lat: d.lat, lng: d.lng, bio: d.bio || '', photo: d.photo || '', skin: SKIN[uid.charCodeAt(0) % SKIN.length], hair: HAIR[uid.charCodeAt(1) % HAIR.length],
     seen: d.lastSeen && d.lastSeen.toMillis ? d.lastSeen.toMillis() : Date.now() };
 }
@@ -1425,8 +1443,6 @@ function reportReal(p, reason) {
 }
 
 /* ----- profile form ----- */
-const citySorted = [...cityList].sort((a, b) => a.name.localeCompare(b.name));
-$('pfCity').innerHTML = '<option value="">Choose your city</option>' + citySorted.map((c, i) => '<option value="' + i + '">' + esc(c.name) + '</option>').join('');
 let pfGender = '', pfFirst = false;
 document.querySelectorAll('#pfGender button').forEach(b => b.onclick = () => { pfGender = b.dataset.v; document.querySelectorAll('#pfGender button').forEach(x => x.classList.toggle('on', x === b)); });
 function openProfile(first) {
@@ -1435,7 +1451,7 @@ function openProfile(first) {
   $('pfName').value = d.name || (SESSION && SESSION.name) || '';
   $('pfAge').value = d.age || '';
   pfGender = d.gender || ''; document.querySelectorAll('#pfGender button').forEach(x => x.classList.toggle('on', x.dataset.v === pfGender));
-  const ci = citySorted.findIndex(c => c.name === d.city); $('pfCity').value = ci >= 0 ? String(ci) : '';
+  setPlace(d.city && typeof d.lat === 'number' ? { city: d.city, country: d.country || '', lat: d.lat, lng: d.lng } : null); $('pfCity').value = d.city || ''; $('pfSug').hidden = true;
   $('pfBio').value = d.bio || ''; $('pfErr').textContent = '';
   for (const id of ['pfAgeRow', 'pfTermsRow']) $(id).hidden = !first;
   $('pfAge18').checked = false; $('pfTerms').checked = false;
@@ -1444,26 +1460,76 @@ function openProfile(first) {
 }
 window.openProfile = openProfile;
 $('pfClose').onclick = () => $('profile').classList.remove('open');
+/* city picker: type any city in the world (Open-Meteo search), or use the device location */
+let pfPlace = null, pfTimer = 0, pfSeq = 0;
+function setPlace(p) {
+  pfPlace = p; const el = $('pfPlace');
+  if (p) { el.innerHTML = icon('check') + esc(p.city + (p.country ? ', ' + p.country : '')) + flagImg(p.country); el.hidden = false; } else el.hidden = true;
+}
+function localCities(q) {
+  q = q.toLowerCase();
+  return cityList.filter(c => c.name.toLowerCase().startsWith(q)).slice(0, 4).map(c => ({ city: c.name, country: canon(countries.length ? countryAt(c.lat, c.lng) || '' : ''), lat: c.lat, lng: c.lng, extra: '' }));
+}
+async function searchCities(q) {
+  const r = await fetch('https://geocoding-api.open-meteo.com/v1/search?count=10&language=en&format=json&name=' + encodeURIComponent(q));
+  if (!r.ok) throw Error('geo');
+  const j = await r.json();
+  return (j.results || []).filter(x => /^PPL/.test(x.feature_code || 'PPL')).map(x => ({ city: x.name, country: ISO_NAME[(x.country_code || '').toLowerCase()] || x.country || '', lat: x.latitude, lng: x.longitude, extra: x.admin1 && x.admin1 !== x.name ? x.admin1 : '' }));
+}
+function showSug(list) {
+  const box = $('pfSug'); box.innerHTML = '';
+  list.forEach(p => {
+    const b = document.createElement('button'); b.type = 'button';
+    b.innerHTML = esc(p.city) + ' <small>' + esc((p.extra ? p.extra + ', ' : '') + p.country) + '</small>' + flagImg(p.country);
+    b.onclick = () => { setPlace(p); $('pfCity').value = p.city; box.hidden = true; $('pfErr').textContent = ''; };
+    box.appendChild(b);
+  });
+  box.hidden = !list.length;
+}
+$('pfCity').oninput = () => {
+  setPlace(null); clearTimeout(pfTimer);
+  const q = $('pfCity').value.trim();
+  if (q.length < 2) { $('pfSug').hidden = true; return; }
+  const seq = ++pfSeq; showSug(localCities(q));
+  pfTimer = setTimeout(async () => {
+    try { const rem = await searchCities(q); if (seq !== pfSeq) return; const seen = new Set(); showSug([...rem, ...localCities(q)].filter(p => { const k = p.city + '|' + p.country + '|' + Math.round(p.lat); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 10)); }
+    catch (e) { /* offline: the local list stays */ }
+  }, 300);
+};
 $('pfLocate').onclick = () => {
   if (!navigator.geolocation) { $('pfErr').textContent = 'Location is not available on this device.'; return; }
   $('pfErr').style.color = '#9fe8b0'; $('pfErr').textContent = 'Finding your city…';
-  navigator.geolocation.getCurrentPosition(pos => {
-    const here = ll2v(pos.coords.latitude, pos.coords.longitude); let best = 0, bd = 9;
-    citySorted.forEach((c, i) => { const d = angDist(here, ll2v(c.lat, c.lng)); if (d < bd) { bd = d; best = i; } });
-    $('pfCity').value = String(best); $('pfErr').textContent = 'Nearest city: ' + citySorted[best].name;
-  }, () => { $('pfErr').style.color = ''; $('pfErr').textContent = 'Could not get your location. Choose your city from the list.'; }, { timeout: 10000, maximumAge: 600000 });
+  navigator.geolocation.getCurrentPosition(async pos => {
+    const la = pos.coords.latitude, lo = pos.coords.longitude, here = ll2v(la, lo);
+    let place = null;
+    try {
+      const r = await fetch('https://api.bigdatacloud.net/data/reverse-geocode-client?localityLanguage=en&latitude=' + la + '&longitude=' + lo);
+      const j = await r.json(), name = j.city || j.locality || '', cc = (j.countryCode || '').toLowerCase();
+      if (name) {
+        const country = ISO_NAME[cc] || '';
+        let cl = null; try { cl = (await searchCities(name)).filter(x => !country || x.country === country).sort((a, b) => angDist(here, ll2v(a.lat, a.lng)) - angDist(here, ll2v(b.lat, b.lng)))[0]; } catch (e) {}
+        place = cl ? { city: cl.city, country: country || cl.country, lat: cl.lat, lng: cl.lng } : { city: name, country, lat: Math.round(la * 10) / 10, lng: Math.round(lo * 10) / 10 };
+      }
+    } catch (e) { /* use the nearest listed city below */ }
+    if (!place) {
+      let best = null, bd = 9; cityList.forEach(c => { const d = angDist(here, ll2v(c.lat, c.lng)); if (d < bd) { bd = d; best = c; } });
+      if (best) place = { city: best.name, country: canon(countries.length ? countryAt(best.lat, best.lng) || '' : ''), lat: best.lat, lng: best.lng };
+    }
+    if (!place) { $('pfErr').style.color = ''; $('pfErr').textContent = 'Could not find your city. Type it above.'; return; }
+    setPlace(place); $('pfCity').value = place.city; $('pfSug').hidden = true; $('pfErr').textContent = '';
+  }, () => { $('pfErr').style.color = ''; $('pfErr').textContent = 'Could not get your location. Type your city above.'; }, { timeout: 10000, maximumAge: 600000 });
 };
 $('pfSave').onclick = async () => {
   $('pfErr').style.color = '';
-  const name = $('pfName').value.trim().slice(0, 40), age = parseInt($('pfAge').value, 10), c = citySorted[+$('pfCity').value];
+  const name = $('pfName').value.trim().slice(0, 40), age = parseInt($('pfAge').value, 10), c = pfPlace;
   if (!name) { $('pfErr').textContent = 'Please type your first name.'; return; }
   if (!(age >= 18 && age <= 99)) { $('pfErr').textContent = 'You must be between 18 and 99 years old.'; return; }
   if (!pfGender) { $('pfErr').textContent = 'Please choose Woman or Man.'; return; }
-  if ($('pfCity').value === '' || !c) { $('pfErr').textContent = 'Please choose your city.'; return; }
+  if (!c) { $('pfErr').textContent = 'Type your city and choose it from the list.'; return; }
   if (pfFirst && !$('pfAge18').checked) { $('pfErr').textContent = 'Please confirm that you are 18 or older.'; return; }
   if (pfFirst && !$('pfTerms').checked) { $('pfErr').textContent = 'Please accept the Terms of Service and Privacy Policy.'; return; }
-  const data = { name, age, gender: pfGender, bio: $('pfBio').value.trim().slice(0, 160), city: c.name,
-    country: (countries.length && countryAt(c.lat, c.lng)) || '', lat: c.lat, lng: c.lng,
+  const data = { name, age, gender: pfGender, bio: $('pfBio').value.trim().slice(0, 160), city: c.city.slice(0, 60),
+    country: c.country || '', lat: Math.round(c.lat * 100) / 100, lng: Math.round(c.lng * 100) / 100,
     photo: (fb.auth.currentUser && fb.auth.currentUser.photoURL) || '', lastSeen: fb.serverTimestamp(), updatedAt: fb.serverTimestamp() };
   if (pfFirst) data.accepted = { terms: LEGAL_VERSION, age18: true, at: new Date().toISOString() };
   $('pfSave').disabled = true; $('pfErr').textContent = 'Saving…';
