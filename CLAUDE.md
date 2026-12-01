@@ -23,9 +23,11 @@ Single file: HTML, CSS, then one `<script type="module">` (Three.js from CDN, to
 | CSS tokens, layout | `:root{--line…}`, `.sheet` (chat), `.overlay`/`.intro` (start screen), `.rmodal` (report) |
 | Icons | `const IC = {…}` and `icon(name)` |
 | Start flow | overlay: login/sign-up if signed out, loader if signed in; `enterApp()` (end of script) opens the globe when the map is ready |
-| Accounts | `FIREBASE_CONFIG`, `LEGAL_VERSION`, `Auth`, `authUI()` |
+| Accounts | `FIREBASE_CONFIG`, `LEGAL_VERSION`, `Auth` (email/password + `google()`), `authUI()`, `fbInit()` (Auth + Firestore from gstatic) |
+| Real people + chat (Firestore) | end of script: `realtimeInit()`, `setMe`, `startRealtime` (users + chats listeners), `upsertReal`, `openRealChat`, `sendReal`, `reportReal`, profile form `openProfile()` (`#profile`); state `me`, `realById`, `realChats`, `ONLINE_MS` |
+| Install (PWA) | `manifest.webmanifest`, `sw.js` (network first, same-origin only), `icons/`, `#aInstall` (beforeinstallprompt) |
 | Saved data | `SKEY` (per account), `save = {pref, countries, friends, flights, chats, blocked, reports}`, `persist()` |
-| People (demo profiles) | `const P = [[gender,name,age,city,country,lat,lng,skin,hair,bio],…]`, `people` |
+| People | demo: `const P = [[gender,name,age,city,country,lat,lng,skin,hair,bio],…]` (`demo: true`); real users are pushed into `people` (`real: true`, `uid`); markers via `addMarker`/`removeMarker` |
 | Match filters | `save.filters` (ageMin/ageMax/mode all|only|except/countries), `passes()`, `pickPerson()` (returns null if nobody matches), `openFilters()` (modal `#fmodal`) |
 | Chat | `openChat`, `renderChat`, `flagImg` (flags from flagcdn.com), `#reportBtn` / `#rDo` (report and block) |
 | Globe + shader | `earthMat.onBeforeCompile` (ocean colors, **day/night + sun glint + atmosphere**), land = pure black |
@@ -35,19 +37,26 @@ Single file: HTML, CSS, then one `<script type="module">` (Three.js from CDN, to
 | Flight + camera | `startFlight`, `updateFlight`, `camSpec(z)` (near ground: side + above; high: pulled back, north up) |
 
 ## Decisions so far
-- No backend yet. Accounts are **demo/local** (PBKDF2 hashes in `localStorage`) until `FIREBASE_CONFIG` is set. Chosen backend for launch: **Firebase** (Auth + Firestore, Spark free plan; ~1000 users fits). Alternative: Supabase.
+- Backend: **Firebase project `flyntro`** (owner's Google account mendurb@gmail.com), **Spark free plan**. Auth: Email/Password + Google. Firestore `(default)` in **eur3 (Europe)**, Standard edition, production mode. Authorized domains: localhost, flyntro.firebaseapp.com, flyntro.web.app, **flyntro.github.io**.
+- Firestore data: `users/{uid}` (public profile: name, age int 18–99, gender f|m, city, country, lat/lng of the city, bio ≤160, photo, lastSeen, accepted), `chats/{uidA_uidB}` (members sorted, lastText, lastFrom, updatedAt) with `messages` (from, text ≤500, at), `reports` (from, about, reason). Rules live in `firestore.rules` – **keep the file and the console identical** (console → Firestore → Rules → Publish).
+- Matching: real people first (online = lastSeen < 5 min, then active in the last 30 days), demo profiles only when nobody real passes the filters (clearly labeled). Only the chosen **city** is stored, never GPS.
+- Old device-only (PBKDF2) accounts no longer work with Firebase on; a stale session is logged out on load.
 - Time sources must allow browser requests (CORS). `timeapi.io` and `worldtimeapi.org` are blocked, so `time.now` is first.
 - Labels scale down when zoomed out and fade near the globe edge so they stay inside the globe.
 - The shallow-water outline along coasts was removed on purpose (owner didn't like it).
 - Chat is full screen on phones (<900px), side panel on desktop.
 - Report and block is **one** button (flag icon in the chat header). Blocked people are never matched again and their chat is deleted.
 
-## Status (last updated 2026-12-01)
+## Status (last updated 2026-12-01, Firebase)
+Firebase is live: email/password + Google sign-in, profile form (first name, age, gender, city, bio, 18+ and Terms boxes on first save), real people on the globe, real-time chat, unread dots, server-side reports, delete account removes the profile too, installable web app (PWA).
+
+Earlier:
 Done: globe, flight and cameras, real-time day/night with sun, jet model fixes, smaller jet, full-screen chat, flags in chat, report+block, Terms + Privacy pages, login / create account (18+ and Terms+Privacy), delete account, README + CLAUDE.md, match filters (age range slider + include/exclude countries) in the bottom dock. No "Get started" screen: signed-in users see an opaque loading screen, then the globe opens by itself (map is fetched in parallel with Three.js; preconnect/modulepreload in `<head>`). Account button (top right) opens the account panel (log out, delete account, Terms, Privacy). Chat panel is opaque and has no legal links.
 
 ## TODO (next)
-- Create the Firebase project, add the web config, switch accounts to Firebase Auth. Update `privacy.html` and `LEGAL_VERSION` first.
-- Firestore: user profiles, real chat, security rules. Moderation: store reports server-side.
+- Moderation: review `reports` in the Firebase console; maybe a simple admin view. Ban = delete the user's profile and disable the account in Firebase Auth.
+- Delete a user's messages on account deletion (needs Cloud Functions = Blaze plan, or a manual cleanup).
+- More cities in the profile city list (`CITY_DATA`).
 - Fill `[YOUR CONTACT EMAIL]` in `terms.html` and `privacy.html` (ask the owner which email).
 - Camera: owner found the takeoff/landing angle "bad" at times; the current setting is farther and higher. Ask what they want if they complain again.
 - Android package (Capacitor/TWA) and Play Store listing (data safety form, content rating, account deletion URL).

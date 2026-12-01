@@ -4,7 +4,8 @@
 
 Live site (GitHub Pages, served from `main`): https://flyntro.github.io/flyntrorepo/
 
-> Profiles and chats are **demos, not real people** for now. See [Roadmap](#roadmap).
+> Accounts, profiles and chats are **real** (Firebase). When nobody real matches, a clearly marked demo profile may appear.
+> Install it as an app from Chrome: menu → **Install app** (or Account → *Install the Flyntro app*).
 
 ## Start here
 
@@ -47,14 +48,17 @@ An internet connection is needed: Three.js and the map data come from a CDN.
 
 ## Accounts
 
-* **Demo mode (now):** accounts live in `localStorage` on the device; passwords are stored as PBKDF2 hashes.
-* **Real accounts (next):** paste your Firebase web config into `FIREBASE_CONFIG` near the top of the script in `index.html`. Sign-up, log-in, password reset and delete-account then use Firebase Authentication. Update `privacy.html` first (see `CLAUDE.md`).
+* **Firebase project `flyntro`** (Spark free plan): Authentication (email/password + Google) and Cloud Firestore in Europe (eur3).
+* After signing in, everyone fills in a profile (first name, age, gender, city, a few words). Only the city is stored, never GPS.
+* Security rules are in [`firestore.rules`](firestore.rules). Keep the file and the Firebase console identical.
+* Google sign-in works only on authorized domains (Firebase console → Authentication → Settings → Authorized domains): `localhost`, `flyntro.github.io`.
 
 ## Roadmap
 
-- [ ] Firebase project + real accounts (`FIREBASE_CONFIG`)
-- [ ] Firestore for profiles and real-time chat (with security rules)
-- [ ] Send reports to a server and review them
+- [x] Firebase project + real accounts (`FIREBASE_CONFIG`)
+- [x] Firestore for profiles and real-time chat (with security rules)
+- [x] Send reports to the server (review them in the Firebase console)
+- [x] Installable web app (PWA)
 - [ ] Fill in the contact email in `terms.html` and `privacy.html` (`[YOUR CONTACT EMAIL]`)
 - [ ] Package for Android (Capacitor or TWA) and publish on Google Play
 - [ ] Play Store extras: data-safety form, content rating, privacy-policy URL

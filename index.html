@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#06101d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Flyntro">
 <title>Flyntro: Meet Someone Anywhere in the World</title>
 <link rel="preconnect" href="https://unpkg.com" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -134,6 +139,23 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .item .av{width:40px;height:40px;flex-basis:40px}
 .item strong{display:flex;align-items:center;gap:5px;font-size:13px}.item small{display:block;color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .empty{color:var(--muted);font-size:12px;text-align:center;padding:16px}
+.av img{width:100%;height:100%;object-fit:cover;display:block}
+.or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px}.or:before,.or:after{content:"";flex:1;height:1px;background:var(--line)}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:9px;padding:13px;border-radius:13px;background:#fff;color:#1f1f1f;font-weight:700;font-size:14px}
+.gbtn .ic{width:18px;height:18px}.gbtn:disabled{opacity:.6}
+#profile{z-index:12;max-height:88vh}
+.pform{display:flex;flex-direction:column;gap:10px}
+.pform label,.plabel{display:flex;flex-direction:column;gap:5px;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
+.pform input:not([type=checkbox]),.pform select,.pform textarea{font:inherit;font-size:16px;text-transform:none;letter-spacing:0;color:#fff;background:#ffffff0d;border:1px solid var(--line);border-radius:11px;padding:11px;outline:0;user-select:text;-webkit-user-select:text;resize:none;width:100%}
+.pform select option{color:#000}
+.pform .chk{flex-direction:row;gap:9px;align-items:flex-start;font-size:12.5px;line-height:1.45;letter-spacing:0;text-transform:none;color:#bcd2e4}
+.pform .chk input{margin-top:2px;width:18px;height:18px;flex:0 0 18px;accent-color:#54e1ff}.pform .chk a{color:#9fd8ff;text-decoration:underline}
+.pform .err{color:#ff9d9d;font-size:12.5px;min-height:16px;text-align:center}
+.two{display:grid;grid-template-columns:1fr 1.4fr;gap:10px}
+.seg2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.seg2 button{display:flex;align-items:center;justify-content:center;gap:5px;padding:11px 4px;border-radius:11px;background:#ffffff0c;border:1px solid var(--line);font-weight:700;font-size:13px;color:#cfe0ee}
+.seg2 button.on[data-v="f"]{background:#ff6fa833;border-color:var(--pink);color:#fff}
+.seg2 button.on[data-v="m"]{background:#4389ff33;border-color:var(--acc2);color:#fff}
 .overlay{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at 50% 40%,#0a2238cc,#020710ee);transition:opacity .4s}
 .overlay.hide{opacity:0;pointer-events:none}
 .overlay.solid{background:#030810}
@@ -193,15 +215,34 @@ body.docked .toast{bottom:calc(178px + env(safe-area-inset-bottom))}
   <div class="messages" id="messages"></div>
   <div class="typing" id="typing"></div>
   <div class="send"><input id="msg" placeholder="Write a message…" maxlength="300" enterkeyhint="send"><button id="send" title="Send"><i data-i="send"></i></button></div>
-  <div class="note">Profiles and chats are demos, not real people.</div>
+  <div class="note" id="sheetNote">Profiles and chats are demos, not real people.</div>
 </div>
 
 <div class="panel" id="chats"><h3>Chats <button class="x" id="closeChats"><i data-i="x"></i></button></h3><div id="chatList"></div></div>
 <div class="panel" id="acctPanel"><h3>Account <button class="x" id="closeAcct"><i data-i="x"></i></button></h3>
   <div class="acct"><div class="who" id="acctWho"></div>
+  <button class="btn primary" id="aInstall" type="button" hidden>Install the Flyntro app</button>
+  <button class="btn" id="aEdit" type="button">Edit profile</button>
   <button class="btn" id="aOut" type="button">Log out</button>
   <button class="btn danger" id="aDel" type="button">Delete account</button>
   <div class="note legal"><a href="terms.html" target="_blank" rel="noopener">Terms of Service</a>·<a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a></div></div></div>
+<div class="panel" id="profile"><h3><span id="pfTitle">Your profile</span> <button class="x" id="pfClose"><i data-i="x"></i></button></h3>
+  <div class="pform">
+    <label>First name<input id="pfName" maxlength="40" autocomplete="given-name"></label>
+    <div class="two">
+      <label>Age<input id="pfAge" type="number" min="18" max="99" inputmode="numeric"></label>
+      <div><span class="plabel">I am</span><div class="seg2" id="pfGender"><button data-v="f" type="button"><i data-i="female"></i>Woman</button><button data-v="m" type="button"><i data-i="male"></i>Man</button></div></div>
+    </div>
+    <label>City<select id="pfCity"></select></label>
+    <button class="btn" id="pfLocate" type="button"><i data-i="pin"></i>Use my location to find my city</button>
+    <label>About you<textarea id="pfBio" maxlength="160" rows="2" placeholder="A few words about you (optional)"></textarea></label>
+    <label class="chk" id="pfAgeRow"><input type="checkbox" id="pfAge18"><span>I confirm that I am <b>18 years old or older</b>.</span></label>
+    <label class="chk" id="pfTermsRow"><input type="checkbox" id="pfTerms"><span>I have read and agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of Service</a> and the <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>
+    <div class="err" id="pfErr"></div>
+    <button class="fly" id="pfSave" type="button"><i data-i="check"></i>SAVE</button>
+    <div class="note">Other people see your first name, age, city, photo and the few words about you. Only your city is shown on the globe, never your exact location.</div>
+  </div>
+</div>
 <div class="toast glass" id="toast"></div>
 <div class="rmodal" id="fmodal"><div class="rbox fbox">
   <h3>Who do you want to meet?</h3>
@@ -241,6 +282,8 @@ body.docked .toast{bottom:calc(178px + env(safe-area-inset-bottom))}
       <div class="err" id="aErr" role="alert"></div>
       <button class="fly" id="aSubmit" type="button">LOG IN</button>
       <button class="linkbtn" id="aForgot" type="button">Forgot password?</button>
+      <div class="or"><span>or</span></div>
+      <button class="gbtn" id="aGoogle" type="button"><i data-i="google"></i>Continue with Google</button>
     </div>
     <div id="loadmsg">Loading the 3D Earth…</div>
     <div class="legal" id="introLegal"><a href="terms.html" target="_blank" rel="noopener">Terms of Service</a>·<a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a> · 18+ only</div>
@@ -261,6 +304,7 @@ const IC = {
   video: '<rect x="2" y="6" width="14" height="12" rx="2"/><path d="M22 8l-6 4 6 4z"/>',
   globe: '<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/>',
   user: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+  google: '<path fill="#4285F4" stroke="none" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3z"/><path fill="#34A853" stroke="none" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22z"/><path fill="#FBBC05" stroke="none" d="M6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3.1a10 10 0 0 0 0 9.2L6.4 14z"/><path fill="#EA4335" stroke="none" d="M12 6c1.5 0 2.8.5 3.8 1.5l2.9-2.9A10 10 0 0 0 3.1 7.4L6.4 10C7.2 7.7 9.4 6 12 6z"/>',
   users: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
   pin: '<path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>',
   female: '<circle cx="12" cy="9" r="5"/><path d="M12 14v8M9 19h6"/>',
@@ -299,7 +343,14 @@ catch (e) {
 /* ---------- accounts: log in / create account (18+ and Terms + Privacy required) ---------- */
 // To use real accounts, paste your Firebase web config here (Firebase console -> Project settings -> Your apps).
 // While it is null, accounts are kept only on this device (demo mode).
-const FIREBASE_CONFIG = null;
+const FIREBASE_CONFIG = {
+  apiKey: 'AIzaSyDQAY-jgMInJaiw2E94zcj3mhqpKd12I3A',
+  authDomain: 'flyntro.firebaseapp.com',
+  projectId: 'flyntro',
+  storageBucket: 'flyntro.firebasestorage.app',
+  messagingSenderId: '491899364230',
+  appId: '1:491899364230:web:cd98fa79e3bb70069d0207'
+};
 const LEGAL_VERSION = '2026-12-01';   // change this date every time terms.html or privacy.html change
 const LS = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
 const SESSION = LS.get('flyntro_session', null);
@@ -314,14 +365,17 @@ let fb = null;   // lazy Firebase handle
 async function fbInit() {
   if (fb || !FIREBASE_CONFIG) return fb;
   const V = '10.12.2', base = 'https://www.gstatic.com/firebasejs/' + V + '/';
-  const [{ initializeApp }, A] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js')]);
-  const app = initializeApp(FIREBASE_CONFIG); fb = Object.assign({ auth: A.getAuth(app) }, A); return fb;
+  const [{ initializeApp }, A, F] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')]);
+  const app = initializeApp(FIREBASE_CONFIG); fb = Object.assign({ auth: A.getAuth(app), db: F.getFirestore(app) }, A, F); return fb;
 }
 const AUTH_ERR = {
   'auth/email-already-in-use': 'An account with this email already exists. Try logging in.', 'auth/invalid-email': 'That email address is not valid.',
   'auth/weak-password': 'Use a password with at least 8 characters.', 'auth/invalid-credential': 'Wrong email or password.', 'auth/wrong-password': 'Wrong email or password.',
   'auth/user-not-found': 'Wrong email or password.', 'auth/too-many-requests': 'Too many tries. Please wait a few minutes.', 'auth/network-request-failed': 'No internet connection.',
-  'auth/requires-recent-login': 'For safety, log out, log in again, then delete your account.'
+  'auth/requires-recent-login': 'For safety, log out, log in again, then delete your account.',
+  'auth/popup-blocked': 'Your browser blocked the Google window. Allow pop-ups and try again.',
+  'auth/account-exists-with-different-credential': 'This email already has an account. Log in with your email and password.',
+  'auth/unauthorized-domain': 'Google sign-in is not allowed on this address yet.'
 };
 const authErr = e => AUTH_ERR[e && e.code] || (e && e.message) || 'Something went wrong. Try again.';
 const Auth = {
@@ -341,10 +395,18 @@ const Auth = {
     if (!a || a.hash !== await hashPw(pw, a.salt)) throw { code: 'auth/invalid-credential' };
     return { uid: a.uid, name: a.name, email: a.email };
   },
+  async google() {
+    const f = await fbInit(); const p = new f.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
+    const c = await f.signInWithPopup(f.auth, p);
+    return { uid: c.user.uid, name: (c.user.displayName || '').split(' ')[0] || 'Traveler', email: c.user.email || '' };
+  },
   async reset(email) { if (!FIREBASE_CONFIG) throw { message: 'Password reset by email needs the online account service. For now, create a new account.' }; const f = await fbInit(); await f.sendPasswordResetEmail(f.auth, email); },
   async logout() { if (FIREBASE_CONFIG) { try { const f = await fbInit(); await f.signOut(f.auth); } catch (e) {} } LS.del('flyntro_session'); },
   async remove() {
-    if (FIREBASE_CONFIG) { const f = await fbInit(); if (f.auth.currentUser) await f.deleteUser(f.auth.currentUser); }
+    if (FIREBASE_CONFIG) {
+      const f = await fbInit(); const u = f.auth.currentUser;
+      if (u) { try { await f.deleteDoc(f.doc(f.db, 'users', u.uid)); } catch (e) {} await f.deleteUser(u); }
+    }
     else { const db = LS.get('flyntro_accounts', {}); delete db[SESSION.email.toLowerCase()]; LS.set('flyntro_accounts', db); }
     LS.del('worldfly_v05_' + SESSION.uid); LS.del('flyntro_session');
   }
@@ -358,6 +420,7 @@ const Auth = {
     $('btnAcct').onclick = () => $('acctPanel').classList.add('open');
     $('closeAcct').onclick = () => $('acctPanel').classList.remove('open');
     $('aOut').onclick = async () => { await Auth.logout(); location.reload(); };
+    $('aEdit').onclick = () => { if (window.openProfile) window.openProfile(false); };
     $('aDel').onclick = async () => { if (!confirm('Delete your account and all its data on this device? This cannot be undone.')) return; try { await Auth.remove(); location.reload(); } catch (e) { alert(authErr(e)); } };
     return;
   }
@@ -399,6 +462,12 @@ const Auth = {
   };
   $('aSubmit').onclick = go;
   for (const id of ['aEmail', 'aPass']) $(id).addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+  $('aGoogle').hidden = !FIREBASE_CONFIG; $('aGoogle').previousElementSibling.hidden = !FIREBASE_CONFIG;
+  $('aGoogle').onclick = async () => {
+    $('aErr').style.color = ''; $('aErr').textContent = ''; $('aGoogle').disabled = true;
+    try { const u = await Auth.google(); LS.set('flyntro_session', { uid: u.uid, name: u.name, email: u.email }); location.reload(); }
+    catch (e) { if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') $('aErr').textContent = authErr(e); $('aGoogle').disabled = false; }
+  };
   $('aForgot').onclick = async () => { const email = $('aEmail').value.trim(); if (!/^\S+@\S+\.\S+$/.test(email)) { $('aErr').textContent = 'Type your email first.'; return; } try { await Auth.reset(email); $('aErr').style.color = '#9fe8b0'; $('aErr').textContent = 'Check your email for the reset link.'; } catch (e) { $('aErr').style.color = ''; $('aErr').textContent = authErr(e); } };
   setMode('login');
 })();
@@ -406,7 +475,9 @@ const SKEY = 'worldfly_v05' + (SESSION ? '_' + SESSION.uid : '');   // every acc
 let save = { pref: 'all', countries: [], friends: [], flights: 0, chats: {}, blocked: [], reports: [] };
 try { const s = JSON.parse(localStorage.getItem(SKEY) || 'null'); if (s) save = Object.assign(save, s); } catch (e) {}
 const DEF_FILTERS = { ageMin: 18, ageMax: 99, mode: 'all', countries: [] };
-save.filters = Object.assign({}, DEF_FILTERS, save.filters); save.blocked = save.blocked || []; save.reports = save.reports || [];
+save.filters = Object.assign({}, DEF_FILTERS, save.filters); save.blocked = save.blocked || []; save.reports = save.reports || []; save.read = save.read || {};
+// signed-in user's profile (null until loaded), real people by user id, real chats by chat id
+let me = null; const ONLINE_MS = 5 * 60 * 1000, realById = new Map(), realChats = new Map();
 function persist() { try { localStorage.setItem(SKEY, JSON.stringify(save)); } catch (e) {} }
 const visited = new Set(save.countries);
 function refreshStats() { $('sCountries').textContent = visited.size; $('sFriends').textContent = save.friends.length; $('sFlights').textContent = save.flights; }
@@ -444,7 +515,7 @@ const P = [
   ['m', 'Jake', 25, 'Los Angeles', 'United States', 34.05, -118.24, 0, 3, 'Skateboarding, the beach, and movies.'],
   ['m', 'Arjun', 26, 'Bangalore', 'India', 12.97, 77.59, 3, 4, 'Programmer, cricket fan, and masala chai lover.']
 ];
-const people = P.map((a, i) => ({ id: 'p' + i, g: a[0], name: a[1], age: a[2], city: a[3], country: a[4], lat: a[5], lng: a[6], skin: SKIN[a[7]], hair: HAIR[a[8]], bio: a[9] }));
+const people = P.map((a, i) => ({ id: 'p' + i, demo: true, g: a[0], name: a[1], age: a[2], city: a[3], country: a[4], lat: a[5], lng: a[6], skin: SKIN[a[7]], hair: HAIR[a[8]], bio: a[9] }));
 function avatarSVG(p) {
   const shirt = p.g === 'f' ? '#7b2a5a' : '#1e3a73';
   const backHair = p.g === 'f' ? `<path fill="${p.hair}" d="M18 30c0-12 6-19 14-19s14 7 14 19v15c-3 3-7 3-9 0V31H27v14c-2 3-6 3-9 0z"/>` : '';
@@ -453,7 +524,8 @@ function avatarSVG(p) {
     : `<path fill="${p.hair}" d="M20.6 25c0-9 5-13.5 11.4-13.5S43.4 16 43.4 25c-2.5-3.5-6-5.2-11.4-5.2S23.1 21.5 20.6 25z"/>`;
   return `<svg viewBox="0 0 64 64">${backHair}<path fill="${shirt}" d="M8 66c2-15 12-21 24-21s22 6 24 21z"/><rect x="28" y="36" width="8" height="10" rx="3" fill="${p.skin}"/><circle cx="32" cy="27" r="11" fill="${p.skin}"/>${front}</svg>`;
 }
-const setAv = (el, p) => { el.className = 'av ' + p.g; el.innerHTML = avatarSVG(p); };
+const avHTML = p => p.photo ? '<img src="' + esc(p.photo) + '" referrerpolicy="no-referrer" alt="">' : avatarSVG(p);
+const setAv = (el, p) => { el.className = 'av ' + p.g; el.innerHTML = avHTML(p); };
 const openers = ['Hey! I saw your jet land near me.', 'Hi there! Welcome to {city}.', 'Oh, a new traveler! Where are you from?', 'Hiii, how is your day going?', 'Welcome! Is this your first time in {country}?'];
 const replies = ['Haha, that\'s awesome!', 'Really? Tell me more!', 'I\'ve never been to Kosovo. What is it like?', 'I love that too!', 'What do you like to do in your free time?', 'Haha, you\'re funny.', 'You should come visit {city} sometime!', 'How old are you?', 'I\'m good, how about you?'];
 const fill = (s, p) => s.replace('{city}', p.city).replace('{country}', p.country);
@@ -701,11 +773,11 @@ const borderPromise = mapFetch
 
 /* ---------- cities shown as labels when zoomed in (tier 1 = biggest) ---------- */
 const CITY_DATA = '1|Tokyo|35.68|139.69;1|Delhi|28.61|77.21;1|Shanghai|31.23|121.47;1|São Paulo|-23.55|-46.63;1|Mexico City|19.43|-99.13;1|Cairo|30.04|31.24;1|Mumbai|19.08|72.88;1|Beijing|39.90|116.40;1|Dhaka|23.81|90.41;1|Osaka|34.69|135.50;1|New York|40.71|-74.01;1|Karachi|24.86|67.01;1|Buenos Aires|-34.60|-58.38;1|Istanbul|41.01|28.98;1|Kolkata|22.57|88.36;1|Lagos|6.52|3.38;1|Manila|14.60|120.98;1|Rio de Janeiro|-22.91|-43.17;1|Moscow|55.76|37.62;1|Los Angeles|34.05|-118.24;1|Paris|48.86|2.35;1|London|51.51|-0.13;1|Jakarta|-6.21|106.85;1|Seoul|37.57|126.98;1|Bangkok|13.76|100.50;1|Lima|-12.05|-77.04;1|Tehran|35.69|51.39;1|Bogotá|4.71|-74.07;1|Sydney|-33.87|151.21;1|Berlin|52.52|13.40;1|Madrid|40.42|-3.70;1|Rome|41.90|12.50;1|Toronto|43.65|-79.38;1|Chicago|41.88|-87.63;1|Johannesburg|-26.20|28.05;1|Nairobi|-1.29|36.82;1|Kinshasa|-4.44|15.27;1|Riyadh|24.71|46.68;1|Dubai|25.20|55.27;1|Singapore|1.35|103.82;1|Hong Kong|22.32|114.17;1|Pristina|42.66|21.17;1|Tirana|41.33|19.82;1|Washington|38.91|-77.04;1|Ottawa|45.42|-75.70;1|Canberra|-35.28|149.13;1|Ankara|39.93|32.86;1|Athens|37.98|23.73;1|Vienna|48.21|16.37;1|Warsaw|52.23|21.01;1|Kyiv|50.45|30.52;1|Stockholm|59.33|18.07;1|Oslo|59.91|10.75;1|Lisbon|38.72|-9.14;1|Amsterdam|52.37|4.90;1|Brussels|50.85|4.35;1|Bern|46.95|7.45;1|Belgrade|44.79|20.45;1|Skopje|41.99|21.43;1|Podgorica|42.43|19.26;1|Sarajevo|43.86|18.41;1|Zagreb|45.81|15.98;1|Budapest|47.50|19.04;1|Bucharest|44.43|26.10;1|Sofia|42.70|23.32;1|Prague|50.08|14.44;1|Copenhagen|55.68|12.57;1|Helsinki|60.17|24.94;1|Dublin|53.35|-6.26;1|Brasília|-15.79|-47.88;1|Santiago|-33.45|-70.67;1|Caracas|10.48|-66.90;1|Havana|23.11|-82.37;1|Reykjavik|64.15|-21.94;1|Wellington|-41.29|174.78;1|Addis Ababa|9.03|38.74;1|Algiers|36.75|3.06;1|Baghdad|33.31|44.36;1|Kabul|34.56|69.21;1|Islamabad|33.68|73.05;1|Hanoi|21.03|105.85;1|Kuala Lumpur|3.14|101.69;1|Taipei|25.03|121.57;1|Astana|51.17|71.45;1|Ulaanbaatar|47.89|106.91;2|Ljubljana|46.06|14.51;2|Zurich|47.38|8.54;2|Munich|48.14|11.58;2|Hamburg|53.55|9.99;2|Frankfurt|50.11|8.68;2|Milan|45.46|9.19;2|Barcelona|41.39|2.17;2|Marseille|43.30|5.37;2|Manchester|53.48|-2.24;2|Edinburgh|55.95|-3.19;2|Minsk|53.90|27.56;2|Riga|56.95|24.11;2|Vilnius|54.69|25.28;2|Tallinn|59.44|24.75;2|St. Petersburg|59.93|30.34;2|Baku|40.41|49.87;2|Tbilisi|41.72|44.79;2|Yerevan|40.18|44.51;2|Damascus|33.51|36.28;2|Beirut|33.89|35.50;2|Jerusalem|31.77|35.21;2|Amman|31.95|35.93;2|Doha|25.29|51.53;2|Kuwait City|29.38|47.98;2|Abu Dhabi|24.45|54.38;2|Muscat|23.59|58.41;2|Lahore|31.55|74.34;2|Kathmandu|27.72|85.32;2|Chennai|13.08|80.27;2|Hyderabad|17.39|78.49;2|Colombo|6.93|79.86;2|Yangon|16.84|96.17;2|Ho Chi Minh City|10.82|106.63;2|Guangzhou|23.13|113.26;2|Shenzhen|22.54|114.06;2|Chengdu|30.57|104.07;2|Wuhan|30.59|114.31;2|Xi\'an|34.34|108.94;2|Almaty|43.24|76.89;2|Tashkent|41.30|69.24;2|Novosibirsk|55.01|82.93;2|Vladivostok|43.12|131.89;2|Busan|35.18|129.08;2|Pyongyang|39.04|125.76;2|Melbourne|-37.81|144.96;2|Brisbane|-27.47|153.03;2|Perth|-31.95|115.86;2|Auckland|-36.85|174.76;2|Casablanca|33.57|-7.59;2|Marrakesh|31.63|-7.98;2|Tunis|36.81|10.18;2|Tripoli|32.89|13.19;2|Khartoum|15.50|32.56;2|Dakar|14.72|-17.47;2|Accra|5.60|-0.19;2|Abidjan|5.36|-4.01;2|Luanda|-8.84|13.23;2|Dar es Salaam|-6.79|39.21;2|Kampala|0.35|32.58;2|Cape Town|-33.92|18.42;2|Antananarivo|-18.88|47.51;2|San Francisco|37.77|-122.42;2|Seattle|47.61|-122.33;2|Las Vegas|36.17|-115.14;2|Denver|39.74|-104.99;2|Dallas|32.78|-96.80;2|Houston|29.76|-95.37;2|Miami|25.76|-80.19;2|Atlanta|33.75|-84.39;2|Boston|42.36|-71.06;2|Philadelphia|39.95|-75.17;2|Detroit|42.33|-83.05;2|Phoenix|33.45|-112.07;2|Montreal|45.50|-73.57;2|Vancouver|49.28|-123.12;2|Calgary|51.05|-114.07;2|Guatemala City|14.63|-90.51;2|Panama City|8.98|-79.52;2|Quito|-0.18|-78.47;2|La Paz|-16.50|-68.15;2|Asunción|-25.26|-57.58;2|Montevideo|-34.90|-56.16;2|Salvador|-12.97|-38.50;2|Manaus|-3.12|-60.02;2|Anchorage|61.22|-149.90;2|Honolulu|21.31|-157.86;2|Nuuk|64.18|-51.72;3|Prizren|42.21|20.74;3|Peja|42.66|20.29;3|Gjakova|42.38|20.43;3|Mitrovica|42.89|20.87;3|Ferizaj|42.37|21.16;3|Gjilan|42.46|21.47;3|Durrës|41.32|19.45;3|Vlorë|40.47|19.49;3|Shkodër|42.07|19.51;3|Elbasan|41.11|20.08;3|Korçë|40.62|20.78;3|Tetovo|42.01|20.97;3|Thessaloniki|40.64|22.94;3|Niš|43.32|21.90;3|Split|43.51|16.44;3|Dubrovnik|42.65|18.09;3|Naples|40.85|14.27;3|Bari|41.12|16.87;3|Venice|45.44|12.33;3|Florence|43.77|11.26;3|Lyon|45.76|4.84;3|Nice|43.70|7.27;3|Seville|37.39|-5.98;3|Valencia|39.47|-0.38;3|Porto|41.15|-8.61;3|Cologne|50.94|6.96;3|Stuttgart|48.78|9.18;3|Geneva|46.20|6.14;3|Kraków|50.06|19.94;3|Izmir|38.42|27.14;3|Antalya|36.90|30.71;3|Odesa|46.48|30.72;3|Glasgow|55.86|-4.25;3|Birmingham|52.49|-1.90;3|Gothenburg|57.71|11.97;3|Bergen|60.39|5.32';
-const cityList = CITY_DATA.split(';').map(r => { const [t, n, la, lo] = r.split('|'); return { tier: +t, name: n, lab: ll2v(+la, +lo, 1.0012), el: null }; });
+const cityList = CITY_DATA.split(';').map(r => { const [t, n, la, lo] = r.split('|'); return { tier: +t, name: n, lat: +la, lng: +lo, lab: ll2v(+la, +lo, 1.0012), el: null }; });
 
 /* ---------- people markers (small, on the ground) ---------- */
 const UP = new V3(0, 1, 0);
-people.forEach(p => {
+function addMarker(p) {
   p.v = ll2v(p.lat, p.lng);
   p.col = p.g === 'f' ? 0xff6fa8 : 0x4f9dff;
   const g = new THREE.Group(); g.position.copy(p.v).multiplyScalar(1.0003); g.quaternion.setFromUnitVectors(UP, p.v);
@@ -715,10 +787,14 @@ people.forEach(p => {
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.0022, 0.0028, 32), ringMat); ring.rotation.x = -Math.PI / 2;
   g.add(dot, ring); scene.add(g);
   Object.assign(p, { g3: g, ring, ringMat, dotMat });
-});
+}
+function removeMarker(p) { if (p.g3) { scene.remove(p.g3); p.g3.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); p.g3 = null; } }
+people.forEach(addMarker);
 function highlight(t) {
   people.forEach(p => {
-    p.g3.visible = save.pref === 'all' || p.g === save.pref || p === t;
+    if (!p.g3) return;
+    // signed in: demo people only show up when they are the current target
+    p.g3.visible = p === t || ((save.pref === 'all' || p.g === save.pref) && !(p.demo && me) && !save.blocked.includes(p.id));
     const c = p === t ? 0xffd34d : p.col; p.dotMat.color.set(c); p.ringMat.color.set(c);
   });
 }
@@ -811,10 +887,17 @@ function passes(p) {   // gender, age, countries and blocked list; these are nev
   return true;
 }
 function pickPerson() {
-  const match = p => passes(p) && p !== S.last;
+  if (me) {   // real people first (online ones first), demo profiles only if nobody real matches
+    const now = Date.now(), ok = p => p.real && passes(p) && p !== S.last;
+    const online = people.filter(p => ok(p) && now - p.seen < ONLINE_MS), recent = people.filter(ok);
+    const pool = online.length ? online : recent;
+    if (pool.length) return pool[Math.floor(Math.random() * pool.length)];
+    toast('users', 'Nobody real matches right now, so here is a demo profile', 3400);
+  }
+  const match = p => p.demo && passes(p) && p !== S.last;
   let pool = people.filter(p => match(p) && angDist(p.v, S.p) > 0.13);
   if (!pool.length) pool = people.filter(match);
-  if (!pool.length) pool = people.filter(passes);
+  if (!pool.length) pool = people.filter(p => p.demo && passes(p));
   if (!pool.length) return null;
   const fresh = pool.filter(p => !save.chats[p.id]);
   const list = fresh.length ? fresh : pool;
@@ -857,7 +940,7 @@ let active = null, typingT = null, unread = 0;
 const chatOf = p => save.chats[p.id] || (save.chats[p.id] = []);
 function bubble(text, who) { const b = document.createElement('div'); b.className = 'bubble' + (who === 'me' ? ' mine' : who === 'sys' ? ' sys' : ''); b.textContent = text; $('messages').appendChild(b); $('messages').scrollTop = 1e6; }
 function renderChat(p) { $('messages').innerHTML = ''; bubble('You met in ' + p.city, 'sys'); chatOf(p).forEach(m => bubble(m.t, m.w)); }
-function showUnread() { const d = $('unread'); d.textContent = unread; d.style.display = unread ? 'grid' : 'none'; }
+function showUnread() { let n = unread; realChats.forEach(c => { if (c.unread) n++; }); const d = $('unread'); d.textContent = n; d.style.display = n ? 'grid' : 'none'; }
 function theyWrite(p, text, delay) {
   clearTimeout(typingT); $('typing').textContent = p.name + ' is typing…';
   typingT = setTimeout(() => {
@@ -870,15 +953,20 @@ const ISO = { Albania: 'al', Argentina: 'ar', Australia: 'au', Brazil: 'br', Can
 function flagImg(country) { const c = ISO[country]; return c ? ' <img class="flag" alt="" title="' + esc(country) + '" src="https://flagcdn.com/w40/' + c + '.png" onerror="this.remove()">' : ''; }
 function openChat(p, isNew) {
   active = p; setAv($('pAvatar'), p);
+  const on = p.demo || Date.now() - p.seen < ONLINE_MS;
   $('pName').innerHTML = esc(p.name + ', ' + p.age) + flagImg(p.country);
-  $('pLoc').innerHTML = icon('pin') + esc(p.city + ', ' + p.country) + ' · Online';
-  $('pBio').textContent = p.bio; friendBtn(p);
-  renderChat(p); $('typing').textContent = '';
+  $('pLoc').innerHTML = icon('pin') + esc(p.city + (p.country ? ', ' + p.country : '')) + (on ? ' · Online' : ' · Offline');
+  $('pAvatar').parentElement.classList.toggle('online', on);
+  $('pBio').textContent = p.bio || ''; friendBtn(p); $('typing').textContent = '';
+  $('sheetNote').textContent = p.demo ? 'This is a demo profile, not a real person.' : 'Be kind. Never send money, passwords or codes to anyone you meet here.';
   $('sheet').classList.add('open'); $('dock').classList.add('hide'); document.body.classList.remove('docked');
+  if (p.real) { openRealChat(p, isNew); return; }
+  stopRealChat(); renderChat(p);
   if (isNew && !chatOf(p).length) theyWrite(p, fill(openers[Math.floor(Math.random() * openers.length)], p), 1200);
 }
 function send() {
   const v = $('msg').value.trim(); if (!v || !active) return;
+  if (active.real) { sendReal(active, v); $('msg').value = ''; return; }
   const p = active; chatOf(p).push({ w: 'me', t: v }); persist(); bubble(v, 'me'); $('msg').value = '';
   theyWrite(p, fill(replies[Math.floor(Math.random() * replies.length)], p), 900 + Math.random() * 1500);
 }
@@ -903,7 +991,7 @@ function ageUI(from) {
 $('fAgeMin').oninput = () => ageUI('min'); $('fAgeMax').oninput = () => ageUI('max');
 function openFilters() {
   fDraft = JSON.parse(JSON.stringify(save.filters)); $('fErr').textContent = '';
-  const names = [...new Set(people.map(p => p.country))].sort();
+  const names = [...new Set(people.map(p => p.country).filter(Boolean))].sort();
   $('fList').innerHTML = names.map(n => '<label><input type="checkbox" value="' + esc(n) + '"' + (fDraft.countries.includes(n) ? ' checked' : '') + '>' + flagImg(n).replace(' class="flag"', '').replace('<img ', '<img ') + esc(n) + '</label>').join('');
   $('fList').querySelectorAll('input').forEach(i => i.onchange = () => { fDraft.countries = [...$('fList').querySelectorAll('input:checked')].map(x => x.value); });
   renderFilterModal(); $('fmodal').classList.add('open');
@@ -925,17 +1013,29 @@ $('rCancel').onclick = () => $('rmodal').classList.remove('open');
 $('rDo').onclick = () => {
   const reason = (document.querySelector('input[name=rr]:checked') || {}).value; if (!active || !reason) return;
   const p = active; save.blocked.push(p.id); save.reports.push({ id: p.id, reason, at: new Date().toISOString() });
+  if (p.real) { reportReal(p, reason); stopRealChat(); if (p.g3) p.g3.visible = false; }
   delete save.chats[p.id]; save.friends = save.friends.filter(id => id !== p.id); persist(); refreshStats();
   $('rmodal').classList.remove('open'); $('sheet').classList.remove('open'); $('msg').blur(); active = null;
   if (S.mode !== 'flying' && S.mode !== 'searching') showDock();
   toast('flag', p.name + ' was reported and blocked');
 };
-$('closeSheet').onclick = () => { $('sheet').classList.remove('open'); $('msg').blur(); if (S.mode !== 'flying' && S.mode !== 'searching') showDock(); };
+$('closeSheet').onclick = () => { stopRealChat(); $('sheet').classList.remove('open'); $('msg').blur(); if (S.mode !== 'flying' && S.mode !== 'searching') showDock(); };
 $('btnChats').onclick = () => {
   const ids = Object.keys(save.chats).filter(id => save.chats[id].length);
-  $('chatList').innerHTML = ids.length ? '' : '<div class="empty">No chats yet. Tap FLY to meet someone.</div>';
+  const real = [...realChats.values()].filter(c => !save.blocked.includes('u_' + c.other)).sort((a, b) => b.t - a.t);
+  $('chatList').innerHTML = ids.length || real.length ? '' : '<div class="empty">No chats yet. Tap FLY to meet someone.</div>';
+  real.forEach(c => {
+    const p = realById.get(c.other) || { id: 'u_' + c.other, uid: c.other, real: true, g: 'm', name: 'Traveler', age: '', city: '', country: '', seen: 0, skin: SKIN[1], hair: HAIR[0] };
+    const b = document.createElement('button'); b.className = 'item';
+    b.innerHTML = '<div class="av"></div><div style="min-width:0;flex:1"><strong></strong><small></small></div>';
+    setAv(b.querySelector('.av'), p);
+    b.querySelector('strong').innerHTML = esc(p.name + (p.city ? ' · ' + p.city : '')) + (c.unread ? ' <b style="color:var(--pink)">•</b>' : '');
+    b.querySelector('small').textContent = c.last ? (c.lastFrom === SESSION.uid ? 'You: ' : '') + c.last : 'Say hi!';
+    b.onclick = () => { $('chats').classList.remove('open'); openChat(p, false); };
+    $('chatList').appendChild(b);
+  });
   ids.reverse().forEach(id => {
-    const p = people.find(x => x.id === id); if (!p || save.blocked.includes(id)) return;
+    const p = people.find(x => x.id === id && x.demo); if (!p || save.blocked.includes(id)) return;
     const last = save.chats[id][save.chats[id].length - 1];
     const b = document.createElement('button'); b.className = 'item';
     b.innerHTML = '<div class="av"></div><div style="min-width:0;flex:1"><strong></strong><small></small></div>';
@@ -1038,8 +1138,8 @@ function updateFlight(dt) {
 
 function land() {
   S.mode = 'landed'; S.phase = ''; S.v = 0; const p = S.target; S.last = p;
-  S.country = p.country; setIT($('country'), 'pin', p.city + ', ' + p.country);
-  if (!visited.has(p.country)) visited.add(p.country);
+  S.country = p.country; setIT($('country'), 'pin', p.city + (p.country ? ', ' + p.country : ''));
+  if (p.country && !visited.has(p.country)) visited.add(p.country);
   save.countries = [...visited]; save.flights++; persist(); refreshStats();
   setStatus('chat', 'Landed in ' + p.city + ' · Chat is open');
   setTimeout(() => openChat(p, true), 600);
@@ -1116,7 +1216,7 @@ function step(dt) {
 
   // marker pulse
   const t = performance.now() / 1000;
-  people.forEach((p, i) => { const ph = (t * 0.7 + i * 0.13) % 1; p.ring.scale.setScalar(1 + ph * 1.6); p.ringMat.opacity = 0.75 * (1 - ph); });
+  people.forEach((p, i) => { if (!p.g3) return; const ph = (t * 0.7 + i * 0.13) % 1; p.ring.scale.setScalar(1 + ph * 1.6); p.ringMat.opacity = 0.75 * (1 - ph); });
 
   if (S.mode === 'flying') {
     S.cTimer -= dt;
@@ -1206,7 +1306,7 @@ function targetLabel() {
   if (proj.z > 1 || Math.abs(proj.x) > 1.05 || Math.abs(proj.y) > 1.05) { L.style.display = 'none'; return; }
   const sy = (1 - proj.y) / 2 * innerHeight;
   if (sy < 170) { L.style.display = 'none'; return; } // keep clear of the top chips
-  if (L.dataset.id !== t.id) { L.innerHTML = '<span class="av ' + t.g + '">' + avatarSVG(t) + '</span>' + esc(t.name + ', ' + t.age + ' · ' + t.city); L.dataset.id = t.id; }
+  if (L.dataset.id !== t.id) { L.innerHTML = '<span class="av ' + t.g + '">' + avHTML(t) + '</span>' + esc(t.name + ', ' + t.age + ' · ' + t.city); L.dataset.id = t.id; }
   L.style.display = 'flex'; L.style.left = ((proj.x + 1) / 2 * innerWidth) + 'px'; L.style.top = sy + 'px';
 }
 
@@ -1221,6 +1321,168 @@ function enterApp() {
 }
 borderPromise.finally(enterApp);
 setTimeout(enterApp, 9000);
+
+/* ---------- Firebase: profiles in Firestore, real people on the globe, real-time chat ---------- */
+// users/{uid}: public profile (name, age, gender, city + city coordinates, bio, photo, lastSeen)
+// chats/{uidA_uidB}: members + last message; chats/{id}/messages: the messages; reports: report-and-block reports
+let unsubUsers = null, unsubChats = null, unsubMsgs = null, presenceT = null, openChatId = null;
+async function realtimeInit() {
+  if (!SESSION || !FIREBASE_CONFIG) return;
+  let f;
+  try { f = await fbInit(); } catch (e) { console.warn('firebase', e); toast('x', 'Online features could not load. Check your connection.', 3500); return; }
+  const user = await new Promise(res => { const un = f.onAuthStateChanged(f.auth, u => { un(); res(u); }); });
+  if (!user || user.uid !== SESSION.uid) { await Auth.logout(); location.reload(); return; }   // old device-only account or expired sign-in
+  let snap = null;
+  try { snap = await f.getDoc(f.doc(f.db, 'users', user.uid)); } catch (e) { console.warn('profile read', e); }
+  if (snap && snap.exists()) { setMe(snap.data()); startRealtime(); }
+  else openProfile(true);
+}
+function setMe(d) {
+  me = Object.assign({ uid: SESSION.uid }, d);
+  // the jet starts in my city (only before the first flight)
+  if (!S.last && (S.mode === 'intro' || S.mode === 'idle') && typeof me.lat === 'number') {
+    S.p.copy(ll2v(me.lat, me.lng)); S.f.copy(ll2v(me.lat, me.lng + 0.5)).sub(S.p).normalize();
+    S.f.addScaledVector(S.p, -S.f.dot(S.p)).normalize();
+    setIT($('country'), 'pin', me.city + (me.country ? ', ' + me.country : ''));
+  }
+  highlight(S.target);
+}
+function toPerson(uid, d) {
+  return { id: 'u_' + uid, uid, real: true, g: d.gender, name: d.name, age: d.age, city: d.city || '', country: d.country || '',
+    lat: d.lat, lng: d.lng, bio: d.bio || '', photo: d.photo || '', skin: SKIN[uid.charCodeAt(0) % SKIN.length], hair: HAIR[uid.charCodeAt(1) % HAIR.length],
+    seen: d.lastSeen && d.lastSeen.toMillis ? d.lastSeen.toMillis() : Date.now() };
+}
+function upsertReal(uid, d) {
+  if (uid === SESSION.uid) return;
+  let p = realById.get(uid); const n = toPerson(uid, d);
+  if (!p) { p = n; realById.set(uid, p); people.push(p); addMarker(p); return; }
+  const moved = p.lat !== n.lat || p.lng !== n.lng || p.g !== n.g;
+  Object.assign(p, n); if (moved) { removeMarker(p); addMarker(p); }
+}
+function dropReal(uid) {
+  const p = realById.get(uid); if (!p || ((S.mode === 'flying' || S.mode === 'searching') && p === S.target)) return;
+  removeMarker(p); realById.delete(uid); const i = people.indexOf(p); if (i >= 0) people.splice(i, 1);
+}
+function startRealtime() {
+  if (unsubUsers) return;
+  const since = fb.Timestamp.fromMillis(Date.now() - 30 * 864e5);   // everyone active in the last 30 days
+  unsubUsers = fb.onSnapshot(fb.query(fb.collection(fb.db, 'users'), fb.where('lastSeen', '>', since)), snap => {
+    snap.docChanges().forEach(ch => { if (ch.type === 'removed') dropReal(ch.doc.id); else upsertReal(ch.doc.id, ch.doc.data()); });
+    highlight(S.target);
+  }, e => console.warn('users', e));
+  unsubChats = fb.onSnapshot(fb.query(fb.collection(fb.db, 'chats'), fb.where('members', 'array-contains', SESSION.uid)), snap => {
+    snap.docChanges().forEach(ch => {
+      if (ch.type === 'removed') { realChats.delete(ch.doc.id); return; }
+      const d = ch.doc.data(), other = d.members.find(u => u !== SESSION.uid) || SESSION.uid;
+      const t = d.updatedAt && d.updatedAt.toMillis ? d.updatedAt.toMillis() : Date.now(), prev = realChats.get(ch.doc.id);
+      const c = { id: ch.doc.id, other, last: d.lastText || '', lastFrom: d.lastFrom || '', t };
+      const isOpen = active && active.real && active.uid === other && $('sheet').classList.contains('open');
+      c.unread = !isOpen && !!c.lastFrom && c.lastFrom !== SESSION.uid && t > (save.read[c.id] || 0) && !save.blocked.includes('u_' + other);
+      if (isOpen) save.read[c.id] = t;
+      if (c.unread && prev && prev.t < t) { const p = realById.get(other); toast('chat', 'New message from ' + (p ? p.name : 'someone'), 3000); }
+      realChats.set(ch.doc.id, c);
+    });
+    persist(); showUnread();
+  }, e => console.warn('chats', e));
+  presence(); clearInterval(presenceT); presenceT = setInterval(presence, 120000);
+}
+function presence() { if (me) fb.updateDoc(fb.doc(fb.db, 'users', SESSION.uid), { lastSeen: fb.serverTimestamp() }).catch(e => console.warn('presence', e)); }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) presence(); });
+
+/* ----- real chat ----- */
+function stopRealChat() { if (unsubMsgs) { unsubMsgs(); unsubMsgs = null; } openChatId = null; }
+async function ensureChat(p) {
+  const members = [SESSION.uid, p.uid].sort(), id = members.join('_');
+  try { await fb.setDoc(fb.doc(fb.db, 'chats', id), { members, updatedAt: fb.serverTimestamp() }, { merge: true }); } catch (e) { console.warn('chat', e); }
+  return id;
+}
+async function openRealChat(p, isNew) {
+  stopRealChat();
+  const hello = 'You landed in ' + (p.city || 'their city') + '. Say hi to ' + p.name + '!';
+  $('messages').innerHTML = ''; bubble(isNew ? hello : 'Chat with ' + p.name, 'sys');
+  if (!me) return;
+  const id = await ensureChat(p); if (active !== p) return;
+  openChatId = id;
+  const q = fb.query(fb.collection(fb.db, 'chats', id, 'messages'), fb.orderBy('at'), fb.limitToLast(200));
+  unsubMsgs = fb.onSnapshot(q, snap => {
+    if (openChatId !== id) return;
+    $('messages').innerHTML = ''; bubble(isNew && snap.empty ? hello : 'Chat with ' + p.name, 'sys');
+    snap.forEach(m => { const d = m.data(); bubble(d.text, d.from === SESSION.uid ? 'me' : 'them'); });
+    const c = realChats.get(id); save.read[id] = Date.now(); if (c) c.unread = false; persist(); showUnread();
+  }, e => { console.warn('messages', e); bubble('Messages could not be loaded.', 'sys'); });
+}
+async function sendReal(p, text) {
+  if (!me) { toast('user', 'Finish your profile first', 2600); return; }
+  const id = openChatId || await ensureChat(p);
+  try {
+    await fb.addDoc(fb.collection(fb.db, 'chats', id, 'messages'), { from: SESSION.uid, text: text.slice(0, 500), at: fb.serverTimestamp() });
+    await fb.updateDoc(fb.doc(fb.db, 'chats', id), { lastText: text.slice(0, 100), lastFrom: SESSION.uid, updatedAt: fb.serverTimestamp() });
+  } catch (e) { console.warn('send', e); toast('x', 'Message not sent. Check your connection.', 3000); }
+}
+function reportReal(p, reason) {
+  if (!me || !p.real) return;
+  fb.addDoc(fb.collection(fb.db, 'reports'), { from: SESSION.uid, about: p.uid, reason, at: fb.serverTimestamp() }).catch(e => console.warn('report', e));
+}
+
+/* ----- profile form ----- */
+const citySorted = [...cityList].sort((a, b) => a.name.localeCompare(b.name));
+$('pfCity').innerHTML = '<option value="">Choose your city</option>' + citySorted.map((c, i) => '<option value="' + i + '">' + esc(c.name) + '</option>').join('');
+let pfGender = '', pfFirst = false;
+document.querySelectorAll('#pfGender button').forEach(b => b.onclick = () => { pfGender = b.dataset.v; document.querySelectorAll('#pfGender button').forEach(x => x.classList.toggle('on', x === b)); });
+function openProfile(first) {
+  pfFirst = first; const d = me || {};
+  $('pfTitle').textContent = first ? 'Create your profile' : 'Your profile';
+  $('pfName').value = d.name || (SESSION && SESSION.name) || '';
+  $('pfAge').value = d.age || '';
+  pfGender = d.gender || ''; document.querySelectorAll('#pfGender button').forEach(x => x.classList.toggle('on', x.dataset.v === pfGender));
+  const ci = citySorted.findIndex(c => c.name === d.city); $('pfCity').value = ci >= 0 ? String(ci) : '';
+  $('pfBio').value = d.bio || ''; $('pfErr').textContent = '';
+  for (const id of ['pfAgeRow', 'pfTermsRow']) $(id).hidden = !first;
+  $('pfAge18').checked = false; $('pfTerms').checked = false;
+  $('pfClose').style.display = first ? 'none' : '';
+  $('acctPanel').classList.remove('open'); $('profile').classList.add('open');
+}
+window.openProfile = openProfile;
+$('pfClose').onclick = () => $('profile').classList.remove('open');
+$('pfLocate').onclick = () => {
+  if (!navigator.geolocation) { $('pfErr').textContent = 'Location is not available on this device.'; return; }
+  $('pfErr').style.color = '#9fe8b0'; $('pfErr').textContent = 'Finding your city…';
+  navigator.geolocation.getCurrentPosition(pos => {
+    const here = ll2v(pos.coords.latitude, pos.coords.longitude); let best = 0, bd = 9;
+    citySorted.forEach((c, i) => { const d = angDist(here, ll2v(c.lat, c.lng)); if (d < bd) { bd = d; best = i; } });
+    $('pfCity').value = String(best); $('pfErr').textContent = 'Nearest city: ' + citySorted[best].name;
+  }, () => { $('pfErr').style.color = ''; $('pfErr').textContent = 'Could not get your location. Choose your city from the list.'; }, { timeout: 10000, maximumAge: 600000 });
+};
+$('pfSave').onclick = async () => {
+  $('pfErr').style.color = '';
+  const name = $('pfName').value.trim().slice(0, 40), age = parseInt($('pfAge').value, 10), c = citySorted[+$('pfCity').value];
+  if (!name) { $('pfErr').textContent = 'Please type your first name.'; return; }
+  if (!(age >= 18 && age <= 99)) { $('pfErr').textContent = 'You must be between 18 and 99 years old.'; return; }
+  if (!pfGender) { $('pfErr').textContent = 'Please choose Woman or Man.'; return; }
+  if ($('pfCity').value === '' || !c) { $('pfErr').textContent = 'Please choose your city.'; return; }
+  if (pfFirst && !$('pfAge18').checked) { $('pfErr').textContent = 'Please confirm that you are 18 or older.'; return; }
+  if (pfFirst && !$('pfTerms').checked) { $('pfErr').textContent = 'Please accept the Terms of Service and Privacy Policy.'; return; }
+  const data = { name, age, gender: pfGender, bio: $('pfBio').value.trim().slice(0, 160), city: c.name,
+    country: (countries.length && countryAt(c.lat, c.lng)) || '', lat: c.lat, lng: c.lng,
+    photo: (fb.auth.currentUser && fb.auth.currentUser.photoURL) || '', lastSeen: fb.serverTimestamp(), updatedAt: fb.serverTimestamp() };
+  if (pfFirst) data.accepted = { terms: LEGAL_VERSION, age18: true, at: new Date().toISOString() };
+  $('pfSave').disabled = true; $('pfErr').textContent = 'Saving…';
+  try {
+    await fb.setDoc(fb.doc(fb.db, 'users', SESSION.uid), data, { merge: true });
+    setMe(Object.assign({}, me, data)); $('profile').classList.remove('open'); startRealtime();
+    LS.set('flyntro_session', Object.assign({}, SESSION, { name })); toast('check', 'Profile saved', 2400);
+  } catch (e) { console.warn('save profile', e); $('pfErr').textContent = 'Could not save. Check your connection and try again.'; }
+  finally { $('pfSave').disabled = false; }
+};
+realtimeInit();
+
+/* ---------- installable web app (Chrome: Install app) ---------- */
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(e => console.warn('sw', e));
+let installEvt = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; $('aInstall').hidden = false; });
+$('aInstall').onclick = async () => { if (!installEvt) return; installEvt.prompt(); try { await installEvt.userChoice; } catch (e) {} installEvt = null; $('aInstall').hidden = true; };
+addEventListener('appinstalled', () => { $('aInstall').hidden = true; toast('check', 'Flyntro is installed', 2600); });
+
 </script>
 </body>
 </html>

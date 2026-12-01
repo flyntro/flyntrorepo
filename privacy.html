@@ -8,34 +8,44 @@ p,li{color:#c3d6e8}.muted{color:#8fa7bc;font-size:14px}.back{display:inline-bloc
 </style></head><body><main><a class="back" href="./">← Back to Flyntro</a>
 <h1>Privacy Policy</h1>
 <p class="muted">Last updated: December 1, 2026</p>
-<p class="note">Fill in the contact email below before publishing, and update this policy when you add accounts or a database. This is a general template and is not legal advice.</p>
+<p class="note">Fill in the contact email below before publishing. This is a general template and is not legal advice.</p>
 
 <h2>1. Summary</h2>
-<p>To use Flyntro you create an account. We ask only for what we need: your first name, email address and a password. We also record that you confirmed you are 18 or older and that you accepted the Terms and this Policy (with the date and the version of the documents). Your chats, friends, blocked people and visited countries are stored <b>on your device</b>.</p>
+<p>To use Flyntro you create an account with your email and a password, or with your Google account. You then fill in a short <b>public profile</b> (first name, age, gender, city and a few optional words about you) so other people can meet you. Your chats with real people are stored <b>on our servers</b> so both of you can read them on any device. Some settings stay <b>on your device</b>. We record that you confirmed you are 18 or older and that you accepted the Terms and this Policy (with the date and the version of the documents).</p>
 
 <h2>2. Account data</h2>
 <ul>
-<li><b>First name and email</b> – to identify your account and to let you log in or reset your password;</li>
-<li><b>Password</b> – we never see it in plain text. It is stored only as a protected hash (or handled by our sign-in provider);</li>
+<li><b>Email and password</b> – to create your account and let you log in or reset your password. Accounts are handled by <b>Firebase Authentication</b> (Google). We never see your password; it is stored only in protected form by that service;</li>
+<li><b>Google sign-in</b> – if you choose "Continue with Google", Google shares your name, email address and profile photo with us;</li>
 <li><b>Age and agreement record</b> – the 18+ confirmation, the acceptance date and the version of the Terms and Policy.</li>
 </ul>
-<p>In the current version, accounts are kept on your device. When we connect an online sign-in service (Firebase Authentication by Google), your first name, email and password hash are processed by that service, and this policy will be updated first.</p>
-<p><b>Deleting your account:</b> choose "Delete account" on the start screen. It removes your account and its saved data.</p>
 
-<h2>3. What is stored on your device</h2>
+<h2>3. Your public profile</h2>
+<p>Your profile is stored in <b>Cloud Firestore</b> (Google), in the European Union (multi-region "eur3"). It contains your first name, age, gender, city, the coordinates of that city, the optional words about you, your Google profile photo (if you signed in with Google) and the time you were last active. <b>Every signed-in Flyntro user can see it</b>: your city appears as a dot on the globe and your profile is shown when someone lands on it. You can change your profile at any time with "Edit profile" in the account panel.</p>
+
+<h2>4. Chats and reports</h2>
 <ul>
-<li>Your choices of who to meet: gender, age range, and the countries you include or exclude;</li>
-<li>chats, friends, blocked people, reports you made, and visited countries;</li>
-<li>counters such as the number of flights.</li>
+<li><b>Messages with real people</b> are stored in Cloud Firestore so that you and the other person can read them. Only the two people in a chat can read it. Messages you sent stay visible to the other person after you delete your account; contact us if you want them removed.</li>
+<li><b>Reports.</b> When you report and block someone, the report (your user ID, their user ID, the reason and the time) is sent to us so we can review it. The person is also blocked on your device.</li>
+<li><b>Demo profiles.</b> When nobody real matches your choices, you may meet a demo profile. Chats with demo profiles stay on your device only.</li>
+</ul>
+
+<h2>5. What is stored on your device</h2>
+<ul>
+<li>your choices of who to meet: gender, age range, and the countries you include or exclude;</li>
+<li>friends, blocked people, reports you made, visited countries, which chats you have read, and chats with demo profiles;</li>
+<li>counters such as the number of flights, and a copy of the app files so it opens faster (when installed).</li>
 </ul>
 <p>This data stays in your browser or app storage. You can delete it by clearing the site data or uninstalling the app.</p>
 
-<h2>4. Location</h2>
-<p>The app does not read your GPS location. The starting point on the globe is fixed (Pristina, Kosovo) in this version.</p>
+<h2>6. Location</h2>
+<p>We never store your exact location. You choose your city from a list. If you tap "Use my location to find my city", your device asks for permission; the location is used only on your device to pick the nearest city from the list and is not sent to us. Only the city and its coordinates are saved in your profile.</p>
 
-<h2>5. Third-party services</h2>
-<p>To work, the app loads files from other services. When it does, these services can see your IP address and device information, as with any website:</p>
+<h2>7. Third-party services</h2>
+<p>To work, the app uses or loads files from other services. When it does, these services can see your IP address and device information, as with any website:</p>
 <ul>
+<li><b>Google Firebase</b> (Authentication and Cloud Firestore, files from gstatic.com) – accounts, profiles, chats and reports;</li>
+<li><b>Google</b> – sign-in with Google and profile photos (googleusercontent.com);</li>
 <li><b>jsDelivr and unpkg</b> – 3D library and map data;</li>
 <li><b>Google Fonts</b> – fonts;</li>
 <li><b>flagcdn.com</b> – country flag images;</li>
@@ -44,19 +54,16 @@ p,li{color:#c3d6e8}.muted{color:#8fa7bc;font-size:14px}.back{display:inline-bloc
 </ul>
 <p>We do not use advertising or analytics tools in this version.</p>
 
-<h2>6. Reports</h2>
-<p>When you report and block someone, the report is saved on your device. If we add accounts in the future, reports may be sent to us so we can review them. We will update this policy first.</p>
-
-<h2>7. Children</h2>
+<h2>8. Children</h2>
 <p>Flyntro is only for people <b>18 and older</b> and you must confirm this when you create an account. We do not knowingly collect data from children and we will delete accounts of people under 18.</p>
 
-<h2>8. Changes to this policy</h2>
+<h2>9. Changes to this policy</h2>
 <p>When we add or change features that affect your data (for example an online database, messages stored on a server, or new services), we update this page and the date at the top before the change goes live.</p>
 
-<h2>9. Your rights</h2>
-<p>You can delete your account and data at any time with "Delete account", or by clearing the app's storage. If you have questions or requests about your data, contact us.</p>
+<h2>10. Your rights</h2>
+<p>You can see and change your profile with "Edit profile", and delete your account and profile at any time with "Delete account" in the account panel (top right). Data on your device is removed with it. If you have questions or requests about your data, for example to remove your messages, contact us.</p>
 
-<h2>10. Contact</h2>
+<h2>11. Contact</h2>
 <p><b>[YOUR CONTACT EMAIL]</b></p>
 <p class="muted">See also our <a href="terms.html">Terms of Service</a>.</p>
 </main></body></html>
