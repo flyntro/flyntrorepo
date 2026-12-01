@@ -56,6 +56,20 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 /* sheet */
 .sheet{position:fixed;z-index:8;left:50%;bottom:0;transform:translate(-50%,110%);width:min(100%,460px);height:min(82vh,640px);display:flex;flex-direction:column;gap:10px;padding:14px 14px calc(14px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;background:#091727f4;border:1px solid var(--line);box-shadow:0 -10px 50px #000a;transition:transform .4s cubic-bezier(.2,.9,.3,1)}
 .sheet.open{transform:translate(-50%,0)}
+[hidden]{display:none!important}
+.overlay{overflow-y:auto;place-items:safe center}
+.auth{display:flex;flex-direction:column;gap:10px;text-align:left}
+.tabs{display:flex;gap:6px;background:#ffffff0d;padding:4px;border-radius:12px}
+.tabs button{flex:1;padding:9px;border-radius:9px;font-weight:700;font-size:13px;color:var(--muted)}
+.tabs button.on{background:linear-gradient(100deg,var(--acc),var(--acc2));color:#03111b}
+.auth input[type=text],.auth input[type=email],.auth input[type=password]{width:100%;background:#ffffff0d;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:16px;outline:0;user-select:text;-webkit-user-select:text}
+.auth input:focus{border-color:var(--acc)}
+.auth .chk{display:flex;gap:9px;align-items:flex-start;font-size:12.5px;line-height:1.45;color:#bcd2e4;cursor:pointer}
+.auth .chk input{margin-top:2px;width:18px;height:18px;flex:0 0 18px;accent-color:#54e1ff}
+.auth .chk a{color:#9fd8ff;text-decoration:underline}
+.auth .err{color:#ff9d9d;font-size:12.5px;min-height:16px;text-align:center}
+.auth .linkbtn{font-size:12.5px;color:#9fd8ff;text-decoration:underline;text-align:center}
+.who{font-size:13px;color:#bcd2e4}.who b{color:#fff}.who button{color:#9fd8ff;text-decoration:underline;font-size:12.5px;margin:0 6px}
 .legal{font-size:11px;color:var(--muted)}.legal a{color:#9fd8ff;text-decoration:underline;margin:0 4px}
 .x.rep{margin-left:auto;margin-right:8px;color:#ffb3b3}.x.rep+.x{margin-left:0}
 .rmodal{position:fixed;inset:0;z-index:30;display:none;place-items:center;padding:20px;background:#020710d9}
@@ -170,15 +184,29 @@ body.docked .toast{bottom:calc(178px + env(safe-area-inset-bottom))}
     <div class="mark"><i data-i="plane"></i></div>
     <h1>FLYNTRO</h1>
     <p>Spin the globe, choose who you want to meet, and tap FLY. Your private jet flies on its own to someone random anywhere in the world, lands, and the chat opens right away.</p>
-    <div class="label" style="margin-top:6px">Who do you want to meet?</div>
+    <div class="auth" id="authBox" hidden>
+      <div class="tabs"><button id="tabLogin" class="on" type="button">Log in</button><button id="tabSignup" type="button">Create account</button></div>
+      <input type="text" id="aName" placeholder="First name" maxlength="30" autocomplete="given-name" hidden>
+      <input type="email" id="aEmail" placeholder="Email" autocomplete="email" inputmode="email">
+      <input type="password" id="aPass" placeholder="Password (8+ characters)" autocomplete="current-password">
+      <label class="chk" id="chkAgeRow" hidden><input type="checkbox" id="chkAge"><span>I confirm that I am <b>18 years old or older</b>.</span></label>
+      <label class="chk" id="chkTermsRow" hidden><input type="checkbox" id="chkTerms"><span>I have read and agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of Service</a> and the <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>
+      <div class="err" id="aErr" role="alert"></div>
+      <button class="fly" id="aSubmit" type="button">LOG IN</button>
+      <button class="linkbtn" id="aForgot" type="button">Forgot password?</button>
+    </div>
+    <div id="startBox" hidden>
+      <div class="who" id="who"></div>
+    <div class="label" style="margin-top:10px">Who do you want to meet?</div>
     <div class="seg">
       <button data-g="f"><i data-i="female"></i>Women</button>
       <button data-g="m"><i data-i="male"></i>Men</button>
       <button data-g="all"><i data-i="globe"></i>Everyone</button>
     </div>
     <button class="fly" id="start" disabled><i data-i="globe"></i>GET STARTED</button>
+    </div>
     <div id="loadmsg">Loading the 3D Earth…</div>
-    <div class="legal">By continuing you agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of Service</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>. You must be 18 or older.</div>
+    <div class="legal"><a href="terms.html" target="_blank" rel="noopener">Terms of Service</a>·<a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a> · 18+ only</div>
   </div>
 </div>
 
@@ -225,7 +253,98 @@ catch (e) {
 }
 
 /* ---------- storage ---------- */
-const SKEY = 'worldfly_v05';
+/* ---------- accounts: log in / create account (18+ and Terms + Privacy required) ---------- */
+// To use real accounts, paste your Firebase web config here (Firebase console -> Project settings -> Your apps).
+// While it is null, accounts are kept only on this device (demo mode).
+const FIREBASE_CONFIG = null;
+const LEGAL_VERSION = '2026-12-01';   // change this date every time terms.html or privacy.html change
+const LS = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
+const SESSION = LS.get('flyntro_session', null);
+const toHex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+async function hashPw(pw, saltHex) {
+  const salt = Uint8Array.from(saltHex.match(/../g).map(h => parseInt(h, 16)));
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
+  return toHex(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: 150000, hash: 'SHA-256' }, key, 256));
+}
+let fb = null;   // lazy Firebase handle
+async function fbInit() {
+  if (fb || !FIREBASE_CONFIG) return fb;
+  const V = '10.12.2', base = 'https://www.gstatic.com/firebasejs/' + V + '/';
+  const [{ initializeApp }, A] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js')]);
+  const app = initializeApp(FIREBASE_CONFIG); fb = Object.assign({ auth: A.getAuth(app) }, A); return fb;
+}
+const AUTH_ERR = {
+  'auth/email-already-in-use': 'An account with this email already exists. Try logging in.', 'auth/invalid-email': 'That email address is not valid.',
+  'auth/weak-password': 'Use a password with at least 8 characters.', 'auth/invalid-credential': 'Wrong email or password.', 'auth/wrong-password': 'Wrong email or password.',
+  'auth/user-not-found': 'Wrong email or password.', 'auth/too-many-requests': 'Too many tries. Please wait a few minutes.', 'auth/network-request-failed': 'No internet connection.',
+  'auth/requires-recent-login': 'For safety, log out, log in again, then delete your account.'
+};
+const authErr = e => AUTH_ERR[e && e.code] || (e && e.message) || 'Something went wrong. Try again.';
+const Auth = {
+  async signup(name, email, pw) {
+    const accepted = { terms: LEGAL_VERSION, age18: true, at: new Date().toISOString() };
+    if (FIREBASE_CONFIG) { const f = await fbInit(); const c = await f.createUserWithEmailAndPassword(f.auth, email, pw); await f.updateProfile(c.user, { displayName: name }); return { uid: c.user.uid, name, email, accepted }; }
+    const db = LS.get('flyntro_accounts', {}); const k = email.toLowerCase();
+    if (db[k]) throw { code: 'auth/email-already-in-use' };
+    const salt = toHex(crypto.getRandomValues(new Uint8Array(16)));
+    const uid = 'u' + toHex(crypto.getRandomValues(new Uint8Array(8)));
+    db[k] = { uid, name, email, salt, hash: await hashPw(pw, salt), accepted, created: accepted.at }; LS.set('flyntro_accounts', db);
+    return { uid, name, email, accepted };
+  },
+  async login(email, pw) {
+    if (FIREBASE_CONFIG) { const f = await fbInit(); const c = await f.signInWithEmailAndPassword(f.auth, email, pw); return { uid: c.user.uid, name: c.user.displayName || email.split('@')[0], email }; }
+    const a = LS.get('flyntro_accounts', {})[email.toLowerCase()];
+    if (!a || a.hash !== await hashPw(pw, a.salt)) throw { code: 'auth/invalid-credential' };
+    return { uid: a.uid, name: a.name, email: a.email };
+  },
+  async reset(email) { if (!FIREBASE_CONFIG) throw { message: 'Password reset by email needs the online account service. For now, create a new account.' }; const f = await fbInit(); await f.sendPasswordResetEmail(f.auth, email); },
+  async logout() { if (FIREBASE_CONFIG) { try { const f = await fbInit(); await f.signOut(f.auth); } catch (e) {} } LS.del('flyntro_session'); },
+  async remove() {
+    if (FIREBASE_CONFIG) { const f = await fbInit(); if (f.auth.currentUser) await f.deleteUser(f.auth.currentUser); }
+    else { const db = LS.get('flyntro_accounts', {}); delete db[SESSION.email.toLowerCase()]; LS.set('flyntro_accounts', db); }
+    LS.del('worldfly_v05_' + SESSION.uid); LS.del('flyntro_session');
+  }
+};
+(function authUI() {
+  const $ = id => document.getElementById(id);
+  if (SESSION) {
+    $('startBox').hidden = false;
+    $('who').innerHTML = 'Signed in as <b>' + String(SESSION.name).replace(/[&<>"]/g, '') + '</b><button id="aOut" type="button">Log out</button><button id="aDel" type="button">Delete account</button>';
+    $('aOut').onclick = async () => { await Auth.logout(); location.reload(); };
+    $('aDel').onclick = async () => { if (!confirm('Delete your account and all its data on this device? This cannot be undone.')) return; try { await Auth.remove(); location.reload(); } catch (e) { alert(authErr(e)); } };
+    return;
+  }
+  $('authBox').hidden = false;
+  let mode = 'login';
+  const ok = () => {
+    const email = $('aEmail').value.trim(), pw = $('aPass').value;
+    const base = /^\S+@\S+\.\S+$/.test(email) && pw.length >= (mode === 'signup' ? 8 : 1);
+    return mode === 'login' ? base : base && $('aName').value.trim().length > 0 && $('chkAge').checked && $('chkTerms').checked;
+  };
+  const refresh = () => { $('aSubmit').disabled = !ok(); };
+  const setMode = m => {
+    mode = m; $('aErr').textContent = '';
+    $('tabLogin').classList.toggle('on', m === 'login'); $('tabSignup').classList.toggle('on', m === 'signup');
+    for (const id of ['aName', 'chkAgeRow', 'chkTermsRow']) $(id).hidden = m !== 'signup';
+    $('aForgot').hidden = m !== 'login'; $('aPass').autocomplete = m === 'signup' ? 'new-password' : 'current-password';
+    $('aSubmit').textContent = m === 'signup' ? 'CREATE ACCOUNT' : 'LOG IN'; refresh();
+  };
+  $('tabLogin').onclick = () => setMode('login'); $('tabSignup').onclick = () => setMode('signup');
+  for (const id of ['aName', 'aEmail', 'aPass', 'chkAge', 'chkTerms']) $(id).addEventListener('input', refresh);
+  const go = async () => {
+    if (!ok()) return; $('aErr').textContent = ''; $('aSubmit').disabled = true;
+    try {
+      const email = $('aEmail').value.trim(), pw = $('aPass').value;
+      const u = mode === 'signup' ? await Auth.signup($('aName').value.trim(), email, pw) : await Auth.login(email, pw);
+      LS.set('flyntro_session', { uid: u.uid, name: u.name, email: u.email }); location.reload();
+    } catch (e) { $('aErr').textContent = authErr(e); refresh(); }
+  };
+  $('aSubmit').onclick = go;
+  for (const id of ['aEmail', 'aPass']) $(id).addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+  $('aForgot').onclick = async () => { const email = $('aEmail').value.trim(); if (!/^\S+@\S+\.\S+$/.test(email)) { $('aErr').textContent = 'Type your email first.'; return; } try { await Auth.reset(email); $('aErr').style.color = '#9fe8b0'; $('aErr').textContent = 'Check your email for the reset link.'; } catch (e) { $('aErr').style.color = ''; $('aErr').textContent = authErr(e); } };
+  setMode('login');
+})();
+const SKEY = 'worldfly_v05' + (SESSION ? '_' + SESSION.uid : '');   // every account has its own saved data
 let save = { pref: 'all', countries: [], friends: [], flights: 0, chats: {}, blocked: [], reports: [] };
 try { const s = JSON.parse(localStorage.getItem(SKEY) || 'null'); if (s) save = Object.assign(save, s); } catch (e) {}
 function persist() { try { localStorage.setItem(SKEY, JSON.stringify(save)); } catch (e) {} }
