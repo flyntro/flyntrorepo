@@ -57,6 +57,20 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .sheet{position:fixed;z-index:8;left:50%;bottom:0;transform:translate(-50%,110%);width:min(100%,460px);height:min(82vh,640px);display:flex;flex-direction:column;gap:10px;padding:14px 14px calc(14px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;background:#091727f4;border:1px solid var(--line);box-shadow:0 -10px 50px #000a;transition:transform .4s cubic-bezier(.2,.9,.3,1)}
 .sheet.open{transform:translate(-50%,0)}
 [hidden]{display:none!important}
+#startBox{display:flex;flex-direction:column;gap:10px;text-align:center}
+#startBox .who{padding:8px 12px;border-radius:12px;background:#ffffff0a;border:1px solid var(--line);display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:4px 2px}
+.filt{display:flex;align-items:center;gap:8px;width:100%;padding:11px 12px;border-radius:12px;background:#ffffff0c;border:1px solid var(--line);font-weight:700;font-size:13px;color:#d8edff;text-align:left}
+.filt span{flex:1;min-width:0}.filt small{display:block;font-weight:500;font-size:11.5px;color:var(--muted);margin-top:1px}
+.fbox{max-height:92vh;overflow-y:auto}
+.fbox h4{margin:8px 0 0;font:700 11px "DM Sans";letter-spacing:1.6px;text-transform:uppercase;color:var(--muted)}
+.ages{display:flex;align-items:center;gap:10px}.ages label{flex:1;display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);padding:0;border:0;background:none}
+.ages input{width:100%;background:#ffffff0d;border:1px solid var(--line);border-radius:12px;padding:11px;font-size:16px;outline:0;user-select:text;-webkit-user-select:text;color:#fff}
+.cmode{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.cmode button{padding:10px 4px;border-radius:12px;background:#ffffff0c;border:1px solid var(--line);font-weight:700;font-size:12px;color:#c4d8ea}
+.cmode button.on{background:#54e1ff22;border-color:var(--acc);color:#fff}
+.clist{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:220px;overflow-y:auto}
+.clist label{padding:8px 9px;font-size:13px;gap:8px}.clist label img{height:.85em;border-radius:2px}
+.clist input{accent-color:#54e1ff;width:16px;height:16px}
 .overlay{overflow-y:auto;place-items:safe center}
 .auth{display:flex;flex-direction:column;gap:10px;text-align:left}
 .tabs{display:flex;gap:6px;background:#ffffff0d;padding:4px;border-radius:12px}
@@ -152,6 +166,7 @@ body.docked .toast{bottom:calc(178px + env(safe-area-inset-bottom))}
     <button data-g="m"><i data-i="male"></i>Men</button>
     <button data-g="all"><i data-i="globe"></i>Everyone</button>
   </div>
+  <button class="filt" id="filtBtn2" type="button"><i data-i="sliders"></i><span>Age and countries<small id="filtSum2"></small></span></button>
   <button class="fly" id="flyBtn"><i data-i="plane"></i>FLY</button>
 </div>
 
@@ -169,6 +184,16 @@ body.docked .toast{bottom:calc(178px + env(safe-area-inset-bottom))}
 
 <div class="panel" id="chats"><h3>Chats <button class="x" id="closeChats"><i data-i="x"></i></button></h3><div id="chatList"></div></div>
 <div class="toast glass" id="toast"></div>
+<div class="rmodal" id="fmodal"><div class="rbox fbox">
+  <h3>Who do you want to meet?</h3>
+  <h4>Age</h4>
+  <div class="ages"><label>From<input type="number" id="fAgeMin" min="18" max="99" inputmode="numeric"></label><label>To<input type="number" id="fAgeMax" min="18" max="99" inputmode="numeric"></label></div>
+  <h4>Countries</h4>
+  <div class="cmode"><button type="button" data-m="all">All countries</button><button type="button" data-m="only">Only these</button><button type="button" data-m="except">All except</button></div>
+  <div class="clist" id="fList" hidden></div>
+  <div class="err" id="fErr" style="color:#ff9d9d;font-size:12.5px;min-height:16px;text-align:center"></div>
+  <div class="row"><button class="btn" id="fReset" type="button">Reset</button><button class="btn primary" id="fSave" type="button">Save</button></div>
+</div></div>
 <div class="rmodal" id="rmodal"><div class="rbox">
   <h3 id="rTitle">Report and block</h3>
   <p>The person will be blocked: you won't be matched again and the chat is deleted. Why are you reporting?</p>
@@ -198,13 +223,14 @@ body.docked .toast{bottom:calc(178px + env(safe-area-inset-bottom))}
     </div>
     <div id="startBox" hidden>
       <div class="who" id="who"></div>
-    <div class="label" style="margin-top:10px">Who do you want to meet?</div>
-    <div class="seg">
-      <button data-g="f"><i data-i="female"></i>Women</button>
-      <button data-g="m"><i data-i="male"></i>Men</button>
-      <button data-g="all"><i data-i="globe"></i>Everyone</button>
-    </div>
-    <button class="fly" id="start" disabled><i data-i="globe"></i>GET STARTED</button>
+      <div class="label">Who do you want to meet?</div>
+      <div class="seg">
+        <button data-g="f"><i data-i="female"></i>Women</button>
+        <button data-g="m"><i data-i="male"></i>Men</button>
+        <button data-g="all"><i data-i="globe"></i>Everyone</button>
+      </div>
+      <button class="filt" id="filtBtn1" type="button"><i data-i="sliders"></i><span>Age and countries<small id="filtSum1"></small></span></button>
+      <button class="fly" id="start" disabled><i data-i="globe"></i>GET STARTED</button>
     </div>
     <div id="loadmsg">Loading the 3D Earth…</div>
     <div class="legal"><a href="terms.html" target="_blank" rel="noopener">Terms of Service</a>·<a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a> · 18+ only</div>
@@ -218,6 +244,7 @@ const $ = id => document.getElementById(id);
 /* ---------- SVG icons ---------- */
 const IC = {
   plane: '<path fill="currentColor" stroke="none" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/>',
+  sliders: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
   flag: '<path d="M4 22V4"/><path d="M4 4h13l-2.5 4.5L17 13H4"/>',
   chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
   video: '<rect x="2" y="6" width="14" height="12" rx="2"/><path d="M22 8l-6 4 6 4z"/>',
@@ -359,6 +386,8 @@ const Auth = {
 const SKEY = 'worldfly_v05' + (SESSION ? '_' + SESSION.uid : '');   // every account has its own saved data
 let save = { pref: 'all', countries: [], friends: [], flights: 0, chats: {}, blocked: [], reports: [] };
 try { const s = JSON.parse(localStorage.getItem(SKEY) || 'null'); if (s) save = Object.assign(save, s); } catch (e) {}
+const DEF_FILTERS = { ageMin: 18, ageMax: 99, mode: 'all', countries: [] };
+save.filters = Object.assign({}, DEF_FILTERS, save.filters); save.blocked = save.blocked || []; save.reports = save.reports || [];
 function persist() { try { localStorage.setItem(SKEY, JSON.stringify(save)); } catch (e) {} }
 const visited = new Set(save.countries);
 function refreshStats() { $('sCountries').textContent = visited.size; $('sFriends').textContent = save.friends.length; $('sFlights').textContent = save.flights; }
@@ -756,13 +785,20 @@ const trail = new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ vertexColor
 trail.frustumCulled = false; scene.add(trail);
 
 /* ---------- flight ---------- */
+function passes(p) {   // gender, age, countries and blocked list; these are never relaxed
+  const f = save.filters;
+  if (save.blocked.includes(p.id) || !(save.pref === 'all' || p.g === save.pref)) return false;
+  if (p.age < f.ageMin || p.age > f.ageMax) return false;
+  if (f.mode === 'only' && !f.countries.includes(p.country)) return false;
+  if (f.mode === 'except' && f.countries.includes(p.country)) return false;
+  return true;
+}
 function pickPerson() {
-  const match = p => (save.pref === 'all' || p.g === save.pref) && p !== S.last && !save.blocked.includes(p.id);
+  const match = p => passes(p) && p !== S.last;
   let pool = people.filter(p => match(p) && angDist(p.v, S.p) > 0.13);
   if (!pool.length) pool = people.filter(match);
-  if (!pool.length) pool = people.filter(p => p !== S.last && !save.blocked.includes(p.id));
-  if (!pool.length) pool = people.filter(p => !save.blocked.includes(p.id));
-  if (!pool.length) return people[0];
+  if (!pool.length) pool = people.filter(passes);
+  if (!pool.length) return null;
   const fresh = pool.filter(p => !save.chats[p.id]);
   const list = fresh.length ? fresh : pool;
   return list[Math.floor(Math.random() * list.length)];
@@ -770,11 +806,13 @@ function pickPerson() {
 const setStatus = (ic, t) => setIT($('statusTxt'), ic, t);
 function fly() {
   if (S.mode === 'searching' || S.mode === 'flying') return;
+  const t = pickPerson();
+  if (!t) { toast('search', 'No one matches your filters. Change them and try again.', 3200); return; }
   if (S.explore) { S.explore = false; camBlend = 0; ptrs.clear(); }
   $('sheet').classList.remove('open'); $('msg').blur();
   $('dock').classList.add('hide'); document.body.classList.remove('docked');
   setStatus('search', save.pref === 'f' ? 'Searching for women online…' : save.pref === 'm' ? 'Searching for men online…' : 'Searching for someone online…');
-  const t = pickPerson(); S.target = t;
+  S.target = t;
   S.A = S.p.clone();
   S.axis = new V3().crossVectors(S.A, t.v); if (S.axis.lengthSq() < 1e-12) S.axis.set(0, 1, 0).cross(S.A); S.axis.normalize();
   S.f0 = new V3().crossVectors(S.axis, S.A).normalize();   // takeoff heading
@@ -829,6 +867,33 @@ function send() {
 }
 $('send').onclick = send; $('msg').addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
 $('addFriend').onclick = () => { if (!active || save.friends.includes(active.id)) return; save.friends.push(active.id); persist(); refreshStats(); friendBtn(active); toast('users', active.name + ' was added to your friends'); };
+/* ---------- match filters: age and countries ---------- */
+const filterSummary = () => { const f = save.filters; return 'Ages ' + f.ageMin + '–' + f.ageMax + ' · ' + (f.mode === 'all' || !f.countries.length ? 'All countries' : f.mode === 'only' ? f.countries.length + (f.countries.length === 1 ? ' country only' : ' countries only') : 'Except ' + f.countries.length + (f.countries.length === 1 ? ' country' : ' countries')); };
+const refreshFilterText = () => { $('filtSum1').textContent = $('filtSum2').textContent = filterSummary(); };
+let fDraft = null;
+function renderFilterModal() {
+  document.querySelectorAll('.cmode button').forEach(b => b.classList.toggle('on', b.dataset.m === fDraft.mode));
+  $('fList').hidden = fDraft.mode === 'all';
+  $('fAgeMin').value = fDraft.ageMin; $('fAgeMax').value = fDraft.ageMax;
+}
+function openFilters() {
+  fDraft = JSON.parse(JSON.stringify(save.filters)); $('fErr').textContent = '';
+  const names = [...new Set(people.map(p => p.country))].sort();
+  $('fList').innerHTML = names.map(n => '<label><input type="checkbox" value="' + esc(n) + '"' + (fDraft.countries.includes(n) ? ' checked' : '') + '>' + flagImg(n).replace(' class="flag"', '').replace('<img ', '<img ') + esc(n) + '</label>').join('');
+  $('fList').querySelectorAll('input').forEach(i => i.onchange = () => { fDraft.countries = [...$('fList').querySelectorAll('input:checked')].map(x => x.value); });
+  renderFilterModal(); $('fmodal').classList.add('open');
+}
+document.querySelectorAll('.cmode button').forEach(b => b.onclick = () => { fDraft.mode = b.dataset.m; renderFilterModal(); });
+$('fReset').onclick = () => { fDraft = JSON.parse(JSON.stringify(DEF_FILTERS)); $('fList').querySelectorAll('input').forEach(i => i.checked = false); $('fErr').textContent = ''; renderFilterModal(); };
+$('fSave').onclick = () => {
+  const a = parseInt($('fAgeMin').value, 10), b = parseInt($('fAgeMax').value, 10);
+  if (!(a >= 18 && b <= 99 && a <= b)) { $('fErr').textContent = 'Ages must be between 18 and 99, and "From" cannot be higher than "To".'; return; }
+  if (fDraft.mode !== 'all' && !fDraft.countries.length) { $('fErr').textContent = 'Pick at least one country, or choose "All countries".'; return; }
+  fDraft.ageMin = a; fDraft.ageMax = b; save.filters = fDraft; persist(); refreshFilterText(); $('fmodal').classList.remove('open');
+};
+$('fmodal').addEventListener('click', e => { if (e.target === $('fmodal')) $('fmodal').classList.remove('open'); });
+$('filtBtn1').onclick = $('filtBtn2').onclick = openFilters;
+refreshFilterText();
 function showDock() { $('dock').classList.remove('hide'); document.body.classList.add('docked'); }
 $('reportBtn').onclick = () => { if (!active) return; $('rTitle').textContent = 'Report and block ' + active.name; document.querySelectorAll('input[name=rr]').forEach(i => i.checked = false); $('rDo').disabled = true; $('rmodal').classList.add('open'); };
 document.querySelectorAll('input[name=rr]').forEach(i => i.onchange = () => { $('rDo').disabled = false; });

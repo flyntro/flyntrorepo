@@ -25,6 +25,7 @@ Single file: HTML, CSS, then one `<script type="module">` (Three.js from CDN, to
 | Accounts | `FIREBASE_CONFIG`, `LEGAL_VERSION`, `Auth`, `authUI()` |
 | Saved data | `SKEY` (per account), `save = {pref, countries, friends, flights, chats, blocked, reports}`, `persist()` |
 | People (demo profiles) | `const P = [[gender,name,age,city,country,lat,lng,skin,hair,bio],…]`, `people` |
+| Match filters | `save.filters` (ageMin/ageMax/mode all|only|except/countries), `passes()`, `pickPerson()` (returns null if nobody matches), `openFilters()` (modal `#fmodal`) |
 | Chat | `openChat`, `renderChat`, `flagImg` (flags from flagcdn.com), `#reportBtn` / `#rDo` (report and block) |
 | Globe + shader | `earthMat.onBeforeCompile` (ocean colors, **day/night + sun glint + atmosphere**), land = pure black |
 | Time and sun | `syncClock()` (time.now → Cloudflare trace → page Date header), `sunDirection()`, `updateSun()`, sun sprite far in space |
@@ -41,7 +42,7 @@ Single file: HTML, CSS, then one `<script type="module">` (Three.js from CDN, to
 - Report and block is **one** button (flag icon in the chat header). Blocked people are never matched again and their chat is deleted.
 
 ## Status (last updated 2026-12-01)
-Done: globe, flight and cameras, real-time day/night with sun, jet model fixes, smaller jet, full-screen chat, flags in chat, report+block, Terms + Privacy pages, login / create account (18+ and Terms+Privacy), delete account, README + CLAUDE.md.
+Done: globe, flight and cameras, real-time day/night with sun, jet model fixes, smaller jet, full-screen chat, flags in chat, report+block, Terms + Privacy pages, login / create account (18+ and Terms+Privacy), delete account, README + CLAUDE.md, tidy start screen, match filters (age range + include/exclude countries) on the start screen and in the bottom dock.
 
 ## TODO (next)
 - Create the Firebase project, add the web config, switch accounts to Firebase Auth. Update `privacy.html` and `LEGAL_VERSION` first.
