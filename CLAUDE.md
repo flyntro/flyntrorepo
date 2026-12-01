@@ -22,6 +22,7 @@ Single file: HTML, CSS, then one `<script type="module">` (Three.js from CDN, to
 |---|---|
 | CSS tokens, layout | `:root{--line…}`, `.sheet` (chat), `.overlay`/`.intro` (start screen), `.rmodal` (report) |
 | Icons | `const IC = {…}` and `icon(name)` |
+| Start flow | overlay: login/sign-up if signed out, loader if signed in; `enterApp()` (end of script) opens the globe when the map is ready |
 | Accounts | `FIREBASE_CONFIG`, `LEGAL_VERSION`, `Auth`, `authUI()` |
 | Saved data | `SKEY` (per account), `save = {pref, countries, friends, flights, chats, blocked, reports}`, `persist()` |
 | People (demo profiles) | `const P = [[gender,name,age,city,country,lat,lng,skin,hair,bio],…]`, `people` |
@@ -42,7 +43,7 @@ Single file: HTML, CSS, then one `<script type="module">` (Three.js from CDN, to
 - Report and block is **one** button (flag icon in the chat header). Blocked people are never matched again and their chat is deleted.
 
 ## Status (last updated 2026-12-01)
-Done: globe, flight and cameras, real-time day/night with sun, jet model fixes, smaller jet, full-screen chat, flags in chat, report+block, Terms + Privacy pages, login / create account (18+ and Terms+Privacy), delete account, README + CLAUDE.md, tidy start screen, match filters (age range + include/exclude countries) on the start screen and in the bottom dock.
+Done: globe, flight and cameras, real-time day/night with sun, jet model fixes, smaller jet, full-screen chat, flags in chat, report+block, Terms + Privacy pages, login / create account (18+ and Terms+Privacy), delete account, README + CLAUDE.md, match filters (age range slider + include/exclude countries) in the bottom dock. No "Get started" screen: signed-in users see an opaque loading screen, then the globe opens by itself (map is fetched in parallel with Three.js; preconnect/modulepreload in `<head>`). Account button (top right) opens the account panel (log out, delete account, Terms, Privacy). Chat panel is opaque and has no legal links.
 
 ## TODO (next)
 - Create the Firebase project, add the web config, switch accounts to Firebase Auth. Update `privacy.html` and `LEGAL_VERSION` first.

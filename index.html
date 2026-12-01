@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#06101d">
 <title>Flyntro: Meet Someone Anywhere in the World</title>
+<link rel="preconnect" href="https://unpkg.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="modulepreload" href="https://unpkg.com/three@0.160.0/build/three.module.js" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <style>
 :root{--line:#2c4a66aa;--muted:#94abc0;--acc:#54e1ff;--acc2:#4389ff;--glass:#081726b3;--pink:#ff6fa8;--gold:#ffd34d}
@@ -54,22 +57,32 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .av svg{width:100%;height:100%;display:block}
 .online{position:relative}.online:after{content:"";position:absolute;right:1px;bottom:1px;width:12px;height:12px;border-radius:50%;background:#3ee089;border:2px solid #091727}
 /* sheet */
-.sheet{position:fixed;z-index:8;left:50%;bottom:0;transform:translate(-50%,110%);width:min(100%,460px);height:min(82vh,640px);display:flex;flex-direction:column;gap:10px;padding:14px 14px calc(14px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;background:#091727f4;border:1px solid var(--line);box-shadow:0 -10px 50px #000a;transition:transform .4s cubic-bezier(.2,.9,.3,1)}
+.sheet{position:fixed;z-index:8;left:50%;bottom:0;transform:translate(-50%,110%);width:min(100%,460px);height:min(82vh,640px);display:flex;flex-direction:column;gap:10px;padding:14px 14px calc(14px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;background:#081321;border:1px solid var(--line);box-shadow:0 -10px 50px #000a;transition:transform .4s cubic-bezier(.2,.9,.3,1)}
 .sheet.open{transform:translate(-50%,0)}
 [hidden]{display:none!important}
-#startBox{display:flex;flex-direction:column;gap:10px;text-align:center}
-#startBox .who{padding:8px 12px;border-radius:12px;background:#ffffff0a;border:1px solid var(--line);display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:4px 2px}
+#introP{margin-bottom:4px}
+.loader .bar{height:4px;border-radius:4px;background:#ffffff14;overflow:hidden;margin:6px auto 0;max-width:240px}
+.loader .bar i{display:block;height:100%;width:40%;border-radius:4px;background:linear-gradient(90deg,var(--acc),var(--acc2));animation:ld 1.1s ease-in-out infinite}
+@keyframes ld{0%{transform:translateX(-110%)}100%{transform:translateX(280%)}}
+.acct{display:flex;flex-direction:column;gap:10px}.acct .who{font-size:14px;color:#bcd2e4}.acct .who b{color:#fff;font-size:16px}
+.acct .btn.danger{flex:none}.acct .legal{text-align:center}
 .filt{display:flex;align-items:center;gap:8px;width:100%;padding:11px 12px;border-radius:12px;background:#ffffff0c;border:1px solid var(--line);font-weight:700;font-size:13px;color:#d8edff;text-align:left}
 .filt span{flex:1;min-width:0}.filt small{display:block;font-weight:500;font-size:11.5px;color:var(--muted);margin-top:1px}
 .fbox{max-height:92vh;overflow-y:auto}
 .fbox h4{margin:8px 0 0;font:700 11px "DM Sans";letter-spacing:1.6px;text-transform:uppercase;color:var(--muted)}
-.ages{display:flex;align-items:center;gap:10px}.ages label{flex:1;display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);padding:0;border:0;background:none}
-.ages input{width:100%;background:#ffffff0d;border:1px solid var(--line);border-radius:12px;padding:11px;font-size:16px;outline:0;user-select:text;-webkit-user-select:text;color:#fff}
+.agetxt{text-align:center;font:700 22px "Space Grotesk";color:#fff}
+.dual{position:relative;height:34px;margin:2px 6px 6px}
+.dual .trk{position:absolute;left:0;right:0;top:15px;height:4px;border-radius:4px;background:#ffffff1c}
+.dual .fill{position:absolute;top:0;bottom:0;border-radius:4px;background:linear-gradient(90deg,var(--acc),var(--acc2))}
+.dual input{position:absolute;left:-6px;width:calc(100% + 12px);top:0;height:34px;margin:0;background:none;pointer-events:none;-webkit-appearance:none;appearance:none;outline:0}
+.dual input::-webkit-slider-thumb{pointer-events:auto;-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#fff;border:3px solid var(--acc);box-shadow:0 2px 8px #0008;cursor:pointer}
+.dual input::-moz-range-thumb{pointer-events:auto;width:20px;height:20px;border-radius:50%;background:#fff;border:3px solid var(--acc);cursor:pointer}
+.dual input::-webkit-slider-runnable-track{background:none;height:34px}.dual input::-moz-range-track{background:none}
 .cmode{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .cmode button{padding:10px 4px;border-radius:12px;background:#ffffff0c;border:1px solid var(--line);font-weight:700;font-size:12px;color:#c4d8ea}
 .cmode button.on{background:#54e1ff22;border-color:var(--acc);color:#fff}
-.clist{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:220px;overflow-y:auto}
-.clist label{padding:8px 9px;font-size:13px;gap:8px}.clist label img{height:.85em;border-radius:2px}
+.clist{display:grid;grid-template-columns:1fr;gap:6px;max-height:240px;overflow-y:auto}
+.clist label{padding:9px 11px;font-size:14px;gap:10px;white-space:nowrap}.clist label img{height:.85em;border-radius:2px}
 .clist input{accent-color:#54e1ff;width:16px;height:16px}
 .overlay{overflow-y:auto;place-items:safe center}
 .auth{display:flex;flex-direction:column;gap:10px;text-align:left}
@@ -123,6 +136,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .empty{color:var(--muted);font-size:12px;text-align:center;padding:16px}
 .overlay{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at 50% 40%,#0a2238cc,#020710ee);transition:opacity .4s}
 .overlay.hide{opacity:0;pointer-events:none}
+.overlay.solid{background:#030810}
 .intro{max-width:400px;width:100%;text-align:center;display:flex;flex-direction:column;gap:12px}
 .intro .mark{width:60px;height:60px;border-radius:18px;margin:0 auto}.intro .mark .ic{width:32px;height:32px}
 .intro h1{font:700 30px "Space Grotesk";letter-spacing:2px;margin:0}
@@ -150,6 +164,7 @@ body.docked .toast{bottom:calc(178px + env(safe-area-inset-bottom))}
     <div class="stats glass"><span><i data-i="globe"></i><b id="sCountries">0</b> countries</span><span><i data-i="users"></i><b id="sFriends">0</b> friends</span><span><i data-i="plane"></i><b id="sFlights">0</b></span></div>
   </div>
   <div class="tools">
+    <button class="tool glass" id="btnAcct" title="Account"><i data-i="user"></i></button>
     <button class="tool glass" id="btnChats" title="Chats"><i data-i="chat"></i><span class="dot" id="unread"></span></button>
   </div>
 </div>
@@ -179,15 +194,20 @@ body.docked .toast{bottom:calc(178px + env(safe-area-inset-bottom))}
   <div class="typing" id="typing"></div>
   <div class="send"><input id="msg" placeholder="Write a message…" maxlength="300" enterkeyhint="send"><button id="send" title="Send"><i data-i="send"></i></button></div>
   <div class="note">Profiles and chats are demos, not real people.</div>
-  <div class="note legal"><a href="terms.html" target="_blank" rel="noopener">Terms of Service</a>·<a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a></div>
 </div>
 
 <div class="panel" id="chats"><h3>Chats <button class="x" id="closeChats"><i data-i="x"></i></button></h3><div id="chatList"></div></div>
+<div class="panel" id="acctPanel"><h3>Account <button class="x" id="closeAcct"><i data-i="x"></i></button></h3>
+  <div class="acct"><div class="who" id="acctWho"></div>
+  <button class="btn" id="aOut" type="button">Log out</button>
+  <button class="btn danger" id="aDel" type="button">Delete account</button>
+  <div class="note legal"><a href="terms.html" target="_blank" rel="noopener">Terms of Service</a>·<a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a></div></div></div>
 <div class="toast glass" id="toast"></div>
 <div class="rmodal" id="fmodal"><div class="rbox fbox">
   <h3>Who do you want to meet?</h3>
   <h4>Age</h4>
-  <div class="ages"><label>From<input type="number" id="fAgeMin" min="18" max="99" inputmode="numeric"></label><label>To<input type="number" id="fAgeMax" min="18" max="99" inputmode="numeric"></label></div>
+  <div class="agetxt"><b id="fAgeTxt">18 – 99</b></div>
+  <div class="dual"><div class="trk"><div class="fill" id="fFill"></div></div><input type="range" id="fAgeMin" min="18" max="99" step="1"><input type="range" id="fAgeMax" min="18" max="99" step="1"></div>
   <h4>Countries</h4>
   <div class="cmode"><button type="button" data-m="all">All countries</button><button type="button" data-m="only">Only these</button><button type="button" data-m="except">All except</button></div>
   <div class="clist" id="fList" hidden></div>
@@ -209,7 +229,8 @@ body.docked .toast{bottom:calc(178px + env(safe-area-inset-bottom))}
   <div class="intro">
     <div class="mark"><i data-i="plane"></i></div>
     <h1>FLYNTRO</h1>
-    <p>Spin the globe, choose who you want to meet, and tap FLY. Your private jet flies on its own to someone random anywhere in the world, lands, and the chat opens right away.</p>
+    <p id="introP">Spin the globe, choose who you want to meet, and tap FLY. Your private jet flies on its own to someone random anywhere in the world, lands, and the chat opens right away.</p>
+    <div class="loader" id="loaderBox" hidden><div class="bar"><i></i></div></div>
     <div class="auth" id="authBox" hidden>
       <div class="tabs"><button id="tabLogin" class="on" type="button">Log in</button><button id="tabSignup" type="button">Create account</button></div>
       <input type="text" id="aName" placeholder="First name" maxlength="30" autocomplete="given-name" hidden>
@@ -221,22 +242,12 @@ body.docked .toast{bottom:calc(178px + env(safe-area-inset-bottom))}
       <button class="fly" id="aSubmit" type="button">LOG IN</button>
       <button class="linkbtn" id="aForgot" type="button">Forgot password?</button>
     </div>
-    <div id="startBox" hidden>
-      <div class="who" id="who"></div>
-      <div class="label">Who do you want to meet?</div>
-      <div class="seg">
-        <button data-g="f"><i data-i="female"></i>Women</button>
-        <button data-g="m"><i data-i="male"></i>Men</button>
-        <button data-g="all"><i data-i="globe"></i>Everyone</button>
-      </div>
-      <button class="filt" id="filtBtn1" type="button"><i data-i="sliders"></i><span>Age and countries<small id="filtSum1"></small></span></button>
-      <button class="fly" id="start" disabled><i data-i="globe"></i>GET STARTED</button>
-    </div>
     <div id="loadmsg">Loading the 3D Earth…</div>
-    <div class="legal"><a href="terms.html" target="_blank" rel="noopener">Terms of Service</a>·<a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a> · 18+ only</div>
+    <div class="legal" id="introLegal"><a href="terms.html" target="_blank" rel="noopener">Terms of Service</a>·<a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a> · 18+ only</div>
   </div>
 </div>
 
+<script>try{if(localStorage.getItem('flyntro_session')){var o=document.getElementById('overlay');o.classList.add('solid');document.getElementById('loaderBox').hidden=false;document.getElementById('introP').hidden=true;document.getElementById('introLegal').hidden=true}}catch(e){}</script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
 <script type="module">
 const $ = id => document.getElementById(id);
@@ -249,6 +260,7 @@ const IC = {
   chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
   video: '<rect x="2" y="6" width="14" height="12" rx="2"/><path d="M22 8l-6 4 6 4z"/>',
   globe: '<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/>',
+  user: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
   users: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
   pin: '<path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>',
   female: '<circle cx="12" cy="9" r="5"/><path d="M12 14v8M9 19h6"/>',
@@ -273,6 +285,9 @@ function toast(ic, m, ms = 2400) { setIT(toastEl, ic, m); toastEl.classList.add(
 setIT($('country'), 'pin', 'Pristina, Kosovo');
 setIT($('statusTxt'), 'heart', 'Choose who you want to meet and tap FLY');
 
+// start downloading the map right away, in parallel with the 3D library
+const mapFetch = fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json').then(r => { if (!r.ok) throw Error('map'); return r.json(); }).catch(() => fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json').then(r => r.json()));
+mapFetch.catch(() => {});
 let THREE;
 try { THREE = await import('https://unpkg.com/three@0.160.0/build/three.module.js'); }
 catch (e) {
@@ -337,12 +352,16 @@ const Auth = {
 (function authUI() {
   const $ = id => document.getElementById(id);
   if (SESSION) {
-    $('startBox').hidden = false;
-    $('who').innerHTML = 'Signed in as <b>' + String(SESSION.name).replace(/[&<>"]/g, '') + '</b><button id="aOut" type="button">Log out</button><button id="aDel" type="button">Delete account</button>';
+    $('overlay').classList.add('solid'); $('loaderBox').hidden = false; $('introP').hidden = true; $('introLegal').hidden = true; $('loadmsg').textContent = 'Loading the 3D Earth…';
+    $('acctWho').innerHTML = 'Signed in as<br><b></b><br><span style="font-size:12.5px"></span>';
+    $('acctWho').querySelector('b').textContent = SESSION.name; $('acctWho').querySelector('span').textContent = SESSION.email;
+    $('btnAcct').onclick = () => $('acctPanel').classList.add('open');
+    $('closeAcct').onclick = () => $('acctPanel').classList.remove('open');
     $('aOut').onclick = async () => { await Auth.logout(); location.reload(); };
     $('aDel').onclick = async () => { if (!confirm('Delete your account and all its data on this device? This cannot be undone.')) return; try { await Auth.remove(); location.reload(); } catch (e) { alert(authErr(e)); } };
     return;
   }
+  $('btnAcct').hidden = true;
   $('authBox').hidden = false;
   let mode = 'login';
   const ok = () => {
@@ -651,9 +670,7 @@ function countryAt(lat, lng) {
   }
   return null;
 }
-const borderPromise = fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json')
-  .then(r => { if (!r.ok) throw Error('map'); return r.json(); })
-  .catch(() => fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json').then(r => r.json()))
+const borderPromise = mapFetch
   .then(topo => {
     const feats = topojson.feature(topo, topo.objects.countries).features;
     try { paintEarth(feats, topojson.mesh(topo, topo.objects.countries, (a, b) => a === b)); } catch (e) { console.warn('paint', e); }
@@ -869,13 +886,21 @@ $('send').onclick = send; $('msg').addEventListener('keydown', e => { if (e.key 
 $('addFriend').onclick = () => { if (!active || save.friends.includes(active.id)) return; save.friends.push(active.id); persist(); refreshStats(); friendBtn(active); toast('users', active.name + ' was added to your friends'); };
 /* ---------- match filters: age and countries ---------- */
 const filterSummary = () => { const f = save.filters; return 'Ages ' + f.ageMin + '–' + f.ageMax + ' · ' + (f.mode === 'all' || !f.countries.length ? 'All countries' : f.mode === 'only' ? f.countries.length + (f.countries.length === 1 ? ' country only' : ' countries only') : 'Except ' + f.countries.length + (f.countries.length === 1 ? ' country' : ' countries')); };
-const refreshFilterText = () => { $('filtSum1').textContent = $('filtSum2').textContent = filterSummary(); };
+const refreshFilterText = () => { $('filtSum2').textContent = filterSummary(); };
 let fDraft = null;
 function renderFilterModal() {
   document.querySelectorAll('.cmode button').forEach(b => b.classList.toggle('on', b.dataset.m === fDraft.mode));
   $('fList').hidden = fDraft.mode === 'all';
-  $('fAgeMin').value = fDraft.ageMin; $('fAgeMax').value = fDraft.ageMax;
+  $('fAgeMin').value = fDraft.ageMin; $('fAgeMax').value = fDraft.ageMax; ageUI();
 }
+function ageUI(from) {
+  let a = +$('fAgeMin').value, b = +$('fAgeMax').value;
+  if (a > b) { if (from === 'max') { b = a; $('fAgeMax').value = b; } else { a = b; $('fAgeMin').value = a; } }
+  fDraft.ageMin = a; fDraft.ageMax = b; $('fAgeTxt').textContent = a + ' – ' + (b >= 99 ? '99+' : b);
+  $('fFill').style.left = (a - 18) / 81 * 100 + '%'; $('fFill').style.right = (99 - b) / 81 * 100 + '%';
+  $('fAgeMin').style.zIndex = a > 80 ? 3 : 2;
+}
+$('fAgeMin').oninput = () => ageUI('min'); $('fAgeMax').oninput = () => ageUI('max');
 function openFilters() {
   fDraft = JSON.parse(JSON.stringify(save.filters)); $('fErr').textContent = '';
   const names = [...new Set(people.map(p => p.country))].sort();
@@ -886,13 +911,12 @@ function openFilters() {
 document.querySelectorAll('.cmode button').forEach(b => b.onclick = () => { fDraft.mode = b.dataset.m; renderFilterModal(); });
 $('fReset').onclick = () => { fDraft = JSON.parse(JSON.stringify(DEF_FILTERS)); $('fList').querySelectorAll('input').forEach(i => i.checked = false); $('fErr').textContent = ''; renderFilterModal(); };
 $('fSave').onclick = () => {
-  const a = parseInt($('fAgeMin').value, 10), b = parseInt($('fAgeMax').value, 10);
-  if (!(a >= 18 && b <= 99 && a <= b)) { $('fErr').textContent = 'Ages must be between 18 and 99, and "From" cannot be higher than "To".'; return; }
+  const a = fDraft.ageMin, b = fDraft.ageMax;
   if (fDraft.mode !== 'all' && !fDraft.countries.length) { $('fErr').textContent = 'Pick at least one country, or choose "All countries".'; return; }
   fDraft.ageMin = a; fDraft.ageMax = b; save.filters = fDraft; persist(); refreshFilterText(); $('fmodal').classList.remove('open');
 };
 $('fmodal').addEventListener('click', e => { if (e.target === $('fmodal')) $('fmodal').classList.remove('open'); });
-$('filtBtn1').onclick = $('filtBtn2').onclick = openFilters;
+$('filtBtn2').onclick = openFilters;
 refreshFilterText();
 function showDock() { $('dock').classList.remove('hide'); document.body.classList.add('docked'); }
 $('reportBtn').onclick = () => { if (!active) return; $('rTitle').textContent = 'Report and block ' + active.name; document.querySelectorAll('input[name=rr]').forEach(i => i.checked = false); $('rDo').disabled = true; $('rmodal').classList.add('open'); };
@@ -928,14 +952,6 @@ $('closeChats').onclick = () => $('chats').classList.remove('open');
 
 /* ---------- start ---------- */
 setPref(save.pref);
-borderPromise.finally(() => { $('start').disabled = false; $('loadmsg').textContent = 'Ready for takeoff'; });
-setTimeout(() => { $('start').disabled = false; }, 6000);
-$('start').onclick = () => {
-  $('overlay').classList.add('hide'); S.mode = 'idle'; startExplore(); showDock();
-  setStatus('globe', 'Drag to spin the globe, then tap FLY');
-  toast('globe', 'Drag to spin the globe. Pinch to zoom.', 3200);
-};
-
 /* ---------- spin and zoom the globe (whenever the jet is parked and the chat is closed) ---------- */
 const orbit = { lat: 30, lng: 20, dist: 2.6, tLat: 30, tLng: 20, tDist: 2.6 };
 function startExplore() {
@@ -944,7 +960,7 @@ function startExplore() {
   orbit.lat = orbit.tLat = clamp(ll.lat, -85, 85); orbit.lng = orbit.tLng = ll.lng; orbit.dist = orbit.tDist = clamp(d, 1.04, 4);
   S.explore = true;
 }
-const canExplore = () => $('overlay').classList.contains('hide') && (S.mode === 'idle' || S.mode === 'landed') && !$('sheet').classList.contains('open') && !$('chats').classList.contains('open');
+const canExplore = () => $('overlay').classList.contains('hide') && (S.mode === 'idle' || S.mode === 'landed') && !$('sheet').classList.contains('open') && !$('chats').classList.contains('open') && !$('acctPanel').classList.contains('open');
 const ptrs = new Map(); let pinch0 = 0;
 const pinchDist = () => { const [a, b] = [...ptrs.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
 canvas.addEventListener('pointerdown', e => {
@@ -1196,6 +1212,15 @@ function targetLabel() {
 
 function loop(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now; updateSun(); step(dt); camU.value.copy(camera.position); renderer.render(scene, camera); requestAnimationFrame(loop); }
 requestAnimationFrame(loop);
+// no "Get started" screen: when signed in, the globe opens by itself as soon as the map is ready
+let entered = false;
+function enterApp() {
+  if (entered || !SESSION) return; entered = true;
+  $('overlay').classList.add('hide'); S.mode = 'idle'; startExplore(); showDock();
+  setStatus('globe', 'Drag to spin the globe, then tap FLY');
+}
+borderPromise.finally(enterApp);
+setTimeout(enterApp, 9000);
 </script>
 </body>
 </html>

@@ -38,7 +38,7 @@ An internet connection is needed: Three.js and the map data come from a CDN.
 
 ## How it works
 
-1. **Account.** Log in or create an account. Creating one requires the **18+** box and the **Terms + Privacy** box.
+1. **Account.** Log in or create an account. Creating one requires the **18+** box and the **Terms + Privacy** box. Once signed in, the globe opens by itself; everything you need (who to meet, age and countries, FLY) is in the bottom panel. The account button (top right) has Log out, Delete account and the legal links.
 2. **Globe.** Drag to spin, pinch or wheel to zoom. Black land, blue oceans, sharp borders, non-overlapping country and city names.
 3. **Day and night.** The sun position comes from the exact UTC time (fetched from a time service), so the lit side of the globe is real.
 4. **Fly.** Pick Women / Men / Everyone and tap FLY. The jet takes off, cruises and lands on the person. The camera changes automatically (side view at takeoff and landing, pulled back in cruise, city overview at the end).
