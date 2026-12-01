@@ -12,7 +12,7 @@
 <title>Flyntro: Meet Someone Anywhere in the World</title>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261201230119';
+window.APP_VERSION='20261201230411';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -1602,7 +1602,9 @@ const pokeGate = () => { if (gateResolve) { const f = gateResolve; gateResolve =
 function showGate(err) {
   const denied = err && err.code === 1;
   $('locMsg').textContent = denied
-    ? 'Location is blocked for Flyntro. Tap the lock icon next to the address, open Permissions, set Location to Allow, then come back here.'
+    ? (matchMedia('(display-mode: standalone)').matches
+      ? 'Location is blocked. The installed app uses Chrome\'s permissions: open Chrome → ⋮ → Settings → Site settings → Location, allow flyntro.github.io, and make sure Location is allowed for Chrome in your phone Settings → Apps → Chrome → Permissions. Then come back here.'
+      : 'Location is blocked for Flyntro. Tap the lock icon next to the address, open Permissions, set Location to Allow, then come back here.')
     : 'We could not find your location. Turn on your phone\'s location (GPS) and check your internet connection, then try again.';
   $('locBtn').innerHTML = icon('pin') + (denied ? 'TRY AGAIN' : 'ALLOW LOCATION');
   $('locGate').hidden = false; gateOpen = true;
