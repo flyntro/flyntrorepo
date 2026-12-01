@@ -56,6 +56,16 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 /* sheet */
 .sheet{position:fixed;z-index:8;left:50%;bottom:0;transform:translate(-50%,110%);width:min(100%,460px);height:min(82vh,640px);display:flex;flex-direction:column;gap:10px;padding:14px 14px calc(14px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;background:#091727f4;border:1px solid var(--line);box-shadow:0 -10px 50px #000a;transition:transform .4s cubic-bezier(.2,.9,.3,1)}
 .sheet.open{transform:translate(-50%,0)}
+.legal{font-size:11px;color:var(--muted)}.legal a{color:#9fd8ff;text-decoration:underline;margin:0 4px}
+.x.rep{margin-left:auto;margin-right:8px;color:#ffb3b3}.x.rep+.x{margin-left:0}
+.rmodal{position:fixed;inset:0;z-index:30;display:none;place-items:center;padding:20px;background:#020710d9}
+.rmodal.open{display:grid}
+.rbox{width:100%;max-width:380px;background:#0a1a2c;border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.rbox h3{margin:0;font:700 17px "Space Grotesk"}.rbox p{margin:0;font-size:12.5px;color:#bcd2e4;line-height:1.5}
+.rbox label{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;font-size:14px;cursor:pointer}
+.rbox label:has(input:checked){border-color:#ff8a8a;background:#ff8a8a18}
+.rbox input[type=radio]{accent-color:#ff6b6b}
+.rbox .row{margin-top:4px}.btn.danger{background:#ff4d4d33;border-color:#ff7a7a88;color:#ffd6d6}.btn.danger:disabled{opacity:.45}
 .flag{height:.8em;width:auto;border-radius:3px;margin-left:6px;vertical-align:-.04em;box-shadow:0 0 0 1px #ffffff33}
 .grab{width:40px;height:4px;border-radius:2px;background:#ffffff30;margin:0 auto -2px}
 .person{display:flex;align-items:center;gap:12px}
@@ -132,17 +142,28 @@ body.docked .toast{bottom:calc(178px + env(safe-area-inset-bottom))}
 
 <div class="sheet" id="sheet">
   <div class="grab"></div>
-  <div class="person"><div class="online"><div class="av" id="pAvatar"></div></div><div style="min-width:0"><strong id="pName">—</strong><small id="pLoc">—</small></div><button class="x" id="closeSheet" title="Close"><i data-i="x"></i></button></div>
+  <div class="person"><div class="online"><div class="av" id="pAvatar"></div></div><div style="min-width:0"><strong id="pName">—</strong><small id="pLoc">—</small></div><button class="x rep" id="reportBtn" title="Report and block"><i data-i="flag"></i></button><button class="x" id="closeSheet" title="Close"><i data-i="x"></i></button></div>
   <p class="bio" id="pBio"></p>
   <div class="row"><button class="btn" id="addFriend"></button><button class="btn primary" id="again"><i data-i="plane"></i>Fly to someone new</button></div>
   <div class="messages" id="messages"></div>
   <div class="typing" id="typing"></div>
   <div class="send"><input id="msg" placeholder="Write a message…" maxlength="300" enterkeyhint="send"><button id="send" title="Send"><i data-i="send"></i></button></div>
   <div class="note">Profiles and chats are demos, not real people.</div>
+  <div class="note legal"><a href="terms.html" target="_blank" rel="noopener">Terms of Service</a>·<a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a></div>
 </div>
 
 <div class="panel" id="chats"><h3>Chats <button class="x" id="closeChats"><i data-i="x"></i></button></h3><div id="chatList"></div></div>
 <div class="toast glass" id="toast"></div>
+<div class="rmodal" id="rmodal"><div class="rbox">
+  <h3 id="rTitle">Report and block</h3>
+  <p>The person will be blocked: you won't be matched again and the chat is deleted. Why are you reporting?</p>
+  <label><input type="radio" name="rr" value="spam"> Spam or fake profile</label>
+  <label><input type="radio" name="rr" value="inappropriate"> Inappropriate or sexual content</label>
+  <label><input type="radio" name="rr" value="harassment"> Harassment or hate</label>
+  <label><input type="radio" name="rr" value="underage"> Seems under 18</label>
+  <label><input type="radio" name="rr" value="other"> Something else</label>
+  <div class="row"><button class="btn" id="rCancel">Cancel</button><button class="btn danger" id="rDo" disabled>Report &amp; block</button></div>
+</div></div>
 
 <div class="overlay" id="overlay">
   <div class="intro">
@@ -157,6 +178,7 @@ body.docked .toast{bottom:calc(178px + env(safe-area-inset-bottom))}
     </div>
     <button class="fly" id="start" disabled><i data-i="globe"></i>GET STARTED</button>
     <div id="loadmsg">Loading the 3D Earth…</div>
+    <div class="legal">By continuing you agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of Service</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>. You must be 18 or older.</div>
   </div>
 </div>
 
@@ -167,6 +189,7 @@ const $ = id => document.getElementById(id);
 /* ---------- SVG icons ---------- */
 const IC = {
   plane: '<path fill="currentColor" stroke="none" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/>',
+  flag: '<path d="M4 22V4"/><path d="M4 4h13l-2.5 4.5L17 13H4"/>',
   chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
   video: '<rect x="2" y="6" width="14" height="12" rx="2"/><path d="M22 8l-6 4 6 4z"/>',
   globe: '<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/>',
@@ -203,7 +226,7 @@ catch (e) {
 
 /* ---------- storage ---------- */
 const SKEY = 'worldfly_v05';
-let save = { pref: 'all', countries: [], friends: [], flights: 0, chats: {} };
+let save = { pref: 'all', countries: [], friends: [], flights: 0, chats: {}, blocked: [], reports: [] };
 try { const s = JSON.parse(localStorage.getItem(SKEY) || 'null'); if (s) save = Object.assign(save, s); } catch (e) {}
 function persist() { try { localStorage.setItem(SKEY, JSON.stringify(save)); } catch (e) {} }
 const visited = new Set(save.countries);
@@ -603,10 +626,12 @@ trail.frustumCulled = false; scene.add(trail);
 
 /* ---------- flight ---------- */
 function pickPerson() {
-  const match = p => (save.pref === 'all' || p.g === save.pref) && p !== S.last;
+  const match = p => (save.pref === 'all' || p.g === save.pref) && p !== S.last && !save.blocked.includes(p.id);
   let pool = people.filter(p => match(p) && angDist(p.v, S.p) > 0.13);
   if (!pool.length) pool = people.filter(match);
-  if (!pool.length) pool = people.filter(p => p !== S.last);
+  if (!pool.length) pool = people.filter(p => p !== S.last && !save.blocked.includes(p.id));
+  if (!pool.length) pool = people.filter(p => !save.blocked.includes(p.id));
+  if (!pool.length) return people[0];
   const fresh = pool.filter(p => !save.chats[p.id]);
   const list = fresh.length ? fresh : pool;
   return list[Math.floor(Math.random() * list.length)];
@@ -674,12 +699,23 @@ function send() {
 $('send').onclick = send; $('msg').addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
 $('addFriend').onclick = () => { if (!active || save.friends.includes(active.id)) return; save.friends.push(active.id); persist(); refreshStats(); friendBtn(active); toast('users', active.name + ' was added to your friends'); };
 function showDock() { $('dock').classList.remove('hide'); document.body.classList.add('docked'); }
+$('reportBtn').onclick = () => { if (!active) return; $('rTitle').textContent = 'Report and block ' + active.name; document.querySelectorAll('input[name=rr]').forEach(i => i.checked = false); $('rDo').disabled = true; $('rmodal').classList.add('open'); };
+document.querySelectorAll('input[name=rr]').forEach(i => i.onchange = () => { $('rDo').disabled = false; });
+$('rCancel').onclick = () => $('rmodal').classList.remove('open');
+$('rDo').onclick = () => {
+  const reason = (document.querySelector('input[name=rr]:checked') || {}).value; if (!active || !reason) return;
+  const p = active; save.blocked.push(p.id); save.reports.push({ id: p.id, reason, at: new Date().toISOString() });
+  delete save.chats[p.id]; save.friends = save.friends.filter(id => id !== p.id); persist(); refreshStats();
+  $('rmodal').classList.remove('open'); $('sheet').classList.remove('open'); $('msg').blur(); active = null;
+  if (S.mode !== 'flying' && S.mode !== 'searching') showDock();
+  toast('flag', p.name + ' was reported and blocked');
+};
 $('closeSheet').onclick = () => { $('sheet').classList.remove('open'); $('msg').blur(); if (S.mode !== 'flying' && S.mode !== 'searching') showDock(); };
 $('btnChats').onclick = () => {
   const ids = Object.keys(save.chats).filter(id => save.chats[id].length);
   $('chatList').innerHTML = ids.length ? '' : '<div class="empty">No chats yet. Tap FLY to meet someone.</div>';
   ids.reverse().forEach(id => {
-    const p = people.find(x => x.id === id); if (!p) return;
+    const p = people.find(x => x.id === id); if (!p || save.blocked.includes(id)) return;
     const last = save.chats[id][save.chats[id].length - 1];
     const b = document.createElement('button'); b.className = 'item';
     b.innerHTML = '<div class="av"></div><div style="min-width:0;flex:1"><strong></strong><small></small></div>';
