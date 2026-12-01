@@ -67,6 +67,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .auth .chk{display:flex;gap:9px;align-items:flex-start;font-size:12.5px;line-height:1.45;color:#bcd2e4;cursor:pointer}
 .auth .chk input{margin-top:2px;width:18px;height:18px;flex:0 0 18px;accent-color:#54e1ff}
 .auth .chk a{color:#9fd8ff;text-decoration:underline}
+.auth .fly.dim{opacity:.55}
 .auth .err{color:#ff9d9d;font-size:12.5px;min-height:16px;text-align:center}
 .auth .linkbtn{font-size:12.5px;color:#9fd8ff;text-decoration:underline;text-align:center}
 .who{font-size:13px;color:#bcd2e4}.who b{color:#fff}.who button{color:#9fd8ff;text-decoration:underline;font-size:12.5px;margin:0 6px}
@@ -262,6 +263,7 @@ const LS = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; 
 const SESSION = LS.get('flyntro_session', null);
 const toHex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
 async function hashPw(pw, saltHex) {
+  if (!(window.crypto && crypto.subtle)) throw { message: 'This browser blocks secure storage here. Open the https:// link in Chrome.' };
   const salt = Uint8Array.from(saltHex.match(/../g).map(h => parseInt(h, 16)));
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
   return toHex(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: 150000, hash: 'SHA-256' }, key, 256));
@@ -321,7 +323,17 @@ const Auth = {
     const base = /^\S+@\S+\.\S+$/.test(email) && pw.length >= (mode === 'signup' ? 8 : 1);
     return mode === 'login' ? base : base && $('aName').value.trim().length > 0 && $('chkAge').checked && $('chkTerms').checked;
   };
-  const refresh = () => { $('aSubmit').disabled = !ok(); };
+  const refresh = () => { $('aSubmit').classList.toggle('dim', !ok()); };   // looks dim until valid, but stays tappable so phones with autofill never get stuck
+  const why = () => {
+    const email = $('aEmail').value.trim(), pw = $('aPass').value;
+    if (mode === 'signup' && !$('aName').value.trim()) return 'Type your first name.';
+    if (!/^\S+@\S+\.\S+$/.test(email)) return 'Type a valid email address.';
+    if (mode === 'signup' && pw.length < 8) return 'The password needs at least 8 characters.';
+    if (!pw) return 'Type your password.';
+    if (mode === 'signup' && !$('chkAge').checked) return 'Please confirm that you are 18 or older.';
+    if (mode === 'signup' && !$('chkTerms').checked) return 'Please accept the Terms of Service and Privacy Policy.';
+    return '';
+  };
   const setMode = m => {
     mode = m; $('aErr').textContent = '';
     $('tabLogin').classList.toggle('on', m === 'login'); $('tabSignup').classList.toggle('on', m === 'signup');
@@ -330,14 +342,14 @@ const Auth = {
     $('aSubmit').textContent = m === 'signup' ? 'CREATE ACCOUNT' : 'LOG IN'; refresh();
   };
   $('tabLogin').onclick = () => setMode('login'); $('tabSignup').onclick = () => setMode('signup');
-  for (const id of ['aName', 'aEmail', 'aPass', 'chkAge', 'chkTerms']) $(id).addEventListener('input', refresh);
+  for (const id of ['aName', 'aEmail', 'aPass', 'chkAge', 'chkTerms']) for (const ev of ['input', 'change', 'keyup', 'blur']) $(id).addEventListener(ev, refresh);
   const go = async () => {
-    if (!ok()) return; $('aErr').textContent = ''; $('aSubmit').disabled = true;
+    $('aErr').style.color = ''; const w = why(); if (w) { $('aErr').textContent = w; return; } $('aErr').textContent = ''; $('aSubmit').disabled = true;
     try {
       const email = $('aEmail').value.trim(), pw = $('aPass').value;
       const u = mode === 'signup' ? await Auth.signup($('aName').value.trim(), email, pw) : await Auth.login(email, pw);
       LS.set('flyntro_session', { uid: u.uid, name: u.name, email: u.email }); location.reload();
-    } catch (e) { $('aErr').textContent = authErr(e); refresh(); }
+    } catch (e) { $('aErr').textContent = authErr(e); $('aSubmit').disabled = false; refresh(); }
   };
   $('aSubmit').onclick = go;
   for (const id of ['aEmail', 'aPass']) $(id).addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
