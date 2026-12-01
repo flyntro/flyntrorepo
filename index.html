@@ -264,7 +264,7 @@ body.docked .toast{bottom:calc(262px + env(safe-area-inset-bottom))}
 </div></div>
 <div class="rmodal" id="rmodal"><div class="rbox">
   <h3 id="rTitle">Report and block</h3>
-  <p>The person will be blocked: you won't be matched again and the chat is deleted. Why are you reporting?</p>
+  <p>The person will be blocked: you won't meet them again and the chat is deleted. Why are you reporting?</p>
   <label><input type="radio" name="rr" value="spam"> Spam or fake profile</label>
   <label><input type="radio" name="rr" value="inappropriate"> Inappropriate or sexual content</label>
   <label><input type="radio" name="rr" value="harassment"> Harassment or hate</label>
@@ -334,7 +334,7 @@ const setIT = (el, ic, text) => { const k = ic + '|' + text; if (el._k === k) re
 const toastEl = $('toast'); let toastT;
 function toast(ic, m, ms = 2400) { setIT(toastEl, ic, m); toastEl.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), ms); }
 setIT($('country'), 'pin', 'Pristina, Kosovo');
-setIT($('statusTxt'), 'heart', 'Choose who you want to meet and tap FLY');
+setIT($('statusTxt'), 'globe', 'Choose who you want to meet and tap FLY');
 
 // start downloading the map right away, in parallel with the 3D library
 const mapFetch = fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json').then(r => { if (!r.ok) throw Error('map'); return r.json(); }).catch(() => fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json').then(r => r.json()));
@@ -915,7 +915,7 @@ function fly(test) {
   if (S.mode === 'searching' || S.mode === 'flying') return;
   test = test === true;
   const t = pickPerson(test);
-  if (!t) { toast(test ? 'search' : 'users', test ? 'No demo profile matches your filters.' : 'Nobody real matches right now. Try again later, or tap TEST for a demo.', 3600); return; }
+  if (!t) { toast(test ? 'search' : 'users', test ? 'No demo profile fits your filters.' : 'No one online fits your choices right now. Try again later, or tap TEST for a demo.', 3600); return; }
   if (S.explore) { S.explore = false; camBlend = 0; ptrs.clear(); }
   $('sheet').classList.remove('open'); $('msg').blur();
   $('dock').classList.add('hide'); document.body.classList.remove('docked');
@@ -939,7 +939,7 @@ function fly(test) {
 function startFlight() {
   const t = S.target; highlight(t);
   S.mode = 'flying'; setStatus('takeoff', 'Rolling for takeoff…');
-  toast('heart', 'Match found: ' + t.name + ', ' + t.age + ' · ' + t.city);
+  toast('users', 'Found someone: ' + t.name + ', ' + t.age + ' · ' + t.city);
 }
 $('flyBtn').onclick = () => fly(false); $('testBtn').onclick = () => fly(true); $('again').onclick = () => fly(!!(active && active.demo));
 

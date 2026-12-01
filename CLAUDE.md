@@ -15,6 +15,8 @@ Read this first in every new session. Keep it up to date: when you finish a piec
 5. Never put secrets (API keys, passwords) in the repo. A Firebase **web** config is public by design, but protect data with Firestore security rules.
 6. Don't open pull requests unless asked.
 
+7. **Not a dating app.** Never use dating words in the UI, legal pages, store listing or code comments shown to users: no "match", "matched", "date", "dating", "single", "crush", "love"; no heart icons. Use "meet", "find", "people", "friends", "travel", "explore". Position the app as meeting people around the world (friendship, language and culture exchange).
+
 ## Architecture (all in `index.html`)
 Single file: HTML, CSS, then one `<script type="module">` (Three.js from CDN, topojson from jsDelivr).
 
