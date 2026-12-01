@@ -12,7 +12,7 @@
 <title>Flyntro: Meet Someone Anywhere in the World</title>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261201230411';
+window.APP_VERSION='20261201230843';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -329,6 +329,21 @@ body.docked .toast{bottom:calc(262px + env(safe-area-inset-bottom))}
 </div>
 
 <script>try{if(localStorage.getItem('flyntro_session')){var o=document.getElementById('overlay');o.classList.add('solid');document.getElementById('loaderBox').hidden=false;document.getElementById('introP').hidden=true;document.getElementById('introLegal').hidden=true}}catch(e){}</script>
+<script>
+/* ask for location right away (before the big scripts load) so the prompt or the lock screen shows up early */
+(function () {
+  try {
+    if (!localStorage.getItem('flyntro_session') || !navigator.geolocation) return;
+    window.__geoEarly = new Promise(function (res, rej) {
+      navigator.geolocation.getCurrentPosition(res, function (e) {
+        var g = document.getElementById('locGate'); if (g) { g.hidden = false; var m = document.getElementById('locMsg'); if (m) m.textContent = e && e.code === 1 ? 'Location is blocked for Flyntro. Allow Location for this site in Chrome (Site settings), then tap the button.' : 'We could not find your location. Turn on your phone\'s location (GPS) and try again.'; }
+        rej(e);
+      }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+    });
+    window.__geoEarly.catch(function () {});
+  } catch (e) {}
+})();
+</script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
 <script type="module">
 const $ = id => document.getElementById(id);
@@ -925,7 +940,7 @@ function passes(p) {   // gender, age, countries and blocked list; these are nev
   return true;
 }
 function pickPerson(test) {
-  if (me && !test) return null;   // real people are only found through the live search (findPartner)
+  if (!test) return null;   // real people are only found through the live search (findPartner); FLY never gets demos
   // TEST (or when not signed in): demo profiles only
   const fits = p => p.demo && passes(p) && p !== S.last;
   let pool = people.filter(p => fits(p) && angDist(p.v, S.p) > 0.13);
@@ -981,11 +996,12 @@ function fly(test, instant) {
   if (S.mode === 'searching' || S.mode === 'flying') return;
   test = test === true;
   if (finding) { cancelFinding(); if (!test) { setStatus('globe', 'Drag to spin the globe, then tap FLY'); toast('search', 'Search stopped', 1800); return; } }
-  if (test || !me) {
-    const t = pickPerson(test);
+  if (test) {   // TEST button only: demo profiles
+    const t = pickPerson(true);
     if (!t) { toast('search', 'No demo profile fits your filters.', 3200); return; }
     flyTo(t); return;
   }
+  if (!me) { toast('user', SESSION ? 'Your profile is still loading. One moment…' : 'Sign in to meet real people.', 3000); return; }   // FLY never falls back to demo profiles
   // FLY: wait until someone else who fits is searching at the same time. Tap again to stop.
   finding = { iv: 0, hb: 0, t0: performance.now() };
   $('flyBtn').classList.add('busy'); $('flyBtn').innerHTML = icon('search') + '<span>Searching…<small>tap to stop</small></span>';
@@ -1570,7 +1586,8 @@ $('pfClose').onclick = () => $('profile').classList.remove('open');
 /* city picker: type any city in the world (Open-Meteo search), or use the device location */
 /* ---------- location: required, found from the device (GPS), shown as a city only ---------- */
 let myLoc = null, gateResolve = null, gateOpen = false, locBusy = null, lastLocCheck = 0;
-const geoPos = (maxAge = 60000) => new Promise((res, rej) => { if (!navigator.geolocation) return rej({ code: 0 }); navigator.geolocation.getCurrentPosition(res, rej, { enableHighAccuracy: true, timeout: 15000, maximumAge: maxAge }); });
+const geoPos = (maxAge = 60000) => { if (window.__geoEarly) { const p = window.__geoEarly; window.__geoEarly = null; return p; } return geoNow(maxAge); };
+const geoNow = (maxAge) => new Promise((res, rej) => { if (!navigator.geolocation) return rej({ code: 0 }); navigator.geolocation.getCurrentPosition(res, rej, { enableHighAccuracy: true, timeout: 15000, maximumAge: maxAge }); });
 async function searchCities(q) {
   const r = await fetch('https://geocoding-api.open-meteo.com/v1/search?count=10&language=en&format=json&name=' + encodeURIComponent(q));
   if (!r.ok) throw Error('geo');
