@@ -176,6 +176,7 @@ fun BoxScope.AccountPanel(m: AppModel) {
                 LinkText("Terms of Service") { m.act.openUrl(AppModel.SITE + "terms.html") }; Text("·", style = Ui.sans(11.sp, 400, Ui.muted))
                 LinkText("Privacy Policy") { m.act.openUrl(AppModel.SITE + "privacy.html") }
             }
+            Btn("Check for updates", Modifier.fillMaxWidth(), "check") { m.checkUpdate(true) }
             Text("Flyntro for Android " + com.flyntro.app.BuildConfig.VERSION_NAME, style = Ui.sans(10.sp, 400, Color(0xFF7890A5)), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         }
     }

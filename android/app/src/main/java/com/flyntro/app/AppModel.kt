@@ -70,6 +70,9 @@ class AppModel(val act: MainActivity) : WorldUi {
     var sessionName by mutableStateOf(auth.currentUser?.displayName?.takeIf { it.isNotBlank() } ?: (auth.currentUser?.email?.substringBefore('@') ?: ""))
     val sessionEmail: String = auth.currentUser?.email ?: ""
     var updateUrl by mutableStateOf<String?>(null)
+    var updateName by mutableStateOf("")
+    var updateBusy by mutableStateOf(false); var updateProgress by mutableFloatStateOf(0f); var updateMsg by mutableStateOf("")
+    private var updateWaitingPermission = false
 
     // chat sheet
     var chatOpen by mutableStateOf(false)
@@ -468,7 +471,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     }
 
     fun onResume() {
-        visible = true
+        visible = true; resumeUpdate()
         if (uid == null) return
         presence(false); loadOnline(false); if (finding) joinQueue()
         if (gateOn) { pokeGate(); return }
@@ -660,17 +663,33 @@ class AppModel(val act: MainActivity) : WorldUi {
     }
     fun resetView() { store?.let { it.view = null; it.persist() }; toast("camera", "Camera reset", 1600) }
 
-    // ---------- updates of the Android app ----------
+    // ---------- updates of the Android app (downloaded and installed from inside the app) ----------
     private var lastUpd = 0L
-    fun checkUpdate() {
-        val t = System.currentTimeMillis(); if (t - lastUpd < 30 * 60 * 1000) return; lastUpd = t
+    fun checkUpdate(force: Boolean = false) {
+        val t = System.currentTimeMillis(); if (!force && t - lastUpd < 30 * 60 * 1000) return; lastUpd = t
         scope.launch {
             try {
                 val j = JSONObject(Net.get(SITE + "download/android-version.json?t=$t"))
-                if (j.optInt("versionCode", 0) > BuildConfig.VERSION_CODE) updateUrl = j.optString("url", SITE + "download/flyntro.apk")
-            } catch (e: Exception) { }
+                if (j.optInt("versionCode", 0) > BuildConfig.VERSION_CODE) { updateName = j.optString("versionName", ""); updateMsg = ""; updateUrl = j.optString("url", SITE + "download/flyntro.apk") }
+                else if (force) toast("check", "You have the newest version (${BuildConfig.VERSION_NAME})", 2600)
+            } catch (e: Exception) { if (force) toast("x", "Could not check for updates. Check your connection.", 3000) }
         }
     }
+    fun startUpdate() {
+        val url = updateUrl ?: return; if (updateBusy) return
+        if (!Updater.canInstall(act)) { updateWaitingPermission = true; updateMsg = "Allow \"Install unknown apps\" for Flyntro, then come back."; Updater.openInstallPermission(act); return }
+        updateBusy = true; updateProgress = 0f; updateMsg = "Downloading…"
+        scope.launch {
+            try {
+                val f = Updater.download(act, url) { p -> main.post { updateProgress = p } }
+                updateMsg = "Installing…"; Updater.install(act, f)
+                updateMsg = "Confirm the update on the next screen."
+            } catch (e: Exception) { updateMsg = (e.message ?: "Download failed") + ". Try again." }
+            updateBusy = false
+        }
+    }
+    /** back from the "Install unknown apps" setting: continue by itself */
+    private fun resumeUpdate() { if (updateWaitingPermission && Updater.canInstall(act)) { updateWaitingPermission = false; startUpdate() } }
 
     fun dispose() { cancelFinding(); unsubChats?.remove(); stopRealChat(); scope.cancel() }
 }

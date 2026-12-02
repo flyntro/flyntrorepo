@@ -249,12 +249,16 @@ fun LocationGate(m: AppModel) {
 
 @Composable
 fun UpdateDialog(m: AppModel, url: String) {
-    Modal({ m.updateUrl = null }) {
-        Text("A new version of Flyntro is ready", style = Ui.grotesk(17.sp))
-        Text("Download the newest app to get the latest features and fixes. Your account and chats stay the same.", style = Ui.sans(12.5.sp, 400, Ui.soft).copy(lineHeight = 19.sp))
+    Modal({ if (!m.updateBusy) m.updateUrl = null }) {
+        Text("A new version of Flyntro is ready" + if (m.updateName.isNotEmpty()) " (${m.updateName})" else "", style = Ui.grotesk(17.sp))
+        Text("Update now to get the latest features and fixes. Your account and chats stay the same.", style = Ui.sans(12.5.sp, 400, Ui.soft).copy(lineHeight = 19.sp))
+        if (m.updateBusy) Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(4.dp)).background(Color(0x14FFFFFF))) {
+            Box(Modifier.fillMaxWidth(m.updateProgress.coerceIn(0.02f, 1f)).fillMaxHeight().clip(RoundedCornerShape(4.dp)).background(Ui.accGrad))
+        }
+        if (m.updateMsg.isNotEmpty()) Text(m.updateMsg + if (m.updateBusy && m.updateProgress > 0f && m.updateProgress < 1f) " ${(m.updateProgress * 100).toInt()}%" else "", style = Ui.sans(12.5.sp, 400, Ui.soft))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Btn("Later", Modifier.weight(1f)) { m.updateUrl = null }
-            Btn("Download", Modifier.weight(1f), primary = true) { m.act.openUrl(url); m.updateUrl = null }
+            Btn("Later", Modifier.weight(1f), enabled = !m.updateBusy) { m.updateUrl = null }
+            Btn("Update", Modifier.weight(1f), "check", primary = true, enabled = !m.updateBusy) { m.startUpdate() }
         }
     }
 }

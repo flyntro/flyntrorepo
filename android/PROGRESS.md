@@ -76,3 +76,8 @@ Tested in the cloud container: unit tests (flight Pristina→Tokyo, loop flight,
 - Target Android 17 (API 37), compileSdk 37.1, all libraries updated; still runs on Android 8.0+.
 - Status bar visible again, transparent (only clock and icons over the globe); navigation bar hidden.
 - Country / city names and the target tag are drawn inside OpenGL (`gl/LabelSprites.kt`) in the same frame as the globe, so they no longer shake or slide (the old view overlay lagged one frame).
+
+## 1.2.0 (versionCode 3)
+- In-app update: the app reads `download/android-version.json`; "Update" downloads `download/flyntro.apk` and installs it with Android's PackageInstaller (needs "Install unknown apps" for Flyntro, asked once; the person confirms; Android checks the same signing key). Account panel: "Check for updates". Code: `Updater.kt`.
+- To publish an update: raise `versionCode`/`versionName` in `app/build.gradle.kts`, `./gradlew assembleRelease`, copy the APK to `download/flyntro.apk`, set the same `versionCode` in `download/android-version.json`, push to main.
+- Note for a Play Store version: Google Play does not allow `REQUEST_INSTALL_PACKAGES` for self-updates; remove it there (Play updates the app itself).
