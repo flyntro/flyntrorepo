@@ -12,7 +12,7 @@
 <title>Flyntro: Meet Someone Anywhere in the World</title>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261202001602';
+window.APP_VERSION='20261202001851';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -1477,7 +1477,7 @@ function updateLabels(dt) {
         const aw = c.bw * pxRad * fore, ah = c.bh * pxRad * fore;
         const s1 = Math.min(aw / c.w, ah / c.h), s2 = c.t2 ? Math.min(aw / c.w2, ah / c.h2) : 0;
         const two = c.t2 && (c.two ? s2 > s1 * 0.95 : s2 > s1 * 1.15); if (!!c.two !== !!two) { c.two = two; c.el.style.whiteSpace = two ? 'pre' : ''; c.el.style.textAlign = two ? 'center' : ''; c.el.textContent = two ? c.t2 : c.name; }
-        let target = clamp(two ? s2 : s1, 0, 1.9);
+        let target = clamp(two ? s2 : s1, 0, 1.25);   // big countries don't get huge letters: never bigger than about France's name
         const cw = two ? c.w2 : c.w, ch = two ? c.h2 : c.h;
         for (let k = 0; k < 7 && want > 0.05; k++) {   // neighbours that would touch: this (smaller) country's name gets a little smaller until they don't
           const hw = cw * target / 2 + 1, hh = ch * target / 2 + 1;
