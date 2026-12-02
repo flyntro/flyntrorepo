@@ -12,7 +12,7 @@
 <title>Flyntro: Meet Someone Anywhere in the World</title>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261202002851';
+window.APP_VERSION='20261202003419';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -829,8 +829,7 @@ const borderPromise = mapFetch
       if (bx1 - bx0 > 300) { ringW = big.map(q => [q[0] < 0 ? q[0] + 360 : q[0], q[1]]); bx0 = 1e9; bx1 = -1e9; for (const q of ringW) { if (q[0] < bx0) bx0 = q[0]; if (q[0] > bx1) bx1 = q[0]; } }
       const spanX = bx1 - bx0;
       countries.push({ name: f.properties.name || '', polys, bbox, lab: ll2v(la, lo, 1.0012), size: big.length, area: Math.abs(A) * Math.cos(la * D), el: null,
-        bw: spanX * Math.cos(la * D) * D * 0.72, bh: (by1 - by0) * D * 0.72, big: ringW, bx0, bx1, by0, by1 });
-      { const c = countries[countries.length - 1]; c.lab0 = c.lab.clone(); c.anchored = c.bw >= 0.3 || c.bh >= 0.3; }   // room for the name, in radians (shapes don't fill their box)
+        bw: spanX * Math.cos(la * D) * D * 0.72, bh: (by1 - by0) * D * 0.72, big: ringW, bx0, bx1, by0, by1 });   // room for the name, in radians (shapes don't fill their box)
     }
     return earthPaint;   // the loading screen stays until the land is on the globe
   })
@@ -1433,34 +1432,10 @@ const layers = [
 ];
 const lblPool = { clabel: [], 'clabel city': [] };
 const viewFocus = () => S.explore ? camPos.clone().normalize() : S.p;
-// big countries (Russia, Canada, USA, China, Brazil…): the name goes on the part of the country you are looking at, not on its far-away centre
-function anchorsFor(c) {
-  if (c.anch) return c.anch; c.anch = [];
-  if (c.bw < 0.3 && c.bh < 0.3) return c.anch;
-  const st = Math.max(3, Math.sqrt((c.bx1 - c.bx0) * (c.by1 - c.by0) / 300));
-  for (let la = c.by0 + st / 2; la < c.by1; la += st) { const k = Math.max(0.25, Math.cos(la * D)); for (let lo = c.bx0 + st / 2; lo < c.bx1; lo += st / k) if (pointInRing(lo, la, c.big)) c.anch.push(ll2v(la, lo, 1.0012)); }
-  return c.anch;
-}
-const smoothW = (v, a, b) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-const tmpA = new V3();
-function placeBig(c, camDir, horizon, W, H) {   // the name sits at the middle of the visible part of the country; it moves smoothly with the map (no jumps)
-  const an = anchorsFor(c); if (!an.length) return;
-  tmpA.set(0, 0, 0); let sum = 0;
-  for (let k = 0; k <= an.length; k++) {
-    const v = k < an.length ? an[k] : c.lab0;   // the centre of the country counts too, so the name glides instead of jumping
-    const fc = smoothW(v.dot(camDir) - horizon, 0.02, 0.1); if (fc <= 0) continue;
-    proj.copy(v).project(camera); if (proj.z > 1) continue;
-    const x = (proj.x + 1) / 2 * W, y = (1 - proj.y) / 2 * H;
-    const w = fc * smoothW(x, 10, 110) * smoothW(W - x, 10, 110) * smoothW(y, 170, 260) * smoothW(H - 180 - y, 0, 90);
-    if (w > 0) { tmpA.addScaledVector(v, w); sum += w; }
-  }
-  if (sum > 1e-4) c.lab.copy(tmpA).setLength(1.0012); else c.lab.copy(c.lab0);
-}
 function refreshLayer(L, camAlt, focus, camDir, horizon) {
   // every item that is on the visible side of the globe and inside the screen, most important first
   const list = [], W = innerWidth, H = innerHeight;
   for (const c of L.items()) {
-    if (L.cls === 'clabel' && c.polys && c.anchored) placeBig(c, camDir, horizon, W, H);
     if (!L.allow(c, camAlt) || c.lab.dot(camDir) <= horizon) continue;
     proj.copy(c.lab).project(camera);
     const x = (proj.x + 1) / 2 * W, y = (1 - proj.y) / 2 * H;
@@ -1492,7 +1467,6 @@ function updateLabels(dt) {
     if (!L.items().length || S.mode === 'intro') { L.active.forEach(c => { c.el.style.display = 'none'; lblPool[L.cls].push(c.el); c.el = null; }); L.active = []; continue; }
     L.t -= dt; if (L.t <= 0) { L.t = 0.25; refreshLayer(L, camAlt, focus, camDir, horizon); }
     for (const c of L.active) {
-      if (L.cls === 'clabel' && c.anchored) placeBig(c, camDir, horizon, W, H);
       proj.copy(c.lab).project(camera);
       const x = (proj.x + 1) / 2 * W, y = (1 - proj.y) / 2 * H;
       const facing = (c.lab.dot(camDir) - horizon) / (0.03 + 0.22 * (1 - horizon));          // fade near the horizon instead of popping
