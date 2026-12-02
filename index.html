@@ -12,7 +12,7 @@
 <title>Flyntro: Meet Someone Anywhere in the World</title>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261202003419';
+window.APP_VERSION='20261202003717';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -820,13 +820,15 @@ const borderPromise = mapFetch
       }
       // label point: average of the largest polygon's outer ring
       let big = polys[0][0]; for (const poly of polys) if (poly[0].length > big.length) big = poly[0];
-      let A = 0, cx = 0, cy = 0;
-      for (let i = 0, j = big.length - 1; i < big.length; j = i++) { const cr = big[j][0] * big[i][1] - big[i][0] * big[j][1]; A += cr; cx += (big[j][0] + big[i][0]) * cr; cy += (big[j][1] + big[i][1]) * cr; }
-      let lo, la;
-      if (Math.abs(A) > 1e-9) { lo = cx / (3 * A); la = cy / (3 * A); } else { lo = 0; la = 0; for (const q of big) { lo += q[0]; la += q[1]; } lo /= big.length; la /= big.length; }
+      // a land mass that crosses the 180° line (Russia, Fiji) is measured on a 0-360 scale, otherwise its middle ends up on the wrong side of the world
       let bx0 = 1e9, bx1 = -1e9, by0 = 1e9, by1 = -1e9; for (const q of big) { if (q[0] < bx0) bx0 = q[0]; if (q[0] > bx1) bx1 = q[0]; if (q[1] < by0) by0 = q[1]; if (q[1] > by1) by1 = q[1]; }
-      let ringW = big;   // a land mass that crosses the 180° line (Russia, Fiji): measure it on a 0-360 scale
+      let ringW = big;
       if (bx1 - bx0 > 300) { ringW = big.map(q => [q[0] < 0 ? q[0] + 360 : q[0], q[1]]); bx0 = 1e9; bx1 = -1e9; for (const q of ringW) { if (q[0] < bx0) bx0 = q[0]; if (q[0] > bx1) bx1 = q[0]; } }
+      let A = 0, cx = 0, cy = 0;
+      for (let i = 0, j = ringW.length - 1; i < ringW.length; j = i++) { const cr = ringW[j][0] * ringW[i][1] - ringW[i][0] * ringW[j][1]; A += cr; cx += (ringW[j][0] + ringW[i][0]) * cr; cy += (ringW[j][1] + ringW[i][1]) * cr; }
+      let lo, la;
+      if (Math.abs(A) > 1e-9) { lo = cx / (3 * A); la = cy / (3 * A); } else { lo = 0; la = 0; for (const q of ringW) { lo += q[0]; la += q[1]; } lo /= ringW.length; la /= ringW.length; }
+      if (lo > 180) lo -= 360;
       const spanX = bx1 - bx0;
       countries.push({ name: f.properties.name || '', polys, bbox, lab: ll2v(la, lo, 1.0012), size: big.length, area: Math.abs(A) * Math.cos(la * D), el: null,
         bw: spanX * Math.cos(la * D) * D * 0.72, bh: (by1 - by0) * D * 0.72, big: ringW, bx0, bx1, by0, by1 });   // room for the name, in radians (shapes don't fill their box)
