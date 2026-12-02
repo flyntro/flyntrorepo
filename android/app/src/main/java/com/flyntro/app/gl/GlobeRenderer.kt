@@ -66,8 +66,12 @@ class GlobeRenderer(private val ctx: Context, val world: World, private val onFr
         earthVbo = GlUtil.vbo(v); earthIbo = GlUtil.ibo(idx); earthCount = idx.size
     }
 
+    /** the build tools store "x.gz" assets unpacked as "x"; read whichever is there */
+    private fun asset(name: String): ByteArray = try { ctx.assets.open(name).use { it.readBytes() } } catch (e: java.io.IOException) {
+        GZIPInputStream(ctx.assets.open("$name.gz"), 1 shl 16).use { it.readBytes() } }
+
     private fun buildLand() {
-        val bytes = GZIPInputStream(ctx.assets.open("land_sdf.bin.gz"), 1 shl 16).use { it.readBytes() }
+        val bytes = asset("land_sdf.bin")
         val buf = ByteBuffer.allocateDirect(bytes.size).put(bytes); buf.position(0)
         val t = IntArray(1); glGenTextures(1, t, 0); landTex = t[0]
         glBindTexture(GL_TEXTURE_2D, landTex)
@@ -85,7 +89,7 @@ class GlobeRenderer(private val ctx: Context, val world: World, private val onFr
     }
 
     private fun buildBorders() {
-        val bytes = GZIPInputStream(ctx.assets.open("borders.bin.gz"), 1 shl 16).use { it.readBytes() }
+        val bytes = asset("borders.bin")
         val fb = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer(); val a = FloatArray(fb.remaining()); fb.get(a)
         borderCount = a.size / 3; borderVbo = GlUtil.vbo(a)
     }

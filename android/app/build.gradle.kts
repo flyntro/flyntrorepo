@@ -72,3 +72,6 @@ dependencies {
 
     implementation("io.coil-kt:coil-compose:2.7.0")
 }
+
+android.testOptions.unitTests.isReturnDefaultValues = true
+dependencies { testImplementation("junit:junit:4.13.2") }

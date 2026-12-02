@@ -18,40 +18,56 @@ The finished APK is copied to `download/flyntro.apk` (served by GitHub Pages: ht
 
 ## Feature checklist (web app parity)
 ### Project and build
-- [ ] Gradle project (Kotlin, Compose, Firebase BoM, Play Services Location, Credential Manager), adaptive icon (ticket logo), fonts (Space Grotesk, DM Sans, Manrope – OFL)
-- [ ] Release signing, versionCode/versionName, APK builds in the container
+- [x] Gradle project (Kotlin, Compose, Firebase BoM, Play Services Location, Credential Manager), adaptive icon (ticket logo), fonts (Space Grotesk, DM Sans, Manrope – OFL)
+- [x] Release signing, versionCode/versionName, APK builds in the container
 ### Start, accounts, legal
-- [ ] Opaque loading screen with the ticket logo until the globe, borders, time sync and location are ready
-- [ ] Log in / Create account (email + password, 18+ box and Terms + Privacy box required), Forgot password, Continue with Google
-- [ ] Profile form (first name, age 18–99, woman/man, city from the device location – read only, about-you ≤160, 18+ and Terms on first save)
-- [ ] Account panel: name/email, edit profile, log out, delete account (profile too), Terms / Privacy links
-- [ ] Location required: lock screen until allowed; city from GPS (BigDataCloud reverse geocode + Open-Meteo city centre), re-sync on resume; exact position never stored
-- [ ] Immersive full screen (no status / navigation bar)
+- [x] Opaque loading screen with the ticket logo until the globe, borders, time sync and location are ready
+- [x] Log in / Create account (email + password, 18+ box and Terms + Privacy box required), Forgot password, Continue with Google
+- [x] Profile form (first name, age 18–99, woman/man, city from the device location – read only, about-you ≤160, 18+ and Terms on first save)
+- [x] Account panel: name/email, edit profile, log out, delete account (profile too), Terms / Privacy links
+- [x] Location required: lock screen until allowed; city from GPS (BigDataCloud reverse geocode + Open-Meteo city centre), re-sync on resume; exact position never stored
+- [x] Immersive full screen (no status / navigation bar)
 ### Globe (OpenGL ES)
-- [ ] Sphere with land texture from world-atlas 50m (signed-distance coastline: black land, blue ocean, darker towards the poles)
-- [ ] Country borders as lines, stars background
-- [ ] Real day / night from exact UTC time (time.now → Cloudflare → Date header), sun far in space, sun glint on water, atmosphere rim, dusk glow
-- [ ] Country names fitted inside each country (size by country, 2 lines for long names, capped ~France size, fixed to the middle, Russia measured across the 180° line), city names by zoom tier, no overlaps
-- [ ] Explore: drag to spin, pinch to zoom (limits as web), opens on the person's own continent
-- [ ] People markers (pink / blue dots with pulse ring), demo markers only for the target when signed in
+- [x] Sphere with land texture from world-atlas 50m (signed-distance coastline: black land, blue ocean, darker towards the poles)
+- [x] Country borders as lines, stars background
+- [x] Real day / night from exact UTC time (time.now → Cloudflare → Date header), sun far in space, sun glint on water, atmosphere rim, dusk glow
+- [x] Country names fitted inside each country (size by country, 2 lines for long names, capped ~France size, fixed to the middle, Russia measured across the 180° line), city names by zoom tier, no overlaps
+- [x] Explore: drag to spin, pinch to zoom (limits as web), opens on the person's own continent
+- [x] People markers (pink / blue dots with pulse ring), demo markers only for the target when signed in
 ### Flight
-- [ ] Jet 3D model (same geometry as `buildJet`), JET_SCALE
-- [ ] Taxi, take-off, cosine climb, cruise, cosine descent, flare, landing roll; long way round for same country / < 760 km
-- [ ] Contrail ribbon glued to the jet, shrinks during the landing roll
-- [ ] Camera: north always up, automatic zoom only; one finger orbit/tilt, pinch zoom around the jet, saved per account, double-tap reset
-- [ ] Status chips (country under the jet / "Over the ocean", climbing / flying / descending with miles, landed), target label
+- [x] Jet 3D model (same geometry as `buildJet`), JET_SCALE
+- [x] Taxi, take-off, cosine climb, cruise, cosine descent, flare, landing roll; long way round for same country / < 760 km
+- [x] Contrail ribbon glued to the jet, shrinks during the landing roll
+- [x] Camera: north always up, automatic zoom only; one finger orbit/tilt, pinch zoom around the jet, saved per account, double-tap reset
+- [x] Status chips (country under the jet / "Over the ocean", climbing / flying / descending with miles, landed), target label
 ### Meeting people
-- [ ] Dock: Women / Men / Everyone, Age and countries (dual age slider, all 237 countries with flags and search, only / all except)
-- [ ] FLY: live pairing through `queue/{uid}` (same algorithm: hash order per 15 s slot, both sides fit, avoid people met in the last hour, heartbeat 60 s, fresh < 130 s), "Searching… tap to stop"
-- [ ] TEST: demo profiles (same list, replies, typing) – FLY never shows demos
-- [ ] Online people on the globe (active in the last 15 min, max 40, one query + refresh after 10 min), presence every 6 min while visible
+- [x] Dock: Women / Men / Everyone, Age and countries (dual age slider, all 237 countries with flags and search, only / all except)
+- [x] FLY: live pairing through `queue/{uid}` (same algorithm: hash order per 15 s slot, both sides fit, avoid people met in the last hour, heartbeat 60 s, fresh < 130 s), "Searching… tap to stop"
+- [x] TEST: demo profiles (same list, replies, typing) – FLY never shows demos
+- [x] Online people on the globe (active in the last 15 min, max 40, one query + refresh after 10 min), presence every 6 min while visible
 ### Chat
-- [ ] Full-screen chat: header (avatar, name, age, flag, city, online/offline), bio, Add friend, Fly to someone new
-- [ ] Real-time messages (newest 40 + Load earlier), pending dimmed, failed send returns text, ticks ✓ / ✓✓ (seen), seen receipts
-- [ ] Report and block (one button, reasons, blocked never met again, chat removed, report to Firestore)
-- [ ] Chats list with unread dots, toast for new messages, demo chats kept on the device
+- [x] Full-screen chat: header (avatar, name, age, flag, city, online/offline), bio, Add friend, Fly to someone new
+- [x] Real-time messages (newest 40 + Load earlier), pending dimmed, failed send returns text, ticks ✓ / ✓✓ (seen), seen receipts
+- [x] Report and block (one button, reasons, blocked never met again, chat removed, report to Firestore)
+- [x] Chats list with unread dots, toast for new messages, demo chats kept on the device
 ### Finish
-- [ ] Not-a-dating-app wording everywhere, US English
-- [ ] privacy.html / terms.html mention the Android app (same data) – update LEGAL_VERSION
-- [ ] Update check: app reads `download/android-version.json` and offers the new APK
-- [ ] APK delivered to the owner + `download/flyntro.apk` on GitHub Pages
+- [x] Not-a-dating-app wording everywhere, US English
+- [x] privacy.html / terms.html mention the Android app (same data) – update LEGAL_VERSION
+- [x] Update check: app reads `download/android-version.json` and offers the new APK
+- [x] APK delivered to the owner + `download/flyntro.apk` on GitHub Pages
+
+## Status (2026-12-02)
+Version 1.0.0 (versionCode 1) is built, signed and published at `download/flyntro.apk`.
+Tested in the cloud container: unit tests (flight Pristina→Tokyo, loop flight, pairing hash = web, sun position, jet mesh) and the OpenGL shaders rendered in WebGL2 (same GLSL ES 3.00) – globe, borders, day/night, jet, contrail, marker look like the web app.
+**Not yet tested on a real phone** (no emulator here: no KVM). Next: owner installs it and sends screenshots; fix what they report.
+
+## Code map (android/app/src/main/java/com/flyntro/app)
+- `gl/World.kt` – flight, camera, explore, contrail (port of S / step / updateFlight)
+- `gl/GlobeRenderer.kt` – OpenGL ES 3.0 drawing + all shaders; `gl/JetModel.kt` + `gl/Meshes.kt` – the jet
+- `gl/Labels.kt` + `ui/LabelOverlay.kt` – country / city names and the yellow target tag
+- `gl/Sun.kt` – time sync and sun direction; `gl/GlobeView.kt` – touch (orbit, pinch, double tap)
+- `AppModel.kt` – accounts, profile, location gate, FLY queue pairing, chats, presence, update check
+- `ui/*` – Compose screens (start / login, HUD, dock, chat, panels, filters, report, location gate)
+- `data/*` – demo people, cities, countries (`assets/countries.json`), saved data per account, location helpers
+- Assets: `tools/make-assets.js` builds `land_sdf.bin.gz`, `borders.bin.gz`, `countries.json` from the web code. Note: the build stores `x.gz` assets unpacked as `x`; the renderer reads either.
+- Release: `cd android && gradle assembleRelease` (needs `keystore.properties` + `flyntro-release.jks`, not in git), copy to `download/flyntro.apk`, raise `versionCode` in `app/build.gradle.kts` **and** in `download/android-version.json` (the app offers the update when the number is higher).

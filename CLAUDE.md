@@ -91,11 +91,14 @@ Read receipts: `chats/{id}.seen.{uid}` (server time the person last viewed the c
 
 - Edge to edge: `manifest.webmanifest` uses `display: fullscreen` (fallback standalone) and `theme_color` / `theme-color` = `#030810`, so the web page fills the whole screen (no status-bar or navigation-bar strip). An already installed app must be removed and added again to pick up the new manifest. Because Android often ignores the manifest for an existing install, the app also calls `requestFullscreen` on the first tap when it runs as an installed app (unless turned off), and the account panel has a Full screen / Exit full screen button (`aFull`, remembered in `flyntro_nofs`). The top-left logo (`.tkt-s`) is 42 px high, the same as the round buttons on the right.
 
+## Android app (native, `android/`)
+Kotlin + Jetpack Compose + OpenGL ES 3.0, package `com.flyntro.app`, same Firebase project and data as the web app. Plan, code map and release steps: `android/PROGRESS.md`. APK: https://flyntro.github.io/flyntrorepo/download/flyntro.apk (+ `download/android-version.json` for the in-app update notice). Signing key is NOT in git (owner has it). Any web feature change should also be made in the Android app.
+
 ## TODO (next)
 - Moderation: review `reports` in the Firebase console; maybe a simple admin view. Ban = delete the user's profile and disable the account in Firebase Auth.
 - Delete a user's messages on account deletion (needs Cloud Functions = Blaze plan, or a manual cleanup).
 - Camera: owner found the takeoff/landing angle "bad" at times; the current setting is farther and higher. Ask what they want if they complain again.
-- Android package (Capacitor/TWA) and Play Store listing (data safety form, content rating, account deletion URL).
+- Test the native Android app on a real phone; Play Store listing (data safety form, content rating, account deletion URL).
 - Optional: "unblock" list, night-side city lights.
 
 ## How to test (no test suite)

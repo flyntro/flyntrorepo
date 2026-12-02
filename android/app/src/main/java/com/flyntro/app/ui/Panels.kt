@@ -122,7 +122,7 @@ fun Bubble(it: ChatItem, seenOther: Long) {
                 val shape = if (mine) RoundedCornerShape(14.dp, 14.dp, 4.dp, 14.dp) else RoundedCornerShape(14.dp, 14.dp, 14.dp, 4.dp)
                 Row(Modifier.widthIn(max = maxWidth * 0.82f).alpha(if (it.pending) 0.6f else 1f).clip(shape).background(if (mine) Color(0xFF2678D8) else Color(0x14FFFFFF)).padding(horizontal = 11.dp, vertical = 8.dp), verticalAlignment = Alignment.Bottom) {
                     Text(it.text, style = Ui.sans(13.sp, 400), modifier = Modifier.weight(1f, false))
-                    if (mine && !it.id.startsWith("d") && !it.pending) {
+                    if (mine && !it.id.startsWith("#") && !it.pending) {
                         val seen = seenOther > 0 && it.at > 0 && it.at <= seenOther
                         Spacer(Modifier.width(4.dp))
                         Box(Modifier.alpha(if (seen) 1f else 0.55f)) {

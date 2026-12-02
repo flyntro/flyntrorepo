@@ -301,7 +301,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         if (p.real) { openRealChat(p, isNew); return }
         stopRealChat(); messages.clear(); moreBtn = false; seenOther = 0
         messages.add(ChatItem("sys", "You met in ${p.city}", "sys"))
-        chatOf(p).forEachIndexed { i, m -> messages.add(ChatItem("d$i", m.t, if (m.w == "me") "me" else "them")) }
+        chatOf(p).forEachIndexed { i, m -> messages.add(ChatItem("#d$i", m.t, if (m.w == "me") "me" else "them")) }
         scrollToEnd++
         if (isNew && chatOf(p).isEmpty()) theyWrite(p, Demo.fill(Demo.openers.random(), p), 1200)
     }
@@ -309,13 +309,13 @@ class AppModel(val act: MainActivity) : WorldUi {
         typingJob?.cancel(); typing = "${p.name} is typing…"
         typingJob = scope.launch {
             delay(delayMs); typing = ""; chatOf(p).add(Msg("them", text)); store!!.persist()
-            if (active === p && chatOpen) { messages.add(ChatItem("d${messages.size}", text, "them", still = false)); scrollToEnd++ } else { unreadDemo++; showUnread() }
+            if (active === p && chatOpen) { messages.add(ChatItem("#d${messages.size}", text, "them", still = false)); scrollToEnd++ } else { unreadDemo++; showUnread() }
         }
     }
     fun send() {
         val v = msgInput.trim(); val p = active ?: return; if (v.isEmpty()) return
         if (p.real) { msgInput = ""; scope.launch { val ok = sendReal(p, v); if (!ok && msgInput.isEmpty()) msgInput = v }; return }
-        chatOf(p).add(Msg("me", v)); store!!.persist(); messages.add(ChatItem("d${messages.size}", v, "me", still = false)); msgInput = ""; scrollToEnd++
+        chatOf(p).add(Msg("me", v)); store!!.persist(); messages.add(ChatItem("#d${messages.size}", v, "me", still = false)); msgInput = ""; scrollToEnd++
         theyWrite(p, Demo.fill(Demo.replies.random(), p), (900 + Math.random() * 1500).toLong())
     }
     fun addFriend() {
@@ -504,7 +504,7 @@ class AppModel(val act: MainActivity) : WorldUi {
             var first = true; var lastTheirAt = 0L
             unsubMsgs = col.orderBy("at").limitToLast(CHAT_PAGE).addSnapshotListener(MetadataChanges.INCLUDE) { snap, e ->
                 if (openChatId != id) return@addSnapshotListener
-                if (snap == null) { if (e != null) messages.add(ChatItem("err", "Messages could not be loaded.", "sys")); return@addSnapshotListener }
+                if (snap == null) { if (e != null) messages.add(ChatItem("#err" + System.nanoTime(), "Messages could not be loaded.", "sys")); return@addSnapshotListener }
                 var added = false
                 for (ch in snap.getDocumentChanges(MetadataChanges.INCLUDE)) {
                     val d = ch.document; val mid = d.id; val idx = messages.indexOfFirst { it.id == mid }
