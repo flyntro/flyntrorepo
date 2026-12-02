@@ -76,6 +76,8 @@ Done: globe, flight and cameras, real-time day/night with sun, jet model fixes, 
 
 - Loading: the opaque loading screen only opens (`enterApp`) when the land texture is on the globe (`paintEarth` returns a promise resolved after the worker result is applied), borders are drawn, the exact time is synced (max 2 s wait, so day/night is right) and two frames were rendered. No blue-then-land pop-in.
 
+- Start view: `requireLocation()` starts at once (`locEarly`, in parallel with the map); the loading screen waits for it (max 6 s) and `placeAt()` puts the jet, the chip and the globe camera on the person's own place, so the first thing they see is their own continent.
+
 ## TODO (next)
 - Moderation: review `reports` in the Firebase console; maybe a simple admin view. Ban = delete the user's profile and disable the account in Firebase Auth.
 - Delete a user's messages on account deletion (needs Cloud Functions = Blaze plan, or a manual cleanup).
