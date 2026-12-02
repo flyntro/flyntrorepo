@@ -89,7 +89,7 @@ Read receipts: `chats/{id}.seen.{uid}` (server time the person last viewed the c
 
 - **Logo (owner chose #39 "Boarding pass")**: a ticket outline with FLYNTRO (Manrope 800, wide tracking), a dashed stub and the top-view jet. In the app: `.tkt` on the login/loading screen, a ticket mark in the top-left chip; icons in `icons/` (`icon-192/512`, `maskable-192/512`, `apple-touch-icon`, `favicon-32`, source `icons/icon.svg`) are the ticket mark in navy on the cyan→blue gradient. The other 39 concepts were only pictures (not in the repo).
 
-- Edge to edge: `manifest.webmanifest` uses `display: fullscreen` (fallback standalone) and `theme_color` / `theme-color` = `#030810`, so the web page fills the whole screen (no status-bar or navigation-bar strip). An already installed app must be removed and added again to pick up the new manifest. The top-left logo (`.tkt-s`) is 42 px high, the same as the round buttons on the right.
+- Edge to edge: `manifest.webmanifest` uses `display: fullscreen` (fallback standalone) and `theme_color` / `theme-color` = `#030810`, so the web page fills the whole screen (no status-bar or navigation-bar strip). An already installed app must be removed and added again to pick up the new manifest. Because Android often ignores the manifest for an existing install, the app also calls `requestFullscreen` on the first tap when it runs as an installed app (unless turned off), and the account panel has a Full screen / Exit full screen button (`aFull`, remembered in `flyntro_nofs`). The top-left logo (`.tkt-s`) is 42 px high, the same as the round buttons on the right.
 
 ## TODO (next)
 - Moderation: review `reports` in the Firebase console; maybe a simple admin view. Ban = delete the user's profile and disable the account in Firebase Auth.

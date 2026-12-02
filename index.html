@@ -13,7 +13,7 @@
 <title>Flyntro: Meet Someone Anywhere in the World</title>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261202122109';
+window.APP_VERSION='20261202122315';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -262,6 +262,7 @@ body.docked .toast{bottom:calc(262px + env(safe-area-inset-bottom))}
   <div class="acct"><div class="who" id="acctWho"></div>
   <button class="btn primary" id="aInstall" type="button" hidden>Install the Flyntro app</button>
   <button class="btn" id="aEdit" type="button">Edit profile</button>
+  <button class="btn" id="aFull" type="button"><i data-i="globe"></i><span>Full screen</span></button>
   <button class="btn" id="aOut" type="button">Log out</button>
   <button class="btn danger" id="aDel" type="button">Delete account</button>
   <div class="note legal"><a href="terms.html" target="_blank" rel="noopener">Terms of Service</a>·<a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a></div></div></div>
@@ -1585,6 +1586,18 @@ function enterApp() {
   if (entered || !SESSION) return; entered = true;
   $('overlay').classList.add('hide'); S.mode = 'idle'; startExplore(); showDock();
   setStatus('globe', 'Drag to spin the globe, then tap FLY');
+}
+/* ---------- full screen: hides the system bars (status bar + navigation bar) of the phone ---------- */
+const fsOn = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+function fsEnter() { const el = document.documentElement; try { const p = el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : el.webkitRequestFullscreen && el.webkitRequestFullscreen(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+function fsExit() { try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) {} }
+function fsLabel() { const b = $('aFull'); if (b) b.querySelector('span').textContent = fsOn() ? 'Exit full screen' : 'Full screen'; }
+document.addEventListener('fullscreenchange', fsLabel); document.addEventListener('webkitfullscreenchange', fsLabel);
+$('aFull').onclick = () => { if (fsOn()) { LS.set('flyntro_nofs', true); fsExit(); } else { LS.del('flyntro_nofs'); fsEnter(); } setTimeout(fsLabel, 300); };
+{ // the first touch in the installed app switches to full screen (the browser only allows it after a tap), unless the person turned it off
+  const standalone = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone;
+  const first = () => { document.removeEventListener('pointerup', first); if (standalone && !fsOn() && !LS.get('flyntro_nofs', false)) fsEnter(); };
+  document.addEventListener('pointerup', first);
 }
 // open the globe only when everything is in place: land texture, borders, the exact time (so day and night are right) and two drawn frames
 const clockWait = Promise.race([clockReady.catch(() => {}), new Promise(res => setTimeout(res, 2000))]);
