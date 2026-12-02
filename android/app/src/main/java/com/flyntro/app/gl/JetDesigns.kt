@@ -108,13 +108,21 @@ object JetDesigns {
     )
 
     // ---------------------------------------------------------------- mesh output
-    private class Out { val f = ArrayList<Float>(300000); var decal: ((V3) -> FloatArray)? = null }
+    /** growable float buffer without boxing (the jet has ~1.2 M floats) */
+    internal class FloatList(cap: Int) {
+        private var a = FloatArray(cap); var size = 0; private set
+        fun add(x: Float) { if (size == a.size) a = a.copyOf(a.size * 2); a[size++] = x }
+        operator fun get(i: Int) = a[i]
+        operator fun set(i: Int, x: Float) { a[i] = x }
+        fun toFloatArray() = a.copyOf(size)
+    }
+    internal class Out { val f = FloatList(1 shl 20); var decal: ((V3) -> FloatArray)? = null }
     const val STRIDE = 16
-    private fun lin(hex: Int): FloatArray {
+    internal fun lin(hex: Int): FloatArray {
         fun c(v: Int): Float { val s = v / 255.0; return (if (s <= 0.04045) s / 12.92 else ((s + 0.055) / 1.055).pow(2.4)).toFloat() }
         return floatArrayOf(c((hex shr 16) and 255), c((hex shr 8) and 255), c(hex and 255))
     }
-    private fun Out.v(p: V3, n: V3, m: Mat) {
+    internal fun Out.v(p: V3, n: V3, m: Mat) {
         val c = lin(m.color); val s = lin(m.spec)
         f.add(p.x.toFloat()); f.add(p.y.toFloat()); f.add(p.z.toFloat()); f.add(n.x.toFloat()); f.add(n.y.toFloat()); f.add(n.z.toFloat())
         f.add(c[0]); f.add(c[1]); f.add(c[2]); f.add(s[0]); f.add(s[1]); f.add(s[2]); f.add(m.shin); f.add(if (m.unlit) 1f else 0f)
@@ -122,7 +130,7 @@ object JetDesigns {
     }
 
     /** smooth surface through rows of points; ring = rows are closed loops. paint(p, n) chooses the material per vertex */
-    private fun Out.grid(rows: List<List<V3>>, ring: Boolean, capStart: Boolean, capEnd: Boolean, paint: (V3, V3) -> Mat) {
+    internal fun Out.grid(rows: List<List<V3>>, ring: Boolean, capStart: Boolean, capEnd: Boolean, paint: (V3, V3) -> Mat) {
         val R = rows.size; val C = rows[0].size
         val nor = Array(R) { Array(C) { V3() } }
         val cols = if (ring) C else C - 1
@@ -151,19 +159,19 @@ object JetDesigns {
     }
 
     // ---------------------------------------------------------------- parts
-    private fun airfoil(n: Int, t: Double): List<P2> {   // closed loop: upper TE -> LE -> lower TE (x 0..1, y thickness)
+    internal fun airfoil(n: Int, t: Double): List<P2> {   // closed loop: upper TE -> LE -> lower TE (x 0..1, y thickness)
         val up = (0..n).map { i -> val x = (1 - cos(PI * i / n)) / 2; P2(x, 5 * t * (0.2969 * sqrt(x) - 0.126 * x - 0.3516 * x * x + 0.2843 * x * x * x - 0.1036 * x.pow(4))) }
         return up.reversed() + up.drop(1).dropLast(1).map { P2(it.x, -it.y) }
     }
     /** lifting surface through sections: leading edge point, chord direction (to the trailing edge), thickness direction */
-    private class Sec(val le: V3, val chordDir: V3, val upDir: V3, val chord: Double, val t: Double)
-    private fun Out.surface(secs: List<Sec>, paint: (V3, V3) -> Mat) {
+    internal class Sec(val le: V3, val chordDir: V3, val upDir: V3, val chord: Double, val t: Double)
+    internal fun Out.surface(secs: List<Sec>, paint: (V3, V3) -> Mat) {
         val af = airfoil(14, 1.0)
         val rows = secs.map { s -> af.map { q -> s.le.clone().addScaled(s.chordDir, q.x * s.chord).addScaled(s.upDir, q.y * s.chord * s.t) } }
         grid(rows, true, true, true, paint)
     }
 
-    private fun mirror(o: Out, from: Int) {   // copy the vertices written since `from`, mirrored across x = 0
+    internal fun mirror(o: Out, from: Int) {   // copy the vertices written since `from`, mirrored across x = 0
         val n = (o.f.size - from) / STRIDE
         for (k in 0 until n) { val b = from + k * STRIDE; for (i in 0 until STRIDE) o.f.add(if (i == 0 || i == 3) -o.f[b + i] else o.f[b + i]) }
     }
@@ -362,7 +370,7 @@ object JetDesigns {
         return o.f.toFloatArray()
     }
 
-    private fun recolorUnlit(o: Out, from: Int, hex: Int) {
+    internal fun recolorUnlit(o: Out, from: Int, hex: Int) {
         val c = lin(hex); val n = (o.f.size - from) / STRIDE
         for (k in 0 until n) { val b = from + k * STRIDE; if (o.f[b + 13] > 0.5f) { o.f[b + 6] = c[0]; o.f[b + 7] = c[1]; o.f[b + 8] = c[2] } }
     }

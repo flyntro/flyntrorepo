@@ -45,12 +45,24 @@ class GlobeRenderer(private val ctx: Context, val world: World, private val onRe
         pJet = GlUtil.program(JET_VS, JET_FS)
         buildEarth(); buildStars(); buildBorders(); buildLand()
         quadVbo = GlUtil.vbo(floatArrayOf(-1f, -1f, 1f, -1f, -1f, 1f, 1f, 1f))
-        val jet = JetDesigns.build(JET); jetCount = jet.size / JetDesigns.STRIDE; jetVbo = GlUtil.vbo(jet)
+        val jet = Hawker.build(); jetCount = jet.size / JetDesigns.STRIDE; jetVbo = GlUtil.vbo(jet)
+        setJetUniforms()
         val b = IntArray(1); glGenBuffers(1, b, 0); trailVbo = b[0]
         glBindBuffer(GL_ARRAY_BUFFER, trailVbo); glBufferData(GL_ARRAY_BUFFER, trailData.size * 4, null, GL_DYNAMIC_DRAW)
         sprites = LabelSprites(densityDp)
         landReady = true
         lastNs = 0L; framesDrawn = 0
+    }
+
+    /** windows, door, cheatlines and seams of the jet (see Hawker.uniforms): set once per GL context */
+    private fun setJetUniforms() {
+        val u = Hawker.uniforms
+        glUseProgram(pJet)
+        glUniform2fv(glGetUniformLocation(pJet, "uQ"), 64, u.quad, 0); glUniform1fv(glGetUniformLocation(pJet, "uQR"), 16, u.quadR, 0)
+        glUniform2fv(glGetUniformLocation(pJet, "uQT"), 16, u.quadT, 0); glUniform1i(glGetUniformLocation(pJet, "uNQ"), u.nQuad)
+        glUniform4fv(glGetUniformLocation(pJet, "uS"), 16, u.seg, 0); glUniform1fv(glGetUniformLocation(pJet, "uSW"), 16, u.segW, 0)
+        glUniform1fv(glGetUniformLocation(pJet, "uSC"), 16, u.segC, 0); glUniform1i(glGetUniformLocation(pJet, "uNS"), u.nSeg)
+        glUniform2fv(glGetUniformLocation(pJet, "uSeam"), 1, u.seam, 0); glUniform1f(glGetUniformLocation(pJet, "uPost"), u.post)
     }
 
     private fun buildEarth() {
@@ -171,7 +183,6 @@ class GlobeRenderer(private val ctx: Context, val world: World, private val onRe
         glBindBuffer(GL_ARRAY_BUFFER, jetVbo)
         val st = JetDesigns.STRIDE * 4
         for (a in 0..6) glEnableVertexAttribArray(a)
-        glUniform2fv(glGetUniformLocation(pJet, "uPane"), 12, panes.first, 0); glUniform1fv(glGetUniformLocation(pJet, "uPaneR"), 3, panes.second, 0); glUniform4fv(glGetUniformLocation(pJet, "uLiv"), 3, livery, 0)
         glVertexAttribPointer(0, 3, GL_FLOAT, false, st, 0); glVertexAttribPointer(1, 3, GL_FLOAT, false, st, 12); glVertexAttribPointer(2, 3, GL_FLOAT, false, st, 24)
         glVertexAttribPointer(3, 3, GL_FLOAT, false, st, 36); glVertexAttribPointer(4, 1, GL_FLOAT, false, st, 48); glVertexAttribPointer(5, 1, GL_FLOAT, false, st, 52); glVertexAttribPointer(6, 2, GL_FLOAT, false, st, 56)
         glDrawArrays(GL_TRIANGLES, 0, jetCount)
@@ -231,9 +242,6 @@ class GlobeRenderer(private val ctx: Context, val world: World, private val onRe
 
     companion object {
         /** the jet the owner chose: design 2, mid-size business jet traced from their reference photos */
-        val JET = JetDesigns.all[1]
-        val panes = JetDesigns.panes(JET)
-        val livery = JetDesigns.livery(JET)
         const val EARTH_VS = """#version 300 es
 layout(location=0) in vec3 aPos; layout(location=1) in vec2 aUv;
 uniform mat4 uVP; out vec3 vWN; out vec2 vMapUv;
@@ -323,38 +331,45 @@ uniform mat4 uVP; uniform mat4 uM; out vec3 vW; out vec3 vN; out vec3 vCol; out 
 void main() { vM = aPos; vec4 w = uM * vec4(aPos, 1.0); vW = w.xyz; vN = normalize(mat3(uM) * aN); vCol = aCol; vSpec = aSpec; vShin = aShin; vUnlit = aUnlit; vDecal = aDecal; gl_Position = uVP * w; }"""
         const val JET_FS = """#version 300 es
 precision highp float; in vec3 vW; in vec3 vN; in vec3 vCol; in vec3 vSpec; in float vShin; in float vUnlit; in vec2 vDecal; in vec3 vM; out vec4 o;
-uniform vec3 camPosW; uniform vec3 lightDir; uniform vec2 uPane[12]; uniform float uPaneR[3]; uniform vec4 uLiv[3];
+uniform vec3 camPosW; uniform vec3 lightDir;
+uniform vec2 uQ[64]; uniform float uQR[16]; uniform vec2 uQT[16]; uniform int uNQ;
+uniform vec4 uS[16]; uniform float uSW[16]; uniform float uSC[16]; uniform int uNS;
+uniform vec2 uSeam; uniform float uPost;
 """ + GlUtil.SRGB + """
-// signed distance to a convex quad (negative inside)
+// signed distance to a convex quad given in side view (negative inside)
 float sdQuad(vec2 p, int b) {
   float d = 1e9; float s = 1.0;
   for (int i = 0; i < 4; i++) {
-    int j = (i + 3) % 4; vec2 vi = uPane[b + i], vj = uPane[b + j];
+    int j = (i + 3) % 4; vec2 vi = uQ[b + i], vj = uQ[b + j];
     vec2 e = vj - vi, w = p - vi; vec2 q = w - e * clamp(dot(w, e) / dot(e, e), 0.0, 1.0); d = min(d, dot(q, q));
     bvec3 c = bvec3(p.y >= vi.y, p.y < vj.y, e.x * w.y > e.y * w.x); if (all(c) || all(not(c))) s = -s;
   }
   return s * sqrt(d);
 }
+float sdSeg(vec2 p, vec2 a, vec2 b) { vec2 pa = p - a, ba = b - a; float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0); return length(pa - ba * h); }
 void main() {
   if (vUnlit > 0.5) { o = vec4(toSRGB(vCol), 1.0); return; }
   vec3 col = vCol, spc = vSpec; float shin = vShin;
-  if (vDecal.x >= 0.0) {   // cockpit windows painted on the nose, crisp at any zoom
-    float d = 1e9; for (int k = 0; k < 3; k++) d = min(d, sdQuad(vDecal, k * 4) - uPaneR[k]);
-    float aa = max(fwidth(d), 1e-6); float m = 1.0 - smoothstep(-aa, aa, d);
-    // painted livery: cheatlines, radome seam, door outline
-    float ys = abs(vM.y - uLiv[0].x) - uLiv[0].y, ya = max(fwidth(vM.y), 1e-6);
-    col = mix(col, vec3(0.0103, 0.0284, 0.157), 1.0 - smoothstep(-ya, ya, ys));
-    float yg = abs(vM.y - uLiv[0].z) - uLiv[0].w;
-    col = mix(col, vec3(0.434, 0.266, 0.045), 1.0 - smoothstep(-ya, ya, yg));
-    float sx = abs(vDecal.x - uLiv[1].x) - uLiv[1].y, sa = max(fwidth(vDecal.x), 1e-6);
-    if (uLiv[1].x > 0.0) col *= mix(0.72, 1.0, smoothstep(-sa, sa, sx));
-    if (vM.x > 0.0 && uLiv[1].z > 0.0) {   // door on the left side: a rounded outline
-      vec2 c = vec2((uLiv[1].z + uLiv[1].w) * 0.5, (uLiv[2].x + uLiv[2].y) * 0.5), h = vec2((uLiv[1].w - uLiv[1].z) * 0.5, (uLiv[2].y - uLiv[2].x) * 0.5) - uLiv[2].z;
-      vec2 q = abs(vDecal - c) - h; float dd = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uLiv[2].z;
-      float ln = abs(dd) - uLiv[2].w, la = max(fwidth(dd), 1e-6);
-      col = mix(col, vec3(0.30, 0.32, 0.35), 1.0 - smoothstep(-la, la, ln));
+  if (vDecal.x >= 0.0) {   // fuselage: paint the side-view details, crisp at any zoom
+    vec2 p = vec2(vM.z, vM.y);
+    for (int i = 0; i < 16; i++) {   // cheatlines
+      if (i >= uNS) break;
+      float d = sdSeg(p, uS[i].xy, uS[i].zw) - uSW[i]; float aa = max(fwidth(d), 1e-7);
+      col = mix(col, uSC[i] < 0.5 ? vec3(0.0103, 0.0284, 0.157) : vec3(0.434, 0.266, 0.045), 1.0 - smoothstep(-aa, aa, d));
     }
-    col = mix(col, vec3(0.0037, 0.0080, 0.0194), m); spc = mix(spc, vec3(1.0), m); shin = mix(shin, 140.0, m);
+    { float d = abs(vM.z - uSeam.x) - uSeam.y; float aa = max(fwidth(vM.z), 1e-7); col *= mix(0.80, 1.0, smoothstep(-aa, aa, d)); }   // radome seam
+    float px = max(fwidth(vM.x), 1e-7);
+    for (int i = 0; i < 16; i++) {
+      if (i >= uNQ) break;
+      float sd = uQT[i].y; if ((sd > 0.5 && vM.x < 0.0) || (sd < -0.5 && vM.x > 0.0)) continue;
+      float d = sdQuad(p, i * 4) - uQR[i]; float aa = max(fwidth(d), 1e-7);
+      int t = int(uQT[i].x + 0.5);
+      if (t == 2) { float m = 1.0 - smoothstep(-aa, aa, abs(d) - 0.0009); col = mix(col, vec3(0.30, 0.32, 0.35), m * 0.9); continue; }
+      float m = 1.0 - smoothstep(-aa, aa, d);
+      if (t == 1) m *= smoothstep(uPost - px, uPost + px, abs(vM.x));   // thin centre post between the two windshields
+      if (t == 3) { col = mix(col, vec3(0.020, 0.022, 0.026), m); continue; }
+      col = mix(col, vec3(0.0037, 0.0080, 0.0194), m); spc = mix(spc, vec3(1.0), m); shin = mix(shin, 140.0, m);
+    }
   }
   vec3 N = normalize(vN), V = normalize(camPosW - vW);
   if (dot(N, V) < 0.0) N = -N;
@@ -365,5 +380,6 @@ void main() {
   c += 1.6 * nl * F * 0.25 * (0.31831 * (shin * 0.5 + 1.0) * pow(nh, shin));
   o = vec4(toSRGB(c), 1.0);
 }"""
+
     }
 }

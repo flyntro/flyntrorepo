@@ -84,3 +84,11 @@ Tested in the cloud container: unit tests (flight Pristina→Tokyo, loop flight,
 
 ## 1.3.0 (versionCode 4)
 - System bars visible by default (owner): status bar and the gesture / navigation bar are transparent over the globe, so one swipe up leaves the app. "Full screen" in the account panel hides both (remembered, key `fs2`).
+
+## 1.4.0 (versionCode 5)
+- New jet (owner's choice): a mid-size business jet of the Hawker 800XP type, measured from a telephoto side-view photo
+  (fuselage outline every few pixels, cockpit windows, 6 cabin windows, fin with dorsal fillet, tailplane at 56 % of the fin, engines)
+  and published dimensions (span 15.66 m + winglets, 20 deg sweep, tailplane span 6.10 m). `gl/Hawker.kt`.
+- Windows, cabin door (left), over-wing exit (right), navy + gold cheatlines, radome seam and nose light are painted by the jet shader
+  from side-view shapes (crisp at any zoom). Navy winglets, fin cap and intakes as the owner liked.
+- The web app loads the same mesh (`jet/flyntro-jet.bin/.json`, exported by the `HawkerExport` test).

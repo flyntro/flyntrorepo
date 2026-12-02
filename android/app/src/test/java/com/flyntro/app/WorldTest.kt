@@ -106,3 +106,57 @@ class LiveryDump {
         java.io.File(System.getProperty("user.dir"), "build/scene/livery.json").writeText(JetDesigns.livery(JetDesigns.all[1]).toList().toString())
     }
 }
+
+class HawkerDump {
+    @Test fun dumpHawker() {
+        val out = java.io.File(System.getProperty("user.dir"), "build/scene"); out.mkdirs()
+        val a = Hawker.build(); assertFalse(a.any { it.isNaN() })
+        val bb = java.nio.ByteBuffer.allocate(a.size * 4).order(java.nio.ByteOrder.LITTLE_ENDIAN); a.forEach { bb.putFloat(it) }
+        java.io.File(out, "hawker.bin").writeBytes(bb.array())
+        val u = Hawker.uniforms
+        java.io.File(out, "hawker_u.json").writeText("{\"quad\":${u.quad.toList()},\"quadR\":${u.quadR.toList()},\"quadT\":${u.quadT.toList()},\"nQuad\":${u.nQuad}," +
+            "\"seg\":${u.seg.toList()},\"segW\":${u.segW.toList()},\"segC\":${u.segC.toList()},\"nSeg\":${u.nSeg},\"seam\":${u.seam.toList()},\"post\":${u.post}," +
+            "\"K\":${Hawker.K},\"X0\":${Hawker.X0},\"YC\":${Hawker.YC},\"verts\":${a.size / JetDesigns.STRIDE}}")
+    }
+}
+
+/** Exports the jet for the web app: deduplicated, indexed mesh + material table + painted-detail uniforms (jet/flyntro-jet.bin / .json). */
+class HawkerExport {
+    @Test fun export() {
+        val a = Hawker.build(); val S = JetDesigns.STRIDE; val n = a.size / S
+        val mats = LinkedHashMap<String, Int>(); val matList = ArrayList<FloatArray>()
+        val vIndex = HashMap<String, Int>()
+        val pos = ArrayList<Float>(); val nor = ArrayList<Byte>(); val mid = ArrayList<Byte>(); val idx = ArrayList<Int>()
+        fun r(x: Float, q: Float) = Math.round(x / q)
+        for (k in 0 until n) {
+            val b = k * S
+            val decal = if (a[b + 14] >= 0f) 1f else 0f
+            val mk = "${r(a[b + 6], 1e-5f)},${r(a[b + 7], 1e-5f)},${r(a[b + 8], 1e-5f)},${r(a[b + 9], 1e-5f)},${r(a[b + 10], 1e-5f)},${r(a[b + 11], 1e-5f)},${a[b + 12]},${a[b + 13]},$decal"
+            val m = mats.getOrPut(mk) { matList.add(floatArrayOf(a[b + 6], a[b + 7], a[b + 8], a[b + 9], a[b + 10], a[b + 11], a[b + 12], a[b + 13], decal)); matList.size - 1 }
+            val nx = Math.round(a[b + 3] * 127f).coerceIn(-127, 127); val ny = Math.round(a[b + 4] * 127f).coerceIn(-127, 127); val nz = Math.round(a[b + 5] * 127f).coerceIn(-127, 127)
+            val vk = "${r(a[b], 1e-7f)},${r(a[b + 1], 1e-7f)},${r(a[b + 2], 1e-7f)},$nx,$ny,$nz,$m"
+            val vi = vIndex.getOrPut(vk) {
+                pos.add(a[b]); pos.add(a[b + 1]); pos.add(a[b + 2]); nor.add(nx.toByte()); nor.add(ny.toByte()); nor.add(nz.toByte()); mid.add(m.toByte()); vIndex.size
+            }
+            idx.add(vi)
+        }
+        val nv = pos.size / 3; val big = nv > 65535
+        fun pad4(x: Int) = (x + 3) / 4 * 4
+        val size = 12 + nv * 12 + pad4(nv * 3) + pad4(nv) + idx.size * (if (big) 4 else 2)
+        val bb = java.nio.ByteBuffer.allocate(pad4(size)).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        bb.put("FJT1".toByteArray()); bb.putInt(nv); bb.putInt(idx.size)
+        pos.forEach { bb.putFloat(it) }
+        nor.forEach { bb.put(it) }; repeat(pad4(nv * 3) - nv * 3) { bb.put(0) }
+        mid.forEach { bb.put(it) }; repeat(pad4(nv) - nv) { bb.put(0) }
+        idx.forEach { if (big) bb.putInt(it) else bb.putShort(it.toShort()) }
+        val out = java.io.File(System.getProperty("user.dir"), "build/scene"); out.mkdirs()
+        java.io.File(out, "flyntro-jet.bin").writeBytes(bb.array().copyOf(bb.position()))
+        val u = Hawker.uniforms
+        val matsJson = matList.joinToString(",") { m -> "[${m.joinToString(",")}]" }
+        java.io.File(out, "flyntro-jet.json").writeText("{\"v\":1,\"verts\":$nv,\"indices\":${idx.size},\"index32\":$big,\"mats\":[$matsJson]," +
+            "\"quad\":${u.quad.toList()},\"quadR\":${u.quadR.toList()},\"quadT\":${u.quadT.toList()},\"nQuad\":${u.nQuad}," +
+            "\"seg\":${u.seg.toList()},\"segW\":${u.segW.toList()},\"segC\":${u.segC.toList()},\"nSeg\":${u.nSeg},\"seam\":${u.seam.toList()},\"post\":${u.post}}")
+        println("jet export: verts $nv, indices ${idx.size}, mats ${matList.size}, bytes ${bb.position()}")
+        assertTrue(matList.size <= 24)
+    }
+}
