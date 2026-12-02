@@ -12,7 +12,7 @@ import kotlin.math.hypot
 
 /** The OpenGL globe. One finger spins the globe (explore) or moves the camera around the jet, two fingers zoom, double-tap resets the view. */
 @SuppressLint("ViewConstructor")
-class GlobeView(ctx: Context, val world: World, onFrame: (LabelFrame) -> Unit, onReady: () -> Unit,
+class GlobeView(ctx: Context, val world: World, onReady: () -> Unit,
                 private val canExplore: () -> Boolean, private val screenFree: () -> Boolean,
                 private val onViewChanged: () -> Unit, private val onReset: () -> Unit) : GLSurfaceView(ctx) {
     val renderer: GlobeRenderer
@@ -21,7 +21,7 @@ class GlobeView(ctx: Context, val world: World, onFrame: (LabelFrame) -> Unit, o
     init {
         setEGLContextClientVersion(3)
         setEGLConfigChooser(MsaaChooser())
-        renderer = GlobeRenderer(ctx, world, onFrame, onReady)
+        renderer = GlobeRenderer(ctx, world, onReady)
         renderer.densityDp = density
         setRenderer(renderer)
         renderMode = RENDERMODE_CONTINUOUSLY

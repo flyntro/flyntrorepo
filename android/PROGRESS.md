@@ -7,7 +7,7 @@ If a session stops (usage limit), a scheduled task resumes the work every 3 hour
 
 ## Build environment (cloud container; /opt is not kept between sessions)
 Run `android/setup-sdk.sh` (installs Android command-line tools, platform 35, build-tools 35 into /opt/android-sdk).
-Build: `cd android && ./gradlew assembleRelease` (or `gradle` from /opt/gradle). Output: `android/app/build/outputs/apk/`.
+Build: `cd android && ./gradlew assembleRelease` (Gradle 9.9.3 wrapper, AGP 9.5.3 with built-in Kotlin 2.5.0, compileSdk 37.1 / targetSdk 37 = Android 17, minSdk 26 = Android 8.0). Output: `android/app/build/outputs/apk/`.
 The finished APK is copied to `download/flyntro.apk` (served by GitHub Pages: https://flyntro.github.io/flyntrorepo/download/flyntro.apk).
 
 ## Identity
@@ -71,3 +71,8 @@ Tested in the cloud container: unit tests (flight Pristina→Tokyo, loop flight,
 - `data/*` – demo people, cities, countries (`assets/countries.json`), saved data per account, location helpers
 - Assets: `tools/make-assets.js` builds `land_sdf.bin.gz`, `borders.bin.gz`, `countries.json` from the web code. Note: the build stores `x.gz` assets unpacked as `x`; the renderer reads either.
 - Release: `cd android && gradle assembleRelease` (needs `keystore.properties` + `flyntro-release.jks`, not in git), copy to `download/flyntro.apk`, raise `versionCode` in `app/build.gradle.kts` **and** in `download/android-version.json` (the app offers the update when the number is higher).
+
+## 1.1.0 (versionCode 2)
+- Target Android 17 (API 37), compileSdk 37.1, all libraries updated; still runs on Android 8.0+.
+- Status bar visible again, transparent (only clock and icons over the globe); navigation bar hidden.
+- Country / city names and the target tag are drawn inside OpenGL (`gl/LabelSprites.kt`) in the same frame as the globe, so they no longer shake or slide (the old view overlay lagged one frame).

@@ -27,7 +27,7 @@ import com.flyntro.app.gl.GlobeView
 import com.flyntro.app.ui.AppScreen
 import com.flyntro.app.ui.Avatars
 import com.flyntro.app.ui.Fonts
-import com.flyntro.app.ui.LabelOverlay
+import androidx.core.view.ViewCompat
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import kotlinx.coroutines.CompletableDeferred
@@ -35,7 +35,6 @@ import kotlinx.coroutines.CompletableDeferred
 class MainActivity : ComponentActivity() {
     lateinit var model: AppModel
     private lateinit var globe: GlobeView
-    private lateinit var labels: LabelOverlay
     private var permWait: CompletableDeferred<Boolean>? = null
     private val permLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
         permWait?.complete(r.values.any { it }); permWait = null
@@ -51,13 +50,17 @@ class MainActivity : ComponentActivity() {
         Countries.load(this)
         model = AppModel(this)
         val root = FrameLayout(this)
-        globe = GlobeView(this, model.world, { f -> labels.frame = f; labels.postInvalidateOnAnimation() }, { model.onGlReady() },
+        globe = GlobeView(this, model.world, { model.onGlReady() },
             canExplore = { model.canExplore() }, screenFree = { model.screenFree() },
             onViewChanged = { model.saveView() }, onReset = { runOnUiThread { model.resetView() } })
-        labels = LabelOverlay(this)
         val compose = ComposeView(this).apply { setContent { AppScreen(model) } }
         val mp = ViewGroup.LayoutParams.MATCH_PARENT
-        root.addView(globe, FrameLayout.LayoutParams(mp, mp)); root.addView(labels, FrameLayout.LayoutParams(mp, mp)); root.addView(compose, FrameLayout.LayoutParams(mp, mp))
+        root.addView(globe, FrameLayout.LayoutParams(mp, mp)); root.addView(compose, FrameLayout.LayoutParams(mp, mp))
+        // labels on the globe keep clear of the status bar / camera cutout, like the buttons do
+        ViewCompat.setOnApplyWindowInsetsListener(root) { _, ins ->
+            val top = ins.getInsets(WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.displayCutout()).top
+            globe.renderer.topInsetDp = top / resources.displayMetrics.density; ins
+        }
         setContentView(root)
         model.start()
     }
@@ -65,8 +68,11 @@ class MainActivity : ComponentActivity() {
     fun immersive() {
         val c = WindowInsetsControllerCompat(window, window.decorView)
         c.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        if (getSharedPreferences("flyntro", MODE_PRIVATE).getBoolean("nofs", false)) c.show(WindowInsetsCompat.Type.systemBars())
-        else c.hide(WindowInsetsCompat.Type.systemBars())
+        // status bar stays visible (only the clock and icons, light, on the globe: no background); the navigation bar is hidden
+        c.isAppearanceLightStatusBars = false; c.isAppearanceLightNavigationBars = false
+        c.show(WindowInsetsCompat.Type.statusBars())
+        if (getSharedPreferences("flyntro", MODE_PRIVATE).getBoolean("nofs", false)) c.show(WindowInsetsCompat.Type.navigationBars())
+        else c.hide(WindowInsetsCompat.Type.navigationBars())
     }
     fun isFullscreen() = !getSharedPreferences("flyntro", MODE_PRIVATE).getBoolean("nofs", false)
     fun setFullscreen(on: Boolean) { getSharedPreferences("flyntro", MODE_PRIVATE).edit().putBoolean("nofs", !on).apply(); immersive() }

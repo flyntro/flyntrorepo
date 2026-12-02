@@ -66,7 +66,7 @@ fun BoxScope.ChatSheet(m: AppModel) {
             val lastVis = list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
             if (m.messages.last().who == "me" || lastVis >= last - 3 || list.layoutInfo.totalItemsCount <= 1) list.scrollToItem(last)
         }
-        Column(Modifier.fillMaxSize().background(Color(0xFF081321)).eatTouches().windowInsetsPadding(WindowInsets.displayCutout).imePadding().navigationBarsPadding().padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.fillMaxSize().background(Color(0xFF081321)).eatTouches().windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).imePadding().navigationBarsPadding().padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Box(Modifier.align(Alignment.CenterHorizontally).size(40.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x30FFFFFF)))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Avatar(p, 52.dp, online)

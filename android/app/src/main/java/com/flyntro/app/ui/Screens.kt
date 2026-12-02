@@ -56,7 +56,7 @@ fun AppScreen(m: AppModel) {
 
 @Composable
 fun Hud(m: AppModel) {
-    Row(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.displayCutout).padding(start = 10.dp, end = 10.dp, top = 10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
+    Row(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).padding(start = 10.dp, end = 10.dp, top = 10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
         Ticket(19.sp, small = true)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             ToolBtn("user") { m.acctOpen = true }
@@ -77,7 +77,7 @@ fun ToolBtn(icon: String, onClick: () -> Unit) {
 
 @Composable
 fun StatusChips(m: AppModel) {
-    Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.displayCutout).padding(top = 104.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).padding(top = 104.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Chip(m.countryIcon, m.countryText, false)
         Chip(m.statusIcon, m.statusText, true)
     }

@@ -13,10 +13,12 @@ import javax.microedition.khronos.opengles.GL10
 import kotlin.math.*
 
 /** Draws the globe exactly like the web app's three.js scene: SDF land texture, day/night shader, borders, stars, sun, markers, contrail and the jet. */
-class GlobeRenderer(private val ctx: Context, val world: World, private val onFrame: (LabelFrame) -> Unit, private val onReady: () -> Unit) : GLSurfaceView.Renderer {
+class GlobeRenderer(private val ctx: Context, val world: World, private val onReady: () -> Unit) : GLSurfaceView.Renderer {
     var densityDp = 1f
     private var wPx = 1; private var hPx = 1
     private val labels = Labels()
+    private var sprites: LabelSprites? = null
+    @Volatile var topInsetDp = 0f
     private var lastNs = 0L
     private var framesDrawn = 0
     @Volatile var landReady = false
@@ -46,6 +48,7 @@ class GlobeRenderer(private val ctx: Context, val world: World, private val onFr
         val jet = JetModel.build(); jetCount = jet.size / JetModel.STRIDE; jetVbo = GlUtil.vbo(jet)
         val b = IntArray(1); glGenBuffers(1, b, 0); trailVbo = b[0]
         glBindBuffer(GL_ARRAY_BUFFER, trailVbo); glBufferData(GL_ARRAY_BUFFER, trailData.size * 4, null, GL_DYNAMIC_DRAW)
+        sprites = LabelSprites(densityDp)
         landReady = true
         lastNs = 0L; framesDrawn = 0
     }
@@ -119,10 +122,10 @@ class GlobeRenderer(private val ctx: Context, val world: World, private val onFr
         val frame: LabelFrame
         synchronized(world) {
             world.step(dt)
-            frame = labels.update(world, dt, wPx / densityDp.toDouble(), hPx / densityDp.toDouble())
+            frame = labels.update(world, dt, wPx / densityDp.toDouble(), hPx / densityDp.toDouble(), topInsetDp.toDouble())
             draw()
         }
-        onFrame(frame)
+        sprites?.draw(frame, wPx, hPx, quadVbo)
         if (++framesDrawn == 2) onReady()
     }
 

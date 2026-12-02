@@ -53,8 +53,10 @@ class Labels {
     }
 
     private val proj = V3()
+    private var topDp = 0.0
 
-    fun update(w: World, dt: Double, W: Double, H: Double): LabelFrame {
+    fun update(w: World, dt: Double, W: Double, H: Double, top: Double = 0.0): LabelFrame {
+        topDp = top
         ensure()
         val out = ArrayList<LabelDraw>()
         val camAlt = max(0.0005, w.camPos.length() - 1)
@@ -71,7 +73,7 @@ class Labels {
                 val x = (proj.x + 1) / 2 * W; val y = (1 - proj.y) / 2 * H
                 val facing = (c.lab.dot(camDir) - horizon) / (0.03 + 0.22 * (1 - horizon))
                 var want = clamp(facing, 0.0, 1.0)
-                if (proj.z > 1 || x < -60 || x > W + 60 || y < 150 || y > H + 20) want = 0.0
+                if (proj.z > 1 || x < -60 || x > W + 60 || y < 150 + topDp || y > H + 20) want = 0.0
                 var sc = ls
                 if (!L.city) {
                     val dist = w.camPos.distanceTo(c.lab); val pxRad = (H / 2) / tan(World.FOV * D / 2) / dist
@@ -110,7 +112,7 @@ class Labels {
             if (c.lab.dot(camDir) <= horizon) continue
             w.viewProj.project(c.lab, proj)
             val x = (proj.x + 1) / 2 * W; val y = (1 - proj.y) / 2 * H
-            if (proj.z > 1 || x < -40 || x > W + 40 || y < 140 || y > H + 20) continue
+            if (proj.z > 1 || x < -40 || x > W + 40 || y < 140 + topDp || y > H + 20) continue
             list.add(c)
         }
         list.sortWith { a, b -> val d = b.pri.compareTo(a.pri); if (d != 0) d else angDist(focus, a.lab).compareTo(angDist(focus, b.lab)) }
@@ -128,7 +130,7 @@ class Labels {
         w.viewProj.project(t.v.clone().mul(1.004), proj)
         if (proj.z > 1 || abs(proj.x) > 1.05 || abs(proj.y) > 1.05) return null
         val sy = (1 - proj.y) / 2 * H
-        if (sy < 170) return null
+        if (sy < 170 + topDp) return null
         return TargetDraw(t, ((proj.x + 1) / 2 * W).toFloat(), sy.toFloat())
     }
 }
