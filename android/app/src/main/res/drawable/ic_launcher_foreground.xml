@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the ticket mark of the Flyntro logo (#39 boarding pass), navy, inside the 66dp safe zone -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:translateX="21" android:translateY="21" android:scaleX="0.66" android:scaleY="0.66">
+        <path android:strokeColor="#03111B" android:strokeWidth="7" android:fillColor="#00000000"
+            android:pathData="M16,25 H84 A9,9 0 0 1 93,34 V66 A9,9 0 0 1 84,75 H16 A9,9 0 0 1 7,66 V34 A9,9 0 0 1 16,25 Z" />
+        <path android:strokeColor="#03111B" android:strokeWidth="3.4" android:fillColor="#00000000"
+            android:pathData="M62,31 V35.5 M62,40 V44.5 M62,49 V53.5 M62,58 V62.5 M62,67 V69" />
+        <group android:translateX="65" android:translateY="39" android:scaleX="0.22" android:scaleY="0.22">
+            <group android:pivotX="50" android:pivotY="50" android:rotation="90">
+                <path android:fillColor="#03111B"
+                    android:pathData="M50 3C54 9 55 17 55 26L55 40L95 64L95 71L55 60L55 78L68 89L68 95L50 90L32 95L32 89L45 78L45 60L5 71L5 64L45 40L45 26C45 17 46 9 50 3Z" />
+            </group>
+        </group>
+        <path android:fillColor="#03111B" android:pathData="M22.5,40 H51.5 A3.5,3.5 0 0 1 51.5,47 H22.5 A3.5,3.5 0 0 1 22.5,40 Z" />
+        <path android:fillColor="#9903111B" android:pathData="M22.5,54 H40.5 A3.5,3.5 0 0 1 40.5,61 H22.5 A3.5,3.5 0 0 1 22.5,54 Z" />
+    </group>
+</vector>

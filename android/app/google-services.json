@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "491899364230",
+    "project_id": "flyntro",
+    "storage_bucket": "flyntro.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:491899364230:android:c44155fc51ac0f429d0207",
+        "android_client_info": { "package_name": "com.flyntro.app" }
+      },
+      "oauth_client": [
+        { "client_id": "491899364230-h10giut2jsvrv6oim96ig3r2na1ael3f.apps.googleusercontent.com", "client_type": 1,
+          "android_info": { "package_name": "com.flyntro.app", "certificate_hash": "279469f908ad338cfd7fc08944eebe4ca48e79f9" } },
+        { "client_id": "491899364230-i32hgn57eknrq6prolenm5o6qmhku62g.apps.googleusercontent.com", "client_type": 3 }
+      ],
+      "api_key": [ { "current_key": "AIzaSyAI5A15gvZjcsazPyHszUaLDZv7mHRys4k" } ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            { "client_id": "491899364230-i32hgn57eknrq6prolenm5o6qmhku62g.apps.googleusercontent.com", "client_type": 3 }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -10,6 +10,6 @@ if [ ! -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
 fi
 export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
 yes | sdkmanager --licenses >/dev/null 2>&1 || true
-sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" >/dev/null
+sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" "build-tools;34.0.0" >/dev/null
 echo "sdk.dir=$ANDROID_HOME" > "$(dirname "$0")/local.properties"
 echo "Android SDK ready in $ANDROID_HOME"
