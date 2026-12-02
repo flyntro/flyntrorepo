@@ -65,17 +65,16 @@ class MainActivity : ComponentActivity() {
         model.start()
     }
 
+    /** Default: status bar and the gesture bar stay visible, transparent (only the clock, icons and the home handle over the globe),
+     *  so one swipe up leaves the app. "Full screen" in the account panel hides both. */
     fun immersive() {
         val c = WindowInsetsControllerCompat(window, window.decorView)
         c.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        // status bar stays visible (only the clock and icons, light, on the globe: no background); the navigation bar is hidden
         c.isAppearanceLightStatusBars = false; c.isAppearanceLightNavigationBars = false
-        c.show(WindowInsetsCompat.Type.statusBars())
-        if (getSharedPreferences("flyntro", MODE_PRIVATE).getBoolean("nofs", false)) c.show(WindowInsetsCompat.Type.navigationBars())
-        else c.hide(WindowInsetsCompat.Type.navigationBars())
+        if (isFullscreen()) c.hide(WindowInsetsCompat.Type.systemBars()) else c.show(WindowInsetsCompat.Type.systemBars())
     }
-    fun isFullscreen() = !getSharedPreferences("flyntro", MODE_PRIVATE).getBoolean("nofs", false)
-    fun setFullscreen(on: Boolean) { getSharedPreferences("flyntro", MODE_PRIVATE).edit().putBoolean("nofs", !on).apply(); immersive() }
+    fun isFullscreen() = getSharedPreferences("flyntro", MODE_PRIVATE).getBoolean("fs2", false)
+    fun setFullscreen(on: Boolean) { getSharedPreferences("flyntro", MODE_PRIVATE).edit().putBoolean("fs2", on).apply(); immersive() }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) { super.onWindowFocusChanged(hasFocus); if (hasFocus) immersive() }
     override fun onResume() { super.onResume(); globe.onResume(); model.onResume() }

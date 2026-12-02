@@ -81,3 +81,6 @@ Tested in the cloud container: unit tests (flight Pristina→Tokyo, loop flight,
 - In-app update: the app reads `download/android-version.json`; "Update" downloads `download/flyntro.apk` and installs it with Android's PackageInstaller (needs "Install unknown apps" for Flyntro, asked once; the person confirms; Android checks the same signing key). Account panel: "Check for updates". Code: `Updater.kt`.
 - To publish an update: raise `versionCode`/`versionName` in `app/build.gradle.kts`, `./gradlew assembleRelease`, copy the APK to `download/flyntro.apk`, set the same `versionCode` in `download/android-version.json`, push to main.
 - Note for a Play Store version: Google Play does not allow `REQUEST_INSTALL_PACKAGES` for self-updates; remove it there (Play updates the app itself).
+
+## 1.3.0 (versionCode 4)
+- System bars visible by default (owner): status bar and the gesture / navigation bar are transparent over the globe, so one swipe up leaves the app. "Full screen" in the account panel hides both (remembered, key `fs2`).
