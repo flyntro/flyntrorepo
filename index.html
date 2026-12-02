@@ -12,7 +12,7 @@
 <title>Flyntro: Meet Someone Anywhere in the World</title>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261202001851';
+window.APP_VERSION='20261202002420';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -825,9 +825,11 @@ const borderPromise = mapFetch
       let lo, la;
       if (Math.abs(A) > 1e-9) { lo = cx / (3 * A); la = cy / (3 * A); } else { lo = 0; la = 0; for (const q of big) { lo += q[0]; la += q[1]; } lo /= big.length; la /= big.length; }
       let bx0 = 1e9, bx1 = -1e9, by0 = 1e9, by1 = -1e9; for (const q of big) { if (q[0] < bx0) bx0 = q[0]; if (q[0] > bx1) bx1 = q[0]; if (q[1] < by0) by0 = q[1]; if (q[1] > by1) by1 = q[1]; }
-      const spanX = Math.min(bx1 - bx0, 360 - (bx1 - bx0) > 0 && bx1 - bx0 > 180 ? 360 - (bx1 - bx0) : bx1 - bx0);
+      let ringW = big;   // a land mass that crosses the 180° line (Russia, Fiji): measure it on a 0-360 scale
+      if (bx1 - bx0 > 300) { ringW = big.map(q => [q[0] < 0 ? q[0] + 360 : q[0], q[1]]); bx0 = 1e9; bx1 = -1e9; for (const q of ringW) { if (q[0] < bx0) bx0 = q[0]; if (q[0] > bx1) bx1 = q[0]; } }
+      const spanX = bx1 - bx0;
       countries.push({ name: f.properties.name || '', polys, bbox, lab: ll2v(la, lo, 1.0012), size: big.length, area: Math.abs(A) * Math.cos(la * D), el: null,
-        bw: spanX * Math.cos(la * D) * D * 0.72, bh: (by1 - by0) * D * 0.72 });   // room for the name, in radians (shapes don't fill their box)
+        bw: spanX * Math.cos(la * D) * D * 0.72, bh: (by1 - by0) * D * 0.72, big: ringW, bx0, bx1, by0, by1 });   // room for the name, in radians (shapes don't fill their box)
     }
     return earthPaint;   // the loading screen stays until the land is on the globe
   })
@@ -1430,10 +1432,26 @@ const layers = [
 ];
 const lblPool = { clabel: [], 'clabel city': [] };
 const viewFocus = () => S.explore ? camPos.clone().normalize() : S.p;
+// big countries (Russia, Canada, USA, China, Brazil…): the name goes on the part of the country you are looking at, not on its far-away centre
+function anchorsFor(c) {
+  if (c.anch) return c.anch; c.anch = [];
+  if (c.bw < 0.3 && c.bh < 0.3) return c.anch;
+  const st = Math.max(3, Math.sqrt((c.bx1 - c.bx0) * (c.by1 - c.by0) / 300));
+  for (let la = c.by0 + st / 2; la < c.by1; la += st) { const k = Math.max(0.25, Math.cos(la * D)); for (let lo = c.bx0 + st / 2; lo < c.bx1; lo += st / k) if (pointInRing(lo, la, c.big)) c.anch.push(ll2v(la, lo, 1.0012)); }
+  return c.anch;
+}
+function pickAnchor(c, camDir, horizon, W, H) {
+  const an = anchorsFor(c); if (!an.length) return;
+  const sc = v => { if (v.dot(camDir) <= horizon + 0.03) return 1e9; proj.copy(v).project(camera); if (proj.z > 1) return 1e9; const x = (proj.x + 1) / 2 * W, y = (1 - proj.y) / 2 * H; if (x < 25 || x > W - 25 || y < 170 || y > H - 180) return 1e9; return Math.hypot(x - W / 2, y - H * 0.45); };
+  const cur = sc(c.lab); let best = null, bd = 1e9;
+  for (const v of an) { const d = sc(v); if (d < bd) { bd = d; best = v; } }
+  if (best && (cur >= 1e9 || bd < cur * 0.6)) c.lab = best;
+}
 function refreshLayer(L, camAlt, focus, camDir, horizon) {
   // every item that is on the visible side of the globe and inside the screen, most important first
   const list = [], W = innerWidth, H = innerHeight;
   for (const c of L.items()) {
+    if (L.cls === 'clabel' && c.polys) pickAnchor(c, camDir, horizon, W, H);
     if (!L.allow(c, camAlt) || c.lab.dot(camDir) <= horizon) continue;
     proj.copy(c.lab).project(camera);
     const x = (proj.x + 1) / 2 * W, y = (1 - proj.y) / 2 * H;
