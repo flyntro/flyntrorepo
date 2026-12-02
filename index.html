@@ -13,7 +13,7 @@
 <title>Flyntro: Meet Someone Anywhere in the World</title>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261202113350';
+window.APP_VERSION='20261202121726';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -52,6 +52,9 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .stats{display:flex;gap:10px;font-size:11px;color:#cfe3f3;margin-top:6px;padding:6px 10px;align-items:center}
 .stats span{display:flex;align-items:center;gap:4px}.stats .ic{color:var(--acc)}
 .stats b{font-family:"Space Grotesk";color:#fff}
+/* the logo chip and the stats sit straight on the globe: no box, no border, no blur */
+.brand.glass,.stats.glass{background:none;border:0;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;padding-left:2px;text-shadow:0 1px 6px #000c,0 0 14px #000a}
+.stats.glass{margin-top:2px}
 .tools{display:flex;gap:6px}
 .tool{width:42px;height:42px;display:grid;place-items:center;position:relative;color:#dcefff}
 .tool .ic{width:20px;height:20px}
