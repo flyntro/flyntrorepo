@@ -12,7 +12,7 @@
 <title>Flyntro: Meet Someone Anywhere in the World</title>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261201235601';
+window.APP_VERSION='20261202000114';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -628,7 +628,7 @@ async function syncClock() {
     if (best) { clockOffset = best.off; return; }
   }
 }
-syncClock(); setInterval(syncClock, 600000);
+const clockReady = syncClock(); setInterval(syncClock, 600000);
 const sunU = { value: new V3(1, 0, 0) }, camU = { value: new V3(0, 0, 5) };
 function sunDirection(ms) {
   const n = ms / 86400000 + 2440587.5 - 2451545.0, R = Math.PI / 180;
@@ -710,6 +710,7 @@ function sdfFromSegments(cov, W, H, segs, RANGE) {
 }
 
 function paintEarth(feats, coast) {
+  let done; const ready = new Promise(res => { done = res; });   // resolves when the land texture is really on the globe
   const W = 4096, H = 2048;
   const X = lng => (lng + 180) / 360 * W, Y = lat => (90 - lat) / 180 * H;
   // land coverage (tells inside from outside)
@@ -752,7 +753,7 @@ function paintEarth(feats, coast) {
     const tex = new THREE.DataTexture(bytes, W, H, renderer.capabilities.isWebGL2 ? THREE.RedFormat : THREE.LuminanceFormat, THREE.UnsignedByteType);
     tex.wrapS = THREE.RepeatWrapping; tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter;
     tex.generateMipmaps = true; tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); tex.needsUpdate = true;
-    earthMat.map = tex; earthMat.color.set(0xffffff); earthMat.needsUpdate = true;
+    earthMat.map = tex; earthMat.color.set(0xffffff); earthMat.needsUpdate = true; done();
   };
   try {
     const src = sdfFromSegments.toString() + ';onmessage=e=>{const o=sdfFromSegments(e.data.cov,e.data.W,e.data.H,e.data.segs,e.data.R);postMessage(o,[o.buffer]);};';
@@ -761,7 +762,9 @@ function paintEarth(feats, coast) {
     wk.onerror = () => { wk.terminate(); apply(sdfFromSegments(cov, W, H, segs, SDF_RANGE)); };
     wk.postMessage({ cov, W, H, segs, R: SDF_RANGE });
   } catch (e) { apply(sdfFromSegments(cov, W, H, segs, SDF_RANGE)); }
+  return ready;
 }
+let earthPaint = Promise.resolve();
 
 {
   const n = 2200, pos = new Float32Array(n * 3);
@@ -800,7 +803,7 @@ function countryAt(lat, lng) {
 const borderPromise = mapFetch
   .then(topo => {
     const feats = topojson.feature(topo, topo.objects.countries).features;
-    try { paintEarth(feats, topojson.mesh(topo, topo.objects.countries, (a, b) => a === b)); } catch (e) { console.warn('paint', e); }
+    try { earthPaint = paintEarth(feats, topojson.mesh(topo, topo.objects.countries, (a, b) => a === b)); } catch (e) { console.warn('paint', e); }
     try {
       // sharp border lines between countries (the coastline comes from the land texture)
       const lp = borderLines(topojson.mesh(topo, topo.objects.countries, (a, b) => a !== b));
@@ -823,6 +826,7 @@ const borderPromise = mapFetch
       if (Math.abs(A) > 1e-9) { lo = cx / (3 * A); la = cy / (3 * A); } else { lo = 0; la = 0; for (const q of big) { lo += q[0]; la += q[1]; } lo /= big.length; la /= big.length; }
       countries.push({ name: f.properties.name || '', polys, bbox, lab: ll2v(la, lo, 1.0012), size: big.length, area: Math.abs(A) * Math.cos(la * D), el: null });
     }
+    return earthPaint;   // the loading screen stays until the land is on the globe
   })
   .catch(() => toast('globe', 'Country borders could not be loaded'));
 
@@ -1502,7 +1506,9 @@ function enterApp() {
   $('overlay').classList.add('hide'); S.mode = 'idle'; startExplore(); showDock();
   setStatus('globe', 'Drag to spin the globe, then tap FLY');
 }
-borderPromise.finally(enterApp);
+// open the globe only when everything is in place: land texture, borders, the exact time (so day and night are right) and two drawn frames
+const clockWait = Promise.race([clockReady.catch(() => {}), new Promise(res => setTimeout(res, 2000))]);
+Promise.all([borderPromise.catch(() => {}), clockWait]).then(() => new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res)))).then(enterApp);
 setTimeout(enterApp, 9000);
 
 /* ---------- Firebase: profiles in Firestore, real people on the globe, real-time chat ---------- */

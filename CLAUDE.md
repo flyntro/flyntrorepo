@@ -74,6 +74,8 @@ Done: globe, flight and cameras, real-time day/night with sun, jet model fixes, 
 
 - Flight altitude: gentle S-curve (cosine) for the climb and the descent (`altAt`), climb over ~40% and descent over ~50% of the cruise distance, cruise height `hMax` up to 0.085 earth radii. No sudden rise or drop.
 
+- Loading: the opaque loading screen only opens (`enterApp`) when the land texture is on the globe (`paintEarth` returns a promise resolved after the worker result is applied), borders are drawn, the exact time is synced (max 2 s wait, so day/night is right) and two frames were rendered. No blue-then-land pop-in.
+
 ## TODO (next)
 - Moderation: review `reports` in the Firebase console; maybe a simple admin view. Ban = delete the user's profile and disable the account in Firebase Auth.
 - Delete a user's messages on account deletion (needs Cloud Functions = Blaze plan, or a manual cleanup).
