@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#06101d">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -12,7 +13,7 @@
 <title>Flyntro: Meet Someone Anywhere in the World</title>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261202110610';
+window.APP_VERSION='20261202113350';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -34,7 +35,7 @@ window.APP_VERSION='20261202110610';
 <link rel="preconnect" href="https://unpkg.com" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="modulepreload" href="https://unpkg.com/three@0.160.0/build/three.module.js" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700;800&family=Space+Grotesk:wght@500;700&family=Manrope:wght@800&display=swap" rel="stylesheet">
 <style>
 :root{--line:#2c4a66aa;--muted:#94abc0;--acc:#54e1ff;--acc2:#4389ff;--glass:#081726b3;--pink:#ff6fa8;--gold:#ffd34d}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -191,6 +192,9 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .overlay.solid{background:radial-gradient(ellipse at 50% 28%,#0b2036,#030810 72%)}   /* opaque for everyone: the globe never shows behind the login or loading screen */
 .intro{max-width:400px;width:100%;text-align:center;display:flex;flex-direction:column;gap:12px}
 .intro .mark{width:60px;height:60px;border-radius:18px;margin:0 auto}.intro .mark .ic{width:32px;height:32px}
+.tkt{position:relative;display:inline-flex;align-items:center;gap:.4em;margin:0 auto!important;padding:.3em .5em .3em .56em;border:.07em solid #fff;border-radius:.2em;font:800 34px/1 Manrope,'Space Grotesk',sans-serif!important;letter-spacing:.12em!important;color:#fff}
+.tkt b{align-self:stretch;border-left:.05em dashed var(--acc)}.tkt svg{width:.9em;height:.9em;flex:0 0 auto}
+.tkt:before,.tkt:after{content:"";position:absolute;top:50%;width:.2em;height:.2em;margin-top:-.1em;border-radius:50%;background:#050b14}.tkt:before{left:-.13em}.tkt:after{right:-.13em}
 .intro h1{font:700 30px "Space Grotesk";letter-spacing:2px;margin:0}
 .intro p{color:#bcd2e4;font-size:14px;line-height:1.55;margin:0}
 #loadmsg{font-size:11px;color:var(--muted);min-height:14px}
@@ -212,7 +216,7 @@ body.docked .toast{bottom:calc(262px + env(safe-area-inset-bottom))}
 
 <div class="hud-top">
   <div>
-    <div class="brand glass"><div class="mark"><i data-i="plane"></i></div>FLYNTRO</div>
+    <div class="brand glass"><div class="mark"><svg viewBox="0 0 100 100" style="width:22px;height:22px"><rect x="7" y="25" width="86" height="50" rx="9" fill="none" stroke="currentColor" stroke-width="8"/><path d="M62 31V69" stroke="currentColor" stroke-width="4" stroke-dasharray="4.5 4.5"/><g transform="translate(65 39) scale(.22)"><g transform="rotate(90 50 50)"><path d="M50 3C54 9 55 17 55 26L55 40L95 64L95 71L55 60L55 78L68 89L68 95L50 90L32 95L32 89L45 78L45 60L5 71L5 64L45 40L45 26C45 17 46 9 50 3Z" fill="currentColor"/></g></g><rect x="19" y="40" width="36" height="8" rx="4" fill="currentColor"/><rect x="19" y="54" width="25" height="8" rx="4" fill="currentColor" opacity=".6"/></svg></div>FLYNTRO</div>
     <div class="stats glass"><span><i data-i="globe"></i><b id="sCountries">0</b> countries</span><span><i data-i="users"></i><b id="sFriends">0</b> friends</span><span><i data-i="plane"></i><b id="sFlights">0</b></span></div>
   </div>
   <div class="tools">
@@ -308,8 +312,7 @@ body.docked .toast{bottom:calc(262px + env(safe-area-inset-bottom))}
 
 <div class="overlay solid" id="overlay">
   <div class="intro">
-    <div class="mark"><i data-i="plane"></i></div>
-    <h1>FLYNTRO</h1>
+    <h1 class="tkt" aria-label="Flyntro"><span>FLYNTRO</span><b></b><svg viewBox="0 0 100 100" fill="currentColor"><path d="M50 3C54 9 55 17 55 26L55 40L95 64L95 71L55 60L55 78L68 89L68 95L50 90L32 95L32 89L45 78L45 60L5 71L5 64L45 40L45 26C45 17 46 9 50 3Z" transform="rotate(90 50 50)"/></svg></h1>
     <p id="introP">Fly around the globe and meet people from other countries. Chat, make friends, practice languages and share cultures. Tap FLY and your private jet takes you to someone new.</p>
     <div class="loader" id="loaderBox" hidden><div class="bar"><i></i></div></div>
     <div class="auth" id="authBox" hidden>
