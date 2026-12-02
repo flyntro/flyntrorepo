@@ -26,13 +26,19 @@ object JetDesigns {
         val base: Int = 0xf6f8fb, val belly: Int = 0x14244a, val bellyLine: Double = -0.35, val stripe: Int = 0xc9a24a, val stripe2: Int? = null,
         val tailColor: Int = 0x14244a, val wingColor: Int = 0xeef1f5, val wingletColor: Int = 0x14244a, val engColor: Int = 0xb7c0cb,
         val glass: Int = 0x0c1626, val noseColor: Int? = null, val gradient: Pair<Int, Int>? = null,
+        val stripeW: Double = 0.035, val lipColor: Int = 0xd8dee5, val finTipColor: Int? = null, val stripeFromNose: Boolean = false,
     )
 
     val all: List<Spec> = listOf(
         Spec("Classic"),
-        Spec("Ultra long range", len = 1.30, radius = 0.088, noseLen = 0.40, noseDroop = 0.42, nosePointed = true, wRoot = 0.34, wTip = 0.08, wSpan = 0.66, wSweep = 35.0, winglet = "raked", wingletH = 0.0,
-            tail = "cruciform", finH = 0.18, finChord = 0.25, stabSpan = 0.21, engLen = 0.26, engR = 0.05, engZ = -0.33, engOut = 0.155, windows = 8, winW = 0.026, winH = 0.036, winStart = 0.27,
-            base = 0xf4f6f8, belly = 0x8d96a3, bellyLine = -0.45, stripe = 0x1d2b45, tailColor = 0xf4f6f8, wingletColor = 0xf4f6f8, engColor = 0xdfe4ea),
+        // Hawker 900XP style (owner's reference): long pointed drooped nose, T-tail with a strongly swept fin and a navy cap,
+        // small upturned winglets, rear engines with navy intakes, a navy cheatline from the nose to the tail
+        Spec("Mid-size classic", len = 1.25, radius = 0.077, noseLen = 0.40, noseDroop = 0.42, nosePointed = true, tailLen = 0.36, upsweep = 0.03,
+            wRoot = 0.29, wTip = 0.09, wSpan = 0.60, wSweep = 25.0, wDihedral = 3.5, wZ = 0.07, winglet = "sharklet", wingletH = 0.055,
+            tail = "T", finH = 0.21, finChord = 0.24, finSweep = 48.0, stabSpan = 0.24, stabChord = 0.10,
+            engLen = 0.24, engR = 0.045, engZ = -0.31, engOut = 0.142, windows = 6, winW = 0.022, winH = 0.028, winStart = 0.17, winStep = 0.075,
+            base = 0xf5f7fa, belly = 0xdfe4ea, bellyLine = -0.62, stripe = 0x1b2f6e, stripe2 = 0xb08d3c, stripeFromNose = true, stripeW = 0.06,
+            tailColor = 0xf5f7fa, finTipColor = 0x1b2f6e, wingColor = 0xeef1f5, wingletColor = 0x1b2f6e, engColor = 0xeef1f5, lipColor = 0x1b2f6e),
         Spec("Light jet", len = 0.92, radius = 0.078, noseLen = 0.24, tailLen = 0.28, wRoot = 0.26, wTip = 0.11, wSpan = 0.44, wSweep = 12.0, wZ = 0.05, winglet = "sharklet", wingletH = 0.07,
             finH = 0.20, finChord = 0.18, engLen = 0.18, engR = 0.04, engZ = -0.20, engOut = 0.13, windows = 4, winStart = 0.15, winStep = 0.075,
             belly = 0x1f6fd1, stripe = 0x1f6fd1, stripe2 = 0x9bd3ff, tailColor = 0x1f6fd1, wingletColor = 0x1f6fd1),
@@ -145,8 +151,8 @@ object JetDesigns {
             if (s.noseColor != null && nose < 0.14) return@grid Mat(s.noseColor, 80f, 0x8899aa)
             if (rel < s.bellyLine) return@grid Mat(s.belly, 70f, 0x667788)
             val sy = s.winY / s.radius
-            if (abs(rel - (sy - 0.42)) < 0.035 && z < zN - s.noseLen * 0.55 && z > zT + s.tailLen * 0.3) return@grid Mat(s.stripe, 90f, 0xaaaaaa)
-            if (s.stripe2 != null && abs(rel - (sy - 0.52)) < 0.03 && z < zN - s.noseLen * 0.6 && z > zT + s.tailLen * 0.35) return@grid Mat(s.stripe2, 90f, 0xaaaaaa)
+            if (abs(rel - (sy - 0.42)) < s.stripeW && z < zN - s.noseLen * (if (s.stripeFromNose) 0.12 else 0.55) && z > zT + s.tailLen * 0.3) return@grid Mat(s.stripe, 90f, 0xaaaaaa)
+            if (s.stripe2 != null && abs(rel - (sy - 0.42 - s.stripeW - 0.05)) < (if (s.stripeFromNose) 0.018 else 0.03) && z < zN - s.noseLen * (if (s.stripeFromNose) 0.2 else 0.6) && z > zT + s.tailLen * 0.35) return@grid Mat(s.stripe2, 90f, 0xaaaaaa)
             if (s.gradient != null) {
                 val k = clamp((zT + s.len * 0.55 - z) / (s.len * 0.45), 0.0, 1.0) * clamp((0.2 - rel) * 2, 0.0, 1.0)
                 if (k > 0.02) {
@@ -270,7 +276,7 @@ object JetDesigns {
             }
             else -> {
                 val finSecs = (0..4).map { i -> val u = i / 4.0; Sec(V3(0.0, topY + u * s.finH, finRootZ - u * s.finH * tanF), dirC, side, s.finChord * (1 - 0.42 * u), 0.10) }
-                o.surface(finSecs) { _, _ -> tailMat }
+                o.surface(finSecs) { p, _ -> if (s.finTipColor != null && p.y > topY + s.finH * 0.62) Mat(s.finTipColor, 80f, 0x8899aa) else tailMat }
                 val stabY = when (s.tail) { "T" -> topY + s.finH * 0.97; "cruciform" -> topY + s.finH * 0.45; else -> cyAt(zT + 0.08) + 0.0 }
                 val stabZ = when (s.tail) { "T" -> finRootZ - s.finH * tanF - 0.005; "cruciform" -> finRootZ - s.finH * 0.45 * tanF - 0.01; else -> zT + s.stabChord + 0.05 }
                 val st = o.f.size
@@ -280,11 +286,11 @@ object JetDesigns {
             }
         }
         // ---- engines
-        val engMat = Mat(s.engColor, 80f, 0x99a2ad); val dark = Mat(0x1b2029, 30f); val lip = Mat(0xd8dee5, 90f, 0xaaaaaa)
+        val engMat = Mat(s.engColor, 80f, 0x99a2ad); val dark = Mat(0x1b2029, 30f); val lip = Mat(s.lipColor, 90f, 0xaaaaaa)
         fun nacelle(c: V3, len: Double, r: Double) {
             val prof = listOf(P2(r * 0.70, len * 0.5), P2(r * 0.95, len * 0.49), P2(r, len * 0.4), P2(r, len * 0.05), P2(r * 0.88, -len * 0.4), P2(r * 0.74, -len * 0.5))
             val rows = prof.map { q -> (0 until 28).map { a -> val ang = 2 * PI * a / 28; V3(c.x + sin(ang) * q.x, c.y + cos(ang) * q.x, c.z + q.y) } }
-            o.grid(rows, true, false, false) { p, _ -> if (p.z > c.z + len * 0.46) lip else engMat }
+            o.grid(rows, true, false, false) { p, _ -> if (p.z > c.z + len * (if (s.lipColor != 0xd8dee5) 0.30 else 0.46)) lip else engMat }
             // dark inlet and exhaust with a cone
             fun disc(z: Double, rr: Double, front: Boolean) {
                 val n = V3(0.0, 0.0, if (front) 1.0 else -1.0)
