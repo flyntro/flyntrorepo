@@ -12,7 +12,7 @@
 <title>Flyntro: Meet Someone Anywhere in the World</title>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261202003856';
+window.APP_VERSION='20261202104531';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -186,7 +186,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .seg2 button.on[data-v="m"]{background:#4389ff33;border-color:var(--acc2);color:#fff}
 .overlay{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at 50% 40%,#0a2238cc,#020710ee);transition:opacity .4s}
 .overlay.hide{opacity:0;pointer-events:none}
-.overlay.solid{background:#030810}
+.overlay.solid{background:radial-gradient(ellipse at 50% 28%,#0b2036,#030810 72%)}   /* opaque for everyone: the globe never shows behind the login or loading screen */
 .intro{max-width:400px;width:100%;text-align:center;display:flex;flex-direction:column;gap:12px}
 .intro .mark{width:60px;height:60px;border-radius:18px;margin:0 auto}.intro .mark .ic{width:32px;height:32px}
 .intro h1{font:700 30px "Space Grotesk";letter-spacing:2px;margin:0}
@@ -304,7 +304,7 @@ body.docked .toast{bottom:calc(262px + env(safe-area-inset-bottom))}
   <div class="row"><button class="btn" id="rCancel">Cancel</button><button class="btn danger" id="rDo" disabled>Report &amp; block</button></div>
 </div></div>
 
-<div class="overlay" id="overlay">
+<div class="overlay solid" id="overlay">
   <div class="intro">
     <div class="mark"><i data-i="plane"></i></div>
     <h1>FLYNTRO</h1>
@@ -479,7 +479,7 @@ const Auth = {
     $('aDel').onclick = async () => { if (!confirm('Delete your account and all its data on this device? This cannot be undone.')) return; try { await Auth.remove(); location.reload(); } catch (e) { alert(authErr(e)); } };
     return;
   }
-  $('btnAcct').hidden = true;
+  $('btnAcct').hidden = true; $('loadmsg').hidden = true;   // signed out: just the login, no loading text behind it
   $('authBox').hidden = false;
   let mode = 'login';
   const ok = () => {

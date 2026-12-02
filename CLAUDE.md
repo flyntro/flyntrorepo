@@ -78,6 +78,8 @@ Done: globe, flight and cameras, real-time day/night with sun, jet model fixes, 
 
 - Start view: `requireLocation()` starts at once (`locEarly`, in parallel with the map); the loading screen waits for it (max 6 s) and `placeAt()` puts the jet, the chip and the globe camera on the person's own place, so the first thing they see is their own continent.
 
+- The login screen uses the same opaque overlay as the loading screen (nothing of the globe, dock or "Loading…" shows behind it).
+
 ## TODO (next)
 - Moderation: review `reports` in the Firebase console; maybe a simple admin view. Ban = delete the user's profile and disable the account in Firebase Auth.
 - Delete a user's messages on account deletion (needs Cloud Functions = Blaze plan, or a manual cleanup).
