@@ -31,7 +31,7 @@ object JetDesigns {
     val all: List<Spec> = listOf(
         Spec("Classic"),
         Spec("Ultra long range", len = 1.30, radius = 0.088, noseLen = 0.34, wRoot = 0.34, wTip = 0.08, wSpan = 0.66, wSweep = 35.0, winglet = "raked", wingletH = 0.0,
-            tail = "cruciform", finH = 0.26, engLen = 0.26, engR = 0.05, engZ = -0.33, engOut = 0.155, windows = 8, winW = 0.026, winH = 0.036, winStart = 0.27,
+            tail = "cruciform", finH = 0.18, finChord = 0.25, stabSpan = 0.21, engLen = 0.26, engR = 0.05, engZ = -0.33, engOut = 0.155, windows = 8, winW = 0.026, winH = 0.036, winStart = 0.27,
             base = 0xf4f6f8, belly = 0x8d96a3, bellyLine = -0.45, stripe = 0x1d2b45, tailColor = 0xf4f6f8, wingletColor = 0xf4f6f8, engColor = 0xdfe4ea),
         Spec("Light jet", len = 0.92, radius = 0.078, noseLen = 0.24, tailLen = 0.28, wRoot = 0.26, wTip = 0.11, wSpan = 0.44, wSweep = 12.0, wZ = 0.05, winglet = "sharklet", wingletH = 0.07,
             finH = 0.20, finChord = 0.18, engLen = 0.18, engR = 0.04, engZ = -0.20, engOut = 0.13, windows = 4, winStart = 0.15, winStep = 0.075,
@@ -158,15 +158,24 @@ object JetDesigns {
             }
             white
         }
-        // ---- cockpit windscreen: two front panels and two side windows, a thin glass shell just above the nose (smooth edges)
-        fun zAtNose(f: Double) = zN - f * s.noseLen
-        for ((f0, f1) in listOf(0.15 to 0.255, 0.27 to 0.37)) for (sg in intArrayOf(1, -1)) {
-            val rowsW = (0..10).map { i ->
-                val f = f0 + (f1 - f0) * i / 10.0; val z = zAtNose(f); val r = radAt(z) * 1.006 + 0.0006; val cy = cyAt(z)
-                val k = (f - 0.15) / 0.22; val aLow = acos(0.18 + 0.14 * k); val aTop = 0.07 + (if (f0 < 0.2) 0.0 else 0.10)
-                (0..12).map { j -> val a = (aTop + (aLow - aTop) * j / 12.0) * sg; V3(sin(a) * r, cy + cos(a) * r * 1.04, z) }
+        // ---- cockpit windows like a real business jet: two big main windshield panels meeting at a thin centre post,
+        //      then a side window; the frames lean back (not vertical) and the lower edge is one line rising slightly to the rear.
+        //      Each panel is given by its 4 corners in side view: (fraction of the nose length from the tip, height on the fuselage -1..1)
+        fun panel(fb: Double, hb: Double, rb: Double, hrb: Double, rt: Double, hrt: Double, ft: Double, hft: Double, side: Int) {
+            val rowsW = (0..14).map { i -> val u = i / 14.0
+                (0..14).map { j -> val v = j / 14.0
+                    val f = (fb + (rb - fb) * u) * (1 - v) + (ft + (rt - ft) * u) * v
+                    val h = clamp((hb + (hrb - hb) * u) * (1 - v) + (hft + (hrt - hft) * u) * v, -0.999, 0.999)
+                    val z = zN - f * s.noseLen; val r = radAt(z) * 1.006 + 0.0006
+                    val ang = acos(h) * side
+                    V3(sin(ang) * r, cyAt(z) + cos(ang) * r * 1.04, z)
+                }
             }
             o.grid(rowsW, false, false, false) { _, _ -> glass }
+        }
+        for (sd in intArrayOf(1, -1)) {
+            panel(0.13, 0.06, 0.31, 0.14, 0.35, 0.93, 0.21, 0.995, sd)   // main windshield
+            panel(0.335, 0.15, 0.58, 0.22, 0.56, 0.76, 0.37, 0.89, sd)   // side cockpit window
         }
         // ---- cabin windows (small raised ovals on both sides)
         val winG = Meshes.sphere(1.0, 12, 8)
