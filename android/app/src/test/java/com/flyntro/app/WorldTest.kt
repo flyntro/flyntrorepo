@@ -82,3 +82,14 @@ class DumpTest {
         sb.append("]"); java.io.File(out, "scenes.json").writeText(sb.toString())
     }
 }
+
+class DesignDump {
+    @Test fun dumpDesigns() {
+        val out = java.io.File(System.getProperty("user.dir"), "build/scene"); out.mkdirs()
+        JetDesigns.all.forEachIndexed { i, s ->
+            val a = JetDesigns.build(s); assertFalse(s.name, a.any { it.isNaN() })
+            val bb = java.nio.ByteBuffer.allocate(a.size * 4).order(java.nio.ByteOrder.LITTLE_ENDIAN); a.forEach { bb.putFloat(it) }
+            java.io.File(out, "design$i.bin").writeBytes(bb.array())
+        }
+    }
+}
