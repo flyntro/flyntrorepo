@@ -100,3 +100,9 @@ class PaneDump {
         java.io.File(System.getProperty("user.dir"), "build/scene/panes.json").writeText("{\"c\":${c.toList()},\"r\":${r.toList()}}")
     }
 }
+
+class LiveryDump {
+    @Test fun dumpLivery() {
+        java.io.File(System.getProperty("user.dir"), "build/scene/livery.json").writeText(JetDesigns.livery(JetDesigns.all[1]).toList().toString())
+    }
+}

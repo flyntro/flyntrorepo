@@ -171,7 +171,7 @@ class GlobeRenderer(private val ctx: Context, val world: World, private val onRe
         glBindBuffer(GL_ARRAY_BUFFER, jetVbo)
         val st = JetDesigns.STRIDE * 4
         for (a in 0..6) glEnableVertexAttribArray(a)
-        glUniform2fv(glGetUniformLocation(pJet, "uPane"), 12, panes.first, 0); glUniform1fv(glGetUniformLocation(pJet, "uPaneR"), 3, panes.second, 0)
+        glUniform2fv(glGetUniformLocation(pJet, "uPane"), 12, panes.first, 0); glUniform1fv(glGetUniformLocation(pJet, "uPaneR"), 3, panes.second, 0); glUniform4fv(glGetUniformLocation(pJet, "uLiv"), 3, livery, 0)
         glVertexAttribPointer(0, 3, GL_FLOAT, false, st, 0); glVertexAttribPointer(1, 3, GL_FLOAT, false, st, 12); glVertexAttribPointer(2, 3, GL_FLOAT, false, st, 24)
         glVertexAttribPointer(3, 3, GL_FLOAT, false, st, 36); glVertexAttribPointer(4, 1, GL_FLOAT, false, st, 48); glVertexAttribPointer(5, 1, GL_FLOAT, false, st, 52); glVertexAttribPointer(6, 2, GL_FLOAT, false, st, 56)
         glDrawArrays(GL_TRIANGLES, 0, jetCount)
@@ -233,6 +233,7 @@ class GlobeRenderer(private val ctx: Context, val world: World, private val onRe
         /** the jet the owner chose: design 2, mid-size business jet traced from their reference photos */
         val JET = JetDesigns.all[1]
         val panes = JetDesigns.panes(JET)
+        val livery = JetDesigns.livery(JET)
         const val EARTH_VS = """#version 300 es
 layout(location=0) in vec3 aPos; layout(location=1) in vec2 aUv;
 uniform mat4 uVP; out vec3 vWN; out vec2 vMapUv;
@@ -318,11 +319,11 @@ void main() { o = vec4(toSRGB(vC.rgb), vC.a); }"""
         const val JET_VS = """#version 300 es
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aN; layout(location=2) in vec3 aCol; layout(location=3) in vec3 aSpec;
 layout(location=4) in float aShin; layout(location=5) in float aUnlit; layout(location=6) in vec2 aDecal;
-uniform mat4 uVP; uniform mat4 uM; out vec3 vW; out vec3 vN; out vec3 vCol; out vec3 vSpec; out float vShin; out float vUnlit; out vec2 vDecal;
-void main() { vec4 w = uM * vec4(aPos, 1.0); vW = w.xyz; vN = normalize(mat3(uM) * aN); vCol = aCol; vSpec = aSpec; vShin = aShin; vUnlit = aUnlit; vDecal = aDecal; gl_Position = uVP * w; }"""
+uniform mat4 uVP; uniform mat4 uM; out vec3 vW; out vec3 vN; out vec3 vCol; out vec3 vSpec; out float vShin; out float vUnlit; out vec2 vDecal; out vec3 vM;
+void main() { vM = aPos; vec4 w = uM * vec4(aPos, 1.0); vW = w.xyz; vN = normalize(mat3(uM) * aN); vCol = aCol; vSpec = aSpec; vShin = aShin; vUnlit = aUnlit; vDecal = aDecal; gl_Position = uVP * w; }"""
         const val JET_FS = """#version 300 es
-precision highp float; in vec3 vW; in vec3 vN; in vec3 vCol; in vec3 vSpec; in float vShin; in float vUnlit; in vec2 vDecal; out vec4 o;
-uniform vec3 camPosW; uniform vec3 lightDir; uniform vec2 uPane[12]; uniform float uPaneR[3];
+precision highp float; in vec3 vW; in vec3 vN; in vec3 vCol; in vec3 vSpec; in float vShin; in float vUnlit; in vec2 vDecal; in vec3 vM; out vec4 o;
+uniform vec3 camPosW; uniform vec3 lightDir; uniform vec2 uPane[12]; uniform float uPaneR[3]; uniform vec4 uLiv[3];
 """ + GlUtil.SRGB + """
 // signed distance to a convex quad (negative inside)
 float sdQuad(vec2 p, int b) {
@@ -340,6 +341,19 @@ void main() {
   if (vDecal.x >= 0.0) {   // cockpit windows painted on the nose, crisp at any zoom
     float d = 1e9; for (int k = 0; k < 3; k++) d = min(d, sdQuad(vDecal, k * 4) - uPaneR[k]);
     float aa = max(fwidth(d), 1e-6); float m = 1.0 - smoothstep(-aa, aa, d);
+    // painted livery: cheatlines, radome seam, door outline
+    float ys = abs(vM.y - uLiv[0].x) - uLiv[0].y, ya = max(fwidth(vM.y), 1e-6);
+    col = mix(col, vec3(0.0103, 0.0284, 0.157), 1.0 - smoothstep(-ya, ya, ys));
+    float yg = abs(vM.y - uLiv[0].z) - uLiv[0].w;
+    col = mix(col, vec3(0.434, 0.266, 0.045), 1.0 - smoothstep(-ya, ya, yg));
+    float sx = abs(vDecal.x - uLiv[1].x) - uLiv[1].y, sa = max(fwidth(vDecal.x), 1e-6);
+    if (uLiv[1].x > 0.0) col *= mix(0.72, 1.0, smoothstep(-sa, sa, sx));
+    if (vM.x > 0.0 && uLiv[1].z > 0.0) {   // door on the left side: a rounded outline
+      vec2 c = vec2((uLiv[1].z + uLiv[1].w) * 0.5, (uLiv[2].x + uLiv[2].y) * 0.5), h = vec2((uLiv[1].w - uLiv[1].z) * 0.5, (uLiv[2].y - uLiv[2].x) * 0.5) - uLiv[2].z;
+      vec2 q = abs(vDecal - c) - h; float dd = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uLiv[2].z;
+      float ln = abs(dd) - uLiv[2].w, la = max(fwidth(dd), 1e-6);
+      col = mix(col, vec3(0.30, 0.32, 0.35), 1.0 - smoothstep(-la, la, ln));
+    }
     col = mix(col, vec3(0.0037, 0.0080, 0.0194), m); spc = mix(spc, vec3(1.0), m); shin = mix(shin, 140.0, m);
   }
   vec3 N = normalize(vN), V = normalize(camPosW - vW);

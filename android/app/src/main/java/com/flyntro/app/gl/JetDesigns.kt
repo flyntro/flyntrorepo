@@ -27,16 +27,16 @@ object JetDesigns {
         val base: Int = 0xf6f8fb, val belly: Int = 0x14244a, val bellyLine: Double = -0.35, val stripe: Int = 0xc9a24a, val stripe2: Int? = null,
         val tailColor: Int = 0x14244a, val wingColor: Int = 0xeef1f5, val wingletColor: Int = 0x14244a, val engColor: Int = 0xb7c0cb,
         val glass: Int = 0x0c1626, val noseColor: Int? = null, val gradient: Pair<Int, Int>? = null,
-        val stripeW: Double = 0.035, val lipColor: Int = 0xd8dee5, val finTipColor: Int? = null, val stripeFromNose: Boolean = false,
+        val stripeW: Double = 0.035, val shaderLivery: Boolean = false, val lipColor: Int = 0xd8dee5, val finTipColor: Int? = null, val stripeFromNose: Boolean = false,
     )
 
     /** Nose traced from the owner's side-view photo of a mid-size business jet: s = distance from the tip / nose length,
      *  top = height of the upper outline, bottom = depth of the lower outline (both in fuselage radii from the cabin centre line). */
     val HAWKER_NOSE: List<DoubleArray> = listOf(
-        doubleArrayOf(0.0, -0.16, 0.16), doubleArrayOf(0.025, -0.02, 0.29), doubleArrayOf(0.055, 0.07, 0.39), doubleArrayOf(0.085, 0.15, 0.46), doubleArrayOf(0.136, 0.24, 0.56),
-        doubleArrayOf(0.187, 0.30, 0.62), doubleArrayOf(0.238, 0.36, 0.67), doubleArrayOf(0.289, 0.41, 0.72), doubleArrayOf(0.339, 0.46, 0.76), doubleArrayOf(0.39, 0.51, 0.80),
-        doubleArrayOf(0.44, 0.58, 0.83), doubleArrayOf(0.49, 0.68, 0.855), doubleArrayOf(0.54, 0.79, 0.875), doubleArrayOf(0.59, 0.89, 0.89), doubleArrayOf(0.64, 0.96, 0.905),
-        doubleArrayOf(0.70, 1.00, 0.925), doubleArrayOf(0.80, 1.02, 0.955), doubleArrayOf(0.90, 1.03, 0.985), doubleArrayOf(1.0, 1.04, 1.04))
+        doubleArrayOf(0.0, -0.16, 0.16), doubleArrayOf(0.025, -0.02, 0.31), doubleArrayOf(0.055, 0.07, 0.42), doubleArrayOf(0.085, 0.15, 0.50), doubleArrayOf(0.136, 0.24, 0.60),
+        doubleArrayOf(0.187, 0.30, 0.67), doubleArrayOf(0.238, 0.36, 0.72), doubleArrayOf(0.289, 0.41, 0.77), doubleArrayOf(0.339, 0.46, 0.81), doubleArrayOf(0.39, 0.51, 0.84),
+        doubleArrayOf(0.44, 0.58, 0.865), doubleArrayOf(0.49, 0.68, 0.885), doubleArrayOf(0.54, 0.79, 0.90), doubleArrayOf(0.59, 0.89, 0.915), doubleArrayOf(0.64, 0.96, 0.93),
+        doubleArrayOf(0.70, 1.00, 0.945), doubleArrayOf(0.80, 1.02, 0.97), doubleArrayOf(0.90, 1.03, 0.995), doubleArrayOf(1.0, 1.04, 1.04))
     /** cockpit windows from the same photos, drawn on the nose surface: s along the nose, angle in degrees down from the top (0 = centre post) */
     val HAWKER_PANES: List<Pair<List<P2>, Double>> = listOf(
         listOf(P2(0.445, 66.0), P2(0.53, 3.5), P2(0.640, 3.5), P2(0.632, 72.0)) to 0.10,     // windshield: raked front edge, meets the other one at a thin centre post
@@ -66,6 +66,16 @@ object JetDesigns {
         return c to r
     }
 
+    /** painted details for the shader (crisp at any zoom): navy cheatline + thin gold line from the nose tip to the tail,
+     *  the radome seam and the outline of the cabin door (left side), as in the owner's photos. 3 x vec4. */
+    fun livery(sp: Spec): FloatArray {
+        val R = sp.radius; val L = sp.noseLen
+        if (!sp.shaderLivery) return floatArrayOf(9f, 0f, 9f, 0f, -1f, 0f, -1f, -1f, 0f, 0f, 0f, 0f)
+        return floatArrayOf((-0.16 * R).toFloat(), (0.032 * R).toFloat(), (-0.27 * R).toFloat(), (0.011 * R).toFloat(),
+            (0.30 * L).toFloat(), (0.005 * R).toFloat(), (0.95 * L).toFloat(), (1.11 * L).toFloat(),
+            (24.0 * D * R).toFloat(), (122.0 * D * R).toFloat(), (0.16 * R).toFloat(), (0.008 * R).toFloat())
+    }
+
     val all: List<Spec> = listOf(
         Spec("Classic"),
         // Hawker 900XP style (owner's reference): long pointed drooped nose, T-tail with a strongly swept fin and a navy cap,
@@ -74,7 +84,7 @@ object JetDesigns {
             wRoot = 0.29, wTip = 0.09, wSpan = 0.60, wSweep = 25.0, wDihedral = 3.5, wZ = 0.07, winglet = "sharklet", wingletH = 0.055,
             tail = "T", finH = 0.21, finChord = 0.24, finSweep = 48.0, stabSpan = 0.24, stabChord = 0.10,
             engLen = 0.24, engR = 0.045, engZ = -0.31, engOut = 0.142, windows = 6, winW = 0.022, winH = 0.028, winStart = 0.17, winStep = 0.075,
-            base = 0xf5f7fa, belly = 0xdfe4ea, bellyLine = -0.62, stripe = 0x1b2f6e, stripe2 = 0xb08d3c, stripeFromNose = true, stripeW = 0.06,
+            base = 0xf5f7fa, belly = 0xdfe4ea, bellyLine = -0.62, stripe = 0xf5f7fa, stripeFromNose = true, stripeW = 0.06, shaderLivery = true,
             tailColor = 0xf5f7fa, finTipColor = 0x1b2f6e, wingColor = 0xeef1f5, wingletColor = 0x1b2f6e, engColor = 0xeef1f5, lipColor = 0x1b2f6e),
         Spec("Light jet", len = 0.92, radius = 0.078, noseLen = 0.24, tailLen = 0.28, wRoot = 0.26, wTip = 0.11, wSpan = 0.44, wSweep = 12.0, wZ = 0.05, winglet = "sharklet", wingletH = 0.07,
             finH = 0.20, finChord = 0.18, engLen = 0.18, engR = 0.04, engZ = -0.20, engOut = 0.13, windows = 4, winStart = 0.15, winStep = 0.075,
