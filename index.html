@@ -12,7 +12,7 @@
 <title>Flyntro: Meet Someone Anywhere in the World</title>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261202003717';
+window.APP_VERSION='20261202003856';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -829,6 +829,7 @@ const borderPromise = mapFetch
       let lo, la;
       if (Math.abs(A) > 1e-9) { lo = cx / (3 * A); la = cy / (3 * A); } else { lo = 0; la = 0; for (const q of ringW) { lo += q[0]; la += q[1]; } lo /= ringW.length; la /= ringW.length; }
       if (lo > 180) lo -= 360;
+      if (f.properties.name === 'Russia') { lo -= 22; la = Math.min(la, 61); }   // a bit to the left (west), over the busier part of the country
       const spanX = bx1 - bx0;
       countries.push({ name: f.properties.name || '', polys, bbox, lab: ll2v(la, lo, 1.0012), size: big.length, area: Math.abs(A) * Math.cos(la * D), el: null,
         bw: spanX * Math.cos(la * D) * D * 0.72, bh: (by1 - by0) * D * 0.72, big: ringW, bx0, bx1, by0, by1 });   // room for the name, in radians (shapes don't fill their box)
