@@ -1,0 +1,296 @@
+package com.flyntro.app.ui
+
+import androidx.compose.animation.*
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.RangeSlider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.flyntro.app.AppModel
+import com.flyntro.app.ChatItem
+import com.flyntro.app.data.Filters
+import com.flyntro.app.data.Geo
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
+
+/** bottom panel like the web app's .panel */
+@Composable
+fun BoxScope.Panel(open: Boolean, title: String, onClose: (() -> Unit)?, maxFrac: Float = 0.7f, content: @Composable ColumnScope.() -> Unit) {
+    AnimatedVisibility(open, Modifier.align(Alignment.BottomCenter), enter = slideInVertically(tween(350)) { it }, exit = slideOutVertically(tween(350)) { it }) {
+        BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
+            val maxH = maxHeight
+            Column(Modifier.widthIn(max = 460.dp).fillMaxWidth().heightIn(max = maxH * maxFrac).clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
+                .background(Color(0xF6091727)).border(1.dp, Ui.line, RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)).eatTouches()
+                .imePadding().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(16.dp)) {
+                Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(title, style = Ui.grotesk(16.sp), modifier = Modifier.weight(1f))
+                    if (onClose != null) RoundX(onClick = onClose)
+                }
+                content()
+            }
+        }
+    }
+}
+
+@Composable
+fun BoxScope.ChatSheet(m: AppModel) {
+    AnimatedVisibility(m.chatOpen && m.active != null, Modifier.fillMaxSize(), enter = slideInVertically(tween(400)) { it * 11 / 10 }, exit = slideOutVertically(tween(400)) { it * 11 / 10 }) {
+        val p = m.active ?: return@AnimatedVisibility
+        val list = rememberLazyListState()
+        val online = m.isOnline(p)
+        LaunchedEffect(m.scrollToEnd) {
+            if (m.messages.isEmpty()) return@LaunchedEffect
+            val last = m.messages.size - 1 + (if (m.moreBtn) 1 else 0)
+            val lastVis = list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+            if (m.messages.last().who == "me" || lastVis >= last - 3 || list.layoutInfo.totalItemsCount <= 1) list.scrollToItem(last)
+        }
+        Column(Modifier.fillMaxSize().background(Color(0xFF081321)).eatTouches().windowInsetsPadding(WindowInsets.displayCutout).imePadding().navigationBarsPadding().padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(Modifier.align(Alignment.CenterHorizontally).size(40.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x30FFFFFF)))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Avatar(p, 52.dp, online)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("${p.name}, ${p.age}", style = Ui.grotesk(17.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false))
+                        if (Geo.flagUrl(p.country) != null) { Spacer(Modifier.width(6.dp)); Flag(p.country, 13.dp) }
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Ic("pin", 12.dp, Ui.muted); Spacer(Modifier.width(4.dp))
+                        Text(p.city + (if (p.country.isNotEmpty()) ", " + p.country else "") + if (online) " · Online" else " · Offline", style = Ui.sans(12.sp, 400, Ui.muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+                RoundX("flag", Color(0xFFFFB3B3)) { m.reportOpen = true }
+                Spacer(Modifier.width(8.dp))
+                RoundX { m.closeChat() }
+            }
+            if (p.bio.isNotEmpty()) Text(p.bio, style = Ui.sans(12.5.sp, 400, Color(0xFFCFE0EE)).copy(lineHeight = 19.sp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Btn(if (m.isFriend) "Friends" else "Add friend", Modifier.weight(1f), if (m.isFriend) "check" else "plus", enabled = !m.isFriend) { m.addFriend() }
+                Btn("Fly to someone new", Modifier.weight(1f), "plane", primary = true) { m.flyAgain() }
+            }
+            LazyColumn(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0x25000000)), state = list,
+                contentPadding = PaddingValues(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                m.messages.forEachIndexed { i, it ->
+                    item(key = it.id) { Bubble(it, m.seenOther) }
+                    if (i == 0 && m.moreBtn) item(key = "__more") {
+                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            Text("Load earlier messages", style = Ui.sans(12.sp, 400, Ui.soft), modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0x12FFFFFF)).border(1.dp, Ui.line, RoundedCornerShape(999.dp))
+                                .alpha(if (m.moreBusy) 0.5f else 1f).tap(!m.moreBusy) { m.loadEarlier() }.padding(horizontal = 12.dp, vertical = 6.dp))
+                        }
+                    }
+                }
+            }
+            Text(m.typing, style = Ui.sans(11.sp, 400, Ui.muted), modifier = Modifier.padding(start = 4.dp).defaultMinSize(minHeight = 14.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.height(IntrinsicSize.Min)) {
+                Field(m.msgInput, { m.msgInput = it }, "Write a message…", Modifier.weight(1f), maxLen = 300, onDone = { m.send() })
+                Box(Modifier.width(48.dp).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(Color(0xFF4C9CFF)).tap { m.send() }, contentAlignment = Alignment.Center) { Ic("send", 18.dp, Color(0xFF06111E)) }
+            }
+            Text(if (p.demo) "This is a demo profile, not a real person." else "Be kind. Never send money, passwords or codes to anyone you meet here.", style = Ui.sans(10.sp, 400, Color(0xFF7890A5)), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        }
+    }
+}
+
+@Composable
+fun Bubble(it: ChatItem, seenOther: Long) {
+    when (it.who) {
+        "sys" -> Text(it.text, style = Ui.sans(11.sp, 400, Ui.muted), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        else -> {
+            val mine = it.who == "me"
+            BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = if (mine) Alignment.CenterEnd else Alignment.CenterStart) {
+                val shape = if (mine) RoundedCornerShape(14.dp, 14.dp, 4.dp, 14.dp) else RoundedCornerShape(14.dp, 14.dp, 14.dp, 4.dp)
+                Row(Modifier.widthIn(max = maxWidth * 0.82f).alpha(if (it.pending) 0.6f else 1f).clip(shape).background(if (mine) Color(0xFF2678D8) else Color(0x14FFFFFF)).padding(horizontal = 11.dp, vertical = 8.dp), verticalAlignment = Alignment.Bottom) {
+                    Text(it.text, style = Ui.sans(13.sp, 400), modifier = Modifier.weight(1f, false))
+                    if (mine && !it.id.startsWith("d") && !it.pending) {
+                        val seen = seenOther > 0 && it.at > 0 && it.at <= seenOther
+                        Spacer(Modifier.width(4.dp))
+                        Box(Modifier.alpha(if (seen) 1f else 0.55f)) {
+                            Text("✓", style = Ui.sans(11.sp, 400, if (seen) Ui.acc else Ui.text))
+                            if (seen) Text("✓", style = Ui.sans(11.sp, 400, Ui.acc), modifier = Modifier.offset(x = 4.dp))
+                        }
+                        if (seen) Spacer(Modifier.width(4.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun BoxScope.ChatsPanel(m: AppModel) {
+    Panel(m.chatsOpen, "Chats", { m.chatsOpen = false }) {
+        if (m.chatRows.isEmpty()) Text("No chats yet. Tap FLY to meet someone.", style = Ui.sans(12.sp, 400, Ui.muted), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(16.dp))
+        m.chatRows.forEach { r ->
+            Row(Modifier.fillMaxWidth().padding(bottom = 6.dp).clip(RoundedCornerShape(12.dp)).background(Color(0x08FFFFFF)).tap { m.chatsOpen = false; m.openChat(r.p, false) }.padding(9.dp), verticalAlignment = Alignment.CenterVertically) {
+                Avatar(r.p, 40.dp)
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(r.title, style = Ui.sans(13.sp, 700), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false))
+                        if (r.unread) Text(" •", style = Ui.sans(13.sp, 800, Ui.pink))
+                        if (r.friend) { Spacer(Modifier.width(5.dp)); Ic("users", 13.dp) }
+                    }
+                    Text(r.sub, style = Ui.sans(11.sp, 400, Ui.muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun BoxScope.AccountPanel(m: AppModel) {
+    var fs by remember { mutableStateOf(m.act.isFullscreen()) }
+    Panel(m.acctOpen, "Account", { m.acctOpen = false }) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column {
+                Text("Signed in as", style = Ui.sans(14.sp, 400, Ui.soft))
+                Text(m.sessionName, style = Ui.sans(16.sp, 700, Color.White))
+                Text(m.sessionEmail, style = Ui.sans(12.5.sp, 400, Ui.soft))
+            }
+            Btn("Edit profile", Modifier.fillMaxWidth()) { m.openProfile(false) }
+            Btn(if (fs) "Exit full screen" else "Full screen", Modifier.fillMaxWidth(), "globe") { fs = !fs; m.act.setFullscreen(fs) }
+            Btn("Log out", Modifier.fillMaxWidth()) { m.logout() }
+            Btn("Delete account", Modifier.fillMaxWidth(), danger = true) { m.confirmDelete = true }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                LinkText("Terms of Service") { m.act.openUrl(AppModel.SITE + "terms.html") }; Text("·", style = Ui.sans(11.sp, 400, Ui.muted))
+                LinkText("Privacy Policy") { m.act.openUrl(AppModel.SITE + "privacy.html") }
+            }
+            Text("Flyntro for Android " + com.flyntro.app.BuildConfig.VERSION_NAME, style = Ui.sans(10.sp, 400, Color(0xFF7890A5)), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        }
+    }
+}
+
+@Composable
+fun PLabel(t: String) = Text(t.uppercase(), style = Ui.sans(11.sp, 400, Ui.muted, 1.sp))
+
+@Composable
+fun BoxScope.ProfilePanel(m: AppModel) {
+    val d = m.meState.value ?: emptyMap()
+    var name by remember(m.profileOpen) { mutableStateOf((d["name"] as? String) ?: m.sessionName) }
+    var age by remember(m.profileOpen) { mutableStateOf((d["age"] as? Number)?.toInt()?.toString() ?: "") }
+    var gender by remember(m.profileOpen) { mutableStateOf((d["gender"] as? String) ?: "") }
+    var bio by remember(m.profileOpen) { mutableStateOf((d["bio"] as? String) ?: "") }
+    var a18 by remember(m.profileOpen) { mutableStateOf(false) }; var terms by remember(m.profileOpen) { mutableStateOf(false) }
+    var err by remember(m.profileOpen) { mutableStateOf("") }; var busy by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    Panel(m.profileOpen, if (m.profileFirst) "Create your profile" else "Your profile", if (m.profileFirst) null else ({ m.profileOpen = false }), 0.88f) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) { PLabel("First name"); Field(name, { name = it }, "", maxLen = 40, radius = 11.dp, pad = 11.dp) }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) { PLabel("Age"); Field(age, { age = it.filter { c -> c.isDigit() }.take(2) }, "", keyboard = KeyboardType.Number, radius = 11.dp, pad = 11.dp) }
+                Column(Modifier.weight(1.4f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    PLabel("I am")
+                    Toggle3(listOf(Triple("f", "Woman", "female"), Triple("m", "Man", "male")), gender, { k -> if (k == "f") Color(0x33FF6FA8) to Ui.pink else Color(0x334389FF) to Ui.acc2 }) { gender = it }
+                }
+            }
+            PLabel("Your city (from your device location)")
+            m.myPlace?.let { pl ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Ic("pin", 14.dp, Ui.okc); Spacer(Modifier.width(4.dp))
+                    Text(pl.city + if (pl.country.isNotEmpty()) ", " + pl.country else "", style = Ui.sans(13.sp, 400, Ui.okc))
+                    if (Geo.flagUrl(pl.country) != null) { Spacer(Modifier.width(6.dp)); Flag(pl.country, 11.dp) }
+                }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) { PLabel("About you"); Field(bio, { bio = it }, "A few words about you (optional)", maxLen = 160, singleLine = false, minLines = 2, radius = 11.dp, pad = 11.dp) }
+            if (m.profileFirst) {
+                CheckRow(a18, { a18 = it }) { Text(androidx.compose.ui.text.buildAnnotatedString { append("I confirm that I am "); pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold)); append("18 years old or older"); pop(); append(".") }, style = Ui.sans(12.5.sp, 400, Ui.soft)) }
+                CheckRow(terms, { terms = it }) { LegalText("I have read and agree to the ", { m.act.openUrl(AppModel.SITE + "terms.html") }, { m.act.openUrl(AppModel.SITE + "privacy.html") }) }
+            }
+            Text(err, style = Ui.sans(12.5.sp, 400, Ui.err), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 16.dp))
+            FlyButton("SAVE", "check", Modifier.fillMaxWidth(), enabled = !busy) {
+                busy = true; err = "Saving…"
+                scope.launch { val e = m.saveProfile(name.trim(), age.toIntOrNull(), gender, bio, a18, terms); err = e ?: ""; busy = false; if (e == null) m.act.hideKeyboard() }
+            }
+            Text("Other people see your first name, age, city, photo and the few words about you. Your city is found from your device location and updates by itself when you move. Only the city is shown on the globe, never your exact position.",
+                style = Ui.sans(10.sp, 400, Color(0xFF7890A5)), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        }
+    }
+}
+
+@Composable
+fun FiltersModal(m: AppModel) {
+    val s = m.store ?: return
+    var draft by remember { mutableStateOf(s.filters.copy()) }
+    var ver by remember { mutableIntStateOf(0) }
+    var q by remember { mutableStateOf("") }
+    var err by remember { mutableStateOf("") }
+    Modal({ m.filtersOpen = false }) {
+        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("Who do you want to meet?", style = Ui.grotesk(17.sp))
+            H4("Age")
+            Text("${draft.ageMin} – " + if (draft.ageMax >= 99) "99+" else "${draft.ageMax}", style = Ui.grotesk(22.sp, 700, Color.White), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            key(ver) {
+                RangeSlider(draft.ageMin.toFloat()..draft.ageMax.toFloat(), { r -> draft = draft.copy().also { it.ageMin = r.start.roundToInt(); it.ageMax = r.endInclusive.roundToInt() } }, valueRange = 18f..99f, steps = 80,
+                    colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Ui.acc, inactiveTrackColor = Color(0x1CFFFFFF), activeTickColor = Color.Transparent, inactiveTickColor = Color.Transparent))
+            }
+            H4("Countries")
+            Toggle3(listOf(Triple("all", "All countries", null), Triple("only", "Only these", null), Triple("except", "All except", null)), draft.mode, { Color(0x2254E1FF) to Ui.acc }, 12.sp, 10.dp) { mode -> draft = draft.copy().also { it.mode = mode } }
+            if (draft.mode != "all") {
+                Field(q, { q = it }, "Search countries", radius = 10.dp, pad = 9.dp)
+                Column(Modifier.heightIn(max = 240.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Geo.sortedCountryNames.filter { q.isBlank() || it.lowercase().contains(q.trim().lowercase()) }.forEach { n ->
+                        val on = draft.countries.contains(n)
+                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).border(1.dp, Ui.line, RoundedCornerShape(12.dp))
+                            .tap { draft = draft.copy().also { if (on) it.countries.remove(n) else it.countries.add(n) } }.padding(horizontal = 11.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(16.dp).clip(RoundedCornerShape(3.dp)).background(if (on) Ui.acc else Color.White), contentAlignment = Alignment.Center) { if (on) Ic("check", 12.dp, Color(0xFF03111B)) }
+                            Spacer(Modifier.width(10.dp)); Flag(n, 12.dp); Spacer(Modifier.width(10.dp))
+                            Text(n, style = Ui.sans(14.sp, 400), maxLines = 1)
+                        }
+                    }
+                }
+            }
+            Text(err, style = Ui.sans(12.5.sp, 400, Ui.err), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 16.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Btn("Reset", Modifier.weight(1f)) { draft = Filters(); q = ""; err = ""; ver++ }
+                Btn("Save", Modifier.weight(1f), primary = true) {
+                    if (draft.mode != "all" && draft.countries.isEmpty()) { err = "Pick at least one country, or choose \"All countries\"."; return@Btn }
+                    m.saveFilters(draft); m.filtersOpen = false
+                }
+            }
+        }
+    }
+}
+
+@Composable fun H4(t: String) = Text(t.uppercase(), style = Ui.sans(11.sp, 700, Ui.muted, 1.6.sp), modifier = Modifier.padding(top = 8.dp))
+
+@Composable
+fun ReportModal(m: AppModel) {
+    val p = m.active ?: run { m.reportOpen = false; return }
+    var reason by remember { mutableStateOf("") }
+    Modal({ m.reportOpen = false }) {
+        Text("Report and block ${p.name}", style = Ui.grotesk(17.sp))
+        Text("The person will be blocked: you won't meet them again and the chat is deleted. Why are you reporting?", style = Ui.sans(12.5.sp, 400, Ui.soft).copy(lineHeight = 19.sp))
+        for ((k, t) in listOf("spam" to "Spam or fake profile", "inappropriate" to "Inappropriate or sexual content", "harassment" to "Harassment or hate", "underage" to "Seems under 18", "other" to "Something else")) {
+            val on = reason == k
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (on) Color(0x18FF8A8A) else Color.Transparent).border(1.dp, if (on) Color(0xFFFF8A8A) else Ui.line, RoundedCornerShape(12.dp)).tap { reason = k }.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(16.dp).clip(CircleShape).border(2.dp, if (on) Color(0xFFFF6B6B) else Color(0xFF767676), CircleShape).padding(3.dp)) { if (on) Box(Modifier.fillMaxSize().clip(CircleShape).background(Color(0xFFFF6B6B))) }
+                Spacer(Modifier.width(10.dp)); Text(t, style = Ui.sans(14.sp, 400))
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
+            Btn("Cancel", Modifier.weight(1f)) { m.reportOpen = false }
+            Btn("Report & block", Modifier.weight(1f), danger = true, enabled = reason.isNotEmpty()) { m.reportAndBlock(reason) }
+        }
+    }
+}
