@@ -12,7 +12,7 @@
 <title>Flyntro: Meet Someone Anywhere in the World</title>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261202104531';
+window.APP_VERSION='20261202105914';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -151,6 +151,8 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .btn.primary{background:linear-gradient(100deg,var(--acc),var(--acc2));color:#03111b;border:0}
 .btn:disabled{opacity:.45}
 .messages{flex:1;min-height:80px;overflow:auto;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:14px;background:#00000025;touch-action:pan-y;user-select:text;-webkit-user-select:text}
+.moremsg{align-self:center;padding:6px 12px;border-radius:999px;background:#ffffff12;border:1px solid var(--line);font-size:12px;color:#bcd2e4}
+.bubble .tk{margin-left:7px;font-size:11px;letter-spacing:-2px;opacity:.55;white-space:nowrap}.bubble .tk.seen{color:#54e1ff;opacity:1}
 .bubble.still{animation:none}.bubble.pending{opacity:.6}
 .bubble{max-width:82%;padding:8px 11px;border-radius:14px 14px 14px 4px;background:#ffffff14;font-size:13px;overflow-wrap:anywhere;animation:pop .25s}
 .mine{align-self:flex-end;background:#2678d8;border-radius:14px 14px 4px 14px}
@@ -406,7 +408,9 @@ const FIREBASE_CONFIG = {
   messagingSenderId: '491899364230',
   appId: '1:491899364230:web:cd98fa79e3bb70069d0207'
 };
-const LEGAL_VERSION = '2026-12-01.3';   // change this date every time terms.html or privacy.html change
+// Firebase App Check (blocks bots and copies of the app from using your quota): create a reCAPTCHA v3 key, register it in Firebase console -> App Check, paste the site key here.
+const APP_CHECK_KEY = null;
+const LEGAL_VERSION = '2026-12-02';   // change this date every time terms.html or privacy.html change
 const LS = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
 const SESSION = LS.get('flyntro_session', null);
 const toHex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -421,7 +425,10 @@ async function fbInit() {
   if (fb || !FIREBASE_CONFIG) return fb;
   const V = '10.12.2', base = 'https://www.gstatic.com/firebasejs/' + V + '/';
   const [{ initializeApp }, A, F] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')]);
-  const app = initializeApp(FIREBASE_CONFIG); fb = Object.assign({ auth: A.getAuth(app), db: F.getFirestore(app) }, A, F); return fb;
+  const app = initializeApp(FIREBASE_CONFIG);
+  if (APP_CHECK_KEY) { try { const AC = await import(base + 'firebase-app-check.js'); AC.initializeAppCheck(app, { provider: new AC.ReCaptchaV3Provider(APP_CHECK_KEY), isTokenAutoRefreshEnabled: true }); } catch (e) { console.warn('app check', e); } }
+  let db; try { db = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) }); } catch (e) { db = F.getFirestore(app); }   // on-device cache: reopening the app only reads what changed
+  fb = Object.assign({ auth: A.getAuth(app), db }, A, F); return fb;
 }
 const AUTH_ERR = {
   'auth/email-already-in-use': 'An account with this email already exists. Try logging in.', 'auth/invalid-email': 'That email address is not valid.',
@@ -532,7 +539,7 @@ try { const s = JSON.parse(localStorage.getItem(SKEY) || 'null'); if (s) save = 
 const DEF_FILTERS = { ageMin: 18, ageMax: 99, mode: 'all', countries: [] };
 save.filters = Object.assign({}, DEF_FILTERS, save.filters); save.blocked = save.blocked || []; save.reports = save.reports || []; save.read = save.read || {};
 // signed-in user's profile (null until loaded), real people by user id, real chats by chat id
-let me = null; const ONLINE_MS = 5 * 60 * 1000, realById = new Map(), realChats = new Map();
+let me = null; const ONLINE_MS = 10 * 60 * 1000, PRESENCE_EVERY = 6 * 60 * 1000, ONLINE_WINDOW = 15 * 60 * 1000, ONLINE_LIMIT = 40, realById = new Map(), realChats = new Map();
 function persist() { try { localStorage.setItem(SKEY, JSON.stringify(save)); } catch (e) {} }
 const visited = new Set(save.countries);
 function refreshStats() { $('sCountries').textContent = visited.size; $('sFriends').textContent = save.friends.length; $('sFlights').textContent = save.flights; }
@@ -991,7 +998,7 @@ function pickPerson(test) {
 const setStatus = (ic, t) => setIT($('statusTxt'), ic, t);
 /* ---------- FLY: pair with people who are searching at the same moment ---------- */
 let finding = null;
-const SEARCH_FRESH_MS = 20000, RECENT_MS = 60 * 60 * 1000, nowMs = () => Date.now() + clockOffset;
+const RECENT_MS = 60 * 60 * 1000, nowMs = () => Date.now() + clockOffset;
 const recentKey = () => 'flyntro_recent_' + SESSION.uid;
 function recentUids() { const t = Date.now(); return LS.get(recentKey(), []).filter(x => t - x.t < RECENT_MS).map(x => x.uid); }
 function addRecent(uid) { const t = Date.now(), l = LS.get(recentKey(), []).filter(x => t - x.t < RECENT_MS && x.uid !== uid); l.push({ uid, t }); LS.set(recentKey(), l.slice(-30)); }
@@ -1007,9 +1014,31 @@ function okFor(s, p) {   // does person p fit the meeting choices s?
   if (s.mode === 'except' && s.countries.includes(p.country)) return false;
   return true;
 }
+const QUEUE_FRESH_MS = 130000, QUEUE_BEAT_MS = 60000, queueMap = new Map();
+let unsubQueue = null;
+const queueRef = () => fb.doc(fb.db, 'queue', SESSION.uid);
+function joinQueue() {   // one small document with my public profile and my choices; removed when I stop or find someone
+  if (!me || !fb) return;
+  fb.setDoc(queueRef(), { name: me.name, age: me.age, gender: me.gender, city: me.city || '', country: me.country || '', lat: me.lat, lng: me.lng, bio: me.bio || '', photo: me.photo || '', search: mySearch(), at: fb.serverTimestamp() }).catch(e => { console.warn('queue', e); if (e && e.code === 'permission-denied') toast('x', 'Search is not ready yet: the database rules need an update.', 5000); });
+}
+function leaveQueue() { if (me && fb) fb.deleteDoc(queueRef()).catch(() => {}); }
+function listenQueue() {
+  stopListenQueue(); queueMap.clear();
+  const since = fb.Timestamp.fromMillis(nowMs() - QUEUE_FRESH_MS - 30000);
+  unsubQueue = fb.onSnapshot(fb.query(fb.collection(fb.db, 'queue'), fb.where('at', '>', since), fb.orderBy('at', 'desc'), fb.limit(60)), snap => {
+    snap.docChanges().forEach(ch => { if (ch.type === 'removed') queueMap.delete(ch.doc.id); else queueMap.set(ch.doc.id, ch.doc.data()); });
+    tryPair();
+  }, e => console.warn('queue', e));
+}
+function stopListenQueue() { if (unsubQueue) { unsubQueue(); unsubQueue = null; } queueMap.clear(); }
 function findPartner() {
   const t = nowMs(), mine = { uid: SESSION.uid, self: true, g: me.gender, age: me.age, country: canon(me.country || ''), search: mySearch() };
-  const pool = [mine].concat(people.filter(p => p.real && p.search && p.searchAt && t - p.searchAt < SEARCH_FRESH_MS && !save.blocked.includes(p.id)));
+  const others = [];
+  queueMap.forEach((d, uid) => {
+    if (uid === SESSION.uid || !d.search || !d.at || !d.at.toMillis || t - d.at.toMillis() > QUEUE_FRESH_MS || save.blocked.includes('u_' + uid)) return;
+    others.push({ uid, g: d.gender, age: d.age, country: canon(d.country || ''), search: d.search, doc: d });
+  });
+  const pool = [mine].concat(others);
   const slot = Math.floor(t / 15000);   // a new random order every 15 seconds; everyone computes the same one, so two people pick each other
   pool.sort((a, b) => hash32(a.uid + slot) - hash32(b.uid + slot) || (a.uid < b.uid ? -1 : 1));
   const used = new Set();
@@ -1022,13 +1051,11 @@ function findPartner() {
   }
   return null;
 }
-function writeSearch(on) {
-  if (!me || !fb) return Promise.resolve();
-  const data = on ? { searchAt: fb.serverTimestamp(), search: mySearch() } : { searchAt: fb.deleteField(), search: fb.deleteField() };
-  return fb.updateDoc(fb.doc(fb.db, 'users', SESSION.uid), data).catch(e => console.warn('search', e));
+function cancelFinding() { if (!finding) return; clearInterval(finding.iv); clearInterval(finding.hb); finding = null; resetFlyBtn(); stopListenQueue(); leaveQueue(); }
+function tryPair() {
+  if (!finding || !me) return; const y = findPartner(); if (!y) return;
+  cancelFinding(); upsertReal(y.uid, y.doc); const p = realById.get(y.uid); if (p) flyTo(p);
 }
-function cancelFinding() { if (!finding) return; clearInterval(finding.iv); clearInterval(finding.hb); finding = null; resetFlyBtn(); writeSearch(false); }
-function tryPair() { if (!finding || !me) return; const t = findPartner(); if (t) { cancelFinding(); flyTo(t); } }
 function fly(test, instant) {
   if (S.mode === 'searching' || S.mode === 'flying') return;
   test = test === true;
@@ -1043,8 +1070,8 @@ function fly(test, instant) {
   finding = { iv: 0, hb: 0, t0: performance.now() };
   $('flyBtn').classList.add('busy'); $('flyBtn').innerHTML = icon('search') + '<span>Searching…<small>tap to stop</small></span>';
   setStatus('search', 'Looking for someone who is searching right now…');
-  writeSearch(true);
-  finding.hb = setInterval(() => { if (me && fb) fb.updateDoc(fb.doc(fb.db, 'users', SESSION.uid), { searchAt: fb.serverTimestamp() }).catch(() => {}); }, 6000);
+  joinQueue(); listenQueue();
+  finding.hb = setInterval(() => { if (me && fb) fb.updateDoc(queueRef(), { at: fb.serverTimestamp() }).catch(() => joinQueue()); }, QUEUE_BEAT_MS);   // one write a minute while waiting
   finding.iv = setInterval(() => {
     if (performance.now() - finding.t0 > 45000) setStatus('search', 'Still looking… try wider ages or countries, or try again later');
     tryPair();
@@ -1089,10 +1116,23 @@ let active = null, typingT = null, unread = 0;
 const chatOf = p => save.chats[p.id] || (save.chats[p.id] = []);
 const nearBottom = () => { const m = $('messages'); return m.scrollHeight - m.scrollTop - m.clientHeight < 90; };
 const toBottom = () => { const m = $('messages'); m.scrollTop = m.scrollHeight; };
-function bubble(text, who, id, still) {   // keeps your place if you scrolled up; sticks to the bottom otherwise
-  const m = $('messages'), stick = who === 'me' || nearBottom();
+function bubble(text, who, id, still, before) {   // keeps your place if you scrolled up; sticks to the bottom otherwise
+  const m = $('messages'), stick = !before && (who === 'me' || nearBottom());
   const b = document.createElement('div'); b.className = 'bubble' + (who === 'me' ? ' mine' : who === 'sys' ? ' sys' : '') + (still ? ' still' : '');
-  b.textContent = text; if (id) b.dataset.id = id; m.appendChild(b); if (stick) toBottom(); return b;
+  b.textContent = text; if (id) b.dataset.id = id;
+  if (who === 'me' && id) { const tk = document.createElement('span'); tk.className = 'tk'; b.appendChild(tk); }   // delivery ticks: one = sent, two = seen
+  if (before) m.insertBefore(b, before); else m.appendChild(b);
+  if (stick) toBottom(); return b;
+}
+// one tick = sent, two ticks = the other person has seen it (their "seen" time is stored in the chat document, so it costs no extra reads)
+function refreshTicks(id) {
+  const c = realChats.get(id), so = c ? c.seenOther : 0;
+  document.querySelectorAll('#messages .bubble.mine').forEach(el => {
+    const tk = el.querySelector('.tk'); if (!tk) return;
+    if (el.classList.contains('pending')) { tk.textContent = ''; tk.classList.remove('seen'); return; }
+    const at = +el.dataset.at || 0, seen = !!(so && at && at <= so);
+    tk.textContent = seen ? '✓✓' : '✓'; tk.classList.toggle('seen', seen);
+  });
 }
 function renderChat(p) { $('messages').innerHTML = ''; bubble('You met in ' + p.city, 'sys'); chatOf(p).forEach(m => bubble(m.t, m.w, null, true)); toBottom(); }
 function showUnread() { let n = unread; realChats.forEach(c => { if (c.unread) n++; }); const d = $('unread'); d.textContent = n; d.style.display = n ? 'grid' : 'none'; }
@@ -1181,12 +1221,13 @@ $('rDo').onclick = () => {
   toast('flag', p.name + ' was reported and blocked');
 };
 $('closeSheet').onclick = () => { stopRealChat(); $('sheet').classList.remove('open'); $('msg').blur(); if (S.mode !== 'flying' && S.mode !== 'searching') showDock(); };
-$('btnChats').onclick = () => {
+$('btnChats').onclick = async () => {
+  await Promise.all([...realChats.values()].map(c => loadProfile(c.other).catch(() => null)));
   const ids = Object.keys(save.chats).filter(id => save.chats[id].length);
   const real = [...realChats.values()].filter(c => !save.blocked.includes('u_' + c.other)).sort((a, b) => b.t - a.t);
   $('chatList').innerHTML = ids.length || real.length ? '' : '<div class="empty">No chats yet. Tap FLY to meet someone.</div>';
   real.forEach(c => {
-    const p = realById.get(c.other) || { id: 'u_' + c.other, uid: c.other, real: true, g: 'm', name: 'Traveler', age: '', city: '', country: '', seen: 0, skin: SKIN[1], hair: HAIR[0] };
+    const p = realById.get(c.other) || profiles.get(c.other) || { id: 'u_' + c.other, uid: c.other, real: true, g: 'm', name: 'Traveler', age: '', city: '', country: '', seen: 0, skin: SKIN[1], hair: HAIR[0] };
     const b = document.createElement('button'); b.className = 'item';
     b.innerHTML = '<div class="av"></div><div style="min-width:0;flex:1"><strong></strong><small></small></div>';
     setAv(b.querySelector('.av'), p);
@@ -1590,38 +1631,73 @@ function dropReal(uid) {
   const p = realById.get(uid); if (!p || ((S.mode === 'flying' || S.mode === 'searching') && p === S.target)) return;
   removeMarker(p); realById.delete(uid); const i = people.indexOf(p); if (i >= 0) people.splice(i, 1);
 }
+// Only people who are online right now (up to 40), fetched once when the app opens and again after 10 minutes. No live listener on all users:
+// that would cost every phone a read for every change of every user.
+let lastOnlineLoad = 0;
+async function loadOnline(force) {
+  if (!me || !fb) return; const t = Date.now(); if (!force && t - lastOnlineLoad < 10 * 60 * 1000) return; lastOnlineLoad = t;
+  try {
+    const since = fb.Timestamp.fromMillis(nowMs() - ONLINE_WINDOW);
+    const snap = await fb.getDocs(fb.query(fb.collection(fb.db, 'users'), fb.where('lastSeen', '>', since), fb.orderBy('lastSeen', 'desc'), fb.limit(ONLINE_LIMIT)));
+    const keep = new Set(); snap.forEach(d => { if (d.id !== SESSION.uid) { keep.add(d.id); upsertReal(d.id, d.data()); } });
+    [...realById.keys()].forEach(uid => { if (!keep.has(uid)) dropReal(uid); });
+    highlight(S.target);
+  } catch (e) { console.warn('online', e); }
+}
+const profiles = new Map();   // profiles of people we chat with (not shown on the globe)
+async function loadProfile(uid) {
+  if (realById.has(uid) || profiles.has(uid)) return realById.get(uid) || profiles.get(uid);
+  const ref = fb.doc(fb.db, 'users', uid); let snap = null;
+  try { snap = await fb.getDocFromCache(ref); } catch (e) { try { snap = await fb.getDoc(ref); } catch (e2) { return null; } }
+  if (!snap || !snap.exists()) return null;
+  const p = toPerson(uid, snap.data()); const ll = ll2v(p.lat, p.lng); p.v = ll; profiles.set(uid, p); return p;
+}
 function startRealtime() {
   if (unsubUsers) return;
-  const since = fb.Timestamp.fromMillis(Date.now() - 30 * 864e5);   // everyone active in the last 30 days
-  unsubUsers = fb.onSnapshot(fb.query(fb.collection(fb.db, 'users'), fb.where('lastSeen', '>', since)), snap => {
-    snap.docChanges().forEach(ch => { if (ch.type === 'removed') dropReal(ch.doc.id); else upsertReal(ch.doc.id, ch.doc.data()); });
-    highlight(S.target); tryPair();
-  }, e => console.warn('users', e));
+  unsubUsers = true; loadOnline(true);
   unsubChats = fb.onSnapshot(fb.query(fb.collection(fb.db, 'chats'), fb.where('members', 'array-contains', SESSION.uid)), snap => {
     snap.docChanges().forEach(ch => {
       if (ch.type === 'removed') { realChats.delete(ch.doc.id); return; }
       const d = ch.doc.data(), other = d.members.find(u => u !== SESSION.uid) || SESSION.uid;
       const t = d.updatedAt && d.updatedAt.toMillis ? d.updatedAt.toMillis() : Date.now(), prev = realChats.get(ch.doc.id);
-      const c = { id: ch.doc.id, other, last: d.lastText || '', lastFrom: d.lastFrom || '', t };
+      const sm = d.seen || {}, ms = v => v && v.toMillis ? v.toMillis() : 0;
+      const c = { id: ch.doc.id, other, last: d.lastText || '', lastFrom: d.lastFrom || '', t, seenOther: ms(sm[other]), seenMe: ms(sm[SESSION.uid]) };
       const isOpen = active && active.real && active.uid === other && $('sheet').classList.contains('open');
       c.unread = !isOpen && !!c.lastFrom && c.lastFrom !== SESSION.uid && t > (save.read[c.id] || 0) && !save.blocked.includes('u_' + other);
       if (isOpen) save.read[c.id] = t;
       if (c.unread && prev && prev.t < t) { const p = realById.get(other); toast('chat', 'New message from ' + (p ? p.name : 'someone'), 3000); }
       realChats.set(ch.doc.id, c);
+      if (isOpen && openChatId === ch.doc.id) refreshTicks(ch.doc.id);
     });
     persist(); showUnread();
   }, e => console.warn('chats', e));
-  presence(); clearInterval(presenceT); presenceT = setInterval(presence, 120000);
+  presence(true); clearInterval(presenceT); presenceT = setInterval(() => presence(false), 60000);   // checks every minute, writes only every 6 minutes and only while the app is open
 }
-function presence() { if (me) fb.updateDoc(fb.doc(fb.db, 'users', SESSION.uid), { lastSeen: fb.serverTimestamp() }).catch(e => console.warn('presence', e)); }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) presence(); });
+let lastPresence = 0;
+function presence(force) {
+  if (!me || !fb || (document.hidden && !force)) return;
+  const t = Date.now(); if (!force && t - lastPresence < PRESENCE_EVERY) return; lastPresence = t;
+  fb.updateDoc(fb.doc(fb.db, 'users', SESSION.uid), { lastSeen: fb.serverTimestamp() }).catch(e => console.warn('presence', e));
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { presence(false); loadOnline(false); if (finding) joinQueue(); } });
 
 /* ----- real chat ----- */
 function stopRealChat() { if (unsubMsgs) { unsubMsgs(); unsubMsgs = null; } openChatId = null; }
 async function ensureChat(p) {
   const members = [SESSION.uid, p.uid].sort(), id = members.join('_');
+  if (realChats.has(id)) return id;   // already known from the chats listener: no read needed
   try { const ref = fb.doc(fb.db, 'chats', id); if (!(await fb.getDoc(ref)).exists()) await fb.setDoc(ref, { members, updatedAt: fb.serverTimestamp() }); } catch (e) { console.warn('chat', e); }
   return id;
+}
+const CHAT_PAGE = 40;   // the newest 40 messages; older ones load on tap
+let seenTimer = 0, mySeenAt = 0;
+function markSeen(id) {   // "seen" for the other person: one small write, at most every few seconds
+  if (seenTimer) return;
+  seenTimer = setTimeout(() => { seenTimer = 0; if (openChatId !== id || document.hidden) return; fb.updateDoc(fb.doc(fb.db, 'chats', id), { ['seen.' + SESSION.uid]: fb.serverTimestamp() }).catch(() => {}); }, 1500);
+}
+function addMsgBubble(d, mid, still, before) {
+  const mine = d.from === SESSION.uid, b = bubble(d.text, mine ? 'me' : 'them', mid, still, before);
+  b.dataset.at = d.at && d.at.toMillis ? d.at.toMillis() : 0; return b;
 }
 async function openRealChat(p, isNew) {
   stopRealChat();
@@ -1629,19 +1705,41 @@ async function openRealChat(p, isNew) {
   $('messages').innerHTML = ''; bubble(isNew ? hello : 'Chat with ' + p.name, 'sys');
   if (!me) return;
   const id = await ensureChat(p); if (active !== p) return;
-  openChatId = id;
-  const q = fb.query(fb.collection(fb.db, 'chats', id, 'messages'), fb.orderBy('at'), fb.limitToLast(200));
-  const sys = $('messages').firstChild; let first = true;
+  openChatId = id; mySeenAt = (realChats.get(id) || {}).seenMe || 0;
+  const col = fb.collection(fb.db, 'chats', id, 'messages');
+  const q = fb.query(col, fb.orderBy('at'), fb.limitToLast(CHAT_PAGE));
+  const sys = $('messages').firstChild; let first = true, oldestDoc = null, moreBtn = null, lastTheirAt = 0;
   unsubMsgs = fb.onSnapshot(q, { includeMetadataChanges: true }, snap => {
     if (openChatId !== id) return;
     // only add or update what changed, so the chat never re-draws, flickers or jumps
     snap.docChanges({ includeMetadataChanges: true }).forEach(ch => {
       const d = ch.doc.data(), mid = ch.doc.id; let el = $('messages').querySelector('[data-id="' + mid + '"]');
       if (ch.type === 'removed') { if (el) el.remove(); return; }
-      if (!el) el = bubble(d.text, d.from === SESSION.uid ? 'me' : 'them', mid, first);
+      if (!el) el = addMsgBubble(d, mid, first); else if (d.at && d.at.toMillis) el.dataset.at = d.at.toMillis();
       el.classList.toggle('pending', ch.doc.metadata.hasPendingWrites);
+      if (d.from !== SESSION.uid && d.at && d.at.toMillis) lastTheirAt = Math.max(lastTheirAt, d.at.toMillis());
     });
-    if (first) { first = false; if (sys) sys.textContent = isNew && snap.empty ? hello : 'Chat with ' + p.name; toBottom(); }
+    if (first) {
+      first = false; oldestDoc = snap.docs[0] || null;
+      if (sys) sys.textContent = isNew && snap.empty ? hello : 'Chat with ' + p.name; toBottom();
+      if (snap.size >= CHAT_PAGE && oldestDoc) {   // there may be older messages
+        moreBtn = document.createElement('button'); moreBtn.className = 'moremsg'; moreBtn.textContent = 'Load earlier messages';
+        moreBtn.onclick = async () => {
+          moreBtn.disabled = true;
+          try {
+            const older = await fb.getDocs(fb.query(col, fb.orderBy('at'), fb.endBefore(oldestDoc), fb.limitToLast(CHAT_PAGE)));
+            const m = $('messages'), h0 = m.scrollHeight; let anchor = moreBtn.nextSibling;
+            older.forEach(o => addMsgBubble(o.data(), o.id, true, anchor));
+            if (older.docs[0]) oldestDoc = older.docs[0];
+            m.scrollTop += m.scrollHeight - h0; refreshTicks(id);
+            if (older.size < CHAT_PAGE) { moreBtn.remove(); moreBtn = null; } else moreBtn.disabled = false;
+          } catch (e) { moreBtn.disabled = false; }
+        };
+        $('messages').insertBefore(moreBtn, sys ? sys.nextSibling : null);
+      }
+    }
+    refreshTicks(id);
+    if (lastTheirAt > mySeenAt && !document.hidden) { mySeenAt = lastTheirAt; markSeen(id); }
     const c = realChats.get(id); save.read[id] = Date.now(); if (c) c.unread = false; persist(); showUnread();
   }, e => { console.warn('messages', e); bubble('Messages could not be loaded.', 'sys'); });
 }

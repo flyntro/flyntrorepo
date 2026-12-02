@@ -22,6 +22,24 @@ service cloud.firestore {
       allow delete: if isMe(uid);
     }
 
+    // Live search for FLY: one small document per person who is searching right now (a copy of the public profile and the meeting choices).
+    // Removed when the search stops or ends; "at" can only be refreshed every 20 seconds, so nobody can hammer the database.
+    match /queue/{uid} {
+      allow read: if signedIn();
+      allow create: if isMe(uid)
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 40
+        && request.resource.data.gender in ['f', 'm']
+        && request.resource.data.age is int
+        && request.resource.data.age >= 18 && request.resource.data.age <= 99
+        && request.resource.data.lat is number && request.resource.data.lng is number
+        && request.resource.data.at == request.time;
+      allow update: if isMe(uid)
+        && request.resource.data.at == request.time
+        && request.time > resource.data.at + duration.value(20, 's');
+      allow delete: if isMe(uid);
+    }
+
     // A chat between exactly two users. The id is the two user ids sorted and joined with "_".
     match /chats/{chatId} {
       allow read: if signedIn() && (resource == null || request.auth.uid in resource.data.members);
@@ -39,6 +57,7 @@ service cloud.firestore {
           && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members;
         allow create: if signedIn()
           && request.resource.data.from == request.auth.uid
+          && request.resource.data.keys().hasOnly(['from', 'text', 'at'])
           && request.resource.data.text is string
           && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 500
           && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members;
