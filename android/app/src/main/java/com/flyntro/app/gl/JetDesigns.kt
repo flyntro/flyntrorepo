@@ -9,7 +9,7 @@ object JetDesigns {
 
     class Spec(
         val name: String,
-        val len: Double = 1.16, val radius: Double = 0.082, val noseLen: Double = 0.30, val tailLen: Double = 0.34, val upsweep: Double = 0.035,
+        val len: Double = 1.16, val radius: Double = 0.082, val noseLen: Double = 0.30, val tailLen: Double = 0.34, val upsweep: Double = 0.035, val noseDroop: Double = 0.0, val nosePointed: Boolean = false,
         // wing
         val wRoot: Double = 0.30, val wTip: Double = 0.09, val wSpan: Double = 0.55, val wSweep: Double = 30.0, val wDihedral: Double = 4.0, val wZ: Double = 0.08, val wY: Double = -0.045, val wThick: Double = 0.12,
         val winglet: String = "blended", val wingletH: Double = 0.10,   // none | blended | raked | sharklet
@@ -30,7 +30,7 @@ object JetDesigns {
 
     val all: List<Spec> = listOf(
         Spec("Classic"),
-        Spec("Ultra long range", len = 1.30, radius = 0.088, noseLen = 0.34, wRoot = 0.34, wTip = 0.08, wSpan = 0.66, wSweep = 35.0, winglet = "raked", wingletH = 0.0,
+        Spec("Ultra long range", len = 1.30, radius = 0.088, noseLen = 0.40, noseDroop = 0.42, nosePointed = true, wRoot = 0.34, wTip = 0.08, wSpan = 0.66, wSweep = 35.0, winglet = "raked", wingletH = 0.0,
             tail = "cruciform", finH = 0.18, finChord = 0.25, stabSpan = 0.21, engLen = 0.26, engR = 0.05, engZ = -0.33, engOut = 0.155, windows = 8, winW = 0.026, winH = 0.036, winStart = 0.27,
             base = 0xf4f6f8, belly = 0x8d96a3, bellyLine = -0.45, stripe = 0x1d2b45, tailColor = 0xf4f6f8, wingletColor = 0xf4f6f8, engColor = 0xdfe4ea),
         Spec("Light jet", len = 0.92, radius = 0.078, noseLen = 0.24, tailLen = 0.28, wRoot = 0.26, wTip = 0.11, wSpan = 0.44, wSweep = 12.0, wZ = 0.05, winglet = "sharklet", wingletH = 0.07,
@@ -122,12 +122,15 @@ object JetDesigns {
         fun radAt(z: Double): Double {
             val fromNose = (zN - z) / s.noseLen; val fromTail = (z - zT) / s.tailLen
             return when {
-                fromNose < 1 -> s.radius * sqrt(max(0.0, 1 - (1 - fromNose).pow(2))).pow(0.85)
+                fromNose < 1 -> if (s.nosePointed) s.radius * (1 - (1 - fromNose).pow(1.8)).coerceAtLeast(0.0).pow(0.72) else s.radius * sqrt(max(0.0, 1 - (1 - fromNose).pow(2))).pow(0.85)
                 fromTail < 1 -> s.radius * (0.12 + 0.88 * (1 - (1 - fromTail).pow(2)).pow(0.9))
                 else -> s.radius
             }
         }
-        fun cyAt(z: Double): Double { val ft = (z - zT) / s.tailLen; return if (ft < 1) s.upsweep * (1 - ft).pow(1.6) else 0.0 }
+        fun cyAt(z: Double): Double {
+            val ft = (z - zT) / s.tailLen; val fn = (zN - z) / s.noseLen
+            return (if (ft < 1) s.upsweep * (1 - ft).pow(1.6) else 0.0) - (if (fn < 1) s.noseDroop * s.radius * (1 - fn).pow(1.35) else 0.0)
+        }
         val N = 160; val A = 72
         val rows = (0..N).map { i ->
             val u = i.toDouble() / N; val z = zN - (1 - cos(PI * u)) / 2 * s.len   // more sections at both ends
@@ -158,24 +161,40 @@ object JetDesigns {
             }
             white
         }
-        // ---- cockpit windows like a real business jet: two big main windshield panels meeting at a thin centre post,
-        //      then a side window; the frames lean back (not vertical) and the lower edge is one line rising slightly to the rear.
-        //      Each panel is given by its 4 corners in side view: (fraction of the nose length from the tip, height on the fuselage -1..1)
-        fun panel(fb: Double, hb: Double, rb: Double, hrb: Double, rt: Double, hrt: Double, ft: Double, hft: Double, side: Int) {
-            val rowsW = (0..14).map { i -> val u = i / 14.0
-                (0..14).map { j -> val v = j / 14.0
-                    val f = (fb + (rb - fb) * u) * (1 - v) + (ft + (rt - ft) * u) * v
-                    val h = clamp((hb + (hrb - hb) * u) * (1 - v) + (hft + (hrt - hft) * u) * v, -0.999, 0.999)
-                    val z = zN - f * s.noseLen; val r = radAt(z) * 1.006 + 0.0006
-                    val ang = acos(h) * side
-                    V3(sin(ang) * r, cyAt(z) + cos(ang) * r * 1.04, z)
-                }
+        // ---- cockpit windows, traced from photos of a real mid-size business jet (side view):
+        //      a big raked windshield panel, then a squarish side window and a small rounded one; all share one straight
+        //      lower edge high on the nose, the tops follow the roof, white frames between them, the two windshields meet at a thin centre post.
+        //      Shapes are given in side view: f = distance from the nose tip / nose length, h = height on the fuselage (-1 bottom .. 1 top).
+        fun cockpitPane(corners: List<P2>, round: Double, side: Int) {
+            val R0 = s.radius; val L = s.noseLen
+            // round the corners in real units (z along the body, y up), then go back to (f, h)
+            val pts = corners.map { P2(it.x * L, it.y * R0) }; val n = pts.size; val outline = ArrayList<P2>()
+            for (i in 0 until n) {
+                val p0 = pts[(i + n - 1) % n]; val p1 = pts[i]; val p2 = pts[(i + 1) % n]
+                val d0 = hypot(p0.x - p1.x, p0.y - p1.y); val d2 = hypot(p2.x - p1.x, p2.y - p1.y); val rr = min(round * R0, 0.45 * min(d0, d2))
+                val a = P2(p1.x + (p0.x - p1.x) / d0 * rr, p1.y + (p0.y - p1.y) / d0 * rr); val c = P2(p1.x + (p2.x - p1.x) / d2 * rr, p1.y + (p2.y - p1.y) / d2 * rr)
+                for (k in 0..10) { val t = k / 10.0; val u = 1 - t   // quadratic curve through the corner
+                    outline.add(P2(u * u * a.x + 2 * u * t * p1.x + t * t * c.x, u * u * a.y + 2 * u * t * p1.y + t * t * c.y)) }
             }
-            o.grid(rowsW, false, false, false) { _, _ -> glass }
+            val cx = outline.sumOf { it.x } / outline.size; val cy0 = outline.sumOf { it.y } / outline.size
+            fun to3(fz: Double, hy: Double): Pair<V3, V3> {
+                val z = zN - fz; val r = radAt(z) * 1.014 + 0.0008; val h = clamp(hy / R0, -0.999, 0.999); val ang = acos(h) * side
+                return V3(sin(ang) * r, cyAt(z) + cos(ang) * r * 1.04, z) to V3(sin(ang), cos(ang) / 1.04, 0.0).normalize()
+            }
+            val RINGS = 12; val m = outline.size
+            val grid = (0..RINGS).map { k -> val t = k.toDouble() / RINGS; outline.map { q -> to3(cx + (q.x - cx) * t, cy0 + (q.y - cy0) * t) } }
+            for (k in 0 until RINGS) for (j in 0 until m) {
+                val j1 = (j + 1) % m
+                for ((r, c) in listOf(k to j, k + 1 to j, k + 1 to j1, k to j, k + 1 to j1, k to j1)) o.v(grid[r][c].first, grid[r][c].second, glass)
+            }
         }
         for (sd in intArrayOf(1, -1)) {
-            panel(0.13, 0.06, 0.31, 0.14, 0.35, 0.93, 0.21, 0.995, sd)   // main windshield
-            panel(0.335, 0.15, 0.58, 0.22, 0.56, 0.76, 0.37, 0.89, sd)   // side cockpit window
+            // windshield: front edge raked, top runs over the roof to the centre post
+            cockpitPane(listOf(P2(0.50, 0.60), P2(0.737, 0.52), P2(0.743, 0.975), P2(0.66, 0.995), P2(0.60, 0.99)), 0.10, sd)
+            // first side window: nearly square, rounded corners
+            cockpitPane(listOf(P2(0.760, 0.52), P2(0.862, 0.52), P2(0.862, 0.93), P2(0.760, 0.955)), 0.12, sd)
+            // second side window: small and rounder
+            cockpitPane(listOf(P2(0.880, 0.56), P2(0.945, 0.56), P2(0.945, 0.89), P2(0.880, 0.905)), 0.20, sd)
         }
         // ---- cabin windows (small raised ovals on both sides)
         val winG = Meshes.sphere(1.0, 12, 8)
