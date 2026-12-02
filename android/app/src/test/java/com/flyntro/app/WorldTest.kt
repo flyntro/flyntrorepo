@@ -93,3 +93,10 @@ class DesignDump {
         }
     }
 }
+
+class PaneDump {
+    @Test fun dumpPanes() {
+        val (c, r) = JetDesigns.panes(JetDesigns.all[1])
+        java.io.File(System.getProperty("user.dir"), "build/scene/panes.json").writeText("{\"c\":${c.toList()},\"r\":${r.toList()}}")
+    }
+}

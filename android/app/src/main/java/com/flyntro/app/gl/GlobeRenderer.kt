@@ -45,7 +45,7 @@ class GlobeRenderer(private val ctx: Context, val world: World, private val onRe
         pJet = GlUtil.program(JET_VS, JET_FS)
         buildEarth(); buildStars(); buildBorders(); buildLand()
         quadVbo = GlUtil.vbo(floatArrayOf(-1f, -1f, 1f, -1f, -1f, 1f, 1f, 1f))
-        val jet = JetModel.build(); jetCount = jet.size / JetModel.STRIDE; jetVbo = GlUtil.vbo(jet)
+        val jet = JetDesigns.build(JET); jetCount = jet.size / JetDesigns.STRIDE; jetVbo = GlUtil.vbo(jet)
         val b = IntArray(1); glGenBuffers(1, b, 0); trailVbo = b[0]
         glBindBuffer(GL_ARRAY_BUFFER, trailVbo); glBufferData(GL_ARRAY_BUFFER, trailData.size * 4, null, GL_DYNAMIC_DRAW)
         sprites = LabelSprites(densityDp)
@@ -169,12 +169,13 @@ class GlobeRenderer(private val ctx: Context, val world: World, private val onRe
         // ---- the jet (opaque) ----
         glUseProgram(pJet); mat(pJet, "uVP", w.viewProj); mat(pJet, "uM", w.jetMatrix); u3(pJet, "camPosW", w.camPos); u3(pJet, "lightDir", lightDir)
         glBindBuffer(GL_ARRAY_BUFFER, jetVbo)
-        val st = JetModel.STRIDE * 4
-        for (a in 0..5) glEnableVertexAttribArray(a)
+        val st = JetDesigns.STRIDE * 4
+        for (a in 0..6) glEnableVertexAttribArray(a)
+        glUniform2fv(glGetUniformLocation(pJet, "uPane"), 12, panes.first, 0); glUniform1fv(glGetUniformLocation(pJet, "uPaneR"), 3, panes.second, 0)
         glVertexAttribPointer(0, 3, GL_FLOAT, false, st, 0); glVertexAttribPointer(1, 3, GL_FLOAT, false, st, 12); glVertexAttribPointer(2, 3, GL_FLOAT, false, st, 24)
-        glVertexAttribPointer(3, 3, GL_FLOAT, false, st, 36); glVertexAttribPointer(4, 1, GL_FLOAT, false, st, 48); glVertexAttribPointer(5, 1, GL_FLOAT, false, st, 52)
+        glVertexAttribPointer(3, 3, GL_FLOAT, false, st, 36); glVertexAttribPointer(4, 1, GL_FLOAT, false, st, 48); glVertexAttribPointer(5, 1, GL_FLOAT, false, st, 52); glVertexAttribPointer(6, 2, GL_FLOAT, false, st, 56)
         glDrawArrays(GL_TRIANGLES, 0, jetCount)
-        for (a in 1..5) glDisableVertexAttribArray(a)
+        for (a in 1..6) glDisableVertexAttribArray(a)
 
         // ---- transparent: borders, markers, contrail ----
         glEnable(GL_BLEND); glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA); glDepthMask(false)
@@ -229,6 +230,9 @@ class GlobeRenderer(private val ctx: Context, val world: World, private val onRe
     }
 
     companion object {
+        /** the jet the owner chose: design 2, mid-size business jet traced from their reference photos */
+        val JET = JetDesigns.all[1]
+        val panes = JetDesigns.panes(JET)
         const val EARTH_VS = """#version 300 es
 layout(location=0) in vec3 aPos; layout(location=1) in vec2 aUv;
 uniform mat4 uVP; out vec3 vWN; out vec2 vMapUv;
@@ -313,22 +317,38 @@ precision mediump float; in vec4 vC; out vec4 o;
 void main() { o = vec4(toSRGB(vC.rgb), vC.a); }"""
         const val JET_VS = """#version 300 es
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aN; layout(location=2) in vec3 aCol; layout(location=3) in vec3 aSpec;
-layout(location=4) in float aShin; layout(location=5) in float aUnlit;
-uniform mat4 uVP; uniform mat4 uM; out vec3 vW; out vec3 vN; out vec3 vCol; out vec3 vSpec; out float vShin; out float vUnlit;
-void main() { vec4 w = uM * vec4(aPos, 1.0); vW = w.xyz; vN = normalize(mat3(uM) * aN); vCol = aCol; vSpec = aSpec; vShin = aShin; vUnlit = aUnlit; gl_Position = uVP * w; }"""
+layout(location=4) in float aShin; layout(location=5) in float aUnlit; layout(location=6) in vec2 aDecal;
+uniform mat4 uVP; uniform mat4 uM; out vec3 vW; out vec3 vN; out vec3 vCol; out vec3 vSpec; out float vShin; out float vUnlit; out vec2 vDecal;
+void main() { vec4 w = uM * vec4(aPos, 1.0); vW = w.xyz; vN = normalize(mat3(uM) * aN); vCol = aCol; vSpec = aSpec; vShin = aShin; vUnlit = aUnlit; vDecal = aDecal; gl_Position = uVP * w; }"""
         const val JET_FS = """#version 300 es
-precision highp float; in vec3 vW; in vec3 vN; in vec3 vCol; in vec3 vSpec; in float vShin; in float vUnlit; out vec4 o;
-uniform vec3 camPosW; uniform vec3 lightDir;
+precision highp float; in vec3 vW; in vec3 vN; in vec3 vCol; in vec3 vSpec; in float vShin; in float vUnlit; in vec2 vDecal; out vec4 o;
+uniform vec3 camPosW; uniform vec3 lightDir; uniform vec2 uPane[12]; uniform float uPaneR[3];
 """ + GlUtil.SRGB + """
+// signed distance to a convex quad (negative inside)
+float sdQuad(vec2 p, int b) {
+  float d = 1e9; float s = 1.0;
+  for (int i = 0; i < 4; i++) {
+    int j = (i + 3) % 4; vec2 vi = uPane[b + i], vj = uPane[b + j];
+    vec2 e = vj - vi, w = p - vi; vec2 q = w - e * clamp(dot(w, e) / dot(e, e), 0.0, 1.0); d = min(d, dot(q, q));
+    bvec3 c = bvec3(p.y >= vi.y, p.y < vj.y, e.x * w.y > e.y * w.x); if (all(c) || all(not(c))) s = -s;
+  }
+  return s * sqrt(d);
+}
 void main() {
   if (vUnlit > 0.5) { o = vec4(toSRGB(vCol), 1.0); return; }
+  vec3 col = vCol, spc = vSpec; float shin = vShin;
+  if (vDecal.x >= 0.0) {   // cockpit windows painted on the nose, crisp at any zoom
+    float d = 1e9; for (int k = 0; k < 3; k++) d = min(d, sdQuad(vDecal, k * 4) - uPaneR[k]);
+    float aa = max(fwidth(d), 1e-6); float m = 1.0 - smoothstep(-aa, aa, d);
+    col = mix(col, vec3(0.0037, 0.0080, 0.0194), m); spc = mix(spc, vec3(1.0), m); shin = mix(shin, 140.0, m);
+  }
   vec3 N = normalize(vN), V = normalize(camPosW - vW);
   if (dot(N, V) < 0.0) N = -N;
   vec3 L = normalize(lightDir); float nl = max(dot(N, L), 0.0);
-  vec3 c = vCol * (0.8 + 1.6 * nl) / 3.14159265;
+  vec3 c = col * (0.8 + 1.6 * nl) / 3.14159265;
   vec3 H = normalize(L + V); float nh = max(dot(N, H), 0.0), vh = max(dot(V, H), 0.0);
-  float fr = exp2((-5.55473 * vh - 6.98316) * vh); vec3 F = vSpec * (1.0 - fr) + fr;
-  c += 1.6 * nl * F * 0.25 * (0.31831 * (vShin * 0.5 + 1.0) * pow(nh, vShin));
+  float fr = exp2((-5.55473 * vh - 6.98316) * vh); vec3 F = spc * (1.0 - fr) + fr;
+  c += 1.6 * nl * F * 0.25 * (0.31831 * (shin * 0.5 + 1.0) * pow(nh, shin));
   o = vec4(toSRGB(c), 1.0);
 }"""
     }
