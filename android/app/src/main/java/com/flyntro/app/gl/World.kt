@@ -60,6 +60,7 @@ class World(val ui: WorldUi) {
     // explore orbit
     var oLat = 30.0; var oLng = 20.0; var oDist = 2.6; var tLat = 30.0; var tLng = 20.0; var tDist = 2.6
     // user view around the jet
+    private var parkA = 0.0
     var uYaw = 0.0; var uPitch = 0.0; var uZoom = 1.0; var tYaw = 0.0; var tPitch = 0.0; var tZoom = 1.0
 
     // ---- contrail ----
@@ -232,10 +233,13 @@ class World(val ui: WorldUi) {
         }
         // jet transform
         val pos = p.clone().mul(1 + alt); jetPos.copy(pos)
+        // parked: the city name and its dot stay exactly on the city, the jet slides a little to the left of them (screen left = west, north is up)
+        parkA += ((if (mode == "landed" && !hideDest) 1.0 else 0.0) - parkA) * min(1.0, dt * 2.5)
+        val shown = if (parkA > 0.001) pos.clone().addScaled(V3(0.0, 1.0, 0.0).cross(p).normalize(), -parkA * 0.052 * 2 * camPos.distanceTo(pos) * tan(FOV * D / 2)) else pos
         val right = p.clone().cross(f)
         // a little bigger while far away, so the jet stays easy to see
         val js = JetModel.JET_SCALE * (1 + clamp((autoScale - 0.75) / 1.65, 0.0, 1.0))
-        jetMatrix.copy(M4.basis(right, p, f, pos).mul(M4.rotX(-pitch)).mul(M4.scale(js, js, js)))
+        jetMatrix.copy(M4.basis(right, p, f, shown).mul(M4.rotX(-pitch)).mul(M4.scale(js, js, js)))
 
         updateTrail(dt, pos, if (mode == "flying") phase else "")
 

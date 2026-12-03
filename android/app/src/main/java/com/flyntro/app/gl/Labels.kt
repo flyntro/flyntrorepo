@@ -77,8 +77,7 @@ class Labels {
             if (L.t <= 0) { L.t = 0.25; refresh(L, w, camAlt, focus, camDir, horizon, W, H) }
             for (c in L.active) {
                 w.viewProj.project(c.lab, proj)
-                val x = (proj.x + 1) / 2 * W; var y = (1 - proj.y) / 2 * H
-                if (L.city && w.mode == "landed" && w.target != null && c.name == w.target!!.city) y -= 20.0   // the parked jet stands on the city: its name sits just above it
+                val x = (proj.x + 1) / 2 * W; val y = (1 - proj.y) / 2 * H
                 var want = clamp((c.lab.dot(camDir) - horizon) / (0.03 + 0.22 * (1 - horizon)), 0.0, 1.0)   // fade near the horizon
                 val sc = if (L.city) ls else 1.0; val bw = c.w * sc; val bh = c.h * sc
                 if (proj.z > 1 || !uiFree(x, y, bw)) want = 0.0

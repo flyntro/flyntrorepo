@@ -164,3 +164,7 @@ Tested in the cloud container: unit tests (flight Pristina→Tokyo, loop flight,
 - Pinch zoom while flying now goes out as far as 8x the automatic distance (was 2.5x, which felt like "zoom in only"); the zoom is still remembered on the device only
   (`allowBackup=false`, so a reinstall starts with the normal camera). Web `ZOOM_MAX`, Android `World.ZOOM_MAX`.
 - The parked jet no longer hides its city name: the name of the city you are standing in sits 20 px above the jet.
+
+## 1.12.4 (versionCode 17)
+- Parked jet vs. city name (owner): the city dot and name stay exactly on the city (the 1.12.3 shift of the label is removed); instead the parked jet slides about
+  50 px to the screen-left (west) of the city once the chat is closed, so it never covers the name (`World.parkA`; web `parkA` in `step`). Camera and flight are unchanged.

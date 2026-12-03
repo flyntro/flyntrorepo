@@ -13,7 +13,7 @@
 <title>Flyntro: Meet Someone Anywhere in the World</title>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261203102111';
+window.APP_VERSION='20261203103123';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -1542,7 +1542,7 @@ function sphereLerp(a, b, t) {
   if (d.lengthSq() < 1e-8) return a.lerp(b, t);
   return a.copy(d.normalize().multiplyScalar(la + (lb - la) * t));
 }
-let cityW = 0; // 0 = follow the jet, 1 = city overview
+let parkA = 0, cityW = 0; // 0 = follow the jet, 1 = city overview
 // the person can rotate (drag) and zoom (pinch / wheel) the view around the jet while it flies
 const ZOOM_MAX = 8;   // zoom out up to 8x the automatic distance (the whole globe), in 0.35x
 const uv = { yaw: 0, pitch: 0, zoom: 1, tYaw: 0, tPitch: 0, tZoom: 1 };
@@ -1641,7 +1641,10 @@ function step(dt) {
   }
   // jet transform
   const pos = S.p.clone().multiplyScalar(1 + S.alt);
+  // parked: the city name and its dot stay exactly on the city, the jet slides a little to the left of them (screen left = west, north is up) so it never covers the name
+  parkA += ((S.mode === 'landed' && !S.hideDest ? 1 : 0) - parkA) * Math.min(1, dt * 2.5);
   plane.position.copy(pos);
+  if (parkA > 0.001) plane.position.addScaledVector(new V3(0, 1, 0).cross(S.p).normalize(), -parkA * 0.052 * 2 * camera.position.distanceTo(pos) * Math.tan(camera.fov * D / 2));
   plane.scale.setScalar(JET_SCALE * (1 + clamp((autoScale - 0.75) / 1.65, 0, 1)));   // a little bigger while the camera is far away, so the jet stays easy to see
   tmpM.makeBasis(new V3().crossVectors(S.p, S.f), S.p, S.f); plane.quaternion.setFromRotationMatrix(tmpM);
   pitchQ.setFromAxisAngle(X, -pitch); plane.quaternion.multiply(pitchQ);
@@ -1774,8 +1777,7 @@ function updateLabels(dt) {
     const isC = L.cls === 'clabel';
     for (const c of L.active) {
       proj.copy(c.lab).project(camera);
-      const x = (proj.x + 1) / 2 * W; let y = (1 - proj.y) / 2 * H;
-      if (!isC && S.target && S.mode === 'landed' && c.name === S.target.city) y -= 20;   // the parked jet stands on the city: its name sits just above it
+      const x = (proj.x + 1) / 2 * W, y = (1 - proj.y) / 2 * H;
       let want = clamp((c.lab.dot(camDir) - horizon) / (0.03 + 0.22 * (1 - horizon)), 0, 1);   // fade near the horizon instead of popping
       const sc = isC ? 1 : ls, bw = c.w * sc, bh = c.h * sc;
       if (proj.z > 1 || !uiFree(x, y, bw, W, H)) want = 0;
