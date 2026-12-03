@@ -62,6 +62,11 @@ class Labels {
         val focus = if (w.explore) w.camPos.clone().normalize() else w.p
         val camDir = w.camPos.clone().normalize(); val horizon = 1 / (1 + camAlt)
         val placed = ArrayList<DoubleArray>(); val PAD = 4.0
+        val landing = landing(w, dt, W, H)
+        landing?.let { l ->   // the landing name (city + country) keeps its place: other names that touch it fade away
+            val bw = max(l.city.length * 22.0, l.country.length * 8.5) + 58; val bh = 76.0
+            placed.add(doubleArrayOf(l.x - bw / 2, l.y - bh / 2, l.x + bw / 2, l.y + bh / 2))
+        }
         val ls = clamp(1.25 - camAlt * 0.3, 0.6, 1.0)   // city names: smaller when zoomed out
         val pxPerRad = (H / 2) / tan(World.FOV * D / 2)
         fun uiFree(x: Double, y: Double, bw: Double) = y > 165 + top && y < H - bottom && x - bw / 2 > 4 && x + bw / 2 < W - 4
@@ -85,7 +90,7 @@ class Labels {
                 if (c.op >= 0.02) out.add(LabelDraw(c.name, L.city, x.toFloat(), y.toFloat(), sc.toFloat(), (c.op * (if (L.city) 1f else COUNTRY_ALPHA)).toFloat()))
             }
         }
-        return LabelFrame(out, landing(w, dt, W, H))
+        return LabelFrame(out, landing)
     }
 
     private fun refresh(L: Layer, w: World, camAlt: Double, focus: V3, camDir: V3, horizon: Double, W: Double, H: Double) {

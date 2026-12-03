@@ -74,8 +74,9 @@ void main() { o = texture(uTex, vUv) * uA; }""")
     private val landName = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 26f; letterSpacing = 5f / 26f; color = Color.WHITE; textAlign = Paint.Align.CENTER; typeface = Fonts.typeface(Fonts.GROTESK, 700) }
     private val landCountry = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 11f; letterSpacing = 2.5f / 11f; color = Color.parseColor("#d6ecff"); textAlign = Paint.Align.CENTER; typeface = Fonts.typeface(Fonts.DMSANS, 600) }
     private val landShadow1 = Paint(landName).apply { color = Color.argb(1, 0, 0, 0); setShadowLayer(10f, 0f, 2f, Color.argb(250, 0, 0, 0)) }
-    private val landShadow2 = Paint(landName).apply { color = Color.argb(1, 0, 0, 0); setShadowLayer(20f, 0f, 0f, Color.argb(170, 0, 0, 0)) }
-    private val landCShadow = Paint(landCountry).apply { color = Color.argb(1, 0, 0, 0); setShadowLayer(8f, 0f, 1f, Color.argb(250, 0, 0, 0)) }
+    private val landShadow2 = Paint(landName).apply { color = Color.argb(1, 0, 0, 0); setShadowLayer(22f, 0f, 0f, Color.argb(235, 0, 0, 0)) }
+    private val landShadow3 = Paint(landName).apply { color = Color.argb(1, 0, 0, 0); setShadowLayer(6f, 0f, 0f, Color.argb(255, 0, 0, 0)) }
+    private val landCShadow = Paint(landCountry).apply { color = Color.argb(1, 0, 0, 0); setShadowLayer(9f, 0f, 1f, Color.argb(255, 0, 0, 0)) }
 
     /** city name above the jet after touchdown: big spaced capitals and the country under it (the web app's .citylabel) */
     private fun landingTex(city: String, country: String): Tex = landings.getOrPut("$city|$country") {
@@ -84,7 +85,7 @@ void main() { o = texture(uTex, vUv) * uA; }""")
         val h1 = landName.fontSpacing; val h2 = landCountry.fontSpacing; val h = h1 + h2 + 2f
         make(w, h, w / 2, h / 2) { c ->
             val f1 = landName.fontMetrics; val base1 = -f1.ascent + (h1 - (f1.descent - f1.ascent)) / 2
-            c.drawText(name, w / 2, base1, landShadow2); c.drawText(name, w / 2, base1, landShadow1); c.drawText(name, w / 2, base1, landName)
+            c.drawText(name, w / 2, base1, landShadow2); c.drawText(name, w / 2, base1, landShadow3); c.drawText(name, w / 2, base1, landShadow1); c.drawText(name, w / 2, base1, landName)
             if (sub.isNotEmpty()) { val f2 = landCountry.fontMetrics; val base2 = h1 + 2f - f2.ascent + (h2 - (f2.descent - f2.ascent)) / 2
                 c.drawText(sub, w / 2, base2, landCShadow); c.drawText(sub, w / 2, base2, landCountry) }
         }

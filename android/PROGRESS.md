@@ -152,3 +152,7 @@ Tested in the cloud container: unit tests (flight Pristina→Tokyo, loop flight,
 - Stability: `realtimeInit` retries with backoff (5 s → 2 min, one toast), clock sync every hour only while visible, chat listeners stop when a new flight starts.
 - Tests: `WorldTest.okForMatchesWeb` + `chatDocMatchesWeb`; `FlyEmulatorTest` (Robolectric + Firebase emulators + the web code through `tests/webpeer.mjs`:
   Android asks the web, the web asks Android, both at once, pause / resume / stop). See `tests/README.md`. 23/23 pass.
+
+## 1.12.1 (versionCode 14)
+- The landing name (city + country, big letters above the jet) keeps its place: map names (countries, cities) that touch it fade away, and its black shadow is stronger
+  (owner: "JAPAN" overlapped "TOKYO"). Web `landBox` in `targetLabel` / `updateLabels`; Android `Labels.update` + `LabelSprites.landingTex`.

@@ -13,7 +13,7 @@
 <title>Flyntro: Meet Someone Anywhere in the World</title>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261203095344';
+window.APP_VERSION='20261203100723';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -65,7 +65,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .chip span{overflow:hidden;text-overflow:ellipsis}
 .chip .ic{color:var(--acc)}
 .chip.small{font:500 11.5px "DM Sans";color:#d6e8f6}
-.citylabel{position:fixed;z-index:3;transform:translate(-50%,-50%);text-align:center;pointer-events:none;display:none;text-shadow:0 2px 10px #000,0 0 20px #000a}
+.citylabel{position:fixed;z-index:3;transform:translate(-50%,-50%);text-align:center;pointer-events:none;display:none;text-shadow:0 0 5px #000,0 2px 10px #000,0 0 22px #000,0 0 40px #000c}
 .citylabel b{display:block;font:700 26px "Space Grotesk";letter-spacing:5px;text-transform:uppercase}
 .citylabel small{display:block;font:600 11px "DM Sans";letter-spacing:2.5px;text-transform:uppercase;color:#d6ecff}
 #tlabel{position:fixed;z-index:3;transform:translate(-50%,-125%);display:none;align-items:center;gap:6px;padding:4px 9px 4px 4px;border-radius:20px;background:#ffd34dee;color:#1b1400;font-size:11px;font-weight:800;white-space:nowrap;pointer-events:none}
@@ -1765,7 +1765,7 @@ function setLabelStyle(el, op, vis, tf) {
 function updateLabels(dt) {
   const camAlt = Math.max(0.0005, camera.position.length() - 1), focus = viewFocus();
   const camDir = camera.position.clone().normalize(), horizon = 1 / (1 + camAlt);
-  const W = innerWidth, H = innerHeight, placed = [], PAD = 4;
+  const W = innerWidth, H = innerHeight, placed = landBox ? [landBox] : [], PAD = 4;   // the landing name (city + country) keeps its place: other names that touch it fade away
   const ls = clamp(1.25 - camAlt * 0.3, 0.6, 1);   // city names: smaller when zoomed out
   const pxPerRad = (H / 2) / Math.tan(camera.fov * D / 2);
   for (const L of layers) {
@@ -1802,17 +1802,18 @@ function cityLabel(city, w) {
 }
 // Who you are flying to stays a surprise until the chat opens: no name tag and no yellow dot on the way. When the jet touches down, the name of
 // the city fades in above it (and goes when the chat opens), so you see where you are landing.
-let landA = 0;
+let landA = 0, landBox = null;
 function targetLabel(dt) {
   const L = $('landLabel'), t = S.target;
   const on = !!t && S.mode === 'flying' && S.phase === 'roll';
   landA += ((on ? 1 : 0) - landA) * Math.min(1, dt * 6);
-  if (landA < 0.02 || !t) { L.style.display = 'none'; return; }
+  if (landA < 0.02 || !t) { L.style.display = 'none'; landBox = null; return; }
   proj.copy(plane.position).project(camera);
-  if (proj.z > 1) { L.style.display = 'none'; return; }
+  if (proj.z > 1) { L.style.display = 'none'; landBox = null; return; }
   if (L.dataset.id !== t.id) { L.querySelector('b').textContent = t.city; L.querySelector('small').textContent = t.country || ''; L.dataset.id = t.id; }
   L.style.display = 'block'; L.style.opacity = landA.toFixed(2);
   L.style.left = ((proj.x + 1) / 2 * innerWidth) + 'px'; L.style.top = Math.max(190, (1 - proj.y) / 2 * innerHeight - 64) + 'px';
+  const r = L.getBoundingClientRect(); landBox = [r.left - 14, r.top - 10, r.right + 14, r.bottom + 10];
 }
 
 // The globe is drawn only when something on it changed: the camera, the jet, the contrail, a new texture or mesh, the screen size, or every
