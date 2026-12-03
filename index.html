@@ -13,7 +13,7 @@
 <title>Flyntro: Meet Someone Anywhere in the World</title>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261203010922';
+window.APP_VERSION='20261203011710';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -60,7 +60,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .tool{width:42px;height:42px;display:grid;place-items:center;position:relative;color:#dcefff}
 .tool .ic{width:20px;height:20px}
 .tool .dot{position:absolute;top:-4px;right:-4px;min-width:17px;height:17px;border-radius:9px;background:var(--pink);font-size:10px;font-weight:800;display:none;place-items:center;padding:0 4px;color:#fff}
-.status{position:fixed;top:calc(104px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:4;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;width:min(94vw,420px)}
+.status{transition:opacity .35s;position:fixed;top:calc(104px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:4;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;width:min(94vw,420px)}
 .chip{display:flex;align-items:center;gap:6px;padding:6px 13px;font:700 13px "Space Grotesk";white-space:nowrap;max-width:100%;overflow:hidden}
 .chip span{overflow:hidden;text-overflow:ellipsis}
 .chip .ic{color:var(--acc)}
@@ -212,6 +212,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 body.docked .toast{bottom:calc(262px + env(safe-area-inset-bottom))}
 @media (max-width:899px){.sheet{left:0;width:100%;height:100vh;height:100dvh;border-radius:0;transform:translateY(110%);padding-top:calc(14px + env(safe-area-inset-top));z-index:20}.sheet.open{transform:none}}
 @media (min-width:900px){.sheet{left:auto;right:16px;bottom:16px;transform:translateX(130%);border-radius:22px;height:calc(100vh - 32px);max-height:720px}.sheet.open{transform:none}}
+body.flying .status{opacity:0}   /* no chips while the jet flies: only the globe and the jet (owner) */
 </style>
 </head>
 <body class="docked">
@@ -421,7 +422,7 @@ const FIREBASE_CONFIG = {
 };
 // Firebase App Check (blocks bots and copies of the app from using your quota): create a reCAPTCHA v3 key, register it in Firebase console -> App Check, paste the site key here.
 const APP_CHECK_KEY = null;
-const LEGAL_VERSION = '2026-12-02';   // change this date every time terms.html or privacy.html change
+const LEGAL_VERSION = '2026-12-03';   // change this date every time terms.html or privacy.html change
 const LS = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
 const SESSION = LS.get('flyntro_session', null);
 const toHex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -879,7 +880,7 @@ function highlight(t) {
   people.forEach(p => {
     if (!p.g3) return;
     // signed in: demo people only show up when they are the current target
-    p.g3.visible = p !== t && (save.pref === 'all' || p.g === save.pref) && !(p.demo && me) && !save.blocked.includes(p.id);   // the person you fly to has no dot: you only see who it is in the chat
+    p.g3.visible = false;   // no dots or rings for people on the globe (owner, 2026-12-03): nobody can see where others are; you only meet them through FLY and the chat
     const c = p === t ? 0xffd34d : p.col; p.dotMat.color.set(c); p.ringMat.color.set(c);
   });
 }
@@ -1499,6 +1500,7 @@ function land() {
 }
 
 function step(dt) {
+  document.body.classList.toggle('flying', S.mode === 'flying' || S.mode === 'searching');
   if (S.mode === 'flying') updateFlight(dt);
   else if (S.mode === 'searching') {
     // turn on the ground toward the takeoff heading while searching
@@ -1778,7 +1780,7 @@ async function loadProfile(uid) {
 }
 function startRealtime() {
   if (unsubUsers) return;
-  unsubUsers = true; loadOnline(true);
+  unsubUsers = true;   // (the list of people online is no longer loaded: nothing is drawn for them, and it saves database reads)
   unsubChats = fb.onSnapshot(fb.query(fb.collection(fb.db, 'chats'), fb.where('members', 'array-contains', SESSION.uid)), snap => {
     snap.docChanges().forEach(ch => {
       if (ch.type === 'removed') { realChats.delete(ch.doc.id); return; }
@@ -1803,7 +1805,7 @@ function presence(force) {
   const t = Date.now(); if (!force && t - lastPresence < PRESENCE_EVERY) return; lastPresence = t;
   fb.updateDoc(fb.doc(fb.db, 'users', SESSION.uid), { lastSeen: fb.serverTimestamp() }).catch(e => console.warn('presence', e));
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { presence(false); loadOnline(false); if (finding) joinQueue(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { presence(false); if (finding) joinQueue(); } });
 
 /* ----- real chat ----- */
 function stopRealChat() { if (unsubMsgs) { unsubMsgs(); unsubMsgs = null; } openChatId = null; }

@@ -35,7 +35,7 @@ class ChatRow(val p: Person, val title: String, val sub: String, val unread: Boo
 /** Everything the web app's script does outside the 3D scene: accounts, profile, location, FLY pairing, chats. */
 class AppModel(val act: MainActivity) : WorldUi {
     companion object {
-        const val LEGAL_VERSION = "2026-12-02"
+        const val LEGAL_VERSION = "2026-12-03"
         const val SITE = "https://flyntro.github.io/flyntrorepo/"
         const val ONLINE_MS = 10 * 60 * 1000L; const val PRESENCE_EVERY = 6 * 60 * 1000L; const val ONLINE_WINDOW = 15 * 60 * 1000L; const val ONLINE_LIMIT = 40L
         const val QUEUE_FRESH_MS = 130000L; const val QUEUE_BEAT_MS = 60000L; const val CHAT_PAGE = 40L
@@ -71,6 +71,8 @@ class AppModel(val act: MainActivity) : WorldUi {
     val sessionEmail: String = auth.currentUser?.email ?: ""
     var updateUrl by mutableStateOf<String?>(null)
     var pinchHint by mutableStateOf(false)
+    /** true from the moment FLY found someone until the jet has landed: no chips at the top meanwhile (owner) */
+    var inFlight by mutableStateOf(false)
     var updateName by mutableStateOf("")
     var updateBusy by mutableStateOf(false); var updateProgress by mutableFloatStateOf(0f); var updateMsg by mutableStateOf("")
     private var updateWaitingPermission = false
@@ -118,7 +120,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         main.postDelayed({ if (world.mode == "flying") { pinchHint = true; main.postDelayed({ pinchHint = false }, 10000) } }, 2400)
     }
     override fun landed(p: Person) = ui {
-        pinchHint = false
+        pinchHint = false; inFlight = false
         store?.let { s -> if (p.country.isNotEmpty()) s.countries.add(p.country); s.flights++; s.persist() }
         main.postDelayed({ openChat(p, true) }, 600)
     }
@@ -293,7 +295,7 @@ class AppModel(val act: MainActivity) : WorldUi {
 
     private fun flyTo(t: Person) {
         if (t.real) store?.addRecent(t.uid)
-        chatOpen = false; dockShown = false; act.hideKeyboard()
+        chatOpen = false; dockShown = false; inFlight = true; act.hideKeyboard()
         setStatus("search", if (pref == "f") "Searching for women online…" else if (pref == "m") "Searching for men online…" else "Searching for someone online…")
         w { val here = hereCountry(); flyTo(t, here) }
     }
@@ -444,7 +446,6 @@ class AppModel(val act: MainActivity) : WorldUi {
 
     private fun startRealtime() {
         if (started) return; started = true
-        loadOnline(true)
         unsubChats = db.collection("chats").whereArrayContains("members", uid!!).addSnapshotListener { snap, _ ->
             if (snap == null) return@addSnapshotListener
             val s = store!!
@@ -480,7 +481,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     fun onResume() {
         visible = true; resumeUpdate()
         if (uid == null) return
-        presence(false); loadOnline(false); if (finding) joinQueue()
+        presence(false); if (finding) joinQueue()
         if (gateOn) { pokeGate(); return }
         if (me != null && System.currentTimeMillis() - lastLocCheck > 60000) { lastLocCheck = System.currentTimeMillis(); scope.launch { syncLocation() } }
         checkUpdate()

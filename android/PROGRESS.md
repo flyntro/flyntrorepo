@@ -126,3 +126,9 @@ Tested in the cloud container: unit tests (flight Pristina→Tokyo, loop flight,
 - While the jet flies the person can ZOOM (two-finger pinch; wheel on the web; double-tap resets) but never rotate: one finger does nothing.
   Zoom range 0.35 (close) to 2.5 (far) times the automatic distance, remembered (`save.view.zoom`). A hint "Pinch to zoom in or out" shows at the bottom
   for 10 s after take-off (hidden when the person pinches or the jet lands). Web `viewOn()` / `showPinchHint`; Android `World.viewOn`, `viewZoom`, `PinchHint`.
+
+## 1.11.0 (versionCode 12)
+- No dots or rings for people on the globe any more (owner): neither real people nor the demo ones (TEST). `World.visibleNow` is false; the list of people
+  online is no longer loaded (saves up to 40 Firestore reads per open). privacy.html no longer says "your city appears as a dot on the globe"
+  (both legal pages and LEGAL_VERSION set to 2026-12-03). The profile city is still stored; it is shown only through FLY / the chat.
+- The two chips at the top (country / status) are hidden while the jet flies (owner): `body.flying .status` on the web, `AppModel.inFlight` on Android.

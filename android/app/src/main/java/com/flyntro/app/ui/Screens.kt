@@ -36,7 +36,7 @@ fun AppScreen(m: AppModel) {
     Box(Modifier.fillMaxSize()) {
         if (m.phase == "app") {
             Hud(m)
-            StatusChips(m)
+            AnimatedVisibility(!m.inFlight, enter = fadeIn(tween(350)), exit = fadeOut(tween(350))) { StatusChips(m) }
         }
         AnimatedVisibility(m.dockShown && m.phase == "app", Modifier.align(Alignment.BottomCenter),
             enter = slideInVertically(tween(350)) { it * 14 / 10 } + fadeIn(tween(350)), exit = slideOutVertically(tween(350)) { it * 14 / 10 } + fadeOut(tween(350))) { Dock(m) }

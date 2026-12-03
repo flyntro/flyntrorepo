@@ -74,8 +74,8 @@ class World(val ui: WorldUi) {
         f.copy(ll2v(42.6629, 21.6655)).sub(p).normalize()
     }
 
-    /** the person you fly to has no dot: you only see who it is in the chat */
-    fun visibleNow(x: Person) = x !== target && (pref == "all" || x.g == pref) && !(x.demo && signedInWithProfile) && !blocked.contains(x.id)
+    /** no dots or rings for people on the globe (owner, 2026-12-03): nobody sees where others are; you only meet them through FLY and the chat */
+    @Suppress("UNUSED_PARAMETER") fun visibleNow(x: Person) = false
     fun highlight() { for (x in people) { x.markerVisible = visibleNow(x); x.highlighted = x === target } }
 
     fun pathPos(sv: Double): V3 = A.clone().applyAxisAngle(axis, sv).normalize()

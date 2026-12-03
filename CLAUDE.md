@@ -96,6 +96,8 @@ Read receipts: `chats/{id}.seen.{uid}` (server time the person last viewed the c
 
 - **Who you fly to is a surprise** (owner, 2026-12-03): during the flight there is no name tag, no yellow dot, no name in toasts or status text, and the destination city's normal map label stays hidden (`S.hideDest`, `setDest`, `destAllowed`) until the chat has been closed; after touchdown the city name fades in above the jet (`targetLabel`, `#landLabel`; Android `LandingDraw`), and the person is only shown when the chat opens.
 
+- **Globe has no people dots** (owner, 2026-12-03): no pink / blue dots or rings for real or demo people (`highlight()` hides all markers; the online list is no longer loaded). **No chips at the top while the jet flies** (`body.flying .status`; Android `inFlight`). Both shown again when parked.
+
 ## Android app (native, `android/`)
 Kotlin + Jetpack Compose + OpenGL ES 3.0, package `com.flyntro.app`, same Firebase project and data as the web app. Targets Android 17 (compileSdk 37.1, targetSdk 37), runs on Android 8.0+. In-app updates (Updater.kt). Version history and build steps in `android/PROGRESS.md`. Plan, code map and release steps: `android/PROGRESS.md`. APK: https://flyntro.github.io/flyntrorepo/download/flyntro.apk (+ `download/android-version.json` for the in-app update notice). Signing key is NOT in git (owner has it). Any web feature change should also be made in the Android app.
 
