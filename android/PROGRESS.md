@@ -180,3 +180,8 @@ Tested in the cloud container: unit tests (flight Pristina→Tokyo, loop flight,
 - Real cause of "I lose the jet after closing the chat" (owner): the first touch on the globe while parked started explore mode from the CAMERA's position (a few hundred
   miles south of the jet, looking straight down), so the jet was off screen (-47 % in the test) until the person zoomed out. `startExplore` now starts right above the jet
   when `mode == "landed"` (web `startExplore`). Test: `AfterLandingTouch`.
+
+## 1.12.7 (versionCode 20)
+- Moving the map after a landing (owner): the view no longer jumps. Parked after a flight, explore mode keeps the chase camera exactly as it is (`rig`: camera, target and up are
+  turned around the globe's centre by the drag; the pinch scales the distance from the jet). Before, it jumped to a camera looking straight down at the globe's centre (1.12.6 put it
+  above the jet, still a jump). Before the first flight (idle) the old orbit view is unchanged. Web `S.rig` / `rig`. Test: `AfterLandingTouch`.

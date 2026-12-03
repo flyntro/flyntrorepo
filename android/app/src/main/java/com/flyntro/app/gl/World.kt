@@ -35,6 +35,7 @@ class World(val ui: WorldUi) {
 
     // ---- flight state S ----
     var explore = false
+    private var rig = false; private val rigPos = V3(); private val rigLook = V3(); private val rigUp = V3(); private var rigD0 = 1.07
     val p = ll2v(42.6629, 21.1655)
     val f = V3()
     var alt = GEAR_H
@@ -95,8 +96,11 @@ class World(val ui: WorldUi) {
     // ---------- explore ----------
     fun startExplore() {
         if (explore) return
-        val ll = v2ll(if (mode == "landed") p else camPos); val d = camPos.length()   // parked after a flight: the view starts right above the jet (not under the tilted chase camera, where the jet was off screen)
-        oLat = clamp(ll.lat, -85.0, 85.0); tLat = oLat; oLng = ll.lng; tLng = oLng; oDist = clamp(d, 1.04, 4.0); tDist = oDist
+        val ll = v2ll(camPos); val d = camPos.length()
+        oLat = clamp(ll.lat, -85.0, 85.0); tLat = oLat; oLng = ll.lng; tLng = oLng
+        if (mode == "landed") {   // parked after a flight: the view starts exactly as it is (the chase camera) and the drag moves it from there: no jump
+            rig = true; rigPos.copy(camPos); rigLook.copy(camLook); rigUp.copy(camUp); rigD0 = max(d, 1.002); oDist = rigD0; tDist = rigD0
+        } else { rig = false; oDist = clamp(d, 1.04, 4.0); tDist = oDist }
         explore = true
     }
 
@@ -243,8 +247,17 @@ class World(val ui: WorldUi) {
         if (explore) {
             val k = min(1.0, dt * 10)
             oLat += (tLat - oLat) * k; oLng += (tLng - oLng) * k; oDist += (tDist - oDist) * k
-            camPos.copy(ll2v(oLat, oLng, oDist)); camLook.set(0.0, 0.0, 0.0)
-            camUp.lerp(V3(0.0, 1.0, 0.0), min(1.0, dt * 5)).normalize()
+            if (rig) {   // the whole view (camera, target, up) is turned around the globe's centre like the camera moved over the map; the pinch scales its distance from the jet
+                val a0 = rigPos.clone().normalize(); val a = ll2v(oLat, oLng, 1.0).normalize()
+                val ax = a0.clone().cross(a); val s = ax.length(); val ang = atan2(s, a0.dot(a))
+                val pos = rigPos.clone(); val look = rigLook.clone(); val up = rigUp.clone()
+                if (s > 1e-9) { ax.mul(1 / s); pos.applyAxisAngle(ax, ang); look.applyAxisAngle(ax, ang); up.applyAxisAngle(ax, ang) }
+                val ratio = max(oDist - 1, 1e-4) / max(rigD0 - 1, 1e-4)
+                camPos.copy(pos.sub(look).mul(ratio).add(look)); camLook.copy(look); camUp.copy(up).normalize()
+            } else {
+                camPos.copy(ll2v(oLat, oLng, oDist)); camLook.set(0.0, 0.0, 0.0)
+                camUp.lerp(V3(0.0, 1.0, 0.0), min(1.0, dt * 5)).normalize()
+            }
         } else if (mode == "intro") {
             spin += dt * 0.08; val ll = v2ll(p)
             sphereLerp(camPos, ll2v(ll.lat - 6, ll.lng + sin(spin) * 6, 2.6), min(1.0, dt * 1.5)); camUp.set(0.0, 1.0, 0.0); camLook.set(0.0, 0.0, 0.0)
@@ -309,7 +322,7 @@ class World(val ui: WorldUi) {
         tLng -= dx * k / max(0.25, cos(tLat * D))
         tLat = clamp(tLat + dy * k, -85.0, 85.0)
     }
-    fun exploreZoom(factor: Double) { tDist = clamp(tDist * factor, 1.04, 4.0) }
+    fun exploreZoom(factor: Double) { tDist = clamp(tDist * factor, if (rig) 1.0 + 0.25 * (rigD0 - 1.0) else 1.04, 4.0) }
     fun viewDrag(dx: Double, dy: Double) { tYaw -= dx * 0.0075; tPitch = clamp(tPitch + dy * 0.0065, -1.25, 1.45) }
     fun viewZoom(factor: Double) { tZoom = clamp(tZoom * factor, 0.35, ZOOM_MAX) }
     fun resetView() { tYaw = 0.0; tPitch = 0.0; tZoom = 1.0 }

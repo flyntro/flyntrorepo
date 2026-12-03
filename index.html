@@ -13,7 +13,7 @@
 <title>Flyntro: Meet Someone Anywhere in the World</title>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261203105240';
+window.APP_VERSION='20261203110218';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -1493,10 +1493,13 @@ $('closeChats').onclick = () => $('chats').classList.remove('open');
 setPref(save.pref);
 /* ---------- spin and zoom the globe (whenever the jet is parked and the chat is closed) ---------- */
 const orbit = { lat: 30, lng: 20, dist: 2.6, tLat: 30, tLng: 20, tDist: 2.6 };
+const rig = { pos: new V3(), look: new V3(), up: new V3(), d0: 1.07 }, expMin = () => S.rig ? 1 + 0.25 * (rig.d0 - 1) : 1.04;
 function startExplore() {
   if (S.explore) return;
-  const ll = v2ll(S.mode === 'landed' ? S.p : camPos), d = camPos.length();   // parked after a flight: the view starts right above the jet (it used to start under the tilted chase camera, a few hundred miles south, so the jet was off screen)
-  orbit.lat = orbit.tLat = clamp(ll.lat, -85, 85); orbit.lng = orbit.tLng = ll.lng; orbit.dist = orbit.tDist = clamp(d, 1.04, 4);
+  const ll = v2ll(camPos), d = camPos.length();
+  orbit.lat = orbit.tLat = clamp(ll.lat, -85, 85); orbit.lng = orbit.tLng = ll.lng;
+  if (S.mode === 'landed') { S.rig = true; rig.pos.copy(camPos); rig.look.copy(camLook); rig.up.copy(camUp); rig.d0 = Math.max(d, 1.002); orbit.dist = orbit.tDist = rig.d0; }   // parked after a flight: the view starts exactly as it is (the chase camera) and the drag moves it from there: no jump
+  else { S.rig = false; orbit.dist = orbit.tDist = clamp(d, 1.04, 4); }
   S.explore = true;
 }
 const canExplore = () => $('overlay').classList.contains('hide') && (S.mode === 'idle' || S.mode === 'landed') && !$('sheet').classList.contains('open') && !$('chats').classList.contains('open') && !$('acctPanel').classList.contains('open');
@@ -1516,12 +1519,12 @@ canvas.addEventListener('pointermove', e => {
     orbit.tLng -= dx * k / Math.max(0.25, Math.cos(orbit.tLat * D));
     orbit.tLat = clamp(orbit.tLat + dy * k, -85, 85);
   } else if (ptrs.size === 2) {
-    const d = pinchDist(); orbit.tDist = clamp(orbit.tDist * pinch0 / d, 1.04, 4); pinch0 = d;
+    const d = pinchDist(); orbit.tDist = clamp(orbit.tDist * pinch0 / d, expMin(), 4); pinch0 = d;
   }
 });
 const ptrEnd = e => { ptrs.delete(e.pointerId); if (ptrs.size === 2) pinch0 = pinchDist(); };
 canvas.addEventListener('pointerup', ptrEnd); canvas.addEventListener('pointercancel', ptrEnd);
-canvas.addEventListener('wheel', e => { if (!canExplore()) return; startExplore(); orbit.tDist = clamp(orbit.tDist * (e.deltaY > 0 ? 1.12 : 0.89), 1.04, 4); }, { passive: true });
+canvas.addEventListener('wheel', e => { if (!canExplore()) return; startExplore(); orbit.tDist = clamp(orbit.tDist * (e.deltaY > 0 ? 1.12 : 0.89), expMin(), 4); }, { passive: true });
 
 /* ---------- loop ---------- */
 const tmpM = new THREE.Matrix4(), bankQ = new THREE.Quaternion(), pitchQ = new THREE.Quaternion(), Z = new V3(0, 0, 1), X = new V3(1, 0, 0);
@@ -1655,8 +1658,15 @@ function step(dt) {
     // the user is spinning / zooming the globe
     const k = Math.min(1, dt * 10);
     orbit.lat += (orbit.tLat - orbit.lat) * k; orbit.lng += (orbit.tLng - orbit.lng) * k; orbit.dist += (orbit.tDist - orbit.dist) * k;
-    camPos.copy(ll2v(orbit.lat, orbit.lng, orbit.dist)); camLook.set(0, 0, 0);
-    camUp.lerp(new V3(0, 1, 0), Math.min(1, dt * 5)).normalize();
+    if (S.rig) {   // the whole view (camera, target, up) is turned around the globe's centre like the camera moved over the map; the pinch scales its distance from the jet
+      const a0 = rig.pos.clone().normalize(), a = ll2v(orbit.lat, orbit.lng, 1).normalize(), ax = new V3().crossVectors(a0, a), s = ax.length(), ang = Math.atan2(s, a0.dot(a));
+      const pos = rig.pos.clone(), look = rig.look.clone(), up = rig.up.clone();
+      if (s > 1e-9) { ax.divideScalar(s); pos.applyAxisAngle(ax, ang); look.applyAxisAngle(ax, ang); up.applyAxisAngle(ax, ang); }
+      camPos.copy(pos.sub(look).multiplyScalar(Math.max(orbit.dist - 1, 1e-4) / Math.max(rig.d0 - 1, 1e-4)).add(look)); camLook.copy(look); camUp.copy(up).normalize();
+    } else {
+      camPos.copy(ll2v(orbit.lat, orbit.lng, orbit.dist)); camLook.set(0, 0, 0);
+      camUp.lerp(new V3(0, 1, 0), Math.min(1, dt * 5)).normalize();
+    }
     cityLabel(S.camCity, cityW);
   } else if (S.mode === 'intro') {
     spin += dt * 0.08; const ll = v2ll(S.p);

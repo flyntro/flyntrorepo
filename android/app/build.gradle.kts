@@ -18,8 +18,8 @@ android {
         applicationId = "com.flyntro.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 19
-        versionName = "1.12.6"
+        versionCode = 20
+        versionName = "1.12.7"
     }
     signingConfigs {
         create("release") {

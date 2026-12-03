@@ -38,10 +38,17 @@ class AfterLandingTouch {
         val t = Person("x", "f", "Emma", 24, "Mexico City", "Mexico", 19.43, -99.13, "#fff", "#000", ""); w.people.add(t); w.flyTo(t, "Kosovo")
         var time = 0.0; while (w.mode != "landed" && time < 900) { w.step(1 / 60.0); time += 1 / 60.0 }
         repeat(180) { w.step(1 / 60.0) }
-        w.startExplore(); repeat(60) { w.step(1 / 60.0) }
-        val q = V3(); w.viewProj.project(w.jetPos, q)
-        val x = (q.x + 1) * 50; val y = (1 - q.y) * 50
-        println("AFTER TOUCH: jet at x=${x.toInt()}% y=${y.toInt()}%")
-        org.junit.Assert.assertTrue("jet stays near the middle of the screen after a touch: $x,$y", x in 30.0..70.0 && y in 30.0..70.0)
+        fun at(): Triple<Double, Double, Double> { val q = V3(); w.viewProj.project(w.jetPos, q); return Triple((q.x + 1) * 50, (1 - q.y) * 50, w.camPos.distanceTo(w.jetPos)) }
+        val before = at()
+        w.startExplore(); w.step(1 / 60.0)
+        val first = at()
+        println("AFTER TOUCH: before $before, first frame $first")
+        org.junit.Assert.assertTrue("no jump when the touch starts: $before -> $first", Math.abs(before.first - first.first) < 2 && Math.abs(before.second - first.second) < 2 && Math.abs(before.third / first.third - 1) < 0.05)
+        repeat(60) { w.exploreDrag(0.0, 3.0, 892.0); w.step(1 / 60.0) }
+        val moved = at(); println("after a drag: $moved")
+        org.junit.Assert.assertTrue("the drag moves the map: $moved", Math.abs(moved.first - first.first) + Math.abs(moved.second - first.second) > 5)
+        org.junit.Assert.assertTrue("camera keeps its distance from the jet: $moved", Math.abs(moved.third / first.third - 1) < 0.25)
+        repeat(60) { w.exploreZoom(1.05); w.step(1 / 60.0) }
+        println("after zooming out: ${at()}")
     }
 }
