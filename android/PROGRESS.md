@@ -156,3 +156,6 @@ Tested in the cloud container: unit tests (flight Pristina→Tokyo, loop flight,
 ## 1.12.1 (versionCode 14)
 - The landing name (city + country, big letters above the jet) keeps its place: map names (countries, cities) that touch it fade away, and its black shadow is stronger
   (owner: "JAPAN" overlapped "TOKYO"). Web `landBox` in `targetLabel` / `updateLabels`; Android `Labels.update` + `LabelSprites.landingTex`.
+
+## 1.12.2 (versionCode 15)
+- Read ticks (✓ sent, ✓✓ seen) are no longer on every message: shown once, under the last message I sent (owner). Web `tkLine` / `refreshTicks`; Android `ChatSheet` (`__ticks` item).

@@ -13,7 +13,7 @@
 <title>Flyntro: Meet Someone Anywhere in the World</title>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261203100723';
+window.APP_VERSION='20261203101213';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -157,7 +157,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .btn:disabled{opacity:.45}
 .messages{flex:1;min-height:80px;overflow:auto;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:14px;background:#00000025;touch-action:pan-y;user-select:text;-webkit-user-select:text}
 .moremsg{align-self:center;padding:6px 12px;border-radius:999px;background:#ffffff12;border:1px solid var(--line);font-size:12px;color:#bcd2e4}
-.bubble .tk{margin-left:1px;font-size:11px;letter-spacing:-5.5px;padding-right:5px;opacity:.55;white-space:nowrap}.bubble .tk.seen{color:#54e1ff;opacity:1}
+.tkline{align-self:flex-end;margin:-3px 6px 0 0;font-size:11px;line-height:14px;letter-spacing:-5.5px;padding-right:5px;opacity:.55;white-space:nowrap}.tkline.seen{color:#54e1ff;opacity:1}
 .bubble.still{animation:none}.bubble.pending{opacity:.6}
 .bubble{max-width:82%;padding:8px 11px;border-radius:14px 14px 14px 4px;background:#ffffff14;font-size:13px;overflow-wrap:anywhere;animation:pop .25s}
 .mine{align-self:flex-end;background:#2678d8;border-radius:14px 14px 4px 14px}
@@ -1356,7 +1356,6 @@ function bubble(text, who, id, still, before) {   // keeps your place if you scr
   const m = $('messages'), stick = !before && (who === 'me' || nearBottom());
   const b = document.createElement('div'); b.className = 'bubble' + (who === 'me' ? ' mine' : who === 'sys' ? ' sys' : '') + (still ? ' still' : '');
   b.textContent = text; if (id) b.dataset.id = id;
-  if (who === 'me' && id) { const tk = document.createElement('span'); tk.className = 'tk'; b.appendChild(tk); }   // delivery ticks: one = sent, two = seen
   if (before) m.insertBefore(b, before); else m.appendChild(b);
   if (stick) toBottom(); return b;
 }
@@ -2090,12 +2089,12 @@ function paintChat(cv, keep) {
   if (chatView !== cv) return;
   const box = $('messages'), stick = !keep && (!cv.painted || nearBottom());
   const list = [...cv.msgs.values()].filter(m => m.t >= cv.floor).sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1));
-  let prev = cv.more || cv.sys, newMine = false;
+  let prev = cv.more || cv.sys, newMine = false; tkLine.remove();   // (the tick line is put back under the last sent message by refreshTicks)
   for (const m of list) {
     let el = cv.els.get(m.id);
     if (!el) {
       el = document.createElement('div'); el.className = 'bubble' + (m.from === SESSION.uid ? ' mine' : '') + (cv.painted ? '' : ' still');
-      el.textContent = m.text; if (m.from === SESSION.uid) { const tk = document.createElement('span'); tk.className = 'tk'; el.appendChild(tk); if (cv.painted) newMine = true; }
+      el.textContent = m.text; el.dataset.id = m.id; if (m.from === SESSION.uid && cv.painted) newMine = true;
       cv.els.set(m.id, el);
     }
     el.classList.toggle('pending', !!m.pend);
@@ -2108,15 +2107,17 @@ function paintChat(cv, keep) {
   cv.painted = true;
   refreshTicks(cv);
 }
-// one tick = sent, two ticks = the other person has seen it (their "seen" time is in the chat document, so it costs no extra reads)
+// One tick = sent, two ticks = the other person has seen it (their "seen" time is in the chat document, so it costs no extra reads).
+// Shown once, under the last message I sent, not on every bubble.
+const tkLine = document.createElement('div'); tkLine.className = 'tkline';
 function refreshTicks(cv) {
   const c = realChats.get(cv.id), so = c ? c.seenOther : tms(cv.d0 && cv.d0.seen && cv.d0.seen[cv.p.uid]);
-  cv.els.forEach((el, id) => {
-    const m = cv.msgs.get(id), tk = el.lastChild; if (!m || m.from !== SESSION.uid || !tk || tk.nodeType !== 1) return;
-    const seen = !m.pend && !!so && m.t <= so, txt = m.pend ? '' : seen ? '✓✓' : '✓';
-    if (tk.textContent !== txt) tk.textContent = txt;
-    tk.classList.toggle('seen', seen);
-  });
+  const mine = $('messages').querySelectorAll('.bubble.mine'); let last = null, m = null;
+  for (let i = mine.length - 1; i >= 0 && !last; i--) { const mm = cv.msgs.get(mine[i].dataset.id); if (mm && mm.from === SESSION.uid && !mm.pend) { last = mine[i]; m = mm; } }
+  if (!last) { tkLine.remove(); return; }
+  const seen = !!so && m.t <= so, near = nearBottom();
+  tkLine.textContent = seen ? '✓✓' : '✓'; tkLine.classList.toggle('seen', seen);
+  if (last.nextSibling !== tkLine) { last.after(tkLine); if (near) toBottom(); }
 }
 function markSeen(cv) {   // "seen" for the other person: one small write per burst of messages, only while the chat is on screen
   if (seenTimer) return;

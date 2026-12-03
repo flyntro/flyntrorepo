@@ -62,7 +62,7 @@ fun BoxScope.ChatSheet(m: AppModel) {
         val online = m.headerOnline; m.headerTick   // (read here so the header is drawn again when the profile or "Online" changes)
         LaunchedEffect(m.scrollToEnd) {
             if (m.messages.isEmpty()) return@LaunchedEffect
-            val last = m.messages.size - 1 + (if (m.moreBtn) 1 else 0)
+            val last = m.messages.size + (if (m.moreBtn) 1 else 0)   // (+1: the tick line under my last message; scrollToItem clamps)
             val lastVis = list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
             if (m.messages.last().who == "me" || lastVis >= last - 3 || list.layoutInfo.totalItemsCount <= 1) list.scrollToItem(last)
         }
@@ -92,8 +92,19 @@ fun BoxScope.ChatSheet(m: AppModel) {
             }
             LazyColumn(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0x25000000)), state = list,
                 contentPadding = PaddingValues(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                val lastMine = m.messages.indexOfLast { it.who == "me" && !it.id.startsWith("#") && !it.pending }   // ticks are shown once, under the last message I sent
                 m.messages.forEachIndexed { i, it ->
-                    item(key = it.id) { Bubble(it, m.seenOther) }
+                    item(key = it.id) { Bubble(it) }
+                    if (i == lastMine) item(key = "__ticks") {
+                        val seen = m.seenOther > 0 && it.at > 0 && it.at <= m.seenOther
+                        Box(Modifier.fillMaxWidth().padding(end = 6.dp).offset(y = (-3).dp), contentAlignment = Alignment.CenterEnd) {
+                            Box(Modifier.alpha(if (seen) 1f else 0.55f)) {
+                                Text("✓", style = Ui.sans(11.sp, 400, if (seen) Ui.acc else Ui.text))
+                                if (seen) Text("✓", style = Ui.sans(11.sp, 400, Ui.acc), modifier = Modifier.offset(x = 4.dp))
+                            }
+                            if (seen) Spacer(Modifier.width(4.dp))
+                        }
+                    }
                     if (i == 0 && m.moreBtn) item(key = "__more") {
                         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                             Text("Load earlier messages", style = Ui.sans(12.sp, 400, Ui.soft), modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0x12FFFFFF)).border(1.dp, Ui.line, RoundedCornerShape(999.dp))
@@ -113,7 +124,7 @@ fun BoxScope.ChatSheet(m: AppModel) {
 }
 
 @Composable
-fun Bubble(it: ChatItem, seenOther: Long) {
+fun Bubble(it: ChatItem) {
     when (it.who) {
         "sys" -> Text(it.text, style = Ui.sans(11.sp, 400, Ui.muted), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         else -> {
@@ -122,15 +133,6 @@ fun Bubble(it: ChatItem, seenOther: Long) {
                 val shape = if (mine) RoundedCornerShape(14.dp, 14.dp, 4.dp, 14.dp) else RoundedCornerShape(14.dp, 14.dp, 14.dp, 4.dp)
                 Row(Modifier.widthIn(max = maxWidth * 0.82f).alpha(if (it.pending) 0.6f else 1f).clip(shape).background(if (mine) Color(0xFF2678D8) else Color(0x14FFFFFF)).padding(horizontal = 11.dp, vertical = 8.dp), verticalAlignment = Alignment.Bottom) {
                     Text(it.text, style = Ui.sans(13.sp, 400), modifier = Modifier.weight(1f, false))
-                    if (mine && !it.id.startsWith("#") && !it.pending) {
-                        val seen = seenOther > 0 && it.at > 0 && it.at <= seenOther
-                        Spacer(Modifier.width(4.dp))
-                        Box(Modifier.alpha(if (seen) 1f else 0.55f)) {
-                            Text("✓", style = Ui.sans(11.sp, 400, if (seen) Ui.acc else Ui.text))
-                            if (seen) Text("✓", style = Ui.sans(11.sp, 400, Ui.acc), modifier = Modifier.offset(x = 4.dp))
-                        }
-                        if (seen) Spacer(Modifier.width(4.dp))
-                    }
                 }
             }
         }
