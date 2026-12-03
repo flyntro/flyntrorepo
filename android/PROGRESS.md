@@ -200,3 +200,6 @@ Tested in the cloud container: unit tests (flight Pristina→Tokyo, loop flight,
 ## 1.13.3 (versionCode 24)
 - Top-left logo has no pill background any more: the word has a thin dark outline + soft shadow so it stays readable on bright land or sea (web `.wm-s svg`, Android `Ticket(small)`).
 - System splash (Android 12+): only the word mark on the dark background, no icon container (`values-v31/themes.xml`, `drawable/splash_logo.xml`).
+
+## 1.13.4 (versionCode 25)
+- Top-left logo: gradient word with only a soft dark shadow around it (no outline), owner's choice.

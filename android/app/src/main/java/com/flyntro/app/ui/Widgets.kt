@@ -206,9 +206,10 @@ fun Ticket(fontSize: TextUnit = 34.sp, small: Boolean = false) {
             val k = this.size.width / 6602f
             scale(k, k, Offset.Zero) {
                 translate(-60f, 1470f) {
-                    // dark outline so the word stays readable on bright land or sea (chip has no background)
+                    // soft dark shadow around the word (no box, no hard outline) so it stays readable on bright land or sea
                     if (small) {
-                        drawPath(path, Color(0xFF030C18), style = Stroke(width = 200f, join = StrokeJoin.Round))
+                        for ((wd, al) in listOf(620f to 0.10f, 460f to 0.14f, 320f to 0.2f, 200f to 0.28f))
+                            drawPath(path, Color(0xFF020812).copy(alpha = al), style = Stroke(width = wd, join = StrokeJoin.Round))
                     }
                     drawPath(path, Brush.linearGradient(listOf(Color(0xFF22D3EE), Color(0xFF2563EB)), Offset(60f, -1470f), Offset(6662f, 480f)), style = Fill)
                 }
