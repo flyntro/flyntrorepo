@@ -193,3 +193,6 @@ Tested in the cloud container: unit tests (flight Pristina→Tokyo, loop flight,
 
 ## 1.13.1 (versionCode 22)
 - New app icon (owner chose #16): the word "flyntro" (Manrope ExtraBold outlines) in a cyan→blue gradient on a dark navy background. Android adaptive icon (`ic_launcher_foreground/background.xml`), web icons in `icons/` (favicon = the letter f).
+
+## 1.13.2 (versionCode 23)
+- In-app logo (login/loading screen and the chip at the top left) is now only the word "flyntro" in the cyan→blue gradient, no ticket (`Ticket()` in Widgets.kt draws the Manrope outline path). Web: `.wm` + `#wmP`.

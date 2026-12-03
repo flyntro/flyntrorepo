@@ -192,33 +192,23 @@ fun Flag(country: String, h: Dp = 11.dp) {
     AsyncImage(url, country, Modifier.height(h).width(h * 1.5f).clip(RoundedCornerShape(3.dp)).border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(3.dp)), contentScale = ContentScale.Crop)
 }
 
-/** logo #39 "Boarding pass": a ticket with FLYNTRO, a dashed stub and the top-view jet */
+/** logo: the word "flyntro" (Manrope ExtraBold outlines), cyan to blue gradient, no box; `small` = the chip at the top left */
+private const val WORD = "M230 0V-1076Q230 -1117 232.0 -1169.0Q234 -1221 248.5 -1274.0Q263 -1327 302 -1370Q352 -1426 410.5 -1446.5Q469 -1467 524.0 -1468.5Q579 -1470 618 -1470H752V-1250H628Q564 -1250 533.0 -1217.5Q502 -1185 502 -1140V0ZM60 -870V-1080H752V-870ZM932 0V-1470H1204V0ZM1642 480 1850 -92 1854 76 1384 -1080H1666L1982 -262H1918L2232 -1080H2504L1894 480ZM3380 0V-510Q3380 -547 3376.0 -604.5Q3372 -662 3351.0 -720.0Q3330 -778 3282.5 -817.0Q3235 -856 3148 -856Q3113 -856 3073.0 -845.0Q3033 -834 2998.0 -802.5Q2963 -771 2940.5 -710.0Q2918 -649 2918 -548L2762 -622Q2762 -750 2814.0 -862.0Q2866 -974 2970.5 -1043.0Q3075 -1112 3234 -1112Q3361 -1112 3441.0 -1069.0Q3521 -1026 3565.5 -960.0Q3610 -894 3629.0 -822.5Q3648 -751 3652.0 -692.0Q3656 -633 3656 -606V0ZM2642 0V-1080H2884V-722H2918V0ZM4564 0Q4452 21 4344.5 18.5Q4237 16 4152.5 -19.5Q4068 -55 4024 -134Q3984 -208 3982.0 -284.5Q3980 -361 3980 -458V-1380H4252V-474Q4252 -411 4253.5 -360.5Q4255 -310 4274 -280Q4310 -223 4389.0 -218.0Q4468 -213 4564 -226ZM3796 -870V-1080H4564V-870ZM4804 0V-1080H5044V-816L5018 -850Q5039 -906 5074.0 -952.0Q5109 -998 5160 -1028Q5199 -1052 5245.0 -1065.5Q5291 -1079 5340.0 -1082.5Q5389 -1086 5438 -1080V-826Q5393 -840 5333.5 -835.5Q5274 -831 5226 -808Q5178 -786 5145.0 -749.5Q5112 -713 5095.0 -663.5Q5078 -614 5078 -552V0ZM6114 30Q5951 30 5828.0 -43.0Q5705 -116 5636.5 -244.5Q5568 -373 5568 -540Q5568 -709 5638.0 -837.5Q5708 -966 5831.0 -1038.0Q5954 -1110 6114 -1110Q6277 -1110 6400.5 -1037.0Q6524 -964 6593.0 -835.5Q6662 -707 6662 -540Q6662 -372 6592.5 -243.5Q6523 -115 6399.5 -42.5Q6276 30 6114 30ZM6114 -224Q6245 -224 6309.5 -312.5Q6374 -401 6374 -540Q6374 -684 6308.5 -770.0Q6243 -856 6114 -856Q6025 -856 5968.0 -816.0Q5911 -776 5883.5 -705.0Q5856 -634 5856 -540Q5856 -395 5921.5 -309.5Q5987 -224 6114 -224Z"
 @Composable
 fun Ticket(fontSize: TextUnit = 34.sp, small: Boolean = false) {
-    val jet = remember { Icons.path("M50 3C54 9 55 17 55 26L55 40L95 64L95 71L55 60L55 78L68 89L68 95L50 90L32 95L32 89L45 78L45 60L5 71L5 64L45 40L45 26C45 17 46 9 50 3Z").asComposePath() }
-    val em = with(androidx.compose.ui.platform.LocalDensity.current) { fontSize.toDp() }
-    val shape = RoundedCornerShape(em * 0.2f)
-    var m = Modifier.then(if (small) Modifier.height(42.dp).shadow(10.dp, shape).background(Color(0x9904101C), shape) else Modifier)
-        .border(em * 0.07f, Color.White, shape)
-        .padding(start = em * (if (small) 0.7f else 0.56f), end = em * (if (small) 0.6f else 0.5f), top = if (small) 0.dp else em * 0.3f, bottom = if (small) 0.dp else em * 0.3f)
-    Box {
-        Row(m.height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
-            Text("FLYNTRO", style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight.ExtraBold, fontSize = fontSize, letterSpacing = fontSize * 0.12f, color = Color.White, lineHeight = fontSize))
-            Spacer(Modifier.width(em * 0.4f))
-            Canvas(Modifier.fillMaxHeight().width(em * 0.05f)) {
-                val dash = PathEffect.dashPathEffect(floatArrayOf(this.size.width * 3, this.size.width * 3))
-                drawLine(Ui.acc, Offset(this.size.width / 2, 0f), Offset(this.size.width / 2, this.size.height), this.size.width, pathEffect = dash)
+    val path = remember { Icons.path(WORD).asComposePath() }
+    val wDp = if (small) 96.dp else 240.dp
+    val hDp = wDp * (1950f / 6602f)
+    val shape = RoundedCornerShape(21.dp)
+    val m = if (small) Modifier.height(42.dp).shadow(10.dp, shape).background(Color(0x9904101C), shape).padding(horizontal = 14.dp) else Modifier
+    Box(m, contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size(wDp, hDp)) {
+            val k = this.size.width / 6602f
+            scale(k, k, Offset.Zero) {
+                translate(-60f, 1470f) {
+                    drawPath(path, Brush.linearGradient(listOf(Color(0xFF22D3EE), Color(0xFF2563EB)), Offset(60f, -1470f), Offset(6662f, 480f)), style = Fill)
+                }
             }
-            Spacer(Modifier.width(em * 0.4f))
-            Canvas(Modifier.size(em * 0.9f)) {
-                val k = this.size.width / 100f
-                scale(k, k, Offset.Zero) { rotate(90f, Offset(50f, 50f)) { drawPath(jet, Color.White, style = Fill) } }
-            }
-        }
-        if (!small) {
-            val r = em * 0.1f
-            Box(Modifier.align(Alignment.CenterStart).offset(x = -em * 0.13f).size(r * 2).clip(CircleShape).background(Color(0xFF050B14)))
-            Box(Modifier.align(Alignment.CenterEnd).offset(x = em * 0.13f).size(r * 2).clip(CircleShape).background(Color(0xFF050B14)))
         }
     }
 }
