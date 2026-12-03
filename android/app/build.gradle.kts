@@ -18,8 +18,8 @@ android {
         applicationId = "com.flyntro.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 12
-        versionName = "1.11.0"
+        versionCode = 13
+        versionName = "1.12.0"
     }
     signingConfigs {
         create("release") {
@@ -73,6 +73,18 @@ dependencies {
 }
 
 android.testOptions.unitTests.isReturnDefaultValues = true
-dependencies { testImplementation("junit:junit:4.13.2") }
+android.testOptions.unitTests.isIncludeAndroidResources = true   // (Robolectric: the merged manifest lists the Firebase components)
+dependencies {
+    testImplementation("junit:junit:4.13.2")
+    // FlyEmulatorTest: the Android FLY + chat code against the Firebase emulators, together with the web app's code (runs only when they are up)
+    testImplementation("org.robolectric:robolectric:4.18.1")
+}
+tasks.withType<Test>().configureEach {
+    // FlyEmulatorTest runs only when FLYNTRO_PEER points to the web peer script (../tests/webpeer.mjs, see tests/README.md);
+    // ROBOLECTRIC_DEPS = a folder that holds android-all-instrumented-*.jar (no download)
+    val peer = System.getenv("FLYNTRO_PEER")
+    if (peer == null) exclude("**/FlyEmulatorTest*") else environment("FLYNTRO_PEER", peer)
+    System.getenv("ROBOLECTRIC_DEPS")?.let { systemProperty("robolectric.offline", "true"); systemProperty("robolectric.dependency.dir", it) }
+}
 
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }

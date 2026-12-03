@@ -29,7 +29,9 @@ class ChatItem(val id: String, val text: String, val who: String, at: Long = 0L,
     var at by mutableLongStateOf(at)
     var pending by mutableStateOf(pending)
 }
-class RealChat(val id: String, val other: String, val last: String, val lastFrom: String, val t: Long, val seenOther: Long, val seenMe: Long) { var unread = false }
+/** one of my chats, as the chats listener last saw it (d = the chat document, mt = time of the newest message, ok = FLY paired us) */
+class RealChat(val id: String, val other: String, val d: Map<String, Any?>, val pend: Boolean, val mt: Long, val last: String, val lastFrom: String,
+               val t: Long, val seenOther: Long, val seenMe: Long, val ok: Boolean) { var unread = false }
 class ChatRow(val p: Person, val title: String, val sub: String, val unread: Boolean, val friend: Boolean)
 
 /** Everything the web app's script does outside the 3D scene: accounts, profile, location, FLY pairing, chats. */
@@ -37,14 +39,9 @@ class AppModel(val act: MainActivity) : WorldUi {
     companion object {
         const val LEGAL_VERSION = "2026-12-03"
         const val SITE = "https://flyntro.github.io/flyntrorepo/"
-        const val ONLINE_MS = 10 * 60 * 1000L; const val PRESENCE_EVERY = 6 * 60 * 1000L; const val ONLINE_WINDOW = 15 * 60 * 1000L; const val ONLINE_LIMIT = 40L
-        const val QUEUE_FRESH_MS = 130000L; const val QUEUE_BEAT_MS = 60000L; const val CHAT_PAGE = 40L
-        fun hash32(str: String): Long {
-            var h = -2128831035 // 2166136261
-            for (ch in str) { h = h xor ch.code; h *= 16777619 }
-            h = h xor (h ushr 15); h *= -2048144789 // 2246822507
-            h = h xor (h ushr 13); return h.toLong() and 0xffffffffL
-        }
+        /** "Online" = active in the last 25 minutes (the profile's lastSeen is written at most every 20 minutes while the app is open) */
+        const val ONLINE_MS = 25 * 60 * 1000L; const val PRESENCE_EVERY = 20 * 60 * 1000L
+        const val CHATS_LIMIT = 50L; const val CHAT_PAGE = 40L
     }
 
     val main = Handler(Looper.getMainLooper())
@@ -126,7 +123,9 @@ class AppModel(val act: MainActivity) : WorldUi {
     }
     override fun visitedCountry(name: String) = ui { store?.let { if (it.countries.add(name)) it.persist() } }
 
-    fun <T> w(f: World.() -> T): T = synchronized(world) { world.f() }
+    /** the globe view: draw every frame for a moment (set by MainActivity) */
+    var onWorldChanged: (() -> Unit)? = null
+    fun <T> w(f: World.() -> T): T = synchronized(world) { world.f() }.also { onWorldChanged?.invoke() }
 
     // ---------- start ----------
     val demo = Demo.people()
@@ -148,7 +147,7 @@ class AppModel(val act: MainActivity) : WorldUi {
 
     fun start() {
         scope.launch(Dispatchers.IO) { try { Clock.sync() } catch (e: Exception) { }; clockDone.complete(Unit) }
-        scope.launch(Dispatchers.IO) { while (isActive) { delay(600_000); try { Clock.sync() } catch (e: Exception) { } } }
+        scope.launch(Dispatchers.IO) { while (isActive) { delay(3_600_000); if (visible) try { Clock.sync() } catch (e: Exception) { } } }   // the exact time again every hour (day and night on the globe)
         checkUpdate()
         if (uid == null) return
         locEarly = scope.async { requireLocation() }
@@ -176,12 +175,15 @@ class AppModel(val act: MainActivity) : WorldUi {
     fun showDock() { dockShown = true }
 
     // ---------- preference and filters ----------
-    fun choosePref(g: String) { pref = g; store?.let { it.pref = g; it.persist() }; w { pref = g; highlight() } }
+    fun choosePref(g: String) {
+        val changed = g != pref; pref = g; store?.let { it.pref = g; it.persist() }; w { pref = g; highlight() }
+        if (changed) flyer?.restart(visible)   // (a search that is running uses the new choice)
+    }
     fun refreshFilterText() {
         val f = store?.filters ?: Filters()
         filterSummary = "Ages ${f.ageMin}–${f.ageMax} · " + if (f.mode == "all" || f.countries.isEmpty()) "All countries" else if (f.mode == "only") "${f.countries.size}" + (if (f.countries.size == 1) " country only" else " countries only") else "Except ${f.countries.size}" + if (f.countries.size == 1) " country" else " countries"
     }
-    fun saveFilters(f: Filters) { store?.let { it.filters = f; it.persist() }; refreshFilterText() }
+    fun saveFilters(f: Filters) { store?.let { it.filters = f; it.persist() }; refreshFilterText(); flyer?.restart(visible) }
 
     private fun passes(p: Person): Boolean {
         val s = store ?: return true; val f = s.filters
@@ -204,98 +206,60 @@ class AppModel(val act: MainActivity) : WorldUi {
         return list[(Math.random() * list.size).toInt()]
     }
 
-    // ---------- FLY: pair with people who are searching at the same moment ----------
-    private var finding = false; private var findT0 = 0L
-    private var findJob: Job? = null; private var beatJob: Job? = null
-    private var unsubQueue: ListenerRegistration? = null
-    private val queueMap = HashMap<String, Map<String, Any?>>()
-    private fun queueRef() = db.collection("queue").document(uid!!)
+    // ---------- FLY: pair with people who are searching at the same moment (Fly.kt: the same protocol and fields as the web app) ----------
+    private var findT0 = 0L; private var stillJob: Job? = null
+    private val flyer: Fly? by lazy {
+        val u = uid ?: return@lazy null
+        Fly(db, u, scope, card = { myCard() }, search = { mySearch() }, blocked = { store?.blocked?.contains("u_$it") == true },
+            onPaired = { o, c -> paired(o, c) },
+            onStopped = { flyBusy = false; stillJob?.cancel(); stillJob = null },
+            onFailed = { msg -> setStatus("globe", "Drag to spin the globe, then tap FLY"); toast("x", msg, 5000) })
+    }
+    private fun searching() = flyer?.on == true
+    private fun stopSearch() { flyer?.stop() }
+    private fun num(x: Any?): Double = (x as? Number)?.toDouble() ?: 0.0
+    private fun chatIdOf(other: String) = listOf(uid!!, other).sorted().joinToString("_")
 
     private fun mySearch(): Map<String, Any> {
-        val f = store!!.filters
-        return mapOf("pref" to store.pref, "ageMin" to f.ageMin, "ageMax" to f.ageMax, "mode" to f.mode,
-            "countries" to if (f.mode == "all") emptyList() else f.countries.take(250), "avoid" to store.recentUids())
+        val s = store!!; val f = s.filters
+        return mapOf("pref" to s.pref, "ageMin" to f.ageMin, "ageMax" to f.ageMax, "mode" to f.mode,
+            "countries" to if (f.mode == "all") emptyList() else f.countries.take(250), "avoid" to s.recentUids())
     }
-    private fun joinQueue() {
-        val m = me ?: return
-        queueRef().set(hashMapOf("name" to m["name"], "age" to m["age"], "gender" to m["gender"], "city" to (m["city"] ?: ""), "country" to (m["country"] ?: ""),
-            "lat" to m["lat"], "lng" to m["lng"], "bio" to (m["bio"] ?: ""), "photo" to (m["photo"] ?: ""), "search" to mySearch(), "at" to FieldValue.serverTimestamp()))
-            .addOnFailureListener { e -> if ((e as? FirebaseFirestoreException)?.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) toast("x", "Search is not ready yet: the database rules need an update.", 5000) }
-    }
-    private fun leaveQueue() { if (me != null) queueRef().delete() }
-    private fun listenQueue() {
-        stopListenQueue()
-        val since = Timestamp(java.util.Date(Clock.now() - QUEUE_FRESH_MS - 30000))
-        unsubQueue = db.collection("queue").whereGreaterThan("at", since).orderBy("at", Query.Direction.DESCENDING).limit(60)
-            .addSnapshotListener { snap, e ->
-                if (snap == null) return@addSnapshotListener
-                for (ch in snap.documentChanges) { if (ch.type == DocumentChange.Type.REMOVED) queueMap.remove(ch.document.id) else queueMap[ch.document.id] = ch.document.data }
-                tryPair()
-            }
-    }
-    private fun stopListenQueue() { unsubQueue?.remove(); unsubQueue = null; queueMap.clear() }
-
-    private class Cand(val uid: String, val self: Boolean, val g: String, val age: Int, val country: String, val search: Map<*, *>, val doc: Map<String, Any?>?)
-    private fun num(x: Any?): Double = (x as? Number)?.toDouble() ?: 0.0
-    private fun okFor(s: Map<*, *>?, p: Cand): Boolean {
-        if (s == null) return false
-        if ((s["avoid"] as? List<*>)?.contains(p.uid) == true) return false
-        val pr = s["pref"] as? String ?: "all"
-        if (!(pr == "all" || p.g == pr)) return false
-        if (p.age < num(s["ageMin"]) || p.age > num(s["ageMax"])) return false
-        val mode = s["mode"] as? String ?: "all"; val cs = (s["countries"] as? List<*>) ?: emptyList<Any>()
-        if (mode == "only" && !cs.contains(p.country)) return false
-        if (mode == "except" && cs.contains(p.country)) return false
-        return true
-    }
-    private fun findPartner(): Cand? {
-        val m = me ?: return null; val t = Clock.now()
-        val mine = Cand(uid!!, true, m["gender"] as? String ?: "", num(m["age"]).toInt(), Geo.canon(m["country"] as? String ?: ""), mySearch(), null)
-        val others = ArrayList<Cand>()
-        queueMap.forEach { (u, d) ->
-            val at = (d["at"] as? Timestamp)?.toDate()?.time
-            val s = d["search"] as? Map<*, *>
-            if (u == uid || s == null || at == null || t - at > QUEUE_FRESH_MS || store!!.blocked.contains("u_$u")) return@forEach
-            others.add(Cand(u, false, d["gender"] as? String ?: "", num(d["age"]).toInt(), Geo.canon(d["country"] as? String ?: ""), s, d))
-        }
-        val pool = ArrayList<Cand>(); pool.add(mine); pool.addAll(others)
-        val slot = floor(t / 15000.0).toLong()
-        pool.sortWith { a, b -> val d = hash32(a.uid + slot).compareTo(hash32(b.uid + slot)); if (d != 0) d else if (a.uid < b.uid) -1 else 1 }
-        val used = HashSet<String>()
-        for (i in pool.indices) {
-            val x = pool[i]; if (x.uid in used) continue
-            for (j in i + 1 until pool.size) {
-                val y = pool[j]; if (y.uid in used) continue
-                if (okFor(x.search, y) && okFor(y.search, x)) { used.add(x.uid); used.add(y.uid); if (x.self) return y; if (y.self) return x; break }
-            }
-        }
-        return null
-    }
-    private fun cancelFinding() { if (!finding) return; finding = false; findJob?.cancel(); beatJob?.cancel(); flyBusy = false; stopListenQueue(); leaveQueue() }
-    private fun tryPair() {
-        if (!finding || me == null) return; val y = findPartner() ?: return
-        cancelFinding(); upsertReal(y.uid, y.doc!!); realById[y.uid]?.let { flyTo(it) }
+    /** my public card: the copy of my public profile that the person I am paired with gets (and that the queue shows) */
+    private fun myCard(): Map<String, Any>? {
+        val m = me ?: return null
+        val name = (m["name"] as? String)?.takeIf { it.isNotEmpty() } ?: return null; val g = m["gender"] as? String ?: return null
+        return mapOf("name" to name, "age" to num(m["age"]).toLong(), "gender" to g, "city" to (m["city"] as? String ?: ""), "country" to (m["country"] as? String ?: ""),
+            "lat" to num(m["lat"]), "lng" to num(m["lng"]), "bio" to (m["bio"] as? String ?: ""), "photo" to (m["photo"] as? String ?: ""))
     }
 
     fun fly(test: Boolean) {
         val mode = world.mode
         if (mode == "searching" || mode == "flying") return
-        if (finding) { cancelFinding(); if (!test) { setStatus("globe", "Drag to spin the globe, then tap FLY"); toast("search", "Search stopped", 1800); return } }
-        if (test) { val t = pickDemo(); if (t == null) { toast("search", "No demo profile fits your filters.", 3200); return }; flyTo(t); return }
-        if (me == null) { toast("user", "Your profile is still loading. One moment…", 3000); return }
-        finding = true; findT0 = System.currentTimeMillis(); flyBusy = true
+        if (searching()) { stopSearch(); if (!test) { setStatus("globe", "Drag to spin the globe, then tap FLY"); toast("search", "Search stopped", 1800); return } }
+        if (test) { val t = pickDemo(); if (t == null) { toast("search", "No demo profile fits your filters.", 3200); return }; flyTo(t); return }   // TEST button only: demo profiles
+        val f = flyer
+        if (me == null || f == null) { toast("user", "Your profile is still loading. One moment…", 3000); return }   // FLY never falls back to demo profiles
+        // FLY: wait until someone else who fits is searching at the same time. Tap again to stop.
+        flyBusy = true; findT0 = System.currentTimeMillis()
         setStatus("search", "Looking for someone who is searching right now…")
-        joinQueue(); listenQueue()
-        beatJob = scope.launch { while (isActive) { delay(QUEUE_BEAT_MS); if (me != null) queueRef().update("at", FieldValue.serverTimestamp()).addOnFailureListener { joinQueue() } } }
-        findJob = scope.launch { while (isActive) { delay(1000); if (System.currentTimeMillis() - findT0 > 45000) setStatus("search", "Still looking… try wider ages or countries, or try again later"); tryPair() } }
-        tryPair()
+        stillJob?.cancel()
+        stillJob = scope.launch { while (isActive) { delay(5000); if (System.currentTimeMillis() - findT0 > 45000) setStatus("search", "Still looking… try wider ages or countries, or try again later") } }
+        f.start(visible)
+    }
+    /** paired through FLY: fly to them (if a demo flight is already on its way, the chat waits in Chats) */
+    private fun paired(o: String, card: Map<*, *>?) {
+        store?.addRecent(o)
+        val go = { p: Person? -> if (p != null && world.mode != "searching" && world.mode != "flying") flyTo(p) }
+        if (card != null && ChatDoc.validCard(card)) { upsertReal(o, card.entries.associate { it.key.toString() to it.value }); go(realById[o]) }
+        else scope.launch { go(loadProfile(o, null)) }
     }
 
-    fun flyAgain() { val a = active; if (a != null && a.demo) { closeChat(false); fly(true) } else { closeChat(); fly(false) } }
+    fun flyAgain() { val a = active; if (a != null && a.demo) { closeChat(false); fly(true) } else { closeChat(); if (!searching()) fly(false) } }
 
     private fun flyTo(t: Person) {
         if (t.real) store?.addRecent(t.uid)
-        chatOpen = false; dockShown = false; inFlight = true; act.hideKeyboard()
+        stopRealChat(); chatOpen = false; dockShown = false; inFlight = true; act.hideKeyboard()
         setStatus("search", if (pref == "f") "Searching for women online…" else if (pref == "m") "Searching for men online…" else "Searching for someone online…")
         w { val here = hereCountry(); flyTo(t, here) }
     }
@@ -303,11 +267,21 @@ class AppModel(val act: MainActivity) : WorldUi {
     // ---------- chat ----------
     private var typingJob: Job? = null
     private fun chatOf(p: Person) = store!!.chats.getOrPut(p.id) { ArrayList() }
-    fun isOnline(p: Person) = p.demo || System.currentTimeMillis() - p.seen < ONLINE_MS
+    /** "Online": the freshest of the person's profile (lastSeen), their "seen" time in this chat and their last message */
+    fun isOnline(p: Person): Boolean {
+        if (p.demo) return true
+        var t = p.seen; val d = if (uid != null) realChats[chatIdOf(p.uid)]?.d else null
+        if (d != null) { t = maxOf(t, ChatDoc.tms((d["seen"] as? Map<*, *>)?.get(p.uid))); if (d["lastFrom"] == p.uid) t = maxOf(t, ChatDoc.msgTime(d)) }
+        return Clock.now() - t < ONLINE_MS
+    }
+    /** the chat header (name, age, city, Online) is drawn again when these change */
+    var headerOnline by mutableStateOf(false)
+    var headerTick by mutableIntStateOf(0)
+    private fun chatHeader(p: Person) { headerOnline = isOnline(p); headerTick++ }
 
     fun openChat(p: Person, isNew: Boolean) {
         active = p; isFriend = store?.friends?.contains(p.id) == true; typing = ""
-        chatOpen = true; dockShown = false
+        chatOpen = true; dockShown = false; chatHeader(p)
         if (p.real) { openRealChat(p, isNew); return }
         stopRealChat(); messages.clear(); moreBtn = false; seenOther = 0
         messages.add(ChatItem("sys", "You met in ${p.city}", "sys"))
@@ -354,10 +328,12 @@ class AppModel(val act: MainActivity) : WorldUi {
 
     fun openChatsList() {
         scope.launch {
-            realChats.values.forEach { c -> try { loadProfile(c.other) } catch (e: Exception) { } }
             val s = store ?: return@launch
+            // real chats with messages, or where FLY paired the two people (an ask that did not work out is not a chat)
+            val real = realChats.values.filter { (it.last.isNotEmpty() || it.ok) && !s.blocked.contains("u_" + it.other) }.sortedByDescending { it.t }
+            real.forEach { c -> try { loadProfile(c.other, c.d) } catch (e: CancellationException) { throw e } catch (e: Exception) { } }
             chatRows.clear()
-            realChats.values.filter { !s.blocked.contains("u_" + it.other) }.sortedByDescending { it.t }.forEach { c ->
+            real.forEach { c ->
                 val p = realById[c.other] ?: profiles[c.other] ?: Person("u_" + c.other, "m", "Traveler", 0, "", "", 0.0, 0.0, Demo.SKIN[1], Demo.HAIR[0], "", real = true, uid = c.other)
                 chatRows.add(ChatRow(p, p.name + if (p.city.isNotEmpty()) " · " + p.city else "", if (c.last.isNotEmpty()) (if (c.lastFrom == uid) "You: " else "") + c.last else "Say hi!", c.unread, false))
             }
@@ -372,25 +348,33 @@ class AppModel(val act: MainActivity) : WorldUi {
     }
 
     // ---------- real people and real chats (Firestore) ----------
+    // users/{uid}: public profile (name, age, gender, city + city coordinates, bio, photo, lastSeen)
+    // chats/{uidA_uidB}: members, the newest messages of each person (r.<uid>), the last message, "seen" times and the FLY handshake (fly)
+    // chats/{id}/messages: every message of chats that older app versions also use; reports: report-and-block reports
     val realById = HashMap<String, Person>()
     val profiles = HashMap<String, Person>()
     val realChats = LinkedHashMap<String, RealChat>()
     private var unsubChats: ListenerRegistration? = null
-    private var unsubMsgs: ListenerRegistration? = null
-    private var openChatId: String? = null
     private var started = false
+    var visible = true
 
+    private var rtTry = 0; private var rtRetryJob: Job? = null
     private fun realtimeInit() {
+        rtRetryJob?.cancel(); rtRetryJob = null
         scope.launch {
-            try { locEarly?.await() } catch (e: Exception) { }
-            val snap = try { db.collection("users").document(uid!!).get().await() } catch (e: Exception) { null }
-            if (snap != null && snap.exists()) { applyMe(snap.data!!); startRealtime(); syncLocation() }
-            else if (snap == null) {
-                // offline: try the cache, otherwise ask again a bit later
-                val c = try { db.collection("users").document(uid!!).get(Source.CACHE).await() } catch (e: Exception) { null }
-                if (c != null && c.exists()) { applyMe(c.data!!); startRealtime(); syncLocation() } else { toast("x", "Online features could not load. Check your connection.", 3500); delay(5000); realtimeInit() }
-            } else openProfile(true)
+            try { locEarly?.await() } catch (e: CancellationException) { throw e } catch (e: Exception) { }   // the app stays locked until location is allowed
+            val snap = try { db.collection("users").document(uid!!).get().await() } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
+            // never show "create your profile" because of a network error (or an old copy on this phone that says there is none)
+            if (snap == null || (!snap.exists() && snap.metadata.isFromCache)) { rtRetry("Your profile could not load. Check your connection."); return@launch }
+            rtTry = 0
+            if (snap.exists()) { applyMe(snap.data!!); startRealtime(); syncLocation() } else openProfile(true)
         }
+    }
+    /** try again in 5 s, 10 s, 20 s … (at most 2 minutes), or at once when the app comes back to the screen; the message shows only once */
+    private fun rtRetry(msg: String) {
+        if (rtTry == 0) toast("x", msg, 3500)
+        val wait = minOf(120_000L, 5000L shl minOf(rtTry++, 5))
+        rtRetryJob = scope.launch { delay(wait); rtRetryJob = null; realtimeInit() }
     }
 
     private fun applyMe(d: Map<String, Any?>) {
@@ -403,161 +387,263 @@ class AppModel(val act: MainActivity) : WorldUi {
     private fun toPerson(u: String, d: Map<String, Any?>): Person {
         val p = Person("u_$u", d["gender"] as? String ?: "m", d["name"] as? String ?: "Traveler", num(d["age"]).toInt(), d["city"] as? String ?: "", Geo.canon(d["country"] as? String ?: ""),
             num(d["lat"]), num(d["lng"]), Demo.SKIN[u[0].code % Demo.SKIN.size], Demo.HAIR[u.getOrElse(1) { 'a' }.code % Demo.HAIR.size], d["bio"] as? String ?: "", real = true, uid = u,
-            photo = d["photo"] as? String ?: "", seen = (d["lastSeen"] as? Timestamp)?.toDate()?.time ?: System.currentTimeMillis())
+            photo = d["photo"] as? String ?: "", seen = ChatDoc.tms(d["lastSeen"]).takeIf { it > 0 } ?: Clock.now())   // (no lastSeen: the copy came from a live search, so they are online now)
         return p
     }
+    /** a person met through FLY (their place is where the jet flies to) */
     private fun upsertReal(u: String, d: Map<String, Any?>) {
         if (u == uid) return
         val n = toPerson(u, d)
         w {
             val p = realById[u]
             if (p == null) { realById[u] = n; people.add(n) }
-            else { p.g = n.g; p.name = n.name; p.age = n.age; p.city = n.city; p.country = n.country; p.lat = n.lat; p.lng = n.lng; p.bio = n.bio; p.photo = n.photo; p.seen = n.seen; p.place() }
+            else if (!(target === p && (mode == "flying" || mode == "searching"))) {   // never move the place the jet is flying to
+                p.g = n.g; p.name = n.name; p.age = n.age; p.city = n.city; p.country = n.country; p.lat = n.lat; p.lng = n.lng; p.bio = n.bio; p.photo = n.photo; p.seen = n.seen; p.place()
+            }
             highlight()
         }
     }
-    private fun dropReal(u: String) {
-        w {
-            val p = realById[u] ?: return@w
-            if ((mode == "flying" || mode == "searching") && p === target) return@w
-            realById.remove(u); people.remove(p)
-        }
-    }
-
-    private var lastOnlineLoad = 0L
-    private fun loadOnline(force: Boolean) {
-        if (me == null) return; val t = System.currentTimeMillis(); if (!force && t - lastOnlineLoad < 10 * 60 * 1000) return; lastOnlineLoad = t
-        val since = Timestamp(java.util.Date(Clock.now() - ONLINE_WINDOW))
-        db.collection("users").whereGreaterThan("lastSeen", since).orderBy("lastSeen", Query.Direction.DESCENDING).limit(ONLINE_LIMIT).get()
-            .addOnSuccessListener { snap ->
-                val keep = HashSet<String>()
-                snap.documents.forEach { d -> if (d.id != uid) { keep.add(d.id); upsertReal(d.id, d.data ?: emptyMap()) } }
-                realById.keys.toList().forEach { if (it !in keep) dropReal(it) }
-                w { highlight() }
-            }
-    }
-    private suspend fun loadProfile(u: String): Person? {
+    /** profiles of people we chat with: from this phone first (no read), then from the copy in the chat document, then from the database */
+    private suspend fun loadProfile(u: String, chatDoc: Map<String, Any?>?): Person? {
         realById[u]?.let { return it }; profiles[u]?.let { return it }
-        val ref = db.collection("users").document(u)
-        val snap = try { ref.get(Source.CACHE).await() } catch (e: Exception) { try { ref.get().await() } catch (e2: Exception) { return null } }
-        if (!snap.exists()) { val s2 = try { ref.get().await() } catch (e: Exception) { null }; if (s2 == null || !s2.exists()) return null; return toPerson(u, s2.data!!).also { profiles[u] = it } }
-        return toPerson(u, snap.data!!).also { profiles[u] = it }
+        val ref = db.collection("users").document(u); var data: Map<*, *>? = null
+        try { val s = ref.get(Source.CACHE).await(); if (s.exists()) data = s.data } catch (e: CancellationException) { throw e } catch (e: Exception) { }
+        if (data == null) data = ChatDoc.cardIn(chatDoc, u)
+        if (data == null) { try { val s = ref.get().await(); if (s.exists()) data = s.data } catch (e: CancellationException) { throw e } catch (e: Exception) { return null } }
+        val dd = data?.entries?.associate { it.key.toString() to it.value } ?: return null
+        val p = toPerson(u, dd); if (dd["lastSeen"] == null) p.seen = 0L
+        profiles[u] = p; return p
+    }
+    private val freshAt = HashMap<String, Long>()
+    /** the chat header (name, city, Online): the person's profile is read again at most every 10 minutes */
+    private fun freshProfile(p: Person) {
+        if (!p.real || System.currentTimeMillis() - (freshAt[p.uid] ?: 0L) < 600_000) return
+        freshAt[p.uid] = System.currentTimeMillis()
+        db.collection("users").document(p.uid).get().addOnSuccessListener { s ->
+            val d = s.data ?: return@addOnSuccessListener; val n = toPerson(p.uid, d)
+            w { p.name = n.name; p.age = n.age; p.g = n.g; p.bio = n.bio; p.photo = n.photo; p.seen = n.seen; p.city = n.city; p.country = n.country }   // (not the coordinates: the jet may be on its way there)
+            if (active === p && chatOpen) chatHeader(p)
+        }.addOnFailureListener { freshAt.remove(p.uid) }
     }
 
     private fun startRealtime() {
         if (started) return; started = true
-        unsubChats = db.collection("chats").whereArrayContains("members", uid!!).addSnapshotListener { snap, _ ->
-            if (snap == null) return@addSnapshotListener
-            val s = store!!
-            for (ch in snap.documentChanges) {
-                if (ch.type == DocumentChange.Type.REMOVED) { realChats.remove(ch.document.id); continue }
-                val d = ch.document; val members = (d.get("members") as? List<*>)?.map { it.toString() } ?: continue
-                val other = members.firstOrNull { it != uid } ?: uid
-                val t = d.getTimestamp("updatedAt")?.toDate()?.time ?: System.currentTimeMillis(); val prev = realChats[d.id]
-                val sm = d.get("seen") as? Map<*, *> ?: emptyMap<Any, Any>()
-                fun ms(v: Any?) = (v as? Timestamp)?.toDate()?.time ?: 0L
-                val c = RealChat(d.id, other, d.getString("lastText") ?: "", d.getString("lastFrom") ?: "", t, ms(sm[other]), ms(sm[uid]))
-                val a = active; val isOpen = a != null && a.real && a.uid == other && chatOpen
-                c.unread = !isOpen && c.lastFrom.isNotEmpty() && c.lastFrom != uid && t > (s.read[c.id] ?: 0L) && !s.blocked.contains("u_$other")
-                if (isOpen) s.read[c.id] = t
-                if (c.unread && prev != null && prev.t < t) { val p = realById[other] ?: profiles[other]; toast("chat", "New message from " + (p?.name ?: "someone"), 3000) }
-                realChats[d.id] = c
-                if (isOpen && openChatId == d.id) seenOther = c.seenOther
-            }
-            s.persist(); showUnread()
-        }
-        presence(true)
-        scope.launch { while (isActive) { delay(60000); presence(false) } }
+        listenChats(true)
+        presence()
+        scope.launch { while (isActive) { delay(120_000); presence() } }
     }
 
-    private var lastPresence = 0L
-    var visible = true
-    private fun presence(force: Boolean) {
-        if (me == null || (!visible && !force)) return
-        val t = System.currentTimeMillis(); if (!force && t - lastPresence < PRESENCE_EVERY) return; lastPresence = t
+    private var chatsRetry = 0; private var chatsLive = false
+    /** my chats: the newest 50 (needs the index in firestore.indexes.json; without it every chat document is read once, which also works) */
+    private fun listenChats(indexed: Boolean) {
+        var q: Query = db.collection("chats").whereArrayContains("members", uid!!)
+        if (indexed) q = q.orderBy("updatedAt", Query.Direction.DESCENDING).limit(CHATS_LIMIT)
+        unsubChats = q.addSnapshotListener(MetadataChanges.INCLUDE) { snap, e ->
+            if (snap != null) { chatsRetry = 0; onChats(snap); return@addSnapshotListener }
+            unsubChats?.remove(); unsubChats = null
+            if (indexed && e?.code == FirebaseFirestoreException.Code.FAILED_PRECONDITION) { listenChats(false); return@addSnapshotListener }   // the index is not there (yet)
+            val wait = minOf(60_000L, 3000L shl minOf(chatsRetry++, 5))
+            main.postDelayed({ if (unsubChats == null && me != null) listenChats(indexed) }, wait)
+        }
+    }
+    private fun onChats(snap: QuerySnapshot) {
+        val s = store ?: return; val mine = uid ?: return
+        val live = !snap.metadata.isFromCache; var changed = false
+        for (ch in snap.getDocumentChanges(MetadataChanges.INCLUDE)) {
+            val doc = ch.document; val id = doc.id
+            if (ch.type == DocumentChange.Type.REMOVED) { realChats.remove(id); continue }
+            val d: Map<String, Any?> = doc.getData(DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+            val other = (d["members"] as? List<*>)?.map { it.toString() }?.firstOrNull { it != mine } ?: mine
+            val prev = realChats[id]; val mt = ChatDoc.msgTime(d); val sm = d["seen"] as? Map<*, *>; val pend = doc.metadata.hasPendingWrites()
+            val c = RealChat(id, other, d, pend, mt, d["lastText"] as? String ?: "", d["lastFrom"] as? String ?: "", if (mt > 0) mt else ChatDoc.tms(d["updatedAt"]),
+                ChatDoc.tms(sm?.get(other)), ChatDoc.tms(sm?.get(mine)), (d["fly"] as? Map<*, *>)?.get("st") == "ok")
+            val cv = chatView; val isOpen = cv != null && cv.id == id && chatOpen && visible; val read = s.read[id] ?: 0L
+            c.unread = !isOpen && c.lastFrom.isNotEmpty() && c.lastFrom != mine && mt > read && !s.blocked.contains("u_$other")
+            if (isOpen && mt > read) { s.read[id] = mt; changed = true }
+            if (c.unread && live && chatsLive && mt > (prev?.mt ?: 0L)) { val p = realById[other] ?: profiles[other]; toast("chat", "New message from " + (p?.name ?: "someone"), 3000) }
+            realChats[id] = c
+            if (!pend && live) flyer?.onFly(d)   // asks for me, and answers to my own ask
+            if (cv != null && cv.id == id) chatFromDoc(cv)
+        }
+        if (live) chatsLive = true
+        if (changed) s.persist()
+        showUnread()
+    }
+
+    /** "last active" for chat headers: written at most every 20 minutes, and only while the app is on screen */
+    private fun presence() {
+        if (me == null || !visible) return
+        val sp = Store.global(act); val k = "flyntro_seen_$uid"; val t = System.currentTimeMillis()
+        if (t - sp.getLong(k, 0L) < PRESENCE_EVERY) return
+        sp.edit().putLong(k, t).apply()
         db.collection("users").document(uid!!).update("lastSeen", FieldValue.serverTimestamp())
     }
 
     fun onResume() {
         visible = true; resumeUpdate()
         if (uid == null) return
-        presence(false); if (finding) joinQueue()
+        if (rtRetryJob != null) realtimeInit()
+        presence(); flyer?.resume()   // a search that paused in the background goes on
+        chatView?.let { chatFromDoc(it) }   // messages that came in meanwhile are now seen
         if (gateOn) { pokeGate(); return }
         if (me != null && System.currentTimeMillis() - lastLocCheck > 60000) { lastLocCheck = System.currentTimeMillis(); scope.launch { syncLocation() } }
         checkUpdate()
     }
-    fun onPause() { visible = false }
-
-    private fun stopRealChat() { unsubMsgs?.remove(); unsubMsgs = null; openChatId = null }
-    private suspend fun ensureChat(p: Person): String {
-        val members = listOf(uid!!, p.uid).sorted(); val id = members.joinToString("_")
-        if (realChats.containsKey(id)) return id
-        try { val ref = db.collection("chats").document(id); if (!ref.get().await().exists()) ref.set(hashMapOf("members" to members, "updatedAt" to FieldValue.serverTimestamp())).await() } catch (e: Exception) { }
-        return id
+    fun onPause() {
+        if (seenFor != null) flushSeen()   // (they were on screen until now)
+        visible = false; flyer?.pause()   // the search pauses (its queue document is removed) and starts again by itself when the app comes back
     }
-    private var seenJob: Job? = null; private var mySeenAt = 0L
-    private fun markSeen(id: String) {
-        if (seenJob?.isActive == true) return
-        seenJob = scope.launch { delay(1500); if (openChatId != id || !visible) return@launch; db.collection("chats").document(id).update("seen.$uid", FieldValue.serverTimestamp()) }
-    }
-    private var oldestDoc: DocumentSnapshot? = null
 
+    /* ----- real chat -----
+       The newest messages of each person are kept in the chat document itself (r.<uid>, up to 100 each; older ones are removed), so opening a
+       chat costs no reads and a message is one write. Chats that older app versions also use (no "rs" flag) keep every message in
+       chats/{id}/messages as well; for those the newest 40 are read from there, older ones on tap. */
+    private class CMsg(val id: String, val from: String, val text: String, var t: Long) { var pend = false; var sub = false }
+    private class ChatView(val id: String, val p: Person, val isNew: Boolean, val hello: String) {
+        val msgs = HashMap<String, CMsg>(); val items = HashMap<String, ChatItem>(); val okIds = HashSet<String>()
+        var oldest: DocumentSnapshot? = null; var floor = Long.MIN_VALUE; var sub = false; var seenUpTo = 0L
+        var d0: Map<String, Any?>? = null; var painted = false; var unsub: ListenerRegistration? = null
+    }
+    private var chatView: ChatView? = null
+    private var seenJob: Job? = null; private var seenFor: ChatView? = null
+
+    private fun stopRealChat() { if (seenFor != null) flushSeen(); chatView?.unsub?.remove(); chatView = null; moreBtn = false; moreBusy = false }
+    private suspend fun ensureChat(p: Person) {   // the chat document normally exists already (FLY writes it); this is only for older chats
+        if (realChats.containsKey(chatIdOf(p.uid))) return
+        try {
+            val ref = db.collection("chats").document(chatIdOf(p.uid))
+            if (!ref.get().await().exists()) ref.set(hashMapOf("members" to listOf(uid!!, p.uid).sorted(), "updatedAt" to FieldValue.serverTimestamp())).await()
+        } catch (e: CancellationException) { throw e } catch (e: Exception) { }
+    }
     private fun openRealChat(p: Person, isNew: Boolean) {
         stopRealChat()
-        val hello = "You landed in ${p.city.ifEmpty { "their city" }}. Say hi to ${p.name}!"
-        messages.clear(); moreBtn = false; seenOther = 0
+        val id = chatIdOf(p.uid); val hello = "You landed in ${p.city.ifEmpty { "their city" }}. Say hi to ${p.name}!"
+        val cv = ChatView(id, p, isNew, hello); chatView = cv
+        messages.clear(); seenOther = 0
         messages.add(ChatItem("sys", if (isNew) hello else "Chat with ${p.name}", "sys"))
         if (me == null) return
-        scope.launch {
-            val id = ensureChat(p); if (active !== p) return@launch
-            openChatId = id; mySeenAt = realChats[id]?.seenMe ?: 0L; seenOther = realChats[id]?.seenOther ?: 0L
-            val col = db.collection("chats").document(id).collection("messages")
-            var first = true; var lastTheirAt = 0L
-            unsubMsgs = col.orderBy("at").limitToLast(CHAT_PAGE).addSnapshotListener(MetadataChanges.INCLUDE) { snap, e ->
-                if (openChatId != id) return@addSnapshotListener
-                if (snap == null) { if (e != null) messages.add(ChatItem("#err" + System.nanoTime(), "Messages could not be loaded.", "sys")); return@addSnapshotListener }
-                var added = false
-                for (ch in snap.getDocumentChanges(MetadataChanges.INCLUDE)) {
-                    val d = ch.document; val mid = d.id; val idx = messages.indexOfFirst { it.id == mid }
-                    if (ch.type == DocumentChange.Type.REMOVED) { if (idx >= 0) messages.removeAt(idx); continue }
-                    val at = d.getTimestamp("at")?.toDate()?.time ?: 0L; val from = d.getString("from") ?: ""
-                    if (idx < 0) { messages.add(ChatItem(mid, d.getString("text") ?: "", if (from == uid) "me" else "them", at, d.metadata.hasPendingWrites(), first)); added = true }
-                    else { messages[idx].at = if (at > 0) at else messages[idx].at; messages[idx].pending = d.metadata.hasPendingWrites() }
-                    if (from != uid && at > 0) lastTheirAt = maxOf(lastTheirAt, at)
-                }
-                if (first) {
-                    first = false; oldestDoc = snap.documents.firstOrNull()
-                    if (messages.isNotEmpty() && messages[0].id == "sys") messages[0] = ChatItem("sys", if (isNew && snap.isEmpty) hello else "Chat with ${p.name}", "sys")
-                    moreBtn = snap.size() >= CHAT_PAGE && oldestDoc != null
-                    scrollToEnd++
-                } else if (added) scrollToEnd++
-                if (lastTheirAt > mySeenAt && visible) { mySeenAt = lastTheirAt; markSeen(id) }
-                realChats[id]?.unread = false; store!!.read[id] = System.currentTimeMillis(); store.persist(); showUnread()
-            }
+        if (realChats.containsKey(id)) { showChat(cv); return }
+        scope.launch {   // an older chat that is not among the newest 50: read its document once
+            try {
+                val s = db.collection("chats").document(id).get().await()
+                if (chatView !== cv) return@launch
+                if (s.exists()) cv.d0 = s.getData(DocumentSnapshot.ServerTimestampBehavior.ESTIMATE) else ensureChat(p)
+            } catch (e: CancellationException) { throw e } catch (e: Exception) { }
+            if (chatView === cv) showChat(cv)
         }
     }
+    private fun showChat(cv: ChatView) {
+        val c = realChats[cv.id]; val d = c?.d ?: cv.d0
+        cv.seenUpTo = c?.seenMe ?: ChatDoc.tms((d?.get("seen") as? Map<*, *>)?.get(uid))
+        chatFromDoc(cv); scrollToEnd++
+        if (c != null) { val s = store!!; if (c.mt > (s.read[cv.id] ?: 0L)) { s.read[cv.id] = c.mt; s.persist() }; c.unread = false; showUnread() }
+        freshProfile(cv.p)
+    }
+    /** the chat document changed (or the chat was just opened): take the newest messages from it */
+    private fun chatFromDoc(cv: ChatView) {
+        if (chatView !== cv) return
+        val c = realChats[cv.id]; val d = c?.d ?: cv.d0 ?: return
+        val r = d["r"] as? Map<*, *>; val mine = uid ?: return; val other = cv.p.uid; val pend = c?.pend == true
+        var horizon = Long.MIN_VALUE; val now = HashSet<String>()
+        for (u in listOf(mine, other)) {
+            val arr = r?.get(u) as? List<*> ?: continue
+            if (arr.size >= ChatDoc.R_KEEP) (arr[0] as? Map<*, *>)?.let { horizon = maxOf(horizon, (it["a"] as? Number)?.toLong() ?: 0L) }   // older messages of this person are no longer in the document
+            for (x0 in arr) {
+                val x = x0 as? Map<*, *> ?: continue; val i = x["i"] as? String ?: continue; if (i.isEmpty()) continue
+                val m = cv.msgs.getOrPut(i) { CMsg(i, u, (x["t"] ?: "").toString(), (x["a"] as? Number)?.toLong() ?: 0L) }
+                if (u == mine) { now.add(i); if (!pend) cv.okIds.add(i); m.pend = pend && i !in cv.okIds }
+            }
+        }
+        // a message of mine that was shown while it was being sent, but did not go through: take it away again
+        cv.msgs.values.removeAll { it.pend && it.from == mine && it.id !in now && !it.sub }
+        if (ChatDoc.docOnly(d)) cv.floor = maxOf(cv.floor, horizon)
+        else if (!cv.sub) startSubChat(cv)   // older versions write to the messages collection: read the newest 40 from there too
+        paintChat(cv)
+        if (chatOpen && visible) {   // read on this phone, and "seen" for the other person
+            val s = store!!
+            if (c != null && c.mt > (s.read[cv.id] ?: 0L)) { s.read[cv.id] = c.mt; s.persist() }
+            if (c != null && c.unread) { c.unread = false; showUnread() }
+            var theirs = 0L; cv.msgs.values.forEach { if (it.from == other && it.t > theirs) theirs = it.t }
+            if (d["lastFrom"] == other) theirs = maxOf(theirs, ChatDoc.msgTime(d))
+            if (theirs > cv.seenUpTo) { cv.seenUpTo = theirs; markSeen(cv) }
+        }
+        if (active === cv.p && headerOnline != isOnline(cv.p)) chatHeader(cv.p)
+    }
+    private fun startSubChat(cv: ChatView) {
+        cv.sub = true; var first = true
+        cv.unsub = db.collection("chats").document(cv.id).collection("messages").orderBy("at").limitToLast(CHAT_PAGE)
+            .addSnapshotListener(MetadataChanges.INCLUDE) { snap, _ ->
+                if (chatView !== cv || snap == null) return@addSnapshotListener
+                for (ch in snap.getDocumentChanges(MetadataChanges.INCLUDE)) {
+                    if (ch.type == DocumentChange.Type.REMOVED) continue   // (it only left the window of the newest 40)
+                    val doc = ch.document; val x = doc.getData(DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+                    val m = cv.msgs.getOrPut(doc.id) { CMsg(doc.id, x["from"]?.toString() ?: "", (x["text"] ?: "").toString(), ChatDoc.tms(x["at"]).takeIf { it > 0 } ?: Clock.now()) }
+                    m.sub = true; m.pend = doc.metadata.hasPendingWrites()
+                }
+                if (first && !snap.metadata.isFromCache) {   // (a copy from this phone may hold fewer messages than the server)
+                    first = false
+                    val o = snap.documents.firstOrNull()
+                    if (snap.size() >= CHAT_PAGE && o != null) { cv.oldest = o; cv.floor = ChatDoc.tms(o.getTimestamp("at", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)); moreBtn = true }
+                }
+                paintChat(cv)
+            }
+    }
+    /** "Load earlier messages" (chats that keep every message in the messages collection) */
     fun loadEarlier() {
-        val id = openChatId ?: return; val od = oldestDoc ?: return; moreBusy = true
-        db.collection("chats").document(id).collection("messages").orderBy("at").endBefore(od).limitToLast(CHAT_PAGE).get()
+        val cv = chatView ?: return; val od = cv.oldest ?: return; if (moreBusy) return; moreBusy = true
+        db.collection("chats").document(cv.id).collection("messages").orderBy("at").endBefore(od).limitToLast(CHAT_PAGE).get()
             .addOnSuccessListener { older ->
-                if (openChatId != id) return@addOnSuccessListener
-                val items = older.documents.map { d -> val from = d.getString("from") ?: ""; ChatItem(d.id, d.getString("text") ?: "", if (from == uid) "me" else "them", d.getTimestamp("at")?.toDate()?.time ?: 0L) }
-                messages.addAll(1, items.filter { n -> messages.none { it.id == n.id } })
-                older.documents.firstOrNull()?.let { oldestDoc = it }
-                keepScrollAnchor = items.size
-                moreBtn = older.size() >= CHAT_PAGE; moreBusy = false
+                if (chatView !== cv) return@addOnSuccessListener
+                older.documents.forEach { o -> if (!cv.msgs.containsKey(o.id)) cv.msgs[o.id] = CMsg(o.id, o.get("from")?.toString() ?: "", (o.get("text") ?: "").toString(), ChatDoc.tms(o.get("at"))).also { it.sub = true } }
+                val first = older.documents.firstOrNull()
+                if (older.size() < CHAT_PAGE || first == null) { cv.floor = Long.MIN_VALUE; cv.oldest = null; moreBtn = false } else { cv.oldest = first; cv.floor = ChatDoc.tms(first.get("at")) }
+                moreBusy = false; paintChat(cv, true)   // (the list keeps the place you were reading)
             }.addOnFailureListener { moreBusy = false }
     }
-    private suspend fun sendReal(p: Person, text: String): Boolean {
+    /** draw only what changed: bubbles keep their place and state, so the chat never flickers or jumps */
+    private fun paintChat(cv: ChatView, keep: Boolean = false) {
+        if (chatView !== cv) return
+        val list = cv.msgs.values.filter { it.t >= cv.floor }.sortedWith(compareBy<CMsg>({ it.t }, { it.id }))
+        val out = ArrayList<ChatItem>(list.size + 1); var added = false
+        val sysText = if (cv.isNew && list.isEmpty()) cv.hello else "Chat with ${cv.p.name}"
+        out.add(messages.firstOrNull()?.takeIf { it.id == "sys" && it.text == sysText } ?: ChatItem("sys", sysText, "sys"))
+        for (m in list) {
+            var it = cv.items[m.id]
+            if (it == null) { it = ChatItem(m.id, m.text, if (m.from == uid) "me" else "them", m.t, m.pend, still = !cv.painted); cv.items[m.id] = it; added = true }
+            else { if (it.pending != m.pend) it.pending = m.pend; if (it.at != m.t) it.at = m.t }
+            out.add(it)
+        }
+        if (cv.items.size > list.size) { val ids = list.mapTo(HashSet()) { it.id }; cv.items.keys.retainAll(ids) }
+        if (out.size != messages.size || out.indices.any { out[it] !== messages[it] }) { messages.clear(); messages.addAll(out) }
+        if (!keep && (added || !cv.painted)) scrollToEnd++
+        cv.painted = true
+        refreshTicks(cv)
+    }
+    /** one tick = sent, two ticks = the other person has seen it (their "seen" time is in the chat document, so it costs no extra reads) */
+    private fun refreshTicks(cv: ChatView) {
+        val so = realChats[cv.id]?.seenOther ?: ChatDoc.tms((cv.d0?.get("seen") as? Map<*, *>)?.get(cv.p.uid))
+        if (seenOther != so) seenOther = so
+    }
+    /** "seen" for the other person: one small write per burst of messages, only while the chat is on screen */
+    private fun markSeen(cv: ChatView) { if (seenFor != null) return; seenFor = cv; seenJob = scope.launch { delay(2500); flushSeen() } }
+    private fun flushSeen() {
+        val cv = seenFor ?: return; seenFor = null; seenJob?.cancel(); seenJob = null
+        if (visible) db.collection("chats").document(cv.id).update("seen.$uid", FieldValue.serverTimestamp())
+    }
+    private suspend fun sendReal(p: Person, text0: String): Boolean {
         if (me == null) { toast("user", "Finish your profile first", 2600); return false }
-        val id = openChatId ?: ensureChat(p)
+        val text = text0.take(500); val mine = uid!!
+        val id = chatIdOf(p.uid); val ref = db.collection("chats").document(id)
+        val d = realChats[id]?.d ?: chatView?.takeIf { it.id == id }?.d0
         return try {
-            val add = db.collection("chats").document(id).collection("messages").add(hashMapOf("from" to uid, "text" to text.take(500), "at" to FieldValue.serverTimestamp()))
+            if (d == null) ensureChat(p)   // (normally the chat document exists: FLY wrote it)
+            val mref = ref.collection("messages").document(); val st = FieldValue.serverTimestamp()
+            val (upd, only) = ChatDoc.sendUpdate(d, mine, mref.id, text, Clock.now(), st)
             scrollToEnd++
-            add.await()
-            db.collection("chats").document(id).update(mapOf("lastText" to text.take(100), "lastFrom" to uid, "updatedAt" to FieldValue.serverTimestamp())).await()
+            if (only) ref.update(upd).await()
+            else { val b = db.batch(); b.set(mref, hashMapOf("from" to mine, "text" to text, "at" to st)); b.update(ref, upd); b.commit().await() }
             true
-        } catch (e: Exception) { toast("x", "Message not sent. Check your connection.", 3000); false }
+        } catch (e: CancellationException) { throw e } catch (e: Exception) { toast("x", "Message not sent. Check your connection.", 3000); false }
     }
     private fun reportReal(p: Person, reason: String) {
         if (me == null || !p.real) return
@@ -653,12 +739,12 @@ class AppModel(val act: MainActivity) : WorldUi {
     suspend fun login(email: String, pw: String) { auth.signInWithEmailAndPassword(email, pw).await() }
     suspend fun google(idToken: String) { auth.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null)).await() }
     suspend fun resetPw(email: String) { auth.sendPasswordResetEmail(email).await() }
-    fun logout() { cancelFinding(); auth.signOut(); act.restart() }
+    fun logout() { stopSearch(); auth.signOut(); act.restart() }
     suspend fun deleteAccount(): String? {
         val u = auth.currentUser ?: return null
         return try {
-            cancelFinding()
-            try { db.collection("users").document(u.uid).delete().await() } catch (e: Exception) { }
+            stopSearch()
+            for (c in listOf("queue", "users")) try { db.collection(c).document(u.uid).delete().await() } catch (e: Exception) { }
             u.delete().await(); store?.wipe(); act.restart(); null
         } catch (e: Exception) { authErr(e) }
     }
@@ -700,5 +786,5 @@ class AppModel(val act: MainActivity) : WorldUi {
     /** back from the "Install unknown apps" setting: continue by itself */
     private fun resumeUpdate() { if (updateWaitingPermission && Updater.canInstall(act)) { updateWaitingPermission = false; startUpdate() } }
 
-    fun dispose() { cancelFinding(); unsubChats?.remove(); stopRealChat(); scope.cancel() }
+    fun dispose() { flyer?.dispose(); unsubChats?.remove(); unsubChats = null; stopRealChat(); scope.cancel() }
 }

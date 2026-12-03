@@ -24,6 +24,11 @@ class GlobeRenderer(private val ctx: Context, val world: World, private val onRe
     private var lastNs = 0L
     private var framesDrawn = 0
     @Volatile var landReady = false
+    /** true while something on the globe moves (camera, jet, contrail, names fading): GlobeView then draws every frame, otherwise about once a second */
+    @Volatile var busy = true
+    /** keep drawing every frame until this time (SystemClock.uptimeMillis), after a touch or a change from the app */
+    @Volatile var wakeUntil = 0L
+    private val sig = DoubleArray(40); private var stillFrames = 0
 
     // programs
     private var pEarth = 0; private var pLine = 0; private var pStar = 0; private var pSun = 0; private var pMark = 0; private var pTrail = 0; private var pJet = 0
@@ -38,6 +43,7 @@ class GlobeRenderer(private val ctx: Context, val world: World, private val onRe
 
     override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
         glClearColor(0.0118f, 0.0314f, 0.0627f, 1f)   // #030810
+        locs.clear()
         pEarth = GlUtil.program(EARTH_VS, EARTH_FS)
         pLine = GlUtil.program(LINE_VS, LINE_FS)
         pStar = GlUtil.program(STAR_VS, STAR_FS)
@@ -127,8 +133,23 @@ class GlobeRenderer(private val ctx: Context, val world: World, private val onRe
     }
 
     private val f16 = FloatArray(16)
-    private fun u3(p: Int, n: String, v: V3) = glUniform3f(glGetUniformLocation(p, n), v.x.toFloat(), v.y.toFloat(), v.z.toFloat())
-    private fun mat(p: Int, n: String, m: M4) = glUniformMatrix4fv(glGetUniformLocation(p, n), 1, false, m.toFloat(f16), 0)
+    /** uniform locations, looked up once per program (not every frame) */
+    private val locs = HashMap<Int, HashMap<String, Int>>()
+    private fun loc(p: Int, n: String): Int = locs.getOrPut(p) { HashMap() }.getOrPut(n) { glGetUniformLocation(p, n) }
+    private fun u3(p: Int, n: String, v: V3) = glUniform3f(loc(p, n), v.x.toFloat(), v.y.toFloat(), v.z.toFloat())
+    private fun mat(p: Int, n: String, m: M4) = glUniformMatrix4fv(loc(p, n), 1, false, m.toFloat(f16), 0)
+
+    /** did anything that is drawn change since the last frame? (tiny changes of a camera that is settling do not count for long) */
+    private fun moved(frame: LabelFrame): Boolean {
+        var k = 0; var ch = false
+        fun put(v: Double, eps: Double) { if (abs(sig[k] - v) > eps) { ch = true; sig[k] = v }; k++ }
+        val vp = world.viewProj.e; for (i in 0 until 16) put(vp[i], 1e-6)
+        val jm = world.jetMatrix.e; for (i in 0 until 16) put(jm[i], 1e-7)
+        put(world.trailDraw.size.toDouble(), 0.5)
+        var a = 0.0; for (l in frame.labels) a += l.alpha
+        put(a, 0.004); put(frame.labels.size.toDouble(), 0.5); put(frame.landing?.alpha?.toDouble() ?: -1.0, 0.004)
+        return ch
+    }
 
     override fun onDrawFrame(gl: GL10?) {
         val now = SystemClock.elapsedRealtimeNanos()
@@ -139,10 +160,13 @@ class GlobeRenderer(private val ctx: Context, val world: World, private val onRe
             frame = labels.update(world, dt, wPx / densityDp.toDouble(), hPx / densityDp.toDouble(), topInsetDp.toDouble(), bottomDp.toDouble())
             draw()
         }
-        sprites?.draw(frame, wPx, hPx, quadVbo)
+        val pending = sprites?.draw(frame, wPx, hPx, quadVbo) ?: 0
         if (++framesDrawn == 2) onReady()
+        stillFrames = if (moved(frame) || pending > 0) 0 else stillFrames + 1
+        busy = framesDrawn < 3 || stillFrames < 8 || SystemClock.uptimeMillis() < wakeUntil
     }
 
+    private val tmpT = V3(); private val tmpV = V3(); private val tmpS = V3()
     private fun draw() {
         val w = world
         val sun = Clock.sunDirection(Clock.now())
@@ -158,7 +182,7 @@ class GlobeRenderer(private val ctx: Context, val world: World, private val onRe
         // ---- background: stars and the sun far away in space ----
         val bgVP = M4().multiply(M4.perspective(World.FOV, w.aspect, 0.5, 250.0), w.view)
         glDisable(GL_DEPTH_TEST)
-        glUseProgram(pStar); mat(pStar, "uVP", bgVP); glUniform1f(glGetUniformLocation(pStar, "uScale"), hPx / 2f)
+        glUseProgram(pStar); mat(pStar, "uVP", bgVP); glUniform1f(loc(pStar, "uScale"), hPx / 2f)
         glBindBuffer(GL_ARRAY_BUFFER, starVbo); glEnableVertexAttribArray(0); glVertexAttribPointer(0, 3, GL_FLOAT, false, 12, 0)
         glDrawArrays(GL_POINTS, 0, STARS)
         glEnable(GL_BLEND); glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA)
@@ -171,7 +195,7 @@ class GlobeRenderer(private val ctx: Context, val world: World, private val onRe
         glClear(GL_DEPTH_BUFFER_BIT)
         glEnable(GL_DEPTH_TEST); glDepthFunc(GL_LEQUAL)
         glUseProgram(pEarth); mat(pEarth, "uVP", w.viewProj); u3(pEarth, "sunDir", sun); u3(pEarth, "camPosW", w.camPos); u3(pEarth, "lightDir", lightDir)
-        glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, landTex); glUniform1i(glGetUniformLocation(pEarth, "map"), 0)
+        glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, landTex); glUniform1i(loc(pEarth, "map"), 0)
         glBindBuffer(GL_ARRAY_BUFFER, earthVbo); glEnableVertexAttribArray(0); glEnableVertexAttribArray(1)
         glVertexAttribPointer(0, 3, GL_FLOAT, false, 20, 0); glVertexAttribPointer(1, 2, GL_FLOAT, false, 20, 12)
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, earthIbo)
@@ -200,8 +224,8 @@ class GlobeRenderer(private val ctx: Context, val world: World, private val onRe
         glUseProgram(pMark); mat(pMark, "uVP", w.viewProj)
         glBindBuffer(GL_ARRAY_BUFFER, quadVbo); glVertexAttribPointer(0, 2, GL_FLOAT, false, 8, 0)
         val t = SystemClock.elapsedRealtime() / 1000.0
-        val locC = glGetUniformLocation(pMark, "uC"); val locT1 = glGetUniformLocation(pMark, "uT1"); val locT2 = glGetUniformLocation(pMark, "uT2")
-        val locCol = glGetUniformLocation(pMark, "uCol"); val locRing = glGetUniformLocation(pMark, "uRing")
+        val locC = loc(pMark, "uC"); val locT1 = loc(pMark, "uT1"); val locT2 = loc(pMark, "uT2")
+        val locCol = loc(pMark, "uCol"); val locRing = loc(pMark, "uRing")
         w.people.forEachIndexed { i, p ->
             if (!p.markerVisible) return@forEachIndexed
             val v = p.v; val c = v.clone().mul(1.0003)
@@ -217,14 +241,14 @@ class GlobeRenderer(private val ctx: Context, val world: World, private val onRe
 
         val n = w.trailDraw.size
         if (n > 1) {
-            var k = 0; val cp = w.camPos
+            var k = 0; val cp = w.camPos; val tt = tmpT; val vv = tmpV; val side = tmpS
             for (i in 0 until n) {
                 val p = w.trailDraw[i]; val a = w.trailDraw[max(0, i - 1)]; val b = w.trailDraw[min(n - 1, i + 1)]
-                val tt = b.clone().sub(a); val vv = cp.clone().sub(p); val side = tt.clone().cross(vv)
+                tt.copy(b).sub(a); vv.copy(cp).sub(p); side.crossVectors(tt, vv)
                 if (side.lengthSq() < 1e-18) side.set(0.0, 0.0, 0.0) else side.normalize()
                 val wd = max(0.00012, vv.length() * 0.0013)
                 val kk = i.toDouble() / (n - 1); val al = kk.pow(1.6).toFloat() * 0.85f
-                for (sg in intArrayOf(1, -1)) {
+                for (sgi in 0..1) { val sg = 1 - 2 * sgi
                     trailData[k++] = (p.x + side.x * wd * sg).toFloat(); trailData[k++] = (p.y + side.y * wd * sg).toFloat(); trailData[k++] = (p.z + side.z * wd * sg).toFloat()
                     trailData[k++] = 0.82f; trailData[k++] = 0.92f; trailData[k++] = 1f; trailData[k++] = al
                 }

@@ -1,0 +1,11 @@
+{
+  "name": "flyntro-tests",
+  "private": true,
+  "description": "FLY and chat tests against the Firebase emulators (not part of the app). See README.md.",
+  "dependencies": {
+    "firebase": "^12.9.0"
+  },
+  "devDependencies": {
+    "firebase-tools": "^15.37.0"
+  }
+}

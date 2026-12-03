@@ -13,7 +13,7 @@
 <title>Flyntro: Meet Someone Anywhere in the World</title>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261203011710';
+window.APP_VERSION='20261203095344';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -479,7 +479,7 @@ const Auth = {
   async remove() {
     if (FIREBASE_CONFIG) {
       const f = await fbInit(); const u = f.auth.currentUser;
-      if (u) { try { await f.deleteDoc(f.doc(f.db, 'users', u.uid)); } catch (e) {} await f.deleteUser(u); }
+      if (u) { for (const c of ['queue', 'users']) { try { await f.deleteDoc(f.doc(f.db, c, u.uid)); } catch (e) {} } await f.deleteUser(u); }
     }
     else { const db = LS.get('flyntro_accounts', {}); delete db[SESSION.email.toLowerCase()]; LS.set('flyntro_accounts', db); }
     LS.del('worldfly_v05_' + SESSION.uid); LS.del('flyntro_session');
@@ -551,7 +551,8 @@ try { const s = JSON.parse(localStorage.getItem(SKEY) || 'null'); if (s) save = 
 const DEF_FILTERS = { ageMin: 18, ageMax: 99, mode: 'all', countries: [] };
 save.filters = Object.assign({}, DEF_FILTERS, save.filters); save.blocked = save.blocked || []; save.reports = save.reports || []; save.read = save.read || {};
 // signed-in user's profile (null until loaded), real people by user id, real chats by chat id
-let me = null; const ONLINE_MS = 10 * 60 * 1000, PRESENCE_EVERY = 6 * 60 * 1000, ONLINE_WINDOW = 15 * 60 * 1000, ONLINE_LIMIT = 40, realById = new Map(), realChats = new Map();
+// "Online" = active in the last 25 minutes (the profile's lastSeen is written at most every 20 minutes while the app is open)
+let me = null; const ONLINE_MS = 25 * 60 * 1000, PRESENCE_EVERY = 20 * 60 * 1000, realById = new Map(), realChats = new Map();
 function persist() { try { localStorage.setItem(SKEY, JSON.stringify(save)); } catch (e) {} }
 const visited = new Set(save.countries);
 function refreshStats() { $('sCountries').textContent = visited.size; $('sFriends').textContent = save.friends.length; $('sFlights').textContent = save.flights; }
@@ -605,7 +606,7 @@ const replies = ['Haha, that\'s awesome!', 'Really? Tell me more!', 'I\'ve never
 const fill = (s, p) => s.replace('{city}', p.city).replace('{country}', p.country);
 
 /* ---------- preference ---------- */
-function setPref(g) { save.pref = g; persist(); document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.g === g)); if (typeof highlight === 'function') highlight(S.target); }
+function setPref(g) { const ch = save.pref !== g; save.pref = g; persist(); document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.g === g)); if (ch && typeof restartSearch === 'function') restartSearch(); }
 document.querySelectorAll('.seg button').forEach(b => b.onclick = () => setPref(b.dataset.g));
 
 /* ---------- math ---------- */
@@ -647,7 +648,7 @@ async function syncClock() {
     if (best) { clockOffset = best.off; return; }
   }
 }
-const clockReady = syncClock(); setInterval(syncClock, 600000);
+const clockReady = syncClock(); setInterval(() => { if (!document.hidden) syncClock(); }, 3600000);   // the clock hardly drifts: once an hour is enough
 const sunU = { value: new V3(1, 0, 0) }, camU = { value: new V3(0, 0, 5) };
 function sunDirection(ms) {
   const n = ms / 86400000 + 2440587.5 - 2451545.0, R = Math.PI / 180;
@@ -861,29 +862,9 @@ const borderPromise = mapFetch
 const CITY_DATA = '1|Tokyo|35.68|139.69;1|Delhi|28.61|77.21;1|Shanghai|31.23|121.47;1|São Paulo|-23.55|-46.63;1|Mexico City|19.43|-99.13;1|Cairo|30.04|31.24;1|Mumbai|19.08|72.88;1|Beijing|39.90|116.40;1|Dhaka|23.81|90.41;1|Osaka|34.69|135.50;1|New York|40.71|-74.01;1|Karachi|24.86|67.01;1|Buenos Aires|-34.60|-58.38;1|Istanbul|41.01|28.98;1|Kolkata|22.57|88.36;1|Lagos|6.52|3.38;1|Manila|14.60|120.98;1|Rio de Janeiro|-22.91|-43.17;1|Moscow|55.76|37.62;1|Los Angeles|34.05|-118.24;1|Paris|48.86|2.35;1|London|51.51|-0.13;1|Jakarta|-6.21|106.85;1|Seoul|37.57|126.98;1|Bangkok|13.76|100.50;1|Lima|-12.05|-77.04;1|Tehran|35.69|51.39;1|Bogotá|4.71|-74.07;1|Sydney|-33.87|151.21;1|Berlin|52.52|13.40;1|Madrid|40.42|-3.70;1|Rome|41.90|12.50;1|Toronto|43.65|-79.38;1|Chicago|41.88|-87.63;1|Johannesburg|-26.20|28.05;1|Nairobi|-1.29|36.82;1|Kinshasa|-4.44|15.27;1|Riyadh|24.71|46.68;1|Dubai|25.20|55.27;1|Singapore|1.35|103.82;1|Hong Kong|22.32|114.17;1|Pristina|42.66|21.17;1|Tirana|41.33|19.82;1|Washington|38.91|-77.04;1|Ottawa|45.42|-75.70;1|Canberra|-35.28|149.13;1|Ankara|39.93|32.86;1|Athens|37.98|23.73;1|Vienna|48.21|16.37;1|Warsaw|52.23|21.01;1|Kyiv|50.45|30.52;1|Stockholm|59.33|18.07;1|Oslo|59.91|10.75;1|Lisbon|38.72|-9.14;1|Amsterdam|52.37|4.90;1|Brussels|50.85|4.35;1|Bern|46.95|7.45;1|Belgrade|44.79|20.45;1|Skopje|41.99|21.43;1|Podgorica|42.43|19.26;1|Sarajevo|43.86|18.41;1|Zagreb|45.81|15.98;1|Budapest|47.50|19.04;1|Bucharest|44.43|26.10;1|Sofia|42.70|23.32;1|Prague|50.08|14.44;1|Copenhagen|55.68|12.57;1|Helsinki|60.17|24.94;1|Dublin|53.35|-6.26;1|Brasília|-15.79|-47.88;1|Santiago|-33.45|-70.67;1|Caracas|10.48|-66.90;1|Havana|23.11|-82.37;1|Reykjavik|64.15|-21.94;1|Wellington|-41.29|174.78;1|Addis Ababa|9.03|38.74;1|Algiers|36.75|3.06;1|Baghdad|33.31|44.36;1|Kabul|34.56|69.21;1|Islamabad|33.68|73.05;1|Hanoi|21.03|105.85;1|Kuala Lumpur|3.14|101.69;1|Taipei|25.03|121.57;1|Astana|51.17|71.45;1|Ulaanbaatar|47.89|106.91;2|Ljubljana|46.06|14.51;2|Zurich|47.38|8.54;2|Munich|48.14|11.58;2|Hamburg|53.55|9.99;2|Frankfurt|50.11|8.68;2|Milan|45.46|9.19;2|Barcelona|41.39|2.17;2|Marseille|43.30|5.37;2|Manchester|53.48|-2.24;2|Edinburgh|55.95|-3.19;2|Minsk|53.90|27.56;2|Riga|56.95|24.11;2|Vilnius|54.69|25.28;2|Tallinn|59.44|24.75;2|St. Petersburg|59.93|30.34;2|Baku|40.41|49.87;2|Tbilisi|41.72|44.79;2|Yerevan|40.18|44.51;2|Damascus|33.51|36.28;2|Beirut|33.89|35.50;2|Jerusalem|31.77|35.21;2|Amman|31.95|35.93;2|Doha|25.29|51.53;2|Kuwait City|29.38|47.98;2|Abu Dhabi|24.45|54.38;2|Muscat|23.59|58.41;2|Lahore|31.55|74.34;2|Kathmandu|27.72|85.32;2|Chennai|13.08|80.27;2|Hyderabad|17.39|78.49;2|Colombo|6.93|79.86;2|Yangon|16.84|96.17;2|Ho Chi Minh City|10.82|106.63;2|Guangzhou|23.13|113.26;2|Shenzhen|22.54|114.06;2|Chengdu|30.57|104.07;2|Wuhan|30.59|114.31;2|Xi\'an|34.34|108.94;2|Almaty|43.24|76.89;2|Tashkent|41.30|69.24;2|Novosibirsk|55.01|82.93;2|Vladivostok|43.12|131.89;2|Busan|35.18|129.08;2|Pyongyang|39.04|125.76;2|Melbourne|-37.81|144.96;2|Brisbane|-27.47|153.03;2|Perth|-31.95|115.86;2|Auckland|-36.85|174.76;2|Casablanca|33.57|-7.59;2|Marrakesh|31.63|-7.98;2|Tunis|36.81|10.18;2|Tripoli|32.89|13.19;2|Khartoum|15.50|32.56;2|Dakar|14.72|-17.47;2|Accra|5.60|-0.19;2|Abidjan|5.36|-4.01;2|Luanda|-8.84|13.23;2|Dar es Salaam|-6.79|39.21;2|Kampala|0.35|32.58;2|Cape Town|-33.92|18.42;2|Antananarivo|-18.88|47.51;2|San Francisco|37.77|-122.42;2|Seattle|47.61|-122.33;2|Las Vegas|36.17|-115.14;2|Denver|39.74|-104.99;2|Dallas|32.78|-96.80;2|Houston|29.76|-95.37;2|Miami|25.76|-80.19;2|Atlanta|33.75|-84.39;2|Boston|42.36|-71.06;2|Philadelphia|39.95|-75.17;2|Detroit|42.33|-83.05;2|Phoenix|33.45|-112.07;2|Montreal|45.50|-73.57;2|Vancouver|49.28|-123.12;2|Calgary|51.05|-114.07;2|Guatemala City|14.63|-90.51;2|Panama City|8.98|-79.52;2|Quito|-0.18|-78.47;2|La Paz|-16.50|-68.15;2|Asunción|-25.26|-57.58;2|Montevideo|-34.90|-56.16;2|Salvador|-12.97|-38.50;2|Manaus|-3.12|-60.02;2|Anchorage|61.22|-149.90;2|Honolulu|21.31|-157.86;2|Nuuk|64.18|-51.72;3|Prizren|42.21|20.74;3|Peja|42.66|20.29;3|Gjakova|42.38|20.43;3|Mitrovica|42.89|20.87;3|Ferizaj|42.37|21.16;3|Gjilan|42.46|21.47;3|Durrës|41.32|19.45;3|Vlorë|40.47|19.49;3|Shkodër|42.07|19.51;3|Elbasan|41.11|20.08;3|Korçë|40.62|20.78;3|Tetovo|42.01|20.97;3|Thessaloniki|40.64|22.94;3|Niš|43.32|21.90;3|Split|43.51|16.44;3|Dubrovnik|42.65|18.09;3|Naples|40.85|14.27;3|Bari|41.12|16.87;3|Venice|45.44|12.33;3|Florence|43.77|11.26;3|Lyon|45.76|4.84;3|Nice|43.70|7.27;3|Seville|37.39|-5.98;3|Valencia|39.47|-0.38;3|Porto|41.15|-8.61;3|Cologne|50.94|6.96;3|Stuttgart|48.78|9.18;3|Geneva|46.20|6.14;3|Kraków|50.06|19.94;3|Izmir|38.42|27.14;3|Antalya|36.90|30.71;3|Odesa|46.48|30.72;3|Glasgow|55.86|-4.25;3|Birmingham|52.49|-1.90;3|Gothenburg|57.71|11.97;3|Bergen|60.39|5.32';
 const cityList = CITY_DATA.split(';').map(r => { const [t, n, la, lo] = r.split('|'); return { tier: +t, name: n, lat: +la, lng: +lo, lab: ll2v(+la, +lo, 1.0012), el: null }; });
 
-/* ---------- people markers (small, on the ground) ---------- */
-const UP = new V3(0, 1, 0);
-function addMarker(p) {
-  p.v = ll2v(p.lat, p.lng);
-  p.col = p.g === 'f' ? 0xff6fa8 : 0x4f9dff;
-  const g = new THREE.Group(); g.position.copy(p.v).multiplyScalar(1.0003); g.quaternion.setFromUnitVectors(UP, p.v);
-  const dotMat = new THREE.MeshBasicMaterial({ color: p.col, transparent: true, opacity: 0.95, depthWrite: false });
-  const dot = new THREE.Mesh(new THREE.CircleGeometry(0.0016, 24), dotMat); dot.rotation.x = -Math.PI / 2;
-  const ringMat = new THREE.MeshBasicMaterial({ color: p.col, transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false });
-  const ring = new THREE.Mesh(new THREE.RingGeometry(0.0022, 0.0028, 32), ringMat); ring.rotation.x = -Math.PI / 2;
-  g.add(dot, ring); scene.add(g);
-  Object.assign(p, { g3: g, ring, ringMat, dotMat });
-}
-function removeMarker(p) { if (p.g3) { scene.remove(p.g3); p.g3.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); p.g3 = null; } }
+/* ---------- people: only their place on the globe (no dots or rings are drawn: owner, 2026-12-03; you only meet people through FLY and the chat) ---------- */
+function addMarker(p) { p.v = ll2v(p.lat, p.lng); }
 people.forEach(addMarker);
-function highlight(t) {
-  people.forEach(p => {
-    if (!p.g3) return;
-    // signed in: demo people only show up when they are the current target
-    p.g3.visible = false;   // no dots or rings for people on the globe (owner, 2026-12-03): nobody can see where others are; you only meet them through FLY and the chat
-    const c = p === t ? 0xffd34d : p.col; p.dotMat.color.set(c); p.ringMat.color.set(c);
-  });
-}
 
 /* ---------- private jet ---------- */
 function buildJet() {
@@ -1089,7 +1070,7 @@ function passes(p) {   // gender, age, countries and blocked list; these are nev
   return true;
 }
 function pickPerson(test) {
-  if (!test) return null;   // real people are only found through the live search (findPartner); FLY never gets demos
+  if (!test) return null;   // real people are only found through the live search (FLY); FLY never gets demos
   // TEST (or when not signed in): demo profiles only
   const fits = p => p.demo && passes(p) && p !== S.last;
   let pool = people.filter(p => fits(p) && angDist(p.v, S.p) > 0.13);
@@ -1101,93 +1082,243 @@ function pickPerson(test) {
   return list[Math.floor(Math.random() * list.length)];
 }
 const setStatus = (ic, t) => setIT($('statusTxt'), ic, t);
-/* ---------- FLY: pair with people who are searching at the same moment ---------- */
-let finding = null;
+/* ---------- FLY: pair with people who are searching at the same moment ----------
+   Every searcher has one small document queue/{uid}: the public profile, the meeting choices (s2) and a session id (sid).
+   Nobody keeps a listener on the queue. When a search starts, the app reads the queue once (a page of 12, more pages only when needed)
+   and asks the people who fit, one at a time. The ask and the answer are written in the chat document of the two people (field fly),
+   which both apps already listen to, so waiting costs no reads. Ask, yes and cancel are transactions on that one document, so two
+   people are always paired with each other, never one-sided. Someone who asks me while I wait for my own answer is answered first
+   (I close my own ask, or find that it was already accepted), so every ask gets an answer within seconds. People who start searching
+   later read the queue and find me, so a waiting searcher only refreshes its document once a minute. */
+let finding = null;   // the search the person started; finding.fs = the live session (null while the app is in the background)
 const RECENT_MS = 60 * 60 * 1000, nowMs = () => Date.now() + clockOffset;
 const recentKey = () => 'flyntro_recent_' + SESSION.uid;
 function recentUids() { const t = Date.now(); return LS.get(recentKey(), []).filter(x => t - x.t < RECENT_MS).map(x => x.uid); }
 function addRecent(uid) { const t = Date.now(), l = LS.get(recentKey(), []).filter(x => t - x.t < RECENT_MS && x.uid !== uid); l.push({ uid, t }); LS.set(recentKey(), l.slice(-30)); }
-const hash32 = str => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13; return h >>> 0; };
+const rid = () => { const a = new Uint8Array(9); crypto.getRandomValues(a); return toHex(a); };
+const tms = v => v && v.toMillis ? v.toMillis() : 0;
+const sleep = ms => new Promise(res => setTimeout(res, ms));
 const resetFlyBtn = () => { $('flyBtn').classList.remove('busy'); $('flyBtn').innerHTML = icon('plane') + 'FLY'; };
 const mySearch = () => { const f = save.filters; return { pref: save.pref, ageMin: f.ageMin, ageMax: f.ageMax, mode: f.mode, countries: f.mode === 'all' ? [] : f.countries.slice(0, 250), avoid: recentUids() }; };
+const asPerson = (uid, d) => ({ uid, g: d.gender, age: d.age, country: canon(d.country || '') });
 function okFor(s, p) {   // does person p fit the meeting choices s?
-  if (!s) return false;
+  if (!s || !p) return false;
   if ((s.avoid || []).includes(p.uid)) return false;   // met in the last hour
   if (!(s.pref === 'all' || p.g === s.pref)) return false;
-  if (p.age < s.ageMin || p.age > s.ageMax) return false;
-  if (s.mode === 'only' && !s.countries.includes(p.country)) return false;
-  if (s.mode === 'except' && s.countries.includes(p.country)) return false;
+  if (!(p.age >= s.ageMin && p.age <= s.ageMax)) return false;
+  const cs = s.countries || [];
+  if (s.mode === 'only' && !cs.includes(p.country)) return false;
+  if (s.mode === 'except' && cs.includes(p.country)) return false;
   return true;
 }
-const QUEUE_FRESH_MS = 130000, QUEUE_BEAT_MS = 60000, queueMap = new Map();
-let unsubQueue = null;
+const myCard = () => ({ name: me.name, age: me.age, gender: me.gender, city: me.city || '', country: me.country || '', lat: me.lat, lng: me.lng, bio: me.bio || '', photo: me.photo || '' });
+const validCard = d => !!d && typeof d.name === 'string' && !!d.name && (d.gender === 'f' || d.gender === 'm') && typeof d.age === 'number' && typeof d.lat === 'number' && typeof d.lng === 'number';
+const QUEUE_FRESH_MS = 130000, QUEUE_BEAT_MS = 60000, ASK_WAIT_MS = 9000, ASK_FRESH_MS = 45000, SCAN_PAGE = 12, SCAN_PAGES = 6;
 const queueRef = () => fb.doc(fb.db, 'queue', SESSION.uid);
-function joinQueue() {   // one small document with my public profile and my choices; removed when I stop or find someone
-  if (!me || !fb) return;
-  fb.setDoc(queueRef(), { name: me.name, age: me.age, gender: me.gender, city: me.city || '', country: me.country || '', lat: me.lat, lng: me.lng, bio: me.bio || '', photo: me.photo || '', search: mySearch(), at: fb.serverTimestamp() }).catch(e => { console.warn('queue', e); if (e && e.code === 'permission-denied') toast('x', 'Search is not ready yet: the database rules need an update.', 5000); });
+const chatIdOf = uid => [SESSION.uid, uid].sort().join('_');
+const chatRef = uid => fb.doc(fb.db, 'chats', chatIdOf(uid));
+// The time of the newest message is lastAt (written by this version) or updatedAt (older versions only write updatedAt). FLY writes move
+// updatedAt too (so the other person's chat listener sees them) and mark that in fly.u, so a newer updatedAt means an older version wrote a message.
+const oldMsg = d => !!d.lastText && tms(d.updatedAt) > Math.max(tms(d.lastAt), d.fly ? tms(d.fly.u) : 0);
+const msgTime = d => !d.lastText ? 0 : oldMsg(d) ? tms(d.updatedAt) : tms(d.lastAt);
+function keepMsgTime(d) {   // before a FLY write moves updatedAt: keep the time of the newest message in lastAt
+  if (!d || !oldMsg(d)) return {};
+  const o = { lastAt: d.updatedAt }; if (d.rs) o.rs = false; return o;   // (and the chat document no longer holds every message)
 }
-function leaveQueue() { if (me && fb) fb.deleteDoc(queueRef()).catch(() => {}); }
-function listenQueue() {
-  stopListenQueue(); queueMap.clear();
-  const since = fb.Timestamp.fromMillis(nowMs() - QUEUE_FRESH_MS - 30000);
-  unsubQueue = fb.onSnapshot(fb.query(fb.collection(fb.db, 'queue'), fb.where('at', '>', since), fb.orderBy('at', 'desc'), fb.limit(60)), snap => {
-    snap.docChanges().forEach(ch => { if (ch.type === 'removed') queueMap.delete(ch.doc.id); else queueMap.set(ch.doc.id, ch.doc.data()); });
-    tryPair();
-  }, e => console.warn('queue', e));
+const askFresh = f => !!f && nowMs() - tms(f.at) < ASK_FRESH_MS;
+
+async function joinQueue(fs) {   // my public profile, my choices and the session id
+  const data = Object.assign(myCard(), { s2: mySearch(), sid: fs.sid, t0: fb.serverTimestamp(), at: fb.serverTimestamp() });
+  try { await fb.setDoc(queueRef(), data); }
+  catch (e) {   // an old document of mine that was refreshed less than 20 seconds ago cannot be overwritten yet: remove it, then write the new one
+    if (!e || e.code !== 'permission-denied') throw e;
+    await fb.deleteDoc(queueRef()); await fb.setDoc(queueRef(), data);
+  }
 }
-function stopListenQueue() { if (unsubQueue) { unsubQueue(); unsubQueue = null; } queueMap.clear(); }
-function findPartner() {
-  const t = nowMs(), mine = { uid: SESSION.uid, self: true, g: me.gender, age: me.age, country: canon(me.country || ''), search: mySearch() };
-  const others = [];
-  queueMap.forEach((d, uid) => {
-    if (uid === SESSION.uid || !d.search || !d.at || !d.at.toMillis || t - d.at.toMillis() > QUEUE_FRESH_MS || save.blocked.includes('u_' + uid)) return;
-    others.push({ uid, g: d.gender, age: d.age, country: canon(d.country || ''), search: d.search, doc: d });
-  });
-  const pool = [mine].concat(others);
-  const slot = Math.floor(t / 15000);   // a new random order every 15 seconds; everyone computes the same one, so two people pick each other
-  pool.sort((a, b) => hash32(a.uid + slot) - hash32(b.uid + slot) || (a.uid < b.uid ? -1 : 1));
-  const used = new Set();
-  for (let i = 0; i < pool.length; i++) {
-    const x = pool[i]; if (used.has(x.uid)) continue;
-    for (let j = i + 1; j < pool.length; j++) {
-      const y = pool[j]; if (used.has(y.uid)) continue;
-      if (okFor(x.search, y) && okFor(y.search, x)) { used.add(x.uid); used.add(y.uid); if (x.self) return y; if (y.self) return x; break; }
+function leaveQueue() { if (fb && SESSION) fb.deleteDoc(queueRef()).catch(() => {}); }
+function queueScanner(fs) {   // the people who fit, longest waiting first; the next page of the queue is read only when the earlier ones did not work out
+  let after = null, pages = 0, ref = 0; const list = [], seen = new Set();
+  return async () => {
+    while (!list.length && pages < SCAN_PAGES && fs.alive && !fs.pair) {
+      const since = fb.Timestamp.fromMillis(nowMs() - 10 * 60 * 1000);
+      const parts = [fb.where('at', '>', since), fb.orderBy('at', 'desc')]; if (after) parts.push(fb.startAfter(after)); parts.push(fb.limit(SCAN_PAGE));
+      const snap = await fb.getDocsFromServer(fb.query(fb.collection(fb.db, 'queue'), ...parts)); pages++;
+      const rows = [];
+      snap.forEach(d => { const x = d.data(), t = tms(x.at); if (d.id === SESSION.uid) ref = Math.max(ref, t); else rows.push({ uid: d.id, d: x, at: t }); });
+      if (!ref) rows.forEach(r => { ref = Math.max(ref, r.at); });   // the server's "now" (my own document is normally the newest one)
+      const s = mySearch(), meP = asPerson(SESSION.uid, me);
+      rows.filter(c => c.d.sid && c.d.s2 && validCard(c.d) && !seen.has(c.uid) && ref - c.at < QUEUE_FRESH_MS && !save.blocked.includes('u_' + c.uid)
+          && okFor(s, asPerson(c.uid, c.d)) && okFor(c.d.s2, meP))
+        .sort((a, b) => tms(a.d.t0) - tms(b.d.t0)).forEach(c => { seen.add(c.uid); list.push(c); });
+      if (snap.size < SCAN_PAGE) pages = SCAN_PAGES; else after = snap.docs[snap.docs.length - 1];
     }
+    return list.shift() || null;
+  };
+}
+async function sendAsk(fs, c) {   // r: 'ok' = paired at once (they had just asked me), 'asked' = waiting for the answer, 'fail'
+  const ref = chatRef(c.uid), aid = rid(); fs.asked.add(aid);
+  try {
+    const r = await fb.runTransaction(fb.db, async tx => {
+      const s = await tx.get(ref), d = s.exists() ? s.data() : null, f = d && d.fly, ST = fb.serverTimestamp();
+      if (f && f.st === 'ask' && f.from === c.uid && f.to === SESSION.uid && f.sid === fs.sid && askFresh(f)) {   // we asked each other at the same moment: say yes to theirs
+        fs.yes.add(f.aid);
+        tx.update(ref, Object.assign({ 'fly.st': 'ok', 'fly.q': myCard(), 'fly.u': ST, updatedAt: ST }, keepMsgTime(d))); return 'ok';
+      }
+      const fly = { aid, from: SESSION.uid, to: c.uid, sid: c.d.sid, xs: fs.sid, st: 'ask', at: ST, u: ST, p: myCard() };
+      if (d) tx.update(ref, Object.assign({ fly, updatedAt: ST }, keepMsgTime(d)));
+      else tx.set(ref, { members: [SESSION.uid, c.uid].sort(), fly, updatedAt: ST });
+      return 'asked';
+    });
+    return { r, aid };
+  } catch (e) { console.warn('ask', e); return { r: 'fail', aid }; }
+}
+async function acceptAsk(fs, a) {   // true when we are paired
+  const ref = chatRef(a.uid); fs.yes.add(a.aid);
+  try {
+    return await fb.runTransaction(fb.db, async tx => {
+      const s = await tx.get(ref), d = s.exists() ? s.data() : null, f = d && d.fly, ST = fb.serverTimestamp();
+      if (!f || f.aid !== a.aid || f.st !== 'ask' || f.to !== SESSION.uid || f.sid !== fs.sid) return false;   // (they gave up in the meantime)
+      tx.update(ref, Object.assign({ 'fly.st': 'ok', 'fly.q': myCard(), 'fly.u': ST, updatedAt: ST }, keepMsgTime(d)));
+      return true;
+    });
+  } catch (e) { console.warn('accept', e); return false; }
+}
+async function cancelAsk(uid, aid) {   // 'ok' when they had already said yes; otherwise my ask is closed
+  const ref = chatRef(uid);
+  for (let k = 0; k < 4; k++) {
+    try {
+      return await fb.runTransaction(fb.db, async tx => {
+        const s = await tx.get(ref), f = s.exists() ? s.data().fly : null;
+        if (!f || f.aid !== aid) return 'x';
+        if (f.st === 'ok') return 'ok';
+        if (f.st === 'ask') tx.update(ref, { 'fly.st': 'x' });
+        return 'x';
+      });
+    } catch (e) { console.warn('cancel', e); await sleep(1000 * (k + 1)); }
+  }
+  return 'x';
+}
+const declined = new Set();
+function declineAsk(uid, aid) {   // "no" to an ask, only if it is still that ask and still open (a plain write could land on a newer ask)
+  if (declined.has(aid)) return; declined.add(aid);
+  const ref = chatRef(uid);
+  fb.runTransaction(fb.db, async tx => { const s = await tx.get(ref), f = s.exists() ? s.data().fly : null; if (f && f.aid === aid && f.st === 'ask') tx.update(ref, { 'fly.st': 'no' }); }).catch(() => {});
+}
+function takeAsk(fs) {   // the first ask I can say yes to; the others get a "no" right away
+  for (const [aid, a] of fs.inbox) {
+    fs.inbox.delete(aid);
+    if (!validCard(a.p) || !askFresh(a.f) || save.blocked.includes('u_' + a.uid) || !okFor(mySearch(), asPerson(a.uid, a.p))) { declineAsk(a.uid, aid); continue; }
+    return a;
   }
   return null;
 }
-function cancelFinding() { if (!finding) return; clearInterval(finding.iv); clearInterval(finding.hb); finding = null; resetFlyBtn(); stopListenQueue(); leaveQueue(); }
-function tryPair() {
-  if (!finding || !me) return; const y = findPartner(); if (!y) return;
-  cancelFinding(); upsertReal(y.uid, y.doc); const p = realById.get(y.uid); if (p) flyTo(p);
+async function askOne(fs, c) {
+  const { r, aid } = await sendAsk(fs, c);
+  if (r === 'ok') { paired(fs, c.uid, c.d); return; }
+  if (r !== 'asked') return;
+  const w = await new Promise(res => {   // the answer comes through the chats listener (onFly)
+    fs.out = { uid: c.uid, aid, res };
+    if (!fs.alive) res('end'); else if (fs.inbox.size) res('preempt'); else setTimeout(() => res('timeout'), ASK_WAIT_MS);
+  });
+  fs.out = null;
+  if (w === 'ok') { paired(fs, c.uid, c.d); return; }
+  if (w === 'no') return;
+  if (await cancelAsk(c.uid, aid) === 'ok') paired(fs, c.uid, c.d);   // they said yes just before I closed my ask
 }
-function fly(test, instant) {
+async function runSearch(fs) {
+  try { await joinQueue(fs); }
+  catch (e) {
+    console.warn('queue', e);
+    if (finding && finding.fs === fs) { stopSearch(); setStatus('globe', 'Drag to spin the globe, then tap FLY'); toast('x', e && e.code === 'permission-denied' ? 'Search is not ready yet: the database rules need an update.' : 'Search could not start. Check your connection and try again.', 5000); }
+    return;
+  }
+  if (!fs.alive) { if (!fs.pair) leaveQueue(); return; }   // stopped while joining
+  fs.hb = setInterval(() => { if (fs.alive && !fs.pair) fb.updateDoc(queueRef(), { at: fb.serverTimestamp() }).catch(() => {}); }, QUEUE_BEAT_MS);   // one small write a minute while waiting
+  let next = queueScanner(fs), more = true, errs = 0;
+  while (fs.alive && !fs.pair) {
+    const a = takeAsk(fs);   // someone asked me: answer first, they are waiting
+    if (a) { if (await acceptAsk(fs, a)) paired(fs, a.uid, a.p); continue; }
+    let c = null;
+    if (more) {
+      try { c = await next(); if (!c) more = false; }
+      catch (e) { console.warn('scan', e); more = false; if (errs++ < 3) setTimeout(() => { if (fs.alive) { next = queueScanner(fs); more = true; if (fs.wake) fs.wake(); } }, 5000 * errs); }
+    }
+    if (!fs.alive || fs.pair) break;
+    if (c) { await askOne(fs, c); continue; }
+    if (fs.inbox.size) continue;
+    await new Promise(res => { fs.wake = res; }); fs.wake = null;   // nobody left to ask: wait until someone asks me
+  }
+}
+function endSession(fs) {   // leave the queue, close everything that is still open
+  if (fs.ended) return; fs.ended = true; fs.alive = false; clearInterval(fs.hb);
+  if (fs.wake) fs.wake(); if (fs.out) fs.out.res('end');
+  leaveQueue();
+  fs.inbox.forEach(a => { if (a.uid !== fs.pair) declineAsk(a.uid, a.aid); }); fs.inbox.clear();
+}
+function paired(fs, uid, card) {
+  if (fs.pair) return; fs.pair = uid;
+  endSession(fs); stopSearch();
+  addRecent(uid);
+  const go = p => { if (p && S.mode !== 'searching' && S.mode !== 'flying') flyTo(p); };   // (if a demo flight is already on its way, the chat waits in Chats)
+  if (validCard(card)) { upsertReal(uid, card); go(realById.get(uid)); }
+  else loadProfile(uid).then(go);
+}
+// the chats listener calls this for every chat document that changed: asks for me, and answers to my own ask
+function onFly(d, fromCache) {
+  const f = d.fly; if (!f || !f.aid || fromCache) return;
+  const fs = finding && finding.fs, mine = SESSION.uid;
+  if (f.from === mine) {
+    if (!fs || fs.pair || !fs.asked.has(f.aid)) return;
+    if (fs.out && fs.out.aid === f.aid) { if (f.st === 'ok' || f.st === 'no') fs.out.res(f.st); }
+    else if (f.st === 'ok') paired(fs, f.to, f.q);   // (accepted after my wait had already ended)
+    return;
+  }
+  if (f.to !== mine) return;
+  if (f.st === 'ok') { if (fs && !fs.pair && f.sid === fs.sid && fs.yes.has(f.aid)) paired(fs, f.from, f.p); return; }   // (my yes went through)
+  if (f.st !== 'ask' || !askFresh(f)) return;
+  if (fs && fs.alive && !fs.pair && f.sid === fs.sid) {
+    if (fs.done.has(f.aid)) return; fs.done.add(f.aid);
+    fs.inbox.set(f.aid, { uid: f.from, aid: f.aid, p: f.p, f });
+    if (fs.out) fs.out.res('preempt');   // stop waiting for my own ask: saying yes to this one pairs us right away
+    if (fs.wake) fs.wake();
+  } else if (!(fs && fs.pair === f.from)) declineAsk(f.from, f.aid);   // not searching (any more), or an ask for an earlier search: say no at once, so they can go on
+}
+function startSession() {   // a fresh session id every time, so asks meant for an earlier session are never taken by mistake
+  const fs = { sid: rid(), alive: true, ended: false, pair: null, out: null, inbox: new Map(), done: new Set(), yes: new Set(), asked: new Set(), wake: null, hb: 0 };
+  finding.fs = fs; runSearch(fs); return fs;
+}
+function stopSearch() { const f = finding; if (!f) return; finding = null; clearInterval(f.iv); resetFlyBtn(); if (f.fs) endSession(f.fs); }
+function restartSearch() { if (finding && finding.fs) { endSession(finding.fs); finding.fs = null; if (!document.hidden) startSession(); } }   // new choices: a new session
+// while the app is in the background the search pauses (its queue document is removed) and starts again by itself when the app comes back
+document.addEventListener('visibilitychange', () => {
+  if (!finding) return;
+  if (document.hidden) { if (finding.fs) { endSession(finding.fs); finding.fs = null; } }
+  else if (!finding.fs && me) startSession();
+});
+addEventListener('pagehide', () => { if (finding && finding.fs) endSession(finding.fs); });
+function fly(test) {
   if (S.mode === 'searching' || S.mode === 'flying') return;
   test = test === true;
-  if (finding) { cancelFinding(); if (!test) { setStatus('globe', 'Drag to spin the globe, then tap FLY'); toast('search', 'Search stopped', 1800); return; } }
+  if (finding) { stopSearch(); if (!test) { setStatus('globe', 'Drag to spin the globe, then tap FLY'); toast('search', 'Search stopped', 1800); return; } }
   if (test) {   // TEST button only: demo profiles
     const t = pickPerson(true);
     if (!t) { toast('search', 'No demo profile fits your filters.', 3200); return; }
     flyTo(t); return;
   }
-  if (!me) { toast('user', SESSION ? 'Your profile is still loading. One moment…' : 'Sign in to meet real people.', 3000); return; }   // FLY never falls back to demo profiles
+  if (!me || !fb) { toast('user', SESSION ? 'Your profile is still loading. One moment…' : 'Sign in to meet real people.', 3000); return; }   // FLY never falls back to demo profiles
   // FLY: wait until someone else who fits is searching at the same time. Tap again to stop.
-  finding = { iv: 0, hb: 0, t0: performance.now() };
+  finding = { fs: null, iv: 0, t0: performance.now() };
   $('flyBtn').classList.add('busy'); $('flyBtn').innerHTML = icon('search') + '<span>Searching…<small>tap to stop</small></span>';
   setStatus('search', 'Looking for someone who is searching right now…');
-  joinQueue(); listenQueue();
-  finding.hb = setInterval(() => { if (me && fb) fb.updateDoc(queueRef(), { at: fb.serverTimestamp() }).catch(() => joinQueue()); }, QUEUE_BEAT_MS);   // one write a minute while waiting
-  finding.iv = setInterval(() => {
-    if (performance.now() - finding.t0 > 45000) setStatus('search', 'Still looking… try wider ages or countries, or try again later');
-    tryPair();
-  }, 1000);
-  tryPair();
+  finding.iv = setInterval(() => { if (finding && performance.now() - finding.t0 > 45000) setStatus('search', 'Still looking… try wider ages or countries, or try again later'); }, 5000);
+  if (!document.hidden) startSession();
 }
 function flyTo(t) {
   setDest(t);
   if (t.real && SESSION) addRecent(t.uid);
   if (S.explore) { S.explore = false; camBlend = 0; ptrs.clear(); }
-  $('sheet').classList.remove('open'); $('msg').blur();
+  if (sheetEl.classList.contains('open')) { stopRealChat(); sheetEl.classList.remove('open'); }
+  $('msg').blur();
   $('dock').classList.add('hide'); document.body.classList.remove('docked');
   setStatus('search', save.pref === 'f' ? 'Searching for women online…' : save.pref === 'm' ? 'Searching for men online…' : 'Searching for someone online…');
   S.target = t;
@@ -1210,12 +1341,11 @@ function flyTo(t) {
   S.mode = 'searching';
 }
 function startFlight() {
-  const t = S.target; highlight(t);
   S.mode = 'flying'; setStatus('takeoff', 'Rolling for takeoff…');
   toast('users', 'Found someone! Taking off…');   // who it is stays a surprise until the chat opens
   setTimeout(showPinchHint, 2400);
 }
-$('flyBtn').onclick = () => fly(false); $('testBtn').onclick = () => fly(true); $('again').onclick = () => { if (active && active.demo) fly(true); else { $('closeSheet').click(); fly(false); } };
+$('flyBtn').onclick = () => fly(false); $('testBtn').onclick = () => fly(true); $('again').onclick = () => { if (active && active.demo) fly(true); else { $('closeSheet').click(); if (!finding) fly(false); } };   // (a search that is already running goes on)
 
 /* ---------- chat ---------- */
 let active = null, typingT = null, unread = 0;
@@ -1229,16 +1359,6 @@ function bubble(text, who, id, still, before) {   // keeps your place if you scr
   if (who === 'me' && id) { const tk = document.createElement('span'); tk.className = 'tk'; b.appendChild(tk); }   // delivery ticks: one = sent, two = seen
   if (before) m.insertBefore(b, before); else m.appendChild(b);
   if (stick) toBottom(); return b;
-}
-// one tick = sent, two ticks = the other person has seen it (their "seen" time is stored in the chat document, so it costs no extra reads)
-function refreshTicks(id) {
-  const c = realChats.get(id), so = c ? c.seenOther : 0;
-  document.querySelectorAll('#messages .bubble.mine').forEach(el => {
-    const tk = el.querySelector('.tk'); if (!tk) return;
-    if (el.classList.contains('pending')) { tk.textContent = ''; tk.classList.remove('seen'); return; }
-    const at = +el.dataset.at || 0, seen = !!(so && at && at <= so);
-    tk.textContent = seen ? '✓✓' : '✓'; tk.classList.toggle('seen', seen);
-  });
 }
 function renderChat(p) { $('messages').innerHTML = ''; bubble('You met in ' + p.city, 'sys'); chatOf(p).forEach(m => bubble(m.t, m.w, null, true)); toBottom(); }
 function showUnread() { let n = unread; realChats.forEach(c => { if (c.unread) n++; }); const d = $('unread'); d.textContent = n; d.style.display = n ? 'grid' : 'none'; }
@@ -1256,13 +1376,22 @@ COUNTRY_LIST.split(';').forEach(r => { const i = r.indexOf(' '), c = r.slice(0, 
 const ATLAS_ALIAS = { 'United States of America': 'United States', 'Dem. Rep. Congo': 'DR Congo', 'Congo': 'Republic of the Congo', 'Bosnia and Herz.': 'Bosnia and Herzegovina', 'Central African Rep.': 'Central African Republic', 'Dominican Rep.': 'Dominican Republic', 'Eq. Guinea': 'Equatorial Guinea', 'eSwatini': 'Eswatini', 'Solomon Is.': 'Solomon Islands', 'S. Sudan': 'South Sudan', 'W. Sahara': 'Western Sahara', 'Falkland Is.': 'Falkland Islands', 'N. Cyprus': 'Cyprus', 'Macedonia': 'North Macedonia', "Côte d'Ivoire": 'Ivory Coast', 'Somaliland': 'Somalia', 'Czech Republic': 'Czechia' };
 const canon = n => ATLAS_ALIAS[n] || n;
 function flagImg(country) { const c = ISO[country]; return c ? ' <img class="flag" alt="" loading="lazy" title="' + esc(country) + '" src="https://flagcdn.com/w40/' + c + '.png" onerror="this.remove()">' : ''; }
-function openChat(p, isNew) {
-  active = p; setAv($('pAvatar'), p);
-  const on = p.demo || Date.now() - p.seen < ONLINE_MS;
+// "Online": the freshest of the person's profile (lastSeen), their "seen" time in this chat and their last message
+function isOnline(p) {
+  if (p.demo) return true;
+  const c = realChats.get(chatIdOf(p.uid)), d = c && c.d; let t = p.seen || 0;
+  if (d) { t = Math.max(t, tms(d.seen && d.seen[p.uid])); if (d.lastFrom === p.uid) t = Math.max(t, msgTime(d)); }
+  return nowMs() - t < ONLINE_MS;
+}
+function chatHeader(p) {
+  const on = isOnline(p); setAv($('pAvatar'), p);
   $('pName').innerHTML = esc(p.name + ', ' + p.age) + flagImg(p.country);
   $('pLoc').innerHTML = icon('pin') + esc(p.city + (p.country ? ', ' + p.country : '')) + (on ? ' · Online' : ' · Offline');
   $('pAvatar').parentElement.classList.toggle('online', on);
-  $('pBio').textContent = p.bio || ''; friendBtn(p); $('typing').textContent = '';
+  $('pBio').textContent = p.bio || '';
+}
+function openChat(p, isNew) {
+  active = p; chatHeader(p); friendBtn(p); $('typing').textContent = '';
   $('sheetNote').textContent = p.demo ? 'This is a demo profile, not a real person.' : 'Be kind. Never send money, passwords or codes to anyone you meet here.';
   $('sheet').classList.add('open'); $('dock').classList.add('hide'); document.body.classList.remove('docked');
   if (p.real) { openRealChat(p, isNew); return; }
@@ -1308,7 +1437,7 @@ $('fReset').onclick = () => { fDraft = JSON.parse(JSON.stringify(DEF_FILTERS)); 
 $('fSave').onclick = () => {
   const a = fDraft.ageMin, b = fDraft.ageMax;
   if (fDraft.mode !== 'all' && !fDraft.countries.length) { $('fErr').textContent = 'Pick at least one country, or choose "All countries".'; return; }
-  fDraft.ageMin = a; fDraft.ageMax = b; save.filters = fDraft; persist(); refreshFilterText(); $('fmodal').classList.remove('open');
+  fDraft.ageMin = a; fDraft.ageMax = b; save.filters = fDraft; persist(); refreshFilterText(); $('fmodal').classList.remove('open'); restartSearch();   // (a search that is running uses the new choices)
 };
 $('fmodal').addEventListener('click', e => { if (e.target === $('fmodal')) $('fmodal').classList.remove('open'); });
 $('filtBtn2').onclick = openFilters;
@@ -1321,7 +1450,7 @@ $('rDo').onclick = () => {
   S.hideDest = false;
   const reason = (document.querySelector('input[name=rr]:checked') || {}).value; if (!active || !reason) return;
   const p = active; save.blocked.push(p.id); save.reports.push({ id: p.id, reason, at: new Date().toISOString() });
-  if (p.real) { reportReal(p, reason); stopRealChat(); if (p.g3) p.g3.visible = false; }
+  if (p.real) { reportReal(p, reason); stopRealChat(); }
   delete save.chats[p.id]; save.friends = save.friends.filter(id => id !== p.id); persist(); refreshStats();
   $('rmodal').classList.remove('open'); $('sheet').classList.remove('open'); $('msg').blur(); active = null;
   if (S.mode !== 'flying' && S.mode !== 'searching') showDock();
@@ -1329,9 +1458,10 @@ $('rDo').onclick = () => {
 };
 $('closeSheet').onclick = () => { S.hideDest = false; stopRealChat(); $('sheet').classList.remove('open'); $('msg').blur(); if (S.mode !== 'flying' && S.mode !== 'searching') showDock(); };
 $('btnChats').onclick = async () => {
-  await Promise.all([...realChats.values()].map(c => loadProfile(c.other).catch(() => null)));
-  const ids = Object.keys(save.chats).filter(id => save.chats[id].length);
-  const real = [...realChats.values()].filter(c => !save.blocked.includes('u_' + c.other)).sort((a, b) => b.t - a.t);
+  // real chats with messages, or where FLY paired the two people (an ask that did not work out is not a chat)
+  const real = [...realChats.values()].filter(c => (c.last || c.ok) && !save.blocked.includes('u_' + c.other)).sort((a, b) => b.t - a.t);
+  await Promise.all(real.map(c => loadProfile(c.other, c.d).catch(() => null)));
+  const ids = Object.keys(save.chats).filter(id => save.chats[id].length && !save.blocked.includes(id) && people.some(x => x.id === id && x.demo));
   $('chatList').innerHTML = ids.length || real.length ? '' : '<div class="empty">No chats yet. Tap FLY to meet someone.</div>';
   real.forEach(c => {
     const p = realById.get(c.other) || profiles.get(c.other) || { id: 'u_' + c.other, uid: c.other, real: true, g: 'm', name: 'Traveler', age: '', city: '', country: '', seen: 0, skin: SKIN[1], hair: HAIR[0] };
@@ -1573,10 +1703,6 @@ function step(dt) {
   camera.position.copy(camPos); camera.up.copy(camUp); camera.lookAt(camLook);
   camera.updateMatrixWorld(); // labels project with this frame's camera, not last frame's (no lag/sliding)
 
-  // marker pulse
-  const t = performance.now() / 1000;
-  people.forEach((p, i) => { if (!p.g3) return; const ph = (t * 0.7 + i * 0.13) % 1; p.ring.scale.setScalar(1 + ph * 1.6); p.ringMat.opacity = 0.75 * (1 - ph); });
-
   if (S.mode === 'flying') {
     S.cTimer -= dt;
     if (S.cTimer <= 0 && countries.length) {
@@ -1625,10 +1751,16 @@ function refreshLayer(L, camAlt, focus, camDir, horizon) {
   for (const c of L.active) if (!next.includes(c)) { c.el.style.display = 'none'; lblPool[L.cls].push(c.el); c.el = null; }
   for (const c of next) if (!c.el) {
     c.el = lblPool[L.cls].pop() || document.body.appendChild(Object.assign(document.createElement('div'), { className: L.cls }));
-    c.el.textContent = c.name; c.el.style.display = 'block'; c.el.style.opacity = 0; c.op = 0;
+    c.el.textContent = c.name; c.el.style.display = 'block'; c.el.style.opacity = 0; c.el._op = '0.00'; c.op = 0;
     c.w = c.el.offsetWidth; c.h = c.el.offsetHeight;   // measured once, used for collision boxes
   }
   L.active = next.sort((x, y) => L.pri(y) - L.pri(x) || (x.name < y.name ? -1 : 1));   // stable order: labels keep their spot while you move
+}
+// a style is written only when its value really changed (writing every label's style every frame is slow on phones)
+function setLabelStyle(el, op, vis, tf) {
+  if (el._op !== op) { el._op = op; el.style.opacity = op; }
+  if (el._vis !== vis) { el._vis = vis; el.style.visibility = vis; }
+  if (tf !== null && el._tf !== tf) { el._tf = tf; el.style.transform = tf; }
 }
 function updateLabels(dt) {
   const camAlt = Math.max(0.0005, camera.position.length() - 1), focus = viewFocus();
@@ -1650,10 +1782,10 @@ function updateLabels(dt) {
       const box = [x - bw / 2 - PAD, y - bh / 2 - PAD / 2, x + bw / 2 + PAD, y + bh / 2 + PAD / 2];
       if (want > 0.05 && placed.some(p => box[0] < p[2] && box[2] > p[0] && box[1] < p[3] && box[3] > p[1])) want = 0;   // a bigger country already took the spot
       if (want > 0.05) placed.push(box);
-      c.op += (want - c.op) * Math.min(1, dt * 9);
-      c.el.style.opacity = (c.op * (isC ? 0.82 : 1)).toFixed(2);
-      c.el.style.visibility = c.op < 0.02 ? 'hidden' : 'visible';
-      c.el.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0) translate(-50%,-50%) scale(' + sc.toFixed(3) + ')';
+      c.op += (want - c.op) * Math.min(1, dt * 9); if (want === 0 && c.op < 0.003) c.op = 0;
+      const vis = c.op >= 0.02;
+      setLabelStyle(c.el, (c.op * (isC ? 0.82 : 1)).toFixed(2), vis ? 'visible' : 'hidden',
+        vis ? 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0) translate(-50%,-50%) scale(' + sc.toFixed(3) + ')' : null);
     }
   }
 }
@@ -1683,7 +1815,26 @@ function targetLabel(dt) {
   L.style.left = ((proj.x + 1) / 2 * innerWidth) + 'px'; L.style.top = Math.max(190, (1 - proj.y) / 2 * innerHeight - 64) + 'px';
 }
 
-function loop(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now; updateSun(); step(dt); camU.value.copy(camera.position); updateJetLight(); renderer.render(scene, camera); requestAnimationFrame(loop); }
+// The globe is drawn only when something on it changed: the camera, the jet, the contrail, a new texture or mesh, the screen size, or every
+// 3 seconds for the slowly moving sun. Nothing is drawn while the full-screen chat covers it on a phone. Saves battery and keeps phones cool.
+const drawSig = new Float64Array(24), sheetEl = $('sheet'); let lastDraw = -1e9, wasCovered = false;
+function needDraw(now) {
+  const covered = innerWidth < 900 && sheetEl.classList.contains('open');
+  if (covered) { wasCovered = true; return false; }
+  let moved = wasCovered || now - lastDraw > 3000; wasCovered = false;
+  const c = camera.position, l = camLook, u = camera.up, p = plane.position, q = plane.quaternion;
+  const v = [c.x, c.y, c.z, l.x, l.y, l.z, u.x, u.y, u.z, p.x, p.y, p.z, q.x, q.y, q.z, q.w, plane.scale.x, trailPts.length, trailGeo.drawRange.count,
+    scene.children.length, earthMat.version, canvas.width, canvas.height, plane.children.length];
+  for (let i = 0; i < v.length; i++) if (Math.abs(v[i] - drawSig[i]) > 1e-7) { drawSig[i] = v[i]; moved = true; }
+  return moved;
+}
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  step(dt);
+  if (!needDraw(now)) return;
+  lastDraw = now; updateSun(); camU.value.copy(camera.position); updateJetLight(); renderer.render(scene, camera);
+}
 requestAnimationFrame(loop);
 // no "Get started" screen: when signed in, the globe opens by itself as soon as the map is ready
 let entered = false;
@@ -1710,21 +1861,36 @@ const locWait = Promise.race([Promise.resolve().then(() => locEarly).catch(() =>
 Promise.all([borderPromise.catch(() => {}), clockWait, locWait]).then(() => new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res)))).then(enterApp);
 setTimeout(enterApp, 9000);
 
-/* ---------- Firebase: profiles in Firestore, real people on the globe, real-time chat ---------- */
+/* ---------- Firebase: profiles in Firestore, real-time chat ---------- */
 // users/{uid}: public profile (name, age, gender, city + city coordinates, bio, photo, lastSeen)
-// chats/{uidA_uidB}: members + last message; chats/{id}/messages: the messages; reports: report-and-block reports
-let unsubUsers = null, unsubChats = null, unsubMsgs = null, presenceT = null, openChatId = null;
+// chats/{uidA_uidB}: members, the newest messages of each person (r.<uid>), the last message, "seen" times and the FLY handshake (fly)
+// chats/{id}/messages: every message of chats that older app versions also use; reports: report-and-block reports
+let unsubChats = null, unsubMsgs = null, presenceT = null, rtStarted = false, rtTry = 0, fbFails = 0;
 async function realtimeInit() {
   if (!SESSION || !FIREBASE_CONFIG) return;
   let f;
-  try { f = await fbInit(); } catch (e) { console.warn('firebase', e); toast('x', 'Online features could not load. Check your connection.', 3500); return; }
+  try { f = await fbInit(); } catch (e) { console.warn('firebase', e); fbFails++; return rtRetry('Online features could not load. Check your connection.'); }
   const user = await new Promise(res => { const un = f.onAuthStateChanged(f.auth, u => { un(); res(u); }); });
   if (!user || user.uid !== SESSION.uid) { await Auth.logout(); location.reload(); return; }   // old device-only account or expired sign-in
   await locEarly;   // the app stays locked until location is allowed
-  let snap = null;
-  try { snap = await f.getDoc(f.doc(f.db, 'users', user.uid)); } catch (e) { console.warn('profile read', e); }
-  if (snap && snap.exists()) { setMe(snap.data()); startRealtime(); syncLocation(); }
+  let snap;
+  try { snap = await f.getDoc(f.doc(f.db, 'users', user.uid)); }
+  catch (e) { console.warn('profile read', e); return rtRetry('Your profile could not load. Check your connection.'); }   // (never show "create your profile" because of a network error)
+  rtTry = 0;
+  if (snap.exists()) { setMe(snap.data()); startRealtime(); syncLocation(); }
   else openProfile(true);
+}
+function rtRetry(msg) {   // try again in 5 s, 10 s, 20 s … (at most 2 minutes), or as soon as the phone is back online; the message shows only once
+  if (!rtTry) toast('x', msg, 3500);
+  const wait = Math.min(120000, 5000 * 2 ** rtTry++); let done = false;
+  const go = () => {
+    if (done) return; done = true; removeEventListener('online', go);
+    // a script that failed to download stays failed in this page: load the page again (at most once every 5 minutes)
+    let last = 0; try { last = +sessionStorage.getItem('flyntro_rl') || 0; } catch (e) {}
+    if (fbFails > 1 && navigator.onLine && Date.now() - last > 300000) { try { sessionStorage.setItem('flyntro_rl', Date.now()); } catch (e) {} location.reload(); return; }
+    realtimeInit();
+  };
+  setTimeout(go, wait); addEventListener('online', go);
 }
 // put the jet, the camera and the globe on the person's own place (their continent is what they see first)
 function placeAt(lat, lng, label) {
@@ -1738,143 +1904,245 @@ function setMe(d) {
   me = Object.assign({ uid: SESSION.uid }, d);
   // the jet starts in my city (only before the first flight)
   placeAt(me.lat, me.lng, me.city + (me.country ? ', ' + me.country : ''));
-  highlight(S.target);
 }
 function toPerson(uid, d) {
   return { id: 'u_' + uid, uid, real: true, g: d.gender, name: d.name, age: d.age, city: d.city || '', country: canon(d.country || ''),
     lat: d.lat, lng: d.lng, bio: d.bio || '', photo: d.photo || '', skin: SKIN[uid.charCodeAt(0) % SKIN.length], hair: HAIR[uid.charCodeAt(1) % HAIR.length],
-    seen: d.lastSeen && d.lastSeen.toMillis ? d.lastSeen.toMillis() : Date.now(),
-    searchAt: d.searchAt && d.searchAt.toMillis ? d.searchAt.toMillis() : 0, search: d.search || null };
+    seen: d.lastSeen && d.lastSeen.toMillis ? d.lastSeen.toMillis() : nowMs() };   // (no lastSeen: the copy came from a live search, so they are online now)
 }
-function upsertReal(uid, d) {
+function upsertReal(uid, d) {   // a person met through FLY (their place is where the jet flies to)
   if (uid === SESSION.uid) return;
   let p = realById.get(uid); const n = toPerson(uid, d);
   if (!p) { p = n; realById.set(uid, p); people.push(p); addMarker(p); return; }
-  const moved = p.lat !== n.lat || p.lng !== n.lng || p.g !== n.g;
-  Object.assign(p, n); if (moved) { removeMarker(p); addMarker(p); }
+  if (S.target === p && (S.mode === 'flying' || S.mode === 'searching')) return;   // never move the place the jet is flying to
+  Object.assign(p, n); addMarker(p);
 }
-function dropReal(uid) {
-  const p = realById.get(uid); if (!p || ((S.mode === 'flying' || S.mode === 'searching') && p === S.target)) return;
-  removeMarker(p); realById.delete(uid); const i = people.indexOf(p); if (i >= 0) people.splice(i, 1);
-}
-// Only people who are online right now (up to 40), fetched once when the app opens and again after 10 minutes. No live listener on all users:
-// that would cost every phone a read for every change of every user.
-let lastOnlineLoad = 0;
-async function loadOnline(force) {
-  if (!me || !fb) return; const t = Date.now(); if (!force && t - lastOnlineLoad < 10 * 60 * 1000) return; lastOnlineLoad = t;
-  try {
-    const since = fb.Timestamp.fromMillis(nowMs() - ONLINE_WINDOW);
-    const snap = await fb.getDocs(fb.query(fb.collection(fb.db, 'users'), fb.where('lastSeen', '>', since), fb.orderBy('lastSeen', 'desc'), fb.limit(ONLINE_LIMIT)));
-    const keep = new Set(); snap.forEach(d => { if (d.id !== SESSION.uid) { keep.add(d.id); upsertReal(d.id, d.data()); } });
-    [...realById.keys()].forEach(uid => { if (!keep.has(uid)) dropReal(uid); });
-    highlight(S.target);
-  } catch (e) { console.warn('online', e); }
-}
-const profiles = new Map();   // profiles of people we chat with (not shown on the globe)
-async function loadProfile(uid) {
+const profiles = new Map();   // profiles of people we chat with
+const cardIn = (d, uid) => { const f = d && d.fly; return f ? (f.from === uid && validCard(f.p) ? f.p : f.to === uid && validCard(f.q) ? f.q : null) : null; };
+async function loadProfile(uid, chatDoc) {   // from this device first (no read), then from the copy in the chat document, then from the database
   if (realById.has(uid) || profiles.has(uid)) return realById.get(uid) || profiles.get(uid);
-  const ref = fb.doc(fb.db, 'users', uid); let snap = null;
-  try { snap = await fb.getDocFromCache(ref); } catch (e) { try { snap = await fb.getDoc(ref); } catch (e2) { return null; } }
-  if (!snap || !snap.exists()) return null;
-  const p = toPerson(uid, snap.data()); const ll = ll2v(p.lat, p.lng); p.v = ll; profiles.set(uid, p); return p;
+  const ref = fb.doc(fb.db, 'users', uid); let data = null;
+  try { const s = await fb.getDocFromCache(ref); if (s.exists()) data = s.data(); } catch (e) {}
+  if (!data) data = cardIn(chatDoc, uid);
+  if (!data) { try { const s = await fb.getDoc(ref); if (s.exists()) data = s.data(); } catch (e) { return null; } }
+  if (!data) return null;
+  const p = toPerson(uid, data); if (!data.lastSeen) p.seen = 0; p.v = ll2v(p.lat, p.lng); profiles.set(uid, p); return p;
+}
+const freshAt = new Map();
+async function freshProfile(p) {   // the chat header (name, city, "Online"): the person's profile is read again at most every 10 minutes
+  if (!p.real || !fb || Date.now() - (freshAt.get(p.uid) || 0) < 600000) return; freshAt.set(p.uid, Date.now());
+  try {
+    const s = await fb.getDoc(fb.doc(fb.db, 'users', p.uid)); if (!s.exists()) return;
+    const n = toPerson(p.uid, s.data());
+    for (const k of ['name', 'age', 'g', 'bio', 'photo', 'seen', 'city', 'country']) p[k] = n[k];   // (not the coordinates: the jet may be on its way there)
+    if (active === p && sheetEl.classList.contains('open')) chatHeader(p);
+  } catch (e) { freshAt.delete(p.uid); }
 }
 function startRealtime() {
-  if (unsubUsers) return;
-  unsubUsers = true;   // (the list of people online is no longer loaded: nothing is drawn for them, and it saves database reads)
-  unsubChats = fb.onSnapshot(fb.query(fb.collection(fb.db, 'chats'), fb.where('members', 'array-contains', SESSION.uid)), snap => {
-    snap.docChanges().forEach(ch => {
-      if (ch.type === 'removed') { realChats.delete(ch.doc.id); return; }
-      const d = ch.doc.data(), other = d.members.find(u => u !== SESSION.uid) || SESSION.uid;
-      const t = d.updatedAt && d.updatedAt.toMillis ? d.updatedAt.toMillis() : Date.now(), prev = realChats.get(ch.doc.id);
-      const sm = d.seen || {}, ms = v => v && v.toMillis ? v.toMillis() : 0;
-      const c = { id: ch.doc.id, other, last: d.lastText || '', lastFrom: d.lastFrom || '', t, seenOther: ms(sm[other]), seenMe: ms(sm[SESSION.uid]) };
-      const isOpen = active && active.real && active.uid === other && $('sheet').classList.contains('open');
-      c.unread = !isOpen && !!c.lastFrom && c.lastFrom !== SESSION.uid && t > (save.read[c.id] || 0) && !save.blocked.includes('u_' + other);
-      if (isOpen) save.read[c.id] = t;
-      if (c.unread && prev && prev.t < t) { const p = realById.get(other); toast('chat', 'New message from ' + (p ? p.name : 'someone'), 3000); }
-      realChats.set(ch.doc.id, c);
-      if (isOpen && openChatId === ch.doc.id) refreshTicks(ch.doc.id);
-    });
-    persist(); showUnread();
-  }, e => console.warn('chats', e));
-  presence(true); clearInterval(presenceT); presenceT = setInterval(() => presence(false), 60000);   // checks every minute, writes only every 6 minutes and only while the app is open
+  if (rtStarted) return; rtStarted = true;
+  listenChats(true);
+  presence(); clearInterval(presenceT); presenceT = setInterval(presence, 120000);
 }
-let lastPresence = 0;
-function presence(force) {
-  if (!me || !fb || (document.hidden && !force)) return;
-  const t = Date.now(); if (!force && t - lastPresence < PRESENCE_EVERY) return; lastPresence = t;
+// My chats: the newest 50 (needs the index in firestore.indexes.json; without it every chat document is read once, which also works)
+const CHATS_LIMIT = 50;
+let chatsRetry = 0, chatsLive = false;
+function listenChats(indexed) {
+  const col = fb.collection(fb.db, 'chats'), mine = fb.where('members', 'array-contains', SESSION.uid);
+  const q = indexed ? fb.query(col, mine, fb.orderBy('updatedAt', 'desc'), fb.limit(CHATS_LIMIT)) : fb.query(col, mine);
+  unsubChats = fb.onSnapshot(q, { includeMetadataChanges: true }, snap => { chatsRetry = 0; onChats(snap); }, e => {
+    console.warn('chats', e); unsubChats = null;
+    if (indexed && e && e.code === 'failed-precondition') { listenChats(false); return; }   // the index is not there (yet)
+    setTimeout(() => { if (!unsubChats && me) listenChats(indexed); }, Math.min(60000, 3000 * 2 ** chatsRetry++));
+  });
+}
+function onChats(snap) {
+  const live = !snap.metadata.fromCache; let changed = false;
+  snap.docChanges({ includeMetadataChanges: true }).forEach(ch => {
+    const id = ch.doc.id;
+    if (ch.type === 'removed') { realChats.delete(id); return; }
+    const d = ch.doc.data({ serverTimestamps: 'estimate' }), other = (d.members || []).find(u => u !== SESSION.uid) || SESSION.uid;
+    const prev = realChats.get(id), mt = msgTime(d), sm = d.seen || {}, pend = ch.doc.metadata.hasPendingWrites;
+    const c = { id, other, d, pend, mt, last: d.lastText || '', lastFrom: d.lastFrom || '', t: mt || tms(d.updatedAt),
+      seenOther: tms(sm[other]), seenMe: tms(sm[SESSION.uid]), ok: !!(d.fly && d.fly.st === 'ok') };
+    const isOpen = !!chatView && chatView.id === id && sheetEl.classList.contains('open') && !document.hidden;
+    c.unread = !isOpen && !!c.lastFrom && c.lastFrom !== SESSION.uid && mt > (save.read[id] || 0) && !save.blocked.includes('u_' + other);
+    if (isOpen && mt > (save.read[id] || 0)) { save.read[id] = mt; changed = true; }
+    if (c.unread && live && chatsLive && mt > (prev ? prev.mt : 0)) { const p = realById.get(other) || profiles.get(other); toast('chat', 'New message from ' + (p ? p.name : 'someone'), 3000); }
+    realChats.set(id, c);
+    if (!pend) onFly(d, !live);
+    if (chatView && chatView.id === id) chatFromDoc(chatView);
+  });
+  if (live) chatsLive = true;
+  if (changed) persist();
+  showUnread();
+}
+function presence() {   // "last active" for chat headers: written at most every 20 minutes, and only while the app is on screen
+  if (!me || !fb || document.hidden) return;
+  const k = 'flyntro_seen_' + SESSION.uid, t = Date.now(); if (t - LS.get(k, 0) < PRESENCE_EVERY) return; LS.set(k, t);
   fb.updateDoc(fb.doc(fb.db, 'users', SESSION.uid), { lastSeen: fb.serverTimestamp() }).catch(e => console.warn('presence', e));
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { presence(false); if (finding) joinQueue(); } });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { if (seenTimer) flushSeen(true); return; }   // (the messages were on screen until now)
+  presence(); if (chatView) chatFromDoc(chatView);
+});
 
-/* ----- real chat ----- */
-function stopRealChat() { if (unsubMsgs) { unsubMsgs(); unsubMsgs = null; } openChatId = null; }
-async function ensureChat(p) {
-  const members = [SESSION.uid, p.uid].sort(), id = members.join('_');
-  if (realChats.has(id)) return id;   // already known from the chats listener: no read needed
-  try { const ref = fb.doc(fb.db, 'chats', id); if (!(await fb.getDoc(ref)).exists()) await fb.setDoc(ref, { members, updatedAt: fb.serverTimestamp() }); } catch (e) { console.warn('chat', e); }
+/* ----- real chat -----
+   The newest messages of each person are kept in the chat document itself (r.<uid>, up to 100 each; older ones are removed), so opening a
+   chat costs no reads and a message is one write. Chats that older app versions also use (no "rs" flag) keep every message in
+   chats/{id}/messages as well; for those the newest 40 are read from there, older ones on tap. */
+const R_KEEP = 100, R_TRIM = 120, CHAT_PAGE = 40;
+let chatView = null, seenTimer = 0, seenFor = null;
+function stopRealChat() { if (seenTimer) flushSeen(); if (unsubMsgs) { unsubMsgs(); unsubMsgs = null; } chatView = null; }
+async function ensureChat(p) {   // the chat document normally exists already (FLY writes it); this is only for older chats
+  const id = chatIdOf(p.uid);
+  if (realChats.has(id)) return id;
+  try { const ref = fb.doc(fb.db, 'chats', id); if (!(await fb.getDoc(ref)).exists()) await fb.setDoc(ref, { members: [SESSION.uid, p.uid].sort(), updatedAt: fb.serverTimestamp() }); } catch (e) { console.warn('chat', e); }
   return id;
 }
-const CHAT_PAGE = 40;   // the newest 40 messages; older ones load on tap
-let seenTimer = 0, mySeenAt = 0;
-function markSeen(id) {   // "seen" for the other person: one small write, at most every few seconds
-  if (seenTimer) return;
-  seenTimer = setTimeout(() => { seenTimer = 0; if (openChatId !== id || document.hidden) return; fb.updateDoc(fb.doc(fb.db, 'chats', id), { ['seen.' + SESSION.uid]: fb.serverTimestamp() }).catch(() => {}); }, 1500);
-}
-function addMsgBubble(d, mid, still, before) {
-  const mine = d.from === SESSION.uid, b = bubble(d.text, mine ? 'me' : 'them', mid, still, before);
-  b.dataset.at = d.at && d.at.toMillis ? d.at.toMillis() : 0; return b;
-}
+// the chat document holds every message of this chat (or will: a chat that FLY started and that has no messages yet)
+const docOnly = d => !!d && ((d.rs === true && !oldMsg(d)) || (!d.lastText && !!d.fly && d.rs !== false));
 async function openRealChat(p, isNew) {
   stopRealChat();
-  const hello = 'You landed in ' + (p.city || 'their city') + '. Say hi to ' + p.name + '!';
-  $('messages').innerHTML = ''; bubble(isNew ? hello : 'Chat with ' + p.name, 'sys');
+  const id = chatIdOf(p.uid), hello = 'You landed in ' + (p.city || 'their city') + '. Say hi to ' + p.name + '!';
+  $('messages').innerHTML = '';
+  const cv = chatView = { id, p, isNew, hello, sys: bubble(isNew ? hello : 'Chat with ' + p.name, 'sys'), msgs: new Map(), els: new Map(), okIds: new Set(),
+    more: null, oldest: null, floor: -Infinity, sub: false, seenUpTo: 0, d0: null, painted: false };
   if (!me) return;
-  const id = await ensureChat(p); if (active !== p) return;
-  openChatId = id; mySeenAt = (realChats.get(id) || {}).seenMe || 0;
-  const col = fb.collection(fb.db, 'chats', id, 'messages');
-  const q = fb.query(col, fb.orderBy('at'), fb.limitToLast(CHAT_PAGE));
-  const sys = $('messages').firstChild; let first = true, oldestDoc = null, moreBtn = null, lastTheirAt = 0;
-  unsubMsgs = fb.onSnapshot(q, { includeMetadataChanges: true }, snap => {
-    if (openChatId !== id) return;
-    // only add or update what changed, so the chat never re-draws, flickers or jumps
-    snap.docChanges({ includeMetadataChanges: true }).forEach(ch => {
-      const d = ch.doc.data(), mid = ch.doc.id; let el = $('messages').querySelector('[data-id="' + mid + '"]');
-      if (ch.type === 'removed') { if (el) el.remove(); return; }
-      if (!el) el = addMsgBubble(d, mid, first); else if (d.at && d.at.toMillis) el.dataset.at = d.at.toMillis();
-      el.classList.toggle('pending', ch.doc.metadata.hasPendingWrites);
-      if (d.from !== SESSION.uid && d.at && d.at.toMillis) lastTheirAt = Math.max(lastTheirAt, d.at.toMillis());
-    });
-    if (first) {
-      first = false; oldestDoc = snap.docs[0] || null;
-      if (sys) sys.textContent = isNew && snap.empty ? hello : 'Chat with ' + p.name; toBottom();
-      if (snap.size >= CHAT_PAGE && oldestDoc) {   // there may be older messages
-        moreBtn = document.createElement('button'); moreBtn.className = 'moremsg'; moreBtn.textContent = 'Load earlier messages';
-        moreBtn.onclick = async () => {
-          moreBtn.disabled = true;
-          try {
-            const older = await fb.getDocs(fb.query(col, fb.orderBy('at'), fb.endBefore(oldestDoc), fb.limitToLast(CHAT_PAGE)));
-            const m = $('messages'), h0 = m.scrollHeight; let anchor = moreBtn.nextSibling;
-            older.forEach(o => addMsgBubble(o.data(), o.id, true, anchor));
-            if (older.docs[0]) oldestDoc = older.docs[0];
-            m.scrollTop += m.scrollHeight - h0; refreshTicks(id);
-            if (older.size < CHAT_PAGE) { moreBtn.remove(); moreBtn = null; } else moreBtn.disabled = false;
-          } catch (e) { moreBtn.disabled = false; }
-        };
-        $('messages').insertBefore(moreBtn, sys ? sys.nextSibling : null);
-      }
+  if (!realChats.has(id)) {   // an older chat that is not among the newest 50: read its document once
+    try { const s = await fb.getDoc(fb.doc(fb.db, 'chats', id)); if (chatView !== cv) return; if (s.exists()) cv.d0 = s.data({ serverTimestamps: 'estimate' }); else await ensureChat(p); }
+    catch (e) { console.warn('chat', e); }
+    if (chatView !== cv) return;
+  }
+  const c = realChats.get(id), d = c ? c.d : cv.d0;
+  cv.seenUpTo = c ? c.seenMe : tms(d && d.seen && d.seen[SESSION.uid]);
+  chatFromDoc(cv); toBottom();
+  if (c) { if (c.mt > (save.read[id] || 0)) { save.read[id] = c.mt; persist(); } c.unread = false; showUnread(); }
+  freshProfile(p);
+}
+// the chat document changed (or the chat was just opened): take the newest messages from it
+function chatFromDoc(cv) {
+  if (chatView !== cv) return;
+  const c = realChats.get(cv.id), d = c ? c.d : cv.d0; if (!d) return;
+  const r = d.r || {}, mine = SESSION.uid, other = cv.p.uid, pend = !!(c && c.pend);
+  let horizon = -Infinity; const now = new Set();
+  for (const uid of [mine, other]) {
+    const arr = Array.isArray(r[uid]) ? r[uid] : [];
+    if (arr.length >= R_KEEP && arr[0]) horizon = Math.max(horizon, +arr[0].a || 0);   // older messages of this person are no longer in the document
+    for (const x of arr) {
+      if (!x || !x.i) continue;
+      let m = cv.msgs.get(x.i);
+      if (!m) { m = { id: x.i, from: uid, text: String(x.t || ''), t: +x.a || 0 }; cv.msgs.set(x.i, m); }
+      if (uid === mine) { now.add(x.i); if (!pend) cv.okIds.add(x.i); m.pend = pend && !cv.okIds.has(x.i); }
     }
-    refreshTicks(id);
-    if (lastTheirAt > mySeenAt && !document.hidden) { mySeenAt = lastTheirAt; markSeen(id); }
-    const c = realChats.get(id); save.read[id] = Date.now(); if (c) c.unread = false; persist(); showUnread();
-  }, e => { console.warn('messages', e); bubble('Messages could not be loaded.', 'sys'); });
+  }
+  // a message of mine that was shown while it was being sent, but did not go through: take it away again
+  cv.msgs.forEach((m, id) => { if (m.pend && m.from === mine && !now.has(id) && !m.sub) cv.msgs.delete(id); });
+  if (docOnly(d)) cv.floor = Math.max(cv.floor === -Infinity ? horizon : cv.floor, horizon);
+  else if (!cv.sub) startSubChat(cv);   // older versions write to the messages collection: read the newest 40 from there too
+  paintChat(cv);
+  if (sheetEl.classList.contains('open') && !document.hidden) {   // read on this device, and "seen" for the other person
+    if (c && c.mt > (save.read[cv.id] || 0)) { save.read[cv.id] = c.mt; persist(); }
+    if (c && c.unread) { c.unread = false; showUnread(); }
+    let theirs = 0; cv.msgs.forEach(m => { if (m.from === other && m.t > theirs) theirs = m.t; });
+    if (d.lastFrom === other) theirs = Math.max(theirs, msgTime(d));
+    if (theirs > cv.seenUpTo) { cv.seenUpTo = theirs; markSeen(cv); }
+  }
+  if (active === cv.p) { const on = isOnline(cv.p), el = $('pAvatar').parentElement; if (el.classList.contains('online') !== on) chatHeader(cv.p); }
+}
+function startSubChat(cv) {
+  cv.sub = true;
+  const col = fb.collection(fb.db, 'chats', cv.id, 'messages'); let first = true;
+  unsubMsgs = fb.onSnapshot(fb.query(col, fb.orderBy('at'), fb.limitToLast(CHAT_PAGE)), { includeMetadataChanges: true }, snap => {
+    if (chatView !== cv) return;
+    snap.docChanges({ includeMetadataChanges: true }).forEach(ch => {
+      if (ch.type === 'removed') return;   // (it only left the window of the newest 40)
+      const x = ch.doc.data({ serverTimestamps: 'estimate' }); let m = cv.msgs.get(ch.doc.id);
+      if (!m) { m = { id: ch.doc.id, from: x.from, text: String(x.text || ''), t: tms(x.at) || nowMs() }; cv.msgs.set(m.id, m); }
+      m.sub = true; m.pend = ch.doc.metadata.hasPendingWrites;
+    });
+    if (first && !snap.metadata.fromCache) {   // (a copy from this device may hold fewer messages than the server)
+      first = false;
+      if (snap.size >= CHAT_PAGE && snap.docs[0]) { cv.oldest = snap.docs[0]; cv.floor = tms(snap.docs[0].data({ serverTimestamps: 'estimate' }).at); moreButton(cv); }
+    }
+    paintChat(cv);
+  }, e => { console.warn('messages', e); });
+}
+function moreButton(cv) {   // "Load earlier messages" (chats that keep every message in the messages collection)
+  if (cv.more) return;
+  const b = cv.more = document.createElement('button'); b.className = 'moremsg'; b.textContent = 'Load earlier messages';
+  b.onclick = async () => {
+    b.disabled = true;
+    try {
+      const older = await fb.getDocs(fb.query(fb.collection(fb.db, 'chats', cv.id, 'messages'), fb.orderBy('at'), fb.endBefore(cv.oldest), fb.limitToLast(CHAT_PAGE)));
+      if (chatView !== cv) return;
+      older.forEach(o => { const x = o.data(); if (!cv.msgs.has(o.id)) cv.msgs.set(o.id, { id: o.id, from: x.from, text: String(x.text || ''), t: tms(x.at), sub: true }); });
+      const m = $('messages'), h0 = m.scrollHeight, top0 = m.scrollTop;
+      if (older.size < CHAT_PAGE || !older.docs[0]) { cv.floor = -Infinity; b.remove(); cv.more = null; }
+      else { cv.oldest = older.docs[0]; cv.floor = tms(older.docs[0].data().at); b.disabled = false; }
+      paintChat(cv, true); m.scrollTop = top0 + (m.scrollHeight - h0);   // keep the place you were reading
+    } catch (e) { b.disabled = false; }
+  };
+  $('messages').insertBefore(b, cv.sys.nextSibling);
+}
+// draw only what changed: new bubbles go in their place, nothing is redrawn, so the chat never flickers or jumps
+function paintChat(cv, keep) {
+  if (chatView !== cv) return;
+  const box = $('messages'), stick = !keep && (!cv.painted || nearBottom());
+  const list = [...cv.msgs.values()].filter(m => m.t >= cv.floor).sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1));
+  let prev = cv.more || cv.sys, newMine = false;
+  for (const m of list) {
+    let el = cv.els.get(m.id);
+    if (!el) {
+      el = document.createElement('div'); el.className = 'bubble' + (m.from === SESSION.uid ? ' mine' : '') + (cv.painted ? '' : ' still');
+      el.textContent = m.text; if (m.from === SESSION.uid) { const tk = document.createElement('span'); tk.className = 'tk'; el.appendChild(tk); if (cv.painted) newMine = true; }
+      cv.els.set(m.id, el);
+    }
+    el.classList.toggle('pending', !!m.pend);
+    if (prev.nextSibling !== el) box.insertBefore(el, prev.nextSibling);
+    prev = el;
+  }
+  cv.els.forEach((el, id) => { const m = cv.msgs.get(id); if (!m || m.t < cv.floor) { el.remove(); cv.els.delete(id); } });
+  cv.sys.textContent = cv.isNew && !list.length ? cv.hello : 'Chat with ' + cv.p.name;
+  if (stick || newMine) toBottom();
+  cv.painted = true;
+  refreshTicks(cv);
+}
+// one tick = sent, two ticks = the other person has seen it (their "seen" time is in the chat document, so it costs no extra reads)
+function refreshTicks(cv) {
+  const c = realChats.get(cv.id), so = c ? c.seenOther : tms(cv.d0 && cv.d0.seen && cv.d0.seen[cv.p.uid]);
+  cv.els.forEach((el, id) => {
+    const m = cv.msgs.get(id), tk = el.lastChild; if (!m || m.from !== SESSION.uid || !tk || tk.nodeType !== 1) return;
+    const seen = !m.pend && !!so && m.t <= so, txt = m.pend ? '' : seen ? '✓✓' : '✓';
+    if (tk.textContent !== txt) tk.textContent = txt;
+    tk.classList.toggle('seen', seen);
+  });
+}
+function markSeen(cv) {   // "seen" for the other person: one small write per burst of messages, only while the chat is on screen
+  if (seenTimer) return;
+  seenFor = cv; seenTimer = setTimeout(flushSeen, 2500);
+}
+function flushSeen(force) {   // (also right away when the chat closes or the app goes to the background: they were seen)
+  clearTimeout(seenTimer); seenTimer = 0; const cv = seenFor; seenFor = null;
+  if (!cv || (document.hidden && force !== true)) return;
+  fb.updateDoc(fb.doc(fb.db, 'chats', cv.id), { ['seen.' + SESSION.uid]: fb.serverTimestamp() }).catch(() => {});
 }
 async function sendReal(p, text) {
   if (!me) { toast('user', 'Finish your profile first', 2600); return false; }
-  const id = openChatId || await ensureChat(p);
+  text = text.slice(0, 500);
+  const id = chatIdOf(p.uid), ref = fb.doc(fb.db, 'chats', id), c = realChats.get(id);
+  const d = c ? c.d : (chatView && chatView.id === id ? chatView.d0 : null);
   try {
-    await fb.addDoc(fb.collection(fb.db, 'chats', id, 'messages'), { from: SESSION.uid, text: text.slice(0, 500), at: fb.serverTimestamp() });
-    await fb.updateDoc(fb.doc(fb.db, 'chats', id), { lastText: text.slice(0, 100), lastFrom: SESSION.uid, updatedAt: fb.serverTimestamp() });
+    if (!d) await ensureChat(p);   // (normally the chat document exists: FLY wrote it)
+    const mref = fb.doc(fb.collection(fb.db, 'chats', id, 'messages')), ST = fb.serverTimestamp();
+    const mineArr = d && d.r && Array.isArray(d.r[SESSION.uid]) ? d.r[SESSION.uid] : [], item = { i: mref.id, t: text, a: Math.round(nowMs()) };
+    const upd = { lastText: text.slice(0, 100), lastFrom: SESSION.uid, lastId: mref.id, lastAt: ST, updatedAt: ST, ['seen.' + SESSION.uid]: ST };
+    // add my message to my list in the chat document; now and then the list is cut back to the newest 100
+    upd['r.' + SESSION.uid] = mineArr.length >= R_TRIM ? mineArr.slice(-(R_KEEP - 1)).concat([item]) : fb.arrayUnion(item);
+    let only = docOnly(d);
+    if (d && !d.lastText && d.fly && d.rs !== false) { upd.rs = true; only = true; }   // first message of a chat that FLY started: the chat document holds the whole chat
+    if (d && d.rs && oldMsg(d)) { upd.rs = false; only = false; }   // an older app version wrote here: every message also goes to the messages collection again
+    if (only) await fb.updateDoc(ref, upd);
+    else { const b = fb.writeBatch(fb.db); b.set(mref, { from: SESSION.uid, text, at: ST }); b.update(ref, upd); await b.commit(); }
     return true;
   } catch (e) { console.warn('send', e); toast('x', 'Message not sent. Check your connection.', 3000); return false; }
 }

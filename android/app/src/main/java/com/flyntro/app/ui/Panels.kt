@@ -59,7 +59,7 @@ fun BoxScope.ChatSheet(m: AppModel) {
     AnimatedVisibility(m.chatOpen && m.active != null, Modifier.fillMaxSize(), enter = slideInVertically(tween(400)) { it * 11 / 10 }, exit = slideOutVertically(tween(400)) { it * 11 / 10 }) {
         val p = m.active ?: return@AnimatedVisibility
         val list = rememberLazyListState()
-        val online = m.isOnline(p)
+        val online = m.headerOnline; m.headerTick   // (read here so the header is drawn again when the profile or "Online" changes)
         LaunchedEffect(m.scrollToEnd) {
             if (m.messages.isEmpty()) return@LaunchedEffect
             val last = m.messages.size - 1 + (if (m.moreBtn) 1 else 0)

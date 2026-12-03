@@ -1,0 +1,26 @@
+# Flyntro tests (not part of the app)
+
+Tests for FLY (live pairing) and the real-time chat, run against the **Firebase emulators** (demo project `demo-flyntro`, no real data, no quota).
+They use the real code from `index.html`, so they test what users run.
+
+## Setup (once)
+```
+cd tests && npm install && cd ..
+```
+Java 17+ is needed for the Firestore emulator (the Android build uses it too).
+
+## Start the emulators (repo root, keeps running)
+```
+npx --prefix tests firebase emulators:start --only firestore,auth --project demo-flyntro
+```
+They use `firestore.rules` from the repo (settings in `firebase.json` → `emulators`).
+
+## Tests
+| Command | What it checks |
+|---|---|
+| `node tests/flytest.mjs` | FLY protocol with many simulated web clients: pairs are mutual, nobody is paired twice, filters (gender, age, countries, "met in the last hour") on both sides, stop/pause/new session, no leftovers in `queue` (14 checks) |
+| `node tests/chat-e2e.cjs` | Two real browsers (Playwright + Chromium, at 420x800): sign up, profile, FLY, landing, chat both ways, ✓/✓✓, unread, reload, chat list, 30 quick messages in order, one write per message |
+| `cd android && FLYNTRO_PEER=$PWD/../tests/webpeer.mjs ./gradlew testDebugUnitTest --tests '*FlyEmulatorTest*'` | The Android code (`Fly.kt`, `ChatDoc`) together with the web code (`webpeer.mjs`, run by node): Android asks the web, the web asks Android, both at once, pause/resume/stop; messages arrive both ways |
+
+`FlyEmulatorTest` is skipped unless `FLYNTRO_PEER` is set. It uses Robolectric; without internet access to Maven Central set
+`ROBOLECTRIC_DEPS` to a folder with `android-all-instrumented-14-robolectric-10818077-i7.jar`.

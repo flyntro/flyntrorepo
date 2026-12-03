@@ -35,10 +35,44 @@ class WorldTest {
 
     @Test fun flightToTokyo() { val (_, t) = fly(35.68, 139.65, "Japan"); println("Tokyo flight seconds: $t"); println(log.take(12)); assertTrue(t in 5.0..120.0) }
     @Test fun loopFlightSameCity() { val (w, t) = fly(42.67, 21.17, "Kosovo"); println("loop seconds: $t"); assertTrue(w.loop) }
-    @Test fun hashMatchesWeb() {
-        assertEquals(3517230129L, AppModel.hash32("abc123"))
-        assertEquals(2951616963L, AppModel.hash32("Zx9QpLmN0a1234567"))
-        assertEquals(3190690715L, AppModel.hash32("ü€x"))
+    // FLY choices and the chat document: the same rules as okFor / oldMsg / docOnly / validCard in index.html
+    @Test fun okForMatchesWeb() {
+        val all = mapOf("pref" to "all", "ageMin" to 18L, "ageMax" to 99L, "mode" to "all", "countries" to emptyList<String>(), "avoid" to emptyList<String>())
+        assertTrue(Fly.okFor(all, "u1", "m", 25L, "Kosovo"))
+        assertFalse(Fly.okFor(null, "u1", "m", 25L, "Kosovo"))
+        assertFalse(Fly.okFor(all + ("avoid" to listOf("u1")), "u1", "m", 25L, "Kosovo"))
+        assertFalse(Fly.okFor(all + ("pref" to "f"), "u1", "m", 25L, "Kosovo"))
+        assertTrue(Fly.okFor(all + ("pref" to "f"), "u1", "f", 25L, "Kosovo"))
+        assertFalse(Fly.okFor(all + ("ageMin" to 30L), "u1", "m", 25L, "Kosovo"))
+        assertFalse(Fly.okFor(all + ("ageMax" to 24L), "u1", "m", 25L, "Kosovo"))
+        assertTrue(Fly.okFor(all + ("ageMin" to 25L) + ("ageMax" to 25L), "u1", "m", 25L, "Kosovo"))
+        assertFalse(Fly.okFor(all - "ageMin", "u1", "m", 25L, "Kosovo"))   // (incomplete choices never fit, like the web)
+        val only = all + ("mode" to "only") + ("countries" to listOf("Kosovo", "Albania"))
+        assertTrue(Fly.okFor(only, "u1", "m", 25L, "Albania")); assertFalse(Fly.okFor(only, "u1", "m", 25L, "Japan"))
+        val except = only + ("mode" to "except")
+        assertFalse(Fly.okFor(except, "u1", "m", 25L, "Albania")); assertTrue(Fly.okFor(except, "u1", "m", 25L, "Japan"))
+        // a card: the country name from the map atlas is mapped to our name
+        assertTrue(Fly.okFor(all + ("mode" to "only") + ("countries" to listOf("United States")), "u1", mapOf("gender" to "f", "age" to 30L, "country" to "United States of America")))
+    }
+    @Test fun chatDocMatchesWeb() {
+        fun ts(ms: Long) = com.google.firebase.Timestamp(java.util.Date(ms))
+        val fly = mapOf("st" to "ok", "u" to ts(1000))
+        assertTrue(ChatDoc.docOnly(mapOf("fly" to fly)))                                   // FLY started it, no message yet
+        assertFalse(ChatDoc.docOnly(mapOf("fly" to fly, "rs" to false)))
+        assertFalse(ChatDoc.docOnly(mapOf("members" to listOf("a", "b"))))                // an older chat
+        val mine = mapOf("fly" to fly, "rs" to true, "lastText" to "hi", "lastAt" to ts(2000), "updatedAt" to ts(2000))
+        assertTrue(ChatDoc.docOnly(mine)); assertFalse(ChatDoc.oldMsg(mine)); assertEquals(2000L, ChatDoc.msgTime(mine))
+        val flyLater = mine + ("updatedAt" to ts(3000)) + ("fly" to mapOf("st" to "ok", "u" to ts(3000)))   // a FLY write moved updatedAt
+        assertFalse(ChatDoc.oldMsg(flyLater)); assertEquals(2000L, ChatDoc.msgTime(flyLater))
+        val older = mine + ("updatedAt" to ts(4000))                                         // an older app version wrote a message
+        assertTrue(ChatDoc.oldMsg(older)); assertFalse(ChatDoc.docOnly(older)); assertEquals(4000L, ChatDoc.msgTime(older))
+        assertEquals(mapOf("lastAt" to ts(4000), "rs" to false), ChatDoc.keepMsgTime(older))
+        assertTrue(ChatDoc.keepMsgTime(mine).isEmpty())
+        val card = mapOf("name" to "Arta", "gender" to "f", "age" to 30L, "lat" to 42.66, "lng" to 21.17)
+        assertTrue(ChatDoc.validCard(card)); assertFalse(ChatDoc.validCard(card - "lat")); assertFalse(ChatDoc.validCard(card + ("gender" to "x")))
+        assertEquals(card, ChatDoc.cardIn(mapOf("fly" to mapOf("from" to "a", "to" to "b", "p" to card)), "a"))
+        assertNull(ChatDoc.cardIn(mapOf("fly" to mapOf("from" to "a", "to" to "b", "p" to card)), "b"))
+        assertEquals(18, Fly.rid().length)
     }
     @Test fun projectionCentersLook() {
         val w = World(ui); w.aspect = 0.5; w.enter(); w.step(0.016)

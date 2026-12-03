@@ -14,11 +14,16 @@ class LabelSprites(private val density: Float) {
     private class Tex(val id: Int, val wDp: Float, val hDp: Float, val ox: Float, val oy: Float)
     private val RES = density * 1.6f   // texture pixels per dp: sharp up to the biggest label scale
     private val PAD = 8f
-    private val cache = object : LinkedHashMap<String, Tex>(64, 0.75f, true) {
+    /** one texture per name (least recently used ones are deleted); country, city and landing names are kept apart */
+    private class Cache(val max: Int) : LinkedHashMap<String, Tex>(64, 0.75f, true) {
         override fun removeEldestEntry(e: MutableMap.MutableEntry<String, Tex>?): Boolean {
-            if (size > 450 && e != null) { glDeleteTextures(1, intArrayOf(e.value.id), 0); return true }; return false
+            if (size > max && e != null) { glDeleteTextures(1, intArrayOf(e.value.id), 0); return true }; return false
         }
     }
+    private val countries = Cache(300); private val cities = Cache(200); private val landings = Cache(8)
+    /** new textures made in this frame: at most a few per frame, so zooming out never stalls a frame (the others come in the next frames) */
+    private var made = 0
+    private fun budget(): Boolean = made++ < 6
     private val country = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = Labels.COUNTRY_SIZE; letterSpacing = Labels.COUNTRY_TRACKING; color = Color.parseColor("#dceaf8"); textAlign = Paint.Align.CENTER; typeface = Fonts.typeface(Fonts.DMSANS, 600) }   // one calm size for every country (idea 2)
     private val city = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = Labels.CITY_SIZE; letterSpacing = Labels.CITY_TRACKING; color = Color.WHITE; typeface = Fonts.typeface(Fonts.DMSANS, 600) }
     private val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; setShadowLayer(3f, 0f, 0f, Color.argb(250, 0, 0, 0)) }
@@ -47,7 +52,7 @@ void main() { o = texture(uTex, vUv) * uA; }""")
         return Tex(t[0], wDp + 2 * PAD, hDp + 2 * PAD, ox + PAD, oy + PAD)
     }
 
-    private fun countryTex(text: String): Tex = cache.getOrPut("c|$text") {
+    private fun countryTex(text: String): Tex? = countries[text] ?: if (!budget()) null else countries.getOrPut(text) {
         val lines = text.uppercase().split('\n'); val lh = country.fontSpacing; val fm = country.fontMetrics
         val w = lines.maxOf { country.measureText(it) }; val h = lh * lines.size
         make(w, h, w / 2, h / 2) { c ->
@@ -58,7 +63,7 @@ void main() { o = texture(uTex, vUv) * uA; }""")
         }
     }
 
-    private fun cityTex(text: String): Tex = cache.getOrPut("t|$text") {
+    private fun cityTex(text: String): Tex? = cities[text] ?: if (!budget()) null else cities.getOrPut(text) {
         val tw = city.measureText(text); val w = 10 + tw; val lh = city.fontSpacing; val fm = city.fontMetrics
         make(w, lh, w / 2, lh / 2) { c ->
             val base = -fm.ascent + (lh - (fm.descent - fm.ascent)) / 2
@@ -73,7 +78,7 @@ void main() { o = texture(uTex, vUv) * uA; }""")
     private val landCShadow = Paint(landCountry).apply { color = Color.argb(1, 0, 0, 0); setShadowLayer(8f, 0f, 1f, Color.argb(250, 0, 0, 0)) }
 
     /** city name above the jet after touchdown: big spaced capitals and the country under it (the web app's .citylabel) */
-    private fun landingTex(city: String, country: String): Tex = cache.getOrPut("l|$city|$country") {
+    private fun landingTex(city: String, country: String): Tex = landings.getOrPut("$city|$country") {
         val name = city.uppercase(); val sub = country.uppercase()
         val w = max(landName.measureText(name), landCountry.measureText(sub)) + 30f
         val h1 = landName.fontSpacing; val h2 = landCountry.fontSpacing; val h = h1 + h2 + 2f
@@ -85,8 +90,10 @@ void main() { o = texture(uTex, vUv) * uA; }""")
         }
     }
 
-    /** draws this frame's labels; positions in dp, the quad VBO is a [-1,1] triangle strip on attribute 0 */
-    fun draw(f: LabelFrame, wPx: Int, hPx: Int, quadVbo: Int) {
+    /** draws this frame's labels; positions in dp, the quad VBO is a [-1,1] triangle strip on attribute 0.
+     *  Returns how many names wait for their texture (made in the next frames). */
+    fun draw(f: LabelFrame, wPx: Int, hPx: Int, quadVbo: Int): Int {
+        made = 0; var waiting = 0
         glDisable(GL_DEPTH_TEST); glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA)
         glUseProgram(prog); glActiveTexture(GL_TEXTURE0); glUniform1i(locTex, 0)
         glBindBuffer(GL_ARRAY_BUFFER, quadVbo); glEnableVertexAttribArray(0); glVertexAttribPointer(0, 2, GL_FLOAT, false, 8, 0)
@@ -96,8 +103,9 @@ void main() { o = texture(uTex, vUv) * uA; }""")
             glUniform4f(locRect, x0 / Wd * 2 - 1, 1 - y1 / Hd * 2, x1 / Wd * 2 - 1, 1 - y0 / Hd * 2)
             glUniform1f(locA, a); glBindTexture(GL_TEXTURE_2D, t.id); glDrawArrays(GL_TRIANGLE_STRIP, 0, 4)
         }
-        for (l in f.labels) quad(if (l.city) cityTex(l.text) else countryTex(l.text), l.x, l.y, l.scale, l.alpha.coerceIn(0f, 1f))
+        for (l in f.labels) { val t = if (l.city) cityTex(l.text) else countryTex(l.text); if (t == null) waiting++ else quad(t, l.x, l.y, l.scale, l.alpha.coerceIn(0f, 1f)) }
         f.landing?.let { quad(landingTex(it.city, it.country), it.x, it.y, 1f, it.alpha.coerceIn(0f, 1f)) }
         glDisable(GL_BLEND); glEnable(GL_DEPTH_TEST)
+        return waiting
     }
 }

@@ -50,12 +50,13 @@ class MainActivity : ComponentActivity() {
         window.attributes = window.attributes.apply { layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES }
         immersive()
         Fonts.init(assets); Avatars.init(this)
-        Countries.load(this)
+        Thread { try { Countries.load(this) } catch (e: Exception) { } }.start()   // country shapes (names on the map, "which country is this"): off the main thread
         model = AppModel(this)
         val root = FrameLayout(this)
         globe = GlobeView(this, model.world, { model.onGlReady() },
             canExplore = { model.canExplore() }, screenFree = { model.screenFree() },
-            onViewChanged = { model.saveView() }, onReset = { runOnUiThread { model.resetView() } })
+            onViewChanged = { model.saveView() }, onReset = { runOnUiThread { model.resetView() } }, covered = { model.chatOpen })
+        model.onWorldChanged = { globe.wake() }
         val compose = ComposeView(this).apply { setContent { AppScreen(model) } }
         val mp = ViewGroup.LayoutParams.MATCH_PARENT
         root.addView(globe, FrameLayout.LayoutParams(mp, mp)); root.addView(compose, FrameLayout.LayoutParams(mp, mp))

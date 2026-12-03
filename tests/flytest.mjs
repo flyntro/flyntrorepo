@@ -1,0 +1,252 @@
+// FLY v2 protocol test: many simulated app clients (the real code from index.html) against the Firestore + Auth emulators.
+import { initializeApp } from 'firebase/app';
+import * as A from 'firebase/auth';
+import * as F from 'firebase/firestore';
+import fs from 'node:fs';
+
+const html = fs.readFileSync(process.argv[2] || new URL('../index.html', import.meta.url), 'utf8');
+const main = html.match(/<script type="module">([\s\S]*?)<\/script>/g).pop().replace(/^<script type="module">/, '').replace(/<\/script>$/, '');
+const cut = (a, b) => { const i = main.indexOf(a); const j = main.indexOf(b, i); if (i < 0 || j < 0) throw Error('marker ' + a); return main.slice(i, j); };
+const flyBlock = cut('/* ---------- FLY: pair with people who are searching at the same moment', 'function flyTo(t) {');
+const rtBlock = cut('function toPerson(uid, d) {', 'function presence() {');
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const PROJECT = 'demo-flyntro';
+async function wipe() { await fetch(`http://127.0.0.1:8080/emulator/v1/projects/${PROJECT}/databases/(default)/documents`, { method: 'DELETE' }); }
+
+let nClient = 0;
+const flights = [];   // {from, to, t}
+const dummyEl = () => ({ classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } }, innerHTML: '', textContent: '', style: {} });
+
+async function makeClient(name, opts = {}) {
+  const app = initializeApp({ apiKey: 'fake-key', projectId: PROJECT, authDomain: PROJECT + '.firebaseapp.com' }, 'c' + (nClient++) + name);
+  const auth = A.getAuth(app); A.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+  const db = F.initializeFirestore(app, {}); F.connectFirestoreEmulator(db, '127.0.0.1', 8080);
+  const cred = await A.createUserWithEmailAndPassword(auth, name.toLowerCase() + '.' + Date.now() + Math.random().toString(36).slice(2, 6) + '@test.dev', 'password123');
+  const uid = cred.user.uid;
+  const store = new Map(), docL = [], winL = [];
+  const env = {
+    fb: Object.assign({ auth, db }, A, F),
+    SESSION: { uid, name },
+    LS: { get(k, d) { return store.has(k) ? JSON.parse(store.get(k)) : d; }, set(k, v) { store.set(k, JSON.stringify(v)); }, del(k) { store.delete(k); } },
+    save: { pref: opts.pref || 'all', filters: Object.assign({ ageMin: 18, ageMax: 99, mode: 'all', countries: [] }, opts.filters || {}), blocked: opts.blocked || [], read: {}, chats: {} },
+    $: () => dummyEl(), sheetEl: dummyEl(),
+    toast: (ic, m) => { if (opts.log) console.log(`  [${name}] toast: ${m}`); },
+    setStatus: () => {},
+    S: { mode: 'idle' },
+    document: { hidden: false, addEventListener: (ev, fn) => docL.push([ev, fn]) },
+    addEventListener: (ev, fn) => winL.push([ev, fn]),
+    flew: t => { flights.push({ from: name, fromUid: uid, to: t.name, toUid: t.uid, t: Date.now() }); if (opts.log) console.log(`  [${name}] flies to ${t.name}`); }
+  };
+  const src = `
+    let me = null; const realById = new Map(), realChats = new Map(); let clockOffset = 0; let chatView = null; let active = null;
+    const { fb, SESSION, LS, save, $, sheetEl, toast, setStatus, S, document, addEventListener } = env;
+    const icon = () => ''; const canon = n => n; const pickPerson = () => null; const persist = () => {}; const showUnread = () => {};
+    const toHex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+    const people = []; const addMarker = p => {}; const SKIN = ['a', 'b']; const HAIR = ['c', 'd']; const ll2v = () => ({});
+    const PRESENCE_EVERY = 1; const presence = () => {}; const chatFromDoc = () => {}; const chatHeader = () => {}; const stopRealChat = () => {};
+    let unsubChats = null, unsubMsgs = null, presenceT = null, rtStarted = false;
+    ${flyBlock}
+    function flyTo(t) { env.flew(t); S.mode = 'flying'; }
+    ${rtBlock}
+    return { fly, stopSearch, restartSearch, get finding() { return finding; }, setMe: d => { me = Object.assign({ uid: SESSION.uid }, d); },
+      listenChats, realChats, stopChats: () => { if (unsubChats) unsubChats(); unsubChats = null; } };`;
+  const c = new Function('env', src)(env);
+  c.name = name; c.uid = uid; c.env = env; c.db = db; c.app = app;
+  c.setMe({ name, age: opts.age || 30, gender: opts.gender || 'm', city: opts.city || 'Pristina', country: opts.country || 'Kosovo', lat: 42.66, lng: 21.17, bio: '', photo: '' });
+  c.listenChats(true);
+  c.hide = () => { env.document.hidden = true; docL.filter(x => x[0] === 'visibilitychange').forEach(x => x[1]()); };
+  c.show = () => { env.document.hidden = false; docL.filter(x => x[0] === 'visibilitychange').forEach(x => x[1]()); };
+  // a "crash": the app is gone without cleaning up (its queue document stays, nobody answers its asks)
+  c.crash = () => { const f = c.finding; if (f && f.fs) { clearInterval(f.fs.hb); f.fs.alive = false; f.fs.ended = true; if (f.fs.wake) f.fs.wake(); } c.stopChats(); };
+  return c;
+}
+
+async function queueDocs(db) { const s = await F.getDocs(F.collection(db, 'queue')); return s.docs.map(d => d.id); }
+async function until(fn, ms = 30000) { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await fn()) return true; await sleep(100); } return false; }
+
+function checkPairs(clients, label) {
+  const byUid = new Map(clients.map(c => [c.uid, c]));
+  const mine = flights.filter(f => byUid.has(f.fromUid));
+  const out = new Map(); let ok = true;
+  for (const f of mine) { if (out.has(f.fromUid)) { console.log(`  FAIL ${label}: ${f.from} flew twice`); ok = false; } out.set(f.fromUid, f.toUid); }
+  for (const [a, b] of out) if (out.get(b) !== a) { console.log(`  FAIL ${label}: one-sided ${byUid.get(a).name} -> ${byUid.get(b) ? byUid.get(b).name : b}`); ok = false; }
+  return { ok, out };
+}
+
+const results = [];
+async function scenario(name, fn) {
+  flights.length = 0; await wipe();
+  const t0 = Date.now();
+  try { const r = await fn(); results.push([name, r !== false]); console.log(`${r !== false ? 'PASS' : 'FAIL'} ${name} (${((Date.now() - t0) / 1000).toFixed(1)} s)`); }
+  catch (e) { results.push([name, false]); console.log(`FAIL ${name}: ${e && e.stack || e}`); }
+}
+
+await scenario('two people search at the same time', async () => {
+  const a = await makeClient('Ana', { gender: 'f' }), b = await makeClient('Ben');
+  a.fly(false); b.fly(false);
+  const ok = await until(() => flights.length >= 2, 20000);
+  const { ok: mutual } = checkPairs([a, b], 'two');
+  const q = await queueDocs(a.db);
+  if (q.length) console.log('  queue left:', q);
+  return ok && mutual && !q.length;
+});
+
+await scenario('one waits, the other comes 3 s later', async () => {
+  const a = await makeClient('Cora', { gender: 'f' }); a.fly(false);
+  await sleep(3000);
+  const b = await makeClient('Dan'); b.fly(false);
+  const ok = await until(() => flights.length >= 2, 20000);
+  return ok && checkPairs([a, b], 'late').ok;
+});
+
+await scenario('ten people start within 2 seconds: five pairs, all mutual', async () => {
+  const cs = [];
+  for (let i = 0; i < 10; i++) cs.push(await makeClient('P' + i, { gender: i % 2 ? 'f' : 'm' }));
+  await Promise.all(cs.map(async (c, i) => { await sleep(Math.random() * 2000); c.fly(false); }));
+  const ok = await until(() => flights.length >= 10, 40000);
+  const r = checkPairs(cs, 'ten');
+  console.log(`  flights: ${flights.length}`);
+  return ok && r.ok;
+});
+
+await scenario('odd number (5): two pairs, the fifth keeps searching, then pairs with a newcomer', async () => {
+  const cs = [];
+  for (let i = 0; i < 5; i++) cs.push(await makeClient('Q' + i));
+  cs.forEach(c => c.fly(false));
+  await until(() => flights.length >= 4, 30000); await sleep(3000);
+  const r1 = checkPairs(cs, 'five');
+  const left = cs.filter(c => !flights.some(f => f.fromUid === c.uid));
+  if (flights.length !== 4 || left.length !== 1) { console.log('  flights', flights.length); return false; }
+  const q = await queueDocs(cs[0].db);
+  if (q.length !== 1 || q[0] !== left[0].uid) { console.log('  queue should hold only the one left:', q); return false; }
+  const n = await makeClient('Newcomer'); n.fly(false);
+  const ok = await until(() => flights.length >= 6, 20000);
+  return r1.ok && ok && checkPairs(cs.concat([n]), 'five+1').ok;
+});
+
+await scenario('filters: she wants women only, he is a man (never paired); then a woman comes', async () => {
+  const a = await makeClient('Eva', { gender: 'f', pref: 'f' }), b = await makeClient('Finn', { gender: 'm' });
+  a.fly(false); b.fly(false);
+  await sleep(6000);
+  if (flights.length) { console.log('  should not pair', flights); return false; }
+  const c = await makeClient('Gia', { gender: 'f', pref: 'f' }); c.fly(false);   // she also wants women only, so Eva is her only fit (Finn keeps searching)
+  const ok = await until(() => flights.length >= 2, 20000);
+  const r = checkPairs([a, b, c], 'filters');
+  const evaWithGia = r.out.get(a.uid) === c.uid, finnAlone = !r.out.has(b.uid);
+  if (!evaWithGia || !finnAlone) console.log('  pairs:', [...r.out].map(([x, y]) => [x, y].map(u => [a, b, c].find(k => k.uid === u).name).join(' -> ')));
+  return ok && r.ok && evaWithGia && finnAlone;
+});
+
+await scenario('age and country filters both ways', async () => {
+  const a = await makeClient('Hana', { age: 25, filters: { ageMin: 18, ageMax: 30 } });
+  const b = await makeClient('Ivo', { age: 45 });                                   // too old for Hana
+  const c = await makeClient('Jon', { age: 28, country: 'Albania', filters: { mode: 'except', countries: ['Kosovo'] } });   // does not want Kosovo
+  const d = await makeClient('Kai', { age: 29, country: 'Albania', filters: { mode: 'only', countries: ['Albania'] } });  // only Albania
+  [a, b, c, d].forEach(x => x.fly(false));
+  await until(() => flights.length >= 2, 15000); await sleep(4000);
+  const r = checkPairs([a, b, c, d], 'agecountry');
+  // Hana(25, Kosovo) can only go with nobody: Ivo too old, Jon does not want Kosovo, Kai only Albania. Jon and Kai fit each other.
+  const ok = flights.length === 2 && r.out.get(c.uid) === d.uid;
+  if (!ok) console.log('  flights', flights.map(f => f.from + '->' + f.to));
+  return r.ok && ok;
+});
+
+await scenario('blocked person is never paired', async () => {
+  const b = await makeClient('Leo');
+  const a = await makeClient('Mia', { gender: 'f', blocked: [] });
+  a.env.save.blocked.push('u_' + b.uid);
+  b.fly(false); await sleep(800); a.fly(false);   // Mia is newer: she scans and skips Leo
+  await sleep(5000);
+  if (flights.length) { console.log('  paired!', flights); return false; }
+  const c = await makeClient('Nia', { gender: 'f' });
+  // the newcomer asks the longest waiting first (Leo): Leo and Nia pair; Mia keeps searching
+  c.fly(false);
+  await until(() => flights.length >= 2, 15000); await sleep(2000);
+  const r = checkPairs([a, b, c], 'blocked');
+  const mia = r.out.get(a.uid);
+  return r.ok && mia !== b.uid && flights.length === 2;
+});
+
+await scenario('blocked person who asks me gets a no (I joined first)', async () => {
+  const a = await makeClient('Ola', { gender: 'f' });
+  const b = await makeClient('Pio');
+  a.env.save.blocked.push('u_' + b.uid);
+  a.fly(false); await sleep(1500); b.fly(false);   // Pio is newer: he asks Ola, she must say no
+  await sleep(6000);
+  if (flights.length) { console.log('  paired!', flights); return false; }
+  const fly = (await F.getDoc(F.doc(a.db, 'chats', [a.uid, b.uid].sort().join('_')))).data().fly;
+  if (fly.st !== 'no') { console.log('  fly state', fly.st); return false; }
+  return true;
+});
+
+await scenario('a crashed searcher (queue doc left behind) does not block others', async () => {
+  const dead = await makeClient('Dead'); dead.fly(false); await sleep(1500); dead.crash();
+  const a = await makeClient('Quin'); a.fly(false);   // asks Dead first (longest waiting), waits 9 s, gives up
+  await sleep(2500);
+  const b = await makeClient('Rae'); b.fly(false);
+  const ok = await until(() => flights.length >= 2, 30000);
+  const r = checkPairs([a, b], 'crash');
+  return ok && r.ok && r.out.get(a.uid) === b.uid && !flights.some(f => f.toUid === dead.uid);
+});
+
+await scenario('app in the background pauses the search, coming back resumes it', async () => {
+  const a = await makeClient('Sol'); a.fly(false); await sleep(1500);
+  a.hide(); await sleep(1500);
+  let q = await queueDocs(a.db);
+  if (q.includes(a.uid)) { console.log('  queue doc still there while hidden'); return false; }
+  const b = await makeClient('Tea'); b.fly(false); await sleep(3000);
+  if (flights.length) { console.log('  paired while hidden', flights); return false; }
+  a.show();   // a new session: Sol scans, finds Tea, asks
+  const ok = await until(() => flights.length >= 2, 20000);
+  return ok && checkPairs([a, b], 'bg').ok;
+});
+
+await scenario('stop button: leaves the queue', async () => {
+  const a = await makeClient('Uma'); a.fly(false); await sleep(1500);
+  a.fly(false);   // tap again = stop
+  await sleep(1000);
+  const q = await queueDocs(a.db);
+  return !q.includes(a.uid) && !a.finding;
+});
+
+await scenario('changing filters while searching restarts the search with the new choices', async () => {
+  const a = await makeClient('Vin', { gender: 'm', pref: 'f' }); a.fly(false);
+  const b = await makeClient('Wes', { gender: 'm' }); b.fly(false);
+  await sleep(4000);
+  if (flights.length) { console.log('  paired too early', flights); return false; }
+  a.env.save.pref = 'all'; a.restartSearch();
+  const ok = await until(() => flights.length >= 2, 20000);
+  return ok && checkPairs([a, b], 'restart').ok;
+});
+
+await scenario('rejoin within 20 s (old queue doc) still works', async () => {
+  const a = await makeClient('Xia'); a.fly(false); await sleep(1200);
+  a.crash();   // the doc stays, refreshed less than 20 s ago
+  a.env.S.mode = 'idle';
+  // a fresh client object for the same account is not possible here; instead the same client starts again
+  a.fly(false); a.fly(false);   // stop + start: joinQueue must handle the 20 s rule
+  await sleep(2500);
+  const q = await queueDocs(a.db);
+  const d = (await F.getDoc(F.doc(a.db, 'queue', a.uid))).data();
+  return q.includes(a.uid) && !!d && !!d.sid;
+});
+
+await scenario('twenty people, random starts over 6 s and random stops: no one-sided pairs', async () => {
+  const cs = [];
+  for (let i = 0; i < 20; i++) cs.push(await makeClient('R' + i, { gender: i % 2 ? 'f' : 'm', age: 20 + (i % 15) }));
+  await Promise.all(cs.map(async (c, i) => {
+    await sleep(Math.random() * 6000); c.fly(false);
+    if (i % 7 === 3) { await sleep(500 + Math.random() * 2000); if (c.finding) { c.fly(false); await sleep(300); c.fly(false); } }   // stop and start again
+    if (i % 9 === 4) { await sleep(800); c.hide(); await sleep(1500); c.show(); }
+  }));
+  await until(() => flights.length >= 20, 60000);
+  await sleep(3000);
+  const r = checkPairs(cs, 'twenty');
+  const left = cs.filter(c => !flights.some(f => f.fromUid === c.uid)).map(c => c.name);
+  console.log(`  flights: ${flights.length}, still searching: ${left.join(', ') || 'nobody'}`);
+  return r.ok && left.length <= 1;
+});
+
+console.log('\n' + results.filter(r => r[1]).length + '/' + results.length + ' passed');
+process.exit(results.every(r => r[1]) ? 0 : 1);

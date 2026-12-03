@@ -25,11 +25,11 @@ p,li{color:#c3d6e8}.muted{color:#8fa7bc;font-size:14px}.back{display:inline-bloc
 
 <h2>4. Chats and reports</h2>
 <ul>
-<li><b>Messages with real people</b> are stored in Cloud Firestore so that you and the other person can read them. Only the two people in a chat can read it. Messages you sent stay visible to the other person after you delete your account; contact us if you want them removed.</li>
+<li><b>Messages with real people</b> are stored in Cloud Firestore so that you and the other person can read them. Only the two people in a chat can read it. A chat keeps its newest messages (at least the last 100 from each person); older messages may be deleted automatically. Messages you sent stay visible to the other person after you delete your account; contact us if you want them removed.</li>
 <li><b>Reports.</b> When you report and block someone, the report (your user ID, their user ID, the reason and the time) is sent to us so we can review it. The person is also blocked on your device.</li>
-<li><b>Online people.</b> When you open the app, it shows up to 40 people who were active in the last 15 minutes (their public profile, see section 3). Your own "last active" time is refreshed about every 6 minutes while the app is open.</li>
+<li><b>Last active.</b> While the app is open, the "last active" time in your profile is refreshed about every 20 minutes. A person you chat with sees "Online" next to your name when you were active recently. There is no list or map of who is online.</li>
 <li><b>Read receipts.</b> The chat shows one tick when a message is sent and two ticks when the other person has seen it. For this, the time you last viewed each chat is stored in that chat.</li>
-<li><b>Live search.</b> When you tap FLY, we create a short-lived record in a "search queue" with a copy of your public profile and your meeting choices (who you want to meet, age range, countries, and the people you met in the last hour, so you are not paired with them again soon). Other people who are searching at the same moment can read it to pair with you. It is refreshed about once a minute while you search, and removed when you stop, when you are paired, or after a couple of minutes if the app is closed.</li>
+<li><b>Live search.</b> When you tap FLY, we create a short-lived record in a "search queue" with a copy of your public profile and your meeting choices (who you want to meet, age range, countries, and the people you met in the last hour, so you are not paired with them again soon). Other people who are searching at the same moment can read it to pair with you. It is refreshed about once a minute while you search, and removed when you stop, when you are paired, when the app goes to the background, or after a couple of minutes if the app is closed. When two people who fit each other's choices are found, the request and the answer (asked, accepted or declined, with the time) and a copy of both public profiles are saved in the chat of these two people, which only they can read.</li>
 <li><b>Demo profiles.</b> The FLY button only connects you with real people. Demo profiles appear only if you tap the TEST button. Chats with demo profiles stay on your device only.</li>
 </ul>
 
@@ -37,6 +37,7 @@ p,li{color:#c3d6e8}.muted{color:#8fa7bc;font-size:14px}.back{display:inline-bloc
 <ul>
 <li>your choices of who to meet: gender, age range, and the countries you include or exclude;</li>
 <li>friends, blocked people, reports you made, visited countries, which chats you have read, and chats with demo profiles;</li>
+<li>the people you met in the last hour, so FLY does not bring you together with them again right away;</li>
 <li>counters such as the number of flights, and a copy of the app files so it opens faster (when installed).</li>
 </ul>
 <p>This data stays in your browser or app storage. You can delete it by clearing the site data or uninstalling the app. The Android app also keeps a cache of your profile and chats on the phone so it opens faster.</p>

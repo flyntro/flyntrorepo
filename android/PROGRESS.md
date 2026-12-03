@@ -42,12 +42,12 @@ The finished APK is copied to `download/flyntro.apk` (served by GitHub Pages: ht
 - [x] Status chips (country under the jet / "Over the ocean", climbing / flying / descending with miles, landed), target label
 ### Meeting people
 - [x] Dock: Women / Men / Everyone, Age and countries (dual age slider, all 237 countries with flags and search, only / all except)
-- [x] FLY: live pairing through `queue/{uid}` (same algorithm: hash order per 15 s slot, both sides fit, avoid people met in the last hour, heartbeat 60 s, fresh < 130 s), "Searching… tap to stop"
+- [x] FLY v2 (`Fly.kt`, same protocol as the web): `queue/{uid}` read in small server pages, ask / accept / decline / cancel through `chats/{a_b}.fly` with transactions (pairs are always mutual), pause in the background, new session per search, "Searching… tap to stop"
 - [x] TEST: demo profiles (same list, replies, typing) – FLY never shows demos
-- [x] Online people on the globe (active in the last 15 min, max 40, one query + refresh after 10 min), presence every 6 min while visible
+- [x] No people on the globe (owner); presence every 20 min while visible, "Online" = active in the last 25 min
 ### Chat
 - [x] Full-screen chat: header (avatar, name, age, flag, city, online/offline), bio, Add friend, Fly to someone new
-- [x] Real-time messages (newest 40 + Load earlier), pending dimmed, failed send returns text, ticks ✓ / ✓✓ (seen), seen receipts
+- [x] Real-time messages inside the chat doc (`ChatDoc`: `r.<uid>`, newest 100 per person; old chats: `messages` subcollection, newest 40 + Load earlier), pending dimmed, failed send returns text, ticks ✓ / ✓✓ (seen), seen receipts (debounced)
 - [x] Report and block (one button, reasons, blocked never met again, chat removed, report to Firestore)
 - [x] Chats list with unread dots, toast for new messages, demo chats kept on the device
 ### Finish
@@ -66,7 +66,8 @@ Tested in the cloud container: unit tests (flight Pristina→Tokyo, loop flight,
 - `gl/GlobeRenderer.kt` – OpenGL ES 3.0 drawing + all shaders; `gl/JetModel.kt` + `gl/Meshes.kt` – the jet
 - `gl/Labels.kt` + `ui/LabelOverlay.kt` – country / city names and the yellow target tag
 - `gl/Sun.kt` – time sync and sun direction; `gl/GlobeView.kt` – touch (orbit, pinch, double tap)
-- `AppModel.kt` – accounts, profile, location gate, FLY queue pairing, chats, presence, update check
+- `AppModel.kt` – accounts, profile, location gate, chats (list, chat view, send, seen), presence, update check
+- `Fly.kt` – FLY v2 (queue pages, ask / accept / decline / cancel transactions, pause / resume) and `ChatDoc` (messages inside the chat doc); same code paths as the web, checked by `FlyEmulatorTest`
 - `ui/*` – Compose screens (start / login, HUD, dock, chat, panels, filters, report, location gate)
 - `data/*` – demo people, cities, countries (`assets/countries.json`), saved data per account, location helpers
 - Assets: `tools/make-assets.js` builds `land_sdf.bin.gz`, `borders.bin.gz`, `countries.json` from the web code. Note: the build stores `x.gz` assets unpacked as `x`; the renderer reads either.
@@ -132,3 +133,22 @@ Tested in the cloud container: unit tests (flight Pristina→Tokyo, loop flight,
   online is no longer loaded (saves up to 40 Firestore reads per open). privacy.html no longer says "your city appears as a dot on the globe"
   (both legal pages and LEGAL_VERSION set to 2026-12-03). The profile city is still stored; it is shown only through FLY / the chat.
 - The two chips at the top (country / status) are hidden while the jet flies (owner): `body.flying .status` on the web, `AppModel.inFlight` on Android.
+
+## 1.12.0 (versionCode 13)
+- **FLY v2** (`Fly.kt`, identical protocol to the web): no live listener on the whole queue any more; the queue is read in small pages from the server
+  (12 per page, up to 6 pages, only people active in the last 130 s, longest waiting first). The ask / answer handshake lives in the shared chat document
+  (`chats/{a_b}.fly`: aid, from, to, sid, xs, st ask|ok|no|x, at, u, p = asker's card, q = answer's card) and every step is a transaction, so a pair is always
+  mutual. New session id per search; the search pauses in the background (queue doc removed) and resumes on return; changing the gender choice or the filters
+  restarts it. "Still looking…" after 45 s.
+- **Chat inside the chat document** (`ChatDoc`, same as the web): new chats keep the newest 100 messages of each person in `r.<uid>` → 1 write per message and
+  no extra reads to open a chat. Old chats (or an old app version writing into `messages`) use the subcollection (newest 40 + "Load earlier messages").
+- Presence every 20 min while visible; "Online" also from `seen.<uid>` and their last message; seen receipts debounced 2.5 s, flushed on close / background.
+- Chats list: ordered query (`members` array-contains + `updatedAt` desc, limit 50; index in `firestore.indexes.json`, deployed), unordered fallback while
+  the index is missing, listener retries with backoff. Profiles of chat partners: cache → card in the chat doc → server (at most every 10 min).
+- **Drawing on demand** (`GlobeView`): `RENDERMODE_WHEN_DIRTY` + a Choreographer ticker: every frame while something moves (`renderer.busy`: camera, jet,
+  contrail or labels changed in the last 8 frames, a touch, or any `AppModel.w {}` change), about 1 frame per second when still (the sun), nothing while
+  the chat covers the globe. Uniform locations cached, no allocations per frame for the contrail, at most 6 new label textures per frame (LRU caches),
+  country shapes parsed off the main thread, EGL config fallback (any color depth, depth 24/16) for simpler phones.
+- Stability: `realtimeInit` retries with backoff (5 s → 2 min, one toast), clock sync every hour only while visible, chat listeners stop when a new flight starts.
+- Tests: `WorldTest.okForMatchesWeb` + `chatDocMatchesWeb`; `FlyEmulatorTest` (Robolectric + Firebase emulators + the web code through `tests/webpeer.mjs`:
+  Android asks the web, the web asks Android, both at once, pause / resume / stop). See `tests/README.md`. 23/23 pass.
