@@ -102,3 +102,8 @@ Tested in the cloud container: unit tests (flight Pristina→Tokyo, loop flight,
 - Camera drag around the jet: the up/down range is now limited to what is possible (above the ground, below straight over the top) and the
   target is pulled back into that range, so there is no "dead" part of the swipe (before, the target kept going past the ground and you had to
   swipe back through nothing). Slightly gentler sensitivity. Same fix on the web (`applyUserView`). Test: `CameraDrag` in WorldTest.
+
+## 1.7.0 (versionCode 8)
+- Who you fly to is a surprise until the chat opens (owner): no name tag, no yellow dot at the destination, no name in the toast or the status text
+  ("Flying to <city> · N mi"). When the jet touches down the city name fades in above it (`LandingDraw` in `gl/Labels.kt`, `landingTex` in
+  `gl/LabelSprites.kt`) and goes when the chat opens. Same on the web (`targetLabel`, `#landLabel`).

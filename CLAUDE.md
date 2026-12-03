@@ -94,6 +94,8 @@ Read receipts: `chats/{id}.seen.{uid}` (server time the person last viewed the c
 
 - Edge to edge: `manifest.webmanifest` uses `display: fullscreen` (fallback standalone) and `theme_color` / `theme-color` = `#030810`, so the web page fills the whole screen (no status-bar or navigation-bar strip). An already installed app must be removed and added again to pick up the new manifest. Because Android often ignores the manifest for an existing install, the app also calls `requestFullscreen` on the first tap when it runs as an installed app (unless turned off), and the account panel has a Full screen / Exit full screen button (`aFull`, remembered in `flyntro_nofs`). The top-left logo (`.tkt-s`) is 42 px high, the same as the round buttons on the right.
 
+- **Who you fly to is a surprise** (owner, 2026-12-03): during the flight there is no name tag, no yellow dot, no name in toasts or status text; after touchdown the city name fades in above the jet (`targetLabel`, `#landLabel`; Android `LandingDraw`), and the person is only shown when the chat opens.
+
 ## Android app (native, `android/`)
 Kotlin + Jetpack Compose + OpenGL ES 3.0, package `com.flyntro.app`, same Firebase project and data as the web app. Targets Android 17 (compileSdk 37.1, targetSdk 37), runs on Android 8.0+. In-app updates (Updater.kt). Version history and build steps in `android/PROGRESS.md`. Plan, code map and release steps: `android/PROGRESS.md`. APK: https://flyntro.github.io/flyntrorepo/download/flyntro.apk (+ `download/android-version.json` for the in-app update notice). Signing key is NOT in git (owner has it). Any web feature change should also be made in the Android app.
 

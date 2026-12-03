@@ -9,8 +9,9 @@ import kotlin.math.*
 
 /** One label to draw this frame (all sizes in dp). */
 class LabelDraw(val text: String, val city: Boolean, val x: Float, val y: Float, val scale: Float, val alpha: Float)
-class TargetDraw(val p: Person, val x: Float, val y: Float)
-class LabelFrame(val labels: List<LabelDraw>, val target: TargetDraw?)
+/** the city name that fades in above the jet while it rolls out after touchdown */
+class LandingDraw(val city: String, val country: String, val x: Float, val y: Float, val alpha: Float)
+class LabelFrame(val labels: List<LabelDraw>, val landing: LandingDraw?)
 
 /** Country and city names on the globe – the same rules as refreshLayer() / updateLabels() in the web app.
  *  Country names (owner's choice, idea 2): one calm size for all, shown only where the name fits inside its country
@@ -64,6 +65,7 @@ class Labels {
         val ls = clamp(1.25 - camAlt * 0.3, 0.6, 1.0)   // city names: smaller when zoomed out
         val pxPerRad = (H / 2) / tan(World.FOV * D / 2)
         fun uiFree(x: Double, y: Double, bw: Double) = y > 165 + top && y < H - bottom && x - bw / 2 > 4 && x + bw / 2 < W - 4
+        val landingCity = if (w.mode == "flying" && w.phase == "roll") w.target?.city else null
         for (L in layers) {
             if (w.mode == "intro") { L.active.forEach { it.active = false }; L.active = ArrayList(); continue }
             L.t -= dt
@@ -74,6 +76,7 @@ class Labels {
                 var want = clamp((c.lab.dot(camDir) - horizon) / (0.03 + 0.22 * (1 - horizon)), 0.0, 1.0)   // fade near the horizon
                 val sc = if (L.city) ls else 1.0; val bw = c.w * sc; val bh = c.h * sc
                 if (proj.z > 1 || !uiFree(x, y, bw)) want = 0.0
+                if (L.city && landingCity != null && c.name == landingCity) want = 0.0
                 if (!L.city && c.bw * pxPerRad / w.camPos.distanceTo(c.lab) < c.w * 0.85) want = 0.0   // the name must fit inside its country
                 val box = doubleArrayOf(x - bw / 2 - PAD, y - bh / 2 - PAD / 2, x + bw / 2 + PAD, y + bh / 2 + PAD / 2)
                 if (want > 0.05 && placed.any { box[0] < it[2] && box[2] > it[0] && box[1] < it[3] && box[3] > it[1] }) want = 0.0   // a bigger country took the spot
@@ -82,7 +85,7 @@ class Labels {
                 if (c.op >= 0.02) out.add(LabelDraw(c.name, L.city, x.toFloat(), y.toFloat(), sc.toFloat(), (c.op * (if (L.city) 1f else COUNTRY_ALPHA)).toFloat()))
             }
         }
-        return LabelFrame(out, target(w, W, H))
+        return LabelFrame(out, landing(w, dt, W, H))
     }
 
     private fun refresh(L: Layer, w: World, camAlt: Double, focus: V3, camDir: V3, horizon: Double, W: Double, H: Double) {
@@ -103,14 +106,15 @@ class Labels {
         L.active = ArrayList(next.sortedWith { a, b -> val d = b.pri.compareTo(a.pri); if (d != 0) d else a.name.compareTo(b.name) })
     }
 
-    private fun target(w: World, W: Double, H: Double): TargetDraw? {
-        val t = w.target ?: return null
-        if (w.mode != "flying") return null
-        if (w.camPos.clone().sub(t.v).dot(t.v) < 0) return null
-        w.viewProj.project(t.v.clone().mul(1.004), proj)
-        if (proj.z > 1 || abs(proj.x) > 1.05 || abs(proj.y) > 1.05) return null
-        val sy = (1 - proj.y) / 2 * H
-        if (sy < 170 + topDp) return null
-        return TargetDraw(t, ((proj.x + 1) / 2 * W).toFloat(), sy.toFloat())
+    private var landA = 0.0
+    private fun landing(w: World, dt: Double, W: Double, H: Double): LandingDraw? {
+        val t = w.target
+        val on = t != null && w.mode == "flying" && w.phase == "roll"
+        landA += ((if (on) 1.0 else 0.0) - landA) * min(1.0, dt * 6)
+        if (landA < 0.02 || t == null) return null
+        w.viewProj.project(w.jetPos, proj)
+        if (proj.z > 1) return null
+        val sy = max(190.0 + topDp, (1 - proj.y) / 2 * H - 64)
+        return LandingDraw(t.city, t.country, ((proj.x + 1) / 2 * W).toFloat(), sy.toFloat(), landA.toFloat())
     }
 }

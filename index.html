@@ -13,7 +13,7 @@
 <title>Flyntro: Meet Someone Anywhere in the World</title>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261203003711';
+window.APP_VERSION='20261203004438';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -217,6 +217,7 @@ body.docked .toast{bottom:calc(262px + env(safe-area-inset-bottom))}
 <body class="docked">
 <canvas id="c"></canvas>
 <div id="tlabel"></div>
+<div class="citylabel" id="landLabel"><b></b><small></small></div>
 <div class="citylabel" id="cityLabel"><b></b><small></small></div>
 
 <div class="hud-top">
@@ -877,7 +878,7 @@ function highlight(t) {
   people.forEach(p => {
     if (!p.g3) return;
     // signed in: demo people only show up when they are the current target
-    p.g3.visible = p === t || ((save.pref === 'all' || p.g === save.pref) && !(p.demo && me) && !save.blocked.includes(p.id));
+    p.g3.visible = p !== t && (save.pref === 'all' || p.g === save.pref) && !(p.demo && me) && !save.blocked.includes(p.id);   // the person you fly to has no dot: you only see who it is in the chat
     const c = p === t ? 0xffd34d : p.col; p.dotMat.color.set(c); p.ringMat.color.set(c);
   });
 }
@@ -1209,7 +1210,7 @@ function flyTo(t) {
 function startFlight() {
   const t = S.target; highlight(t);
   S.mode = 'flying'; setStatus('takeoff', 'Rolling for takeoff…');
-  toast('users', 'Found someone: ' + t.name + ', ' + t.age + ' · ' + t.city);
+  toast('users', 'Found someone! Taking off…');   // who it is stays a surprise until the chat opens
 }
 $('flyBtn').onclick = () => fly(false); $('testBtn').onclick = () => fly(true); $('again').onclick = () => { if (active && active.demo) fly(true); else { $('closeSheet').click(); fly(false); } };
 
@@ -1478,7 +1479,7 @@ function updateFlight(dt) {
     const km = Math.max(0, S.total - S.s) * R_KM;
     if (toTD < S.descD) setStatus('land', 'Descending to land · ' + Math.round(km * 0.621371).toLocaleString('en-US') + ' mi');
     else if (S.s < S.climbD) setStatus('takeoff', 'Climbing toward ' + S.target.city + ' · ' + Math.round(km * 0.621371).toLocaleString('en-US') + ' mi');
-    else setStatus('plane', 'Flying to ' + S.target.name + ' in ' + S.target.city + ' · ' + Math.round(km * 0.621371).toLocaleString('en-US') + ' mi');
+    else setStatus('plane', 'Flying to ' + S.target.city + ' · ' + Math.round(km * 0.621371).toLocaleString('en-US') + ' mi');
   }
 }
 
@@ -1571,7 +1572,7 @@ function step(dt) {
       if (c !== S.country) { S.country = c; c ? setIT($('country'), 'pin', c) : setIT($('country'), 'waves', 'Over the ocean'); if (c && !visited.has(c)) { visited.add(c); save.countries = [...visited]; persist(); refreshStats(); } }
     }
   }
-  targetLabel();
+  targetLabel(dt);
   updateLabels(dt);
 }
 
@@ -1583,7 +1584,7 @@ function makeLayer(cls, max, items, rangeOf, allow, pri) { return { cls, max, it
 const layers = [
   makeLayer('clabel', 60, () => countries, null, () => true, c => c.area),
   makeLayer('clabel city', 30, () => cityList, null,
-    (c, a) => (c.tier === 1 ? a < 0.5 : c.tier === 2 ? a < 0.18 : a < 0.07) && !(cityW > 0.5 && S.camCity && S.camCity.city === c.name), c => 10 - c.tier)
+    (c, a) => (c.tier === 1 ? a < 0.5 : c.tier === 2 ? a < 0.18 : a < 0.07) && !(cityW > 0.5 && S.camCity && S.camCity.city === c.name) && !(S.target && S.mode === 'flying' && S.phase === 'roll' && S.target.city === c.name), c => 10 - c.tier)
 ];
 const lblPool = { clabel: [], 'clabel city': [] };
 const viewFocus = () => S.explore ? camPos.clone().normalize() : S.p;
@@ -1646,16 +1647,19 @@ function cityLabel(city, w) {
   L.style.display = 'block'; L.style.opacity = ((w - 0.5) * 2).toFixed(2);
   L.style.left = ((proj.x + 1) / 2 * innerWidth) + 'px'; L.style.top = ((1 - proj.y) / 2 * innerHeight - 40) + 'px';
 }
-function targetLabel() {
-  const L = $('tlabel'), t = S.target;
-  if (!t || S.mode !== 'flying' || cityW > 0.3) { L.style.display = 'none'; return; }
-  if (camera.position.clone().sub(t.v).dot(t.v) < 0) { L.style.display = 'none'; return; }
-  proj.copy(t.v).multiplyScalar(1.004).project(camera);
-  if (proj.z > 1 || Math.abs(proj.x) > 1.05 || Math.abs(proj.y) > 1.05) { L.style.display = 'none'; return; }
-  const sy = (1 - proj.y) / 2 * innerHeight;
-  if (sy < 170) { L.style.display = 'none'; return; } // keep clear of the top chips
-  if (L.dataset.id !== t.id) { L.innerHTML = '<span class="av ' + t.g + '">' + avHTML(t) + '</span>' + esc(t.name + ', ' + t.age + ' · ' + t.city); L.dataset.id = t.id; }
-  L.style.display = 'flex'; L.style.left = ((proj.x + 1) / 2 * innerWidth) + 'px'; L.style.top = sy + 'px';
+// Who you are flying to stays a surprise until the chat opens: no name tag and no yellow dot on the way. When the jet touches down, the name of
+// the city fades in above it (and goes when the chat opens), so you see where you are landing.
+let landA = 0;
+function targetLabel(dt) {
+  const L = $('landLabel'), t = S.target;
+  const on = !!t && S.mode === 'flying' && S.phase === 'roll';
+  landA += ((on ? 1 : 0) - landA) * Math.min(1, dt * 6);
+  if (landA < 0.02 || !t) { L.style.display = 'none'; return; }
+  proj.copy(plane.position).project(camera);
+  if (proj.z > 1) { L.style.display = 'none'; return; }
+  if (L.dataset.id !== t.id) { L.querySelector('b').textContent = t.city; L.querySelector('small').textContent = t.country || ''; L.dataset.id = t.id; }
+  L.style.display = 'block'; L.style.opacity = landA.toFixed(2);
+  L.style.left = ((proj.x + 1) / 2 * innerWidth) + 'px'; L.style.top = Math.max(190, (1 - proj.y) / 2 * innerHeight - 64) + 'px';
 }
 
 function loop(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now; updateSun(); step(dt); camU.value.copy(camera.position); updateJetLight(); renderer.render(scene, camera); requestAnimationFrame(loop); }

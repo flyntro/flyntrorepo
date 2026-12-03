@@ -4,6 +4,7 @@ import android.graphics.*
 import android.opengl.GLES30.*
 import android.opengl.GLUtils
 import com.flyntro.app.data.Person
+import kotlin.math.max
 import com.flyntro.app.ui.Avatars
 import com.flyntro.app.ui.Fonts
 
@@ -65,18 +66,22 @@ void main() { o = texture(uTex, vUv) * uA; }""")
         }
     }
 
-    private fun tagTex(p: Person): Tex {
-        val txt = "${p.name}, ${p.age} · ${p.city}"
-        val key = "g|${p.id}|$txt|${p.photo.isNotEmpty() && Avatars.photoBitmap(p.photo) != null}"
-        return cache.getOrPut(key) {
-            val tw = tagText.measureText(txt); val h = 30f; val w = 4f + 22f + 6f + tw + 9f
-            // anchor: the tip of the arrow sits 0.25 h below the tag... (web: translate(-50%, -125%))
-            make(w, h + 5f, w / 2, h * 1.25f) { c ->
-                c.drawRoundRect(RectF(0f, 0f, w, h), 20f, 20f, tagBg)
-                c.drawPath(Path().apply { moveTo(w / 2 - 5, h); lineTo(w / 2 + 5, h); lineTo(w / 2, h + 5); close() }, tagBg)
-                Avatars.draw(c, p, 4f, 4f, 22f)
-                val fm = tagText.fontMetrics; c.drawText(txt, 32f, h / 2 - (fm.ascent + fm.descent) / 2, tagText)
-            }
+    private val landName = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 26f; letterSpacing = 5f / 26f; color = Color.WHITE; textAlign = Paint.Align.CENTER; typeface = Fonts.typeface(Fonts.GROTESK, 700) }
+    private val landCountry = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 11f; letterSpacing = 2.5f / 11f; color = Color.parseColor("#d6ecff"); textAlign = Paint.Align.CENTER; typeface = Fonts.typeface(Fonts.DMSANS, 600) }
+    private val landShadow1 = Paint(landName).apply { color = Color.argb(1, 0, 0, 0); setShadowLayer(10f, 0f, 2f, Color.argb(250, 0, 0, 0)) }
+    private val landShadow2 = Paint(landName).apply { color = Color.argb(1, 0, 0, 0); setShadowLayer(20f, 0f, 0f, Color.argb(170, 0, 0, 0)) }
+    private val landCShadow = Paint(landCountry).apply { color = Color.argb(1, 0, 0, 0); setShadowLayer(8f, 0f, 1f, Color.argb(250, 0, 0, 0)) }
+
+    /** city name above the jet after touchdown: big spaced capitals and the country under it (the web app's .citylabel) */
+    private fun landingTex(city: String, country: String): Tex = cache.getOrPut("l|$city|$country") {
+        val name = city.uppercase(); val sub = country.uppercase()
+        val w = max(landName.measureText(name), landCountry.measureText(sub)) + 30f
+        val h1 = landName.fontSpacing; val h2 = landCountry.fontSpacing; val h = h1 + h2 + 2f
+        make(w, h, w / 2, h / 2) { c ->
+            val f1 = landName.fontMetrics; val base1 = -f1.ascent + (h1 - (f1.descent - f1.ascent)) / 2
+            c.drawText(name, w / 2, base1, landShadow2); c.drawText(name, w / 2, base1, landShadow1); c.drawText(name, w / 2, base1, landName)
+            if (sub.isNotEmpty()) { val f2 = landCountry.fontMetrics; val base2 = h1 + 2f - f2.ascent + (h2 - (f2.descent - f2.ascent)) / 2
+                c.drawText(sub, w / 2, base2, landCShadow); c.drawText(sub, w / 2, base2, landCountry) }
         }
     }
 
@@ -92,7 +97,7 @@ void main() { o = texture(uTex, vUv) * uA; }""")
             glUniform1f(locA, a); glBindTexture(GL_TEXTURE_2D, t.id); glDrawArrays(GL_TRIANGLE_STRIP, 0, 4)
         }
         for (l in f.labels) quad(if (l.city) cityTex(l.text) else countryTex(l.text), l.x, l.y, l.scale, l.alpha.coerceIn(0f, 1f))
-        f.target?.let { quad(tagTex(it.p), it.x, it.y, 1f, 1f) }
+        f.landing?.let { quad(landingTex(it.city, it.country), it.x, it.y, 1f, it.alpha.coerceIn(0f, 1f)) }
         glDisable(GL_BLEND); glEnable(GL_DEPTH_TEST)
     }
 }

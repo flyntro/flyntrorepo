@@ -72,7 +72,8 @@ class World(val ui: WorldUi) {
         f.copy(ll2v(42.6629, 21.6655)).sub(p).normalize()
     }
 
-    fun visibleNow(x: Person) = x === target || ((pref == "all" || x.g == pref) && !(x.demo && signedInWithProfile) && !blocked.contains(x.id))
+    /** the person you fly to has no dot: you only see who it is in the chat */
+    fun visibleNow(x: Person) = x !== target && (pref == "all" || x.g == pref) && !(x.demo && signedInWithProfile) && !blocked.contains(x.id)
     fun highlight() { for (x in people) { x.markerVisible = visibleNow(x); x.highlighted = x === target } }
 
     fun pathPos(sv: Double): V3 = A.clone().applyAxisAngle(axis, sv).normalize()
@@ -165,7 +166,7 @@ class World(val ui: WorldUi) {
             val km = max(0.0, total - s) * R_KM
             if (toTD < descD) ui.status("land", "Descending to land · ${mi(km)} mi")
             else if (s < climbD) ui.status("takeoff", "Climbing toward ${t.city} · ${mi(km)} mi")
-            else ui.status("plane", "Flying to ${t.name} in ${t.city} · ${mi(km)} mi")
+            else ui.status("plane", "Flying to ${t.city} · ${mi(km)} mi")
         }
     }
 

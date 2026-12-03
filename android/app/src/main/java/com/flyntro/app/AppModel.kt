@@ -111,7 +111,8 @@ class AppModel(val act: MainActivity) : WorldUi {
     override fun country(icon: String, text: String) = ui { countryIcon = icon; countryText = text }
     fun setStatus(icon: String, text: String) = status(icon, text)
 
-    override fun flightStarted(p: Person) = ui { toast("users", "Found someone: ${p.name}, ${p.age} · ${p.city}") }
+    // who it is stays a surprise until the chat opens
+    override fun flightStarted(p: Person) = ui { toast("users", "Found someone! Taking off…") }
     override fun landed(p: Person) = ui {
         store?.let { s -> if (p.country.isNotEmpty()) s.countries.add(p.country); s.flights++; s.persist() }
         main.postDelayed({ openChat(p, true) }, 600)
