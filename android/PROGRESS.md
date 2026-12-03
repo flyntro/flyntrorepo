@@ -190,3 +190,6 @@ Tested in the cloud container: unit tests (flight Pristina→Tokyo, loop flight,
 - The "Landed in X · Chat is open" chip is gone; in its place the chip shows the LOCAL TIME of the city you landed in ("Local time · Thu 3:42 PM"), exact with summer / winter time:
   zone from Open-Meteo (`Tz.zoneOf`, rounded city coordinates, cached in SharedPreferences `flyntro_tz`), time from the synced clock (`Clock.now()`) with `java.time` (web: `Intl`). Test: `LocalTimeTest`.
 - New Settings panel (Account → Settings): clock 12-hour / 24-hour (`clock24`). More settings later (owner). privacy.html lists the Open-Meteo forecast call.
+
+## 1.13.1 (versionCode 22)
+- New app icon (owner chose #16): the word "flyntro" (Manrope ExtraBold outlines) in a cyan→blue gradient on a dark navy background. Android adaptive icon (`ic_launcher_foreground/background.xml`), web icons in `icons/` (favicon = the letter f).
