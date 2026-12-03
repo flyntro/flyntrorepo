@@ -86,9 +86,9 @@ fun StatusChips(m: AppModel) {
 
 @Composable
 fun Chip(icon: String, text: String, small: Boolean) {
-    Row(Modifier.widthIn(max = 400.dp).padding(horizontal = 12.dp).glass().padding(horizontal = 13.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Ic(icon, if (small) 13.dp else 15.dp, Ui.acc); Spacer(Modifier.width(6.dp))
-        Text(text, style = if (small) Ui.sans(11.5.sp, 500, Color(0xFFD6E8F6)) else Ui.grotesk(13.sp, 700), maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Row(Modifier.widthIn(max = 400.dp).padding(horizontal = 12.dp).glass().padding(horizontal = if (small) 13.dp else 18.dp, vertical = if (small) 6.dp else 9.dp), verticalAlignment = Alignment.CenterVertically) {
+        Ic(icon, if (small) 13.dp else 22.dp, Ui.acc); Spacer(Modifier.width(if (small) 6.dp else 8.dp))
+        Text(text, style = if (small) Ui.sans(11.5.sp, 500, Color(0xFFD6E8F6)) else Ui.grotesk(19.sp, 700), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

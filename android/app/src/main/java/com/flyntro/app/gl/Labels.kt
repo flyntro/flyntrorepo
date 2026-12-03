@@ -81,7 +81,7 @@ class Labels {
                 var want = clamp((c.lab.dot(camDir) - horizon) / (0.03 + 0.22 * (1 - horizon)), 0.0, 1.0)   // fade near the horizon
                 val sc = if (L.city) ls else 1.0; val bw = c.w * sc; val bh = c.h * sc
                 if (proj.z > 1 || !uiFree(x, y, bw)) want = 0.0
-                if (L.city && w.target != null && c.name == w.target!!.city && (w.hideDest || (c === destExtra && w.mode != "landed"))) want = 0.0   // the destination stays off the map until the chat was closed
+                if (L.city && w.target != null && c.name == w.target!!.city && (w.hideDest || w.mode == "landed")) want = 0.0   // the destination stays off the map until the chat was closed
                 if (!L.city && c.bw * pxPerRad / w.camPos.distanceTo(c.lab) < c.w * 0.85) want = 0.0   // the name must fit inside its country
                 val box = doubleArrayOf(x - bw / 2 - PAD, y - bh / 2 - PAD / 2, x + bw / 2 + PAD, y + bh / 2 + PAD / 2)
                 if (want > 0.05 && placed.any { box[0] < it[2] && box[2] > it[0] && box[1] < it[3] && box[3] > it[1] }) want = 0.0   // a bigger country took the spot

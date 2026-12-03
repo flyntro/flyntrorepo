@@ -13,7 +13,7 @@
 <title>Flyntro: Meet Someone Anywhere in the World</title>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261203103123';
+window.APP_VERSION='20261203104543';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -62,6 +62,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .tool .dot{position:absolute;top:-4px;right:-4px;min-width:17px;height:17px;border-radius:9px;background:var(--pink);font-size:10px;font-weight:800;display:none;place-items:center;padding:0 4px;color:#fff}
 .status{transition:opacity .35s;position:fixed;top:calc(104px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:4;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;width:min(94vw,420px)}
 .chip{display:flex;align-items:center;gap:6px;padding:6px 13px;font:700 13px "Space Grotesk";white-space:nowrap;max-width:100%;overflow:hidden}
+#country.chip{gap:8px;padding:9px 18px;font-size:19px}#country.chip svg{width:22px;height:22px}
 .chip span{overflow:hidden;text-overflow:ellipsis}
 .chip .ic{color:var(--acc)}
 .chip.small{font:500 11.5px "DM Sans";color:#d6e8f6}
@@ -1542,7 +1543,7 @@ function sphereLerp(a, b, t) {
   if (d.lengthSq() < 1e-8) return a.lerp(b, t);
   return a.copy(d.normalize().multiplyScalar(la + (lb - la) * t));
 }
-let parkA = 0, cityW = 0; // 0 = follow the jet, 1 = city overview
+let cityW = 0; // 0 = follow the jet, 1 = city overview
 // the person can rotate (drag) and zoom (pinch / wheel) the view around the jet while it flies
 const ZOOM_MAX = 8;   // zoom out up to 8x the automatic distance (the whole globe), in 0.35x
 const uv = { yaw: 0, pitch: 0, zoom: 1, tYaw: 0, tPitch: 0, tZoom: 1 };
@@ -1641,10 +1642,7 @@ function step(dt) {
   }
   // jet transform
   const pos = S.p.clone().multiplyScalar(1 + S.alt);
-  // parked: the city name and its dot stay exactly on the city, the jet slides a little to the left of them (screen left = west, north is up) so it never covers the name
-  parkA += ((S.mode === 'landed' && !S.hideDest ? 1 : 0) - parkA) * Math.min(1, dt * 2.5);
   plane.position.copy(pos);
-  if (parkA > 0.001) plane.position.addScaledVector(new V3(0, 1, 0).cross(S.p).normalize(), -parkA * 0.052 * 2 * camera.position.distanceTo(pos) * Math.tan(camera.fov * D / 2));
   plane.scale.setScalar(JET_SCALE * (1 + clamp((autoScale - 0.75) / 1.65, 0, 1)));   // a little bigger while the camera is far away, so the jet stays easy to see
   tmpM.makeBasis(new V3().crossVectors(S.p, S.f), S.p, S.f); plane.quaternion.setFromRotationMatrix(tmpM);
   pitchQ.setFromAxisAngle(X, -pitch); plane.quaternion.multiply(pitchQ);
@@ -1730,7 +1728,7 @@ function setDest(t) {
   S.hideDest = true;
   if (t && t.city && !cityList.some(c => c.name === t.city)) { destExtra = { tier: 1, name: t.city, lat: t.lat, lng: t.lng, lab: ll2v(t.lat, t.lng, 1.0012), el: null, extra: true }; cityList.push(destExtra); }
 }
-const destAllowed = c => !(S.target && (c.name === S.target.city) && (S.hideDest || (c.extra && S.mode !== 'landed')));
+const destAllowed = c => !(S.target && (c.name === S.target.city) && (S.hideDest || S.mode === 'landed'));   // no name + dot under the parked jet (owner): the jet alone marks the city
 const layers = [
   makeLayer('clabel', 60, () => countries, null, () => true, c => c.area),
   makeLayer('clabel city', 30, () => cityList, null,

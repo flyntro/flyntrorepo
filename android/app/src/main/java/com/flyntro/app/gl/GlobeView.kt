@@ -35,12 +35,19 @@ class GlobeView(ctx: Context, val world: World, onReady: () -> Unit,
     /* Drawing on demand: every frame while something moves (renderer.busy), otherwise about once a second (the sun moves slowly),
        and nothing while the chat covers the globe. This saves most of the battery and heat while the globe stands still. */
     private val IDLE_MS = 1000L
-    private var ticking = false; private var nextIdle = 0L
+    private var ticking = false; private var nextIdle = 0L; private var lastCovStep = 0L
     private val ticker = object : Choreographer.FrameCallback {
         override fun doFrame(frameTimeNanos: Long) {
             if (!ticking) return
             val now = SystemClock.uptimeMillis()
-            if (!covered() && (renderer.busy || now >= nextIdle)) { requestRender(); nextIdle = now + IDLE_MS }
+            if (covered()) {
+                // nothing is drawn behind the chat, but the flight / landing roll goes on (about 15 steps a second), so the jet has really arrived when the chat is closed
+                if (lastCovStep == 0L) lastCovStep = now
+                if (now - lastCovStep >= 66) { val dt = (now - lastCovStep) / 1000.0; lastCovStep = now; synchronized(world) { var r = dt; while (r > 1e-6) { val s = minOf(r, 0.05); world.step(s); r -= s } } }
+            } else {
+                lastCovStep = 0L
+                if (renderer.busy || now >= nextIdle) { requestRender(); nextIdle = now + IDLE_MS }
+            }
             Choreographer.getInstance().postFrameCallback(this)
         }
     }

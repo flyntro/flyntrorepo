@@ -168,3 +168,10 @@ Tested in the cloud container: unit tests (flight Pristina→Tokyo, loop flight,
 ## 1.12.4 (versionCode 17)
 - Parked jet vs. city name (owner): the city dot and name stay exactly on the city (the 1.12.3 shift of the label is removed); instead the parked jet slides about
   50 px to the screen-left (west) of the city once the chat is closed, so it never covers the name (`World.parkA`; web `parkA` in `step`). Camera and flight are unchanged.
+
+## 1.12.5 (versionCode 18)
+- Bug from the on-demand drawing (1.12.0): while the chat covered the globe nothing was drawn AND the world was not stepped, so the landing roll stood still and the jet only
+  "landed" after the chat was closed (the map jumped and the jet was out of view until zooming out). `GlobeView` now steps the world about 15 times a second while covered (no drawing).
+- No city name + dot under the parked jet any more (owner): `Labels` hides the target city label while `mode == "landed"` (web `destAllowed`); the jet stays exactly on the city
+  (the sideways shift of 1.12.4 is removed).
+- The place chip at the top ("São Paulo, Brazil") is bigger: 19 sp / 22 dp icon (web `#country.chip`).
