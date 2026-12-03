@@ -28,6 +28,9 @@ import com.flyntro.app.ui.AppScreen
 import com.flyntro.app.ui.Avatars
 import com.flyntro.app.ui.Fonts
 import androidx.core.view.ViewCompat
+import androidx.compose.runtime.snapshotFlow
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import kotlinx.coroutines.CompletableDeferred
@@ -59,14 +62,20 @@ class MainActivity : ComponentActivity() {
         // labels on the globe keep clear of the status bar / camera cutout, like the buttons do
         ViewCompat.setOnApplyWindowInsetsListener(root) { _, ins ->
             val top = ins.getInsets(WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.displayCutout()).top
-            globe.renderer.topInsetDp = top / resources.displayMetrics.density; ins
+            globe.renderer.topInsetDp = top / resources.displayMetrics.density
+            navInsetDp = ins.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom / resources.displayMetrics.density; updateLabelBottom(); ins
         }
         setContentView(root)
+        lifecycleScope.launch { snapshotFlow { model.dockShown }.collect { dockShown = it; updateLabelBottom() } }
         model.start()
     }
 
     /** Default: status bar and the gesture bar stay visible, transparent (only the clock, icons and the home handle over the globe),
      *  so one swipe up leaves the app. "Full screen" in the account panel hides both. */
+    private var navInsetDp = 0f; private var dockShown = false
+    /** country / city names keep clear of the dock (about 285 dp with its margin) while it is shown */
+    private fun updateLabelBottom() { globe.renderer.bottomDp = navInsetDp + if (dockShown) 285f else 24f }
+
     fun immersive() {
         val c = WindowInsetsControllerCompat(window, window.decorView)
         c.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE

@@ -18,13 +18,13 @@ class LabelSprites(private val density: Float) {
             if (size > 450 && e != null) { glDeleteTextures(1, intArrayOf(e.value.id), 0); return true }; return false
         }
     }
-    private val country = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 10.5f; letterSpacing = 1f / 10.5f; color = Color.parseColor("#e9f6ff"); textAlign = Paint.Align.CENTER; typeface = Fonts.typeface(Fonts.GROTESK, 700) }
-    private val city = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 11f; letterSpacing = 0.2f / 11f; color = Color.WHITE; typeface = Fonts.typeface(Fonts.DMSANS, 600) }
+    private val country = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = Labels.COUNTRY_SIZE; letterSpacing = Labels.COUNTRY_TRACKING; color = Color.parseColor("#dceaf8"); textAlign = Paint.Align.CENTER; typeface = Fonts.typeface(Fonts.DMSANS, 600) }   // one calm size for every country (idea 2)
+    private val city = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = Labels.CITY_SIZE; letterSpacing = Labels.CITY_TRACKING; color = Color.WHITE; typeface = Fonts.typeface(Fonts.DMSANS, 600) }
     private val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; setShadowLayer(3f, 0f, 0f, Color.argb(250, 0, 0, 0)) }
     private val tagBg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#eeffd34d") }
     private val tagText = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 11f; color = Color.parseColor("#1b1400"); typeface = Fonts.typeface(Fonts.DMSANS, 800) }
     private fun shadowPaint(src: Paint, blur: Float, dy: Float, a: Int) = Paint(src).apply { color = Color.argb(1, 0, 0, 0); setShadowLayer(blur, 0f, dy, Color.argb(a, 0, 0, 0)) }
-    private val cShadow1 = shadowPaint(country, 4f, 1f, 250); private val cShadow2 = shadowPaint(country, 10f, 0f, 170)
+    private val cShadow1 = shadowPaint(country, 3f, 1f, 204)
     private val ctShadow = shadowPaint(city, 4f, 1f, 250)
 
     private val prog = GlUtil.program("""#version 300 es
@@ -52,7 +52,7 @@ void main() { o = texture(uTex, vUv) * uA; }""")
         make(w, h, w / 2, h / 2) { c ->
             lines.forEachIndexed { i, s ->
                 val base = lh * i - fm.ascent + (lh - (fm.descent - fm.ascent)) / 2
-                c.drawText(s, w / 2, base, cShadow1); c.drawText(s, w / 2, base, cShadow2); c.drawText(s, w / 2, base, country)
+                c.drawText(s, w / 2, base, cShadow1); c.drawText(s, w / 2, base, country)
             }
         }
     }

@@ -19,6 +19,8 @@ class GlobeRenderer(private val ctx: Context, val world: World, private val onRe
     private val labels = Labels()
     private var sprites: LabelSprites? = null
     @Volatile var topInsetDp = 0f
+    /** space at the bottom the names keep clear of: the dock while it is shown, the gesture bar otherwise (dp) */
+    @Volatile var bottomDp = 24f
     private var lastNs = 0L
     private var framesDrawn = 0
     @Volatile var landReady = false
@@ -134,7 +136,7 @@ class GlobeRenderer(private val ctx: Context, val world: World, private val onRe
         val frame: LabelFrame
         synchronized(world) {
             world.step(dt)
-            frame = labels.update(world, dt, wPx / densityDp.toDouble(), hPx / densityDp.toDouble(), topInsetDp.toDouble())
+            frame = labels.update(world, dt, wPx / densityDp.toDouble(), hPx / densityDp.toDouble(), topInsetDp.toDouble(), bottomDp.toDouble())
             draw()
         }
         sprites?.draw(frame, wPx, hPx, quadVbo)

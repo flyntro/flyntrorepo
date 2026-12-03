@@ -92,3 +92,8 @@ Tested in the cloud container: unit tests (flight Pristina→Tokyo, loop flight,
 - Windows, cabin door (left), over-wing exit (right), navy + gold cheatlines, radome seam and nose light are painted by the jet shader
   from side-view shapes (crisp at any zoom). Navy winglets, fin cap and intakes as the owner liked.
 - The web app loads the same mesh (`jet/flyntro-jet.bin/.json`, exported by the `HawkerExport` test).
+
+## 1.5.0 (versionCode 6)
+- Country names: one calm size for all (owner chose idea 2 of 5): shown only where the name fits inside its country, bigger countries first,
+  dropped on collision, never under the chips, the dock or the screen edge (`gl/Labels.kt`, `gl/LabelSprites.kt`; the renderer gets the dock
+  state and the navigation bar inset from MainActivity). Same rules as the web app.
