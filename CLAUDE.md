@@ -17,6 +17,9 @@ Read this first in every new session. Keep it up to date: when you finish a piec
 
 7. **Not a dating app.** Never use dating words in the UI, legal pages, store listing or code comments shown to users: no "match", "matched", "date", "dating", "single", "crush", "love"; no heart icons. Use "meet", "find", "people", "friends", "travel", "explore". Position the app as meeting people around the world (friendship, language and culture exchange).
 
+## Standing permission (owner, 2026-12-03)
+The owner said: always push finished work to `main` automatically ("Automatikisht i qon te main qka je tu bo"). No need to ask "po, publikoje" again: after building and checking, run `./bump-version.sh`, commit, and push to both branches. For Android also copy the signed APK to `download/flyntro.apk` and raise `versionCode` in `download/android-version.json`, or phones never see the update.
+
 ## Auto-update
 The page checks `version.json` (no-store) at start and when the app returns to the foreground. If the version differs from `window.APP_VERSION`, it clears caches, unregisters the service worker and reloads ("Updating to the newest version…" on the loading screen; once per version per tab, so no loops). `sw.js` fetches same-origin files with `cache: 'no-cache'`. **Forgetting `./bump-version.sh` means users keep the old copy until their browser cache expires.**
 
