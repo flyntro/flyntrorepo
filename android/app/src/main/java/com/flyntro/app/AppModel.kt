@@ -134,7 +134,7 @@ class AppModel(val act: MainActivity) : WorldUi {
             people.addAll(demo)
             pref = this@AppModel.pref
             blocked = store?.blocked?.toSet() ?: emptySet()
-            store?.view?.let { v -> val z = v.zoom.coerceIn(0.35, 2.5); uZoom = z; tZoom = z }   // only the zoom is remembered; the view is never rotated
+            store?.view?.let { v -> val z = v.zoom.coerceIn(0.35, World.ZOOM_MAX); uZoom = z; tZoom = z }   // only the zoom is remembered; the view is never rotated
             highlight()
         }
         refreshFilterText()

@@ -159,3 +159,8 @@ Tested in the cloud container: unit tests (flight Pristina→Tokyo, loop flight,
 
 ## 1.12.2 (versionCode 15)
 - Read ticks (✓ sent, ✓✓ seen) are no longer on every message: shown once, under the last message I sent (owner). Web `tkLine` / `refreshTicks`; Android `ChatSheet` (`__ticks` item).
+
+## 1.12.3 (versionCode 16)
+- Pinch zoom while flying now goes out as far as 8x the automatic distance (was 2.5x, which felt like "zoom in only"); the zoom is still remembered on the device only
+  (`allowBackup=false`, so a reinstall starts with the normal camera). Web `ZOOM_MAX`, Android `World.ZOOM_MAX`.
+- The parked jet no longer hides its city name: the name of the city you are standing in sits 20 px above the jet.

@@ -18,6 +18,8 @@ interface WorldUi {
 /** Flight, camera and globe state: a direct port of the web app's S / step() / updateFlight(). All access under synchronized(world). */
 class World(val ui: WorldUi) {
     companion object {
+        /** pinch zoom range while flying: 0.35x (close) to 8x (the whole globe) the automatic distance */
+        const val ZOOM_MAX = 8.0
         val GEAR_H = 0.09 * JetModel.JET_SCALE + 0.0003
         const val RW_LEN = 0.07
         const val TRAIL = 110
@@ -309,6 +311,6 @@ class World(val ui: WorldUi) {
     }
     fun exploreZoom(factor: Double) { tDist = clamp(tDist * factor, 1.04, 4.0) }
     fun viewDrag(dx: Double, dy: Double) { tYaw -= dx * 0.0075; tPitch = clamp(tPitch + dy * 0.0065, -1.25, 1.45) }
-    fun viewZoom(factor: Double) { tZoom = clamp(tZoom * factor, 0.35, 2.5) }
+    fun viewZoom(factor: Double) { tZoom = clamp(tZoom * factor, 0.35, ZOOM_MAX) }
     fun resetView() { tYaw = 0.0; tPitch = 0.0; tZoom = 1.0 }
 }

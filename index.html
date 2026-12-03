@@ -13,7 +13,7 @@
 <title>Flyntro: Meet Someone Anywhere in the World</title>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261203101213';
+window.APP_VERSION='20261203102111';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -1544,8 +1544,9 @@ function sphereLerp(a, b, t) {
 }
 let cityW = 0; // 0 = follow the jet, 1 = city overview
 // the person can rotate (drag) and zoom (pinch / wheel) the view around the jet while it flies
+const ZOOM_MAX = 8;   // zoom out up to 8x the automatic distance (the whole globe), in 0.35x
 const uv = { yaw: 0, pitch: 0, zoom: 1, tYaw: 0, tPitch: 0, tZoom: 1 };
-if (save.view && isFinite(save.view.zoom)) { uv.zoom = uv.tZoom = clamp(save.view.zoom, 0.35, 2.5); }   // the zoom you left last time (only zoom: the view is never rotated)
+if (save.view && isFinite(save.view.zoom)) { uv.zoom = uv.tZoom = clamp(save.view.zoom, 0.35, ZOOM_MAX); }   // the zoom you left last time (only zoom: the view is never rotated)
 let viewSaveT = 0;
 const saveView = () => { clearTimeout(viewSaveT); viewSaveT = setTimeout(() => { save.view = { zoom: uv.tZoom }; persist(); }, 400); };
 function resetView() { uv.tYaw = uv.tPitch = 0; uv.tZoom = 1; save.view = null; persist(); toast('camera', 'Camera reset', 1600); }
@@ -1576,11 +1577,11 @@ canvas.addEventListener('pointerdown', e => { if (!viewOn() || !$('overlay').cla
 canvas.addEventListener('pointermove', e => {
   const prev = vp.get(e.pointerId); if (!prev || !viewOn()) return;
   const dx = e.clientX - prev.x, dy = e.clientY - prev.y; vp.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (vp.size === 2) { const d = vpDist(); uv.tZoom = clamp(uv.tZoom * vp0 / d, 0.35, 2.5); vp0 = d; hidePinchHint(); }   // two fingers: zoom in / out around the jet (one finger does nothing)
+  if (vp.size === 2) { const d = vpDist(); uv.tZoom = clamp(uv.tZoom * vp0 / d, 0.35, ZOOM_MAX); vp0 = d; hidePinchHint(); }   // two fingers: zoom in / out around the jet (one finger does nothing)
 });
 const vpEnd = e => { vp.delete(e.pointerId); if (vp.size === 2) vp0 = vpDist(); saveView(); };
 canvas.addEventListener('pointerup', vpEnd); canvas.addEventListener('pointercancel', vpEnd);
-canvas.addEventListener('wheel', e => { if (viewOn()) { uv.tZoom = clamp(uv.tZoom * (e.deltaY > 0 ? 1.12 : 0.89), 0.35, 2.5); hidePinchHint(); saveView(); } }, { passive: true });
+canvas.addEventListener('wheel', e => { if (viewOn()) { uv.tZoom = clamp(uv.tZoom * (e.deltaY > 0 ? 1.12 : 0.89), 0.35, ZOOM_MAX); hidePinchHint(); saveView(); } }, { passive: true });
 canvas.addEventListener('dblclick', () => { if (viewOn()) resetView(); });   // double-tap: back to the starting view
 camera.position.copy(camPos);
 
@@ -1773,7 +1774,8 @@ function updateLabels(dt) {
     const isC = L.cls === 'clabel';
     for (const c of L.active) {
       proj.copy(c.lab).project(camera);
-      const x = (proj.x + 1) / 2 * W, y = (1 - proj.y) / 2 * H;
+      const x = (proj.x + 1) / 2 * W; let y = (1 - proj.y) / 2 * H;
+      if (!isC && S.target && S.mode === 'landed' && c.name === S.target.city) y -= 20;   // the parked jet stands on the city: its name sits just above it
       let want = clamp((c.lab.dot(camDir) - horizon) / (0.03 + 0.22 * (1 - horizon)), 0, 1);   // fade near the horizon instead of popping
       const sc = isC ? 1 : ls, bw = c.w * sc, bh = c.h * sc;
       if (proj.z > 1 || !uiFree(x, y, bw, W, H)) want = 0;
