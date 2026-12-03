@@ -38,7 +38,7 @@ class ChatRow(val p: Person, val title: String, val sub: String, val unread: Boo
 class AppModel(val act: MainActivity) : WorldUi {
     companion object {
         const val LEGAL_VERSION = "2026-12-03"
-        const val SITE = "https://flyntro.github.io/flyntrorepo/"
+        const val SITE = "https://flyntro.com/"
         /** "Online" = active in the last 25 minutes (the profile's lastSeen is written at most every 20 minutes while the app is open) */
         const val ONLINE_MS = 25 * 60 * 1000L; const val PRESENCE_EVERY = 20 * 60 * 1000L
         const val CHATS_LIMIT = 50L; const val CHAT_PAGE = 40L

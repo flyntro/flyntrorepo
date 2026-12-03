@@ -2,7 +2,7 @@
 
 **Meet someone anywhere in the world.** Spin a 3D globe, choose who you want to meet, tap **FLY**: a private jet flies to a random person, lands on their dot, and a chat opens.
 
-Live site (GitHub Pages, served from `main`): https://flyntro.github.io/flyntrorepo/
+Live site (GitHub Pages, served from `main`): https://flyntro.com/ (also https://flyntro.github.io/flyntrorepo/)
 
 > Accounts, profiles and chats are **real** (Firebase). FLY only finds real people; the TEST button next to it flies to a clearly marked demo profile.
 > Install it as an app from Chrome: menu → **Install app** (or Account → *Install the Flyntro app*).

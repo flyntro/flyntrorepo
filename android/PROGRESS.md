@@ -203,3 +203,6 @@ Tested in the cloud container: unit tests (flight Pristina→Tokyo, loop flight,
 
 ## 1.13.4 (versionCode 25)
 - Top-left logo: gradient word with only a soft dark shadow around it (no outline), owner's choice.
+
+## 1.13.5 (versionCode 26)
+- The app now uses https://flyntro.com/ (update check, APK download, clock sync) instead of flyntro.github.io. Older apps (≤1.13.4) still check the old address, which redirects to flyntro.com; they only follow it once GitHub Pages "Enforce HTTPS" is on (https→http redirects are not followed).

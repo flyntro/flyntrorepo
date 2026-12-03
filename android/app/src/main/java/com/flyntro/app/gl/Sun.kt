@@ -27,7 +27,7 @@ object Clock {
     private val sources: List<() -> Double> = listOf(
         { parseIso(JSONObject(get("https://time.now/developer/api/timezone/Etc/UTC").first).getString("utc_datetime")) },
         { Regex("ts=([\\d.]+)").find(get("https://cloudflare.com/cdn-cgi/trace").first)!!.groupValues[1].toDouble() * 1000 },
-        { val (_, c) = get("https://flyntro.github.io/flyntrorepo/version.json", "HEAD"); c.getHeaderFieldDate("Date", 0L).toDouble().takeIf { it > 0 } ?: throw Exception("no date") },
+        { val (_, c) = get("https://flyntro.com/version.json", "HEAD"); c.getHeaderFieldDate("Date", 0L).toDouble().takeIf { it > 0 } ?: throw Exception("no date") },
     )
 
     private fun parseIso(s: String): Double {
