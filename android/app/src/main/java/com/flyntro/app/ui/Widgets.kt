@@ -23,6 +23,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
@@ -197,15 +198,18 @@ private const val WORD = "M230 0V-1076Q230 -1117 232.0 -1169.0Q234 -1221 248.5 -
 @Composable
 fun Ticket(fontSize: TextUnit = 34.sp, small: Boolean = false) {
     val path = remember { Icons.path(WORD).asComposePath() }
-    val wDp = if (small) 96.dp else 240.dp
+    val wDp = if (small) 100.dp else 240.dp
     val hDp = wDp * (1950f / 6602f)
-    val shape = RoundedCornerShape(21.dp)
-    val m = if (small) Modifier.height(42.dp).shadow(10.dp, shape).background(Color(0x9904101C), shape).padding(horizontal = 14.dp) else Modifier
+    val m = if (small) Modifier.height(42.dp).padding(horizontal = 4.dp) else Modifier
     Box(m, contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(wDp, hDp)) {
             val k = this.size.width / 6602f
             scale(k, k, Offset.Zero) {
                 translate(-60f, 1470f) {
+                    // dark outline so the word stays readable on bright land or sea (chip has no background)
+                    if (small) {
+                        drawPath(path, Color(0xFF030C18), style = Stroke(width = 200f, join = StrokeJoin.Round))
+                    }
                     drawPath(path, Brush.linearGradient(listOf(Color(0xFF22D3EE), Color(0xFF2563EB)), Offset(60f, -1470f), Offset(6662f, 480f)), style = Fill)
                 }
             }
