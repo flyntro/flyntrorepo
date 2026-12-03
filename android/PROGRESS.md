@@ -107,3 +107,9 @@ Tested in the cloud container: unit tests (flight Pristina→Tokyo, loop flight,
 - Who you fly to is a surprise until the chat opens (owner): no name tag, no yellow dot at the destination, no name in the toast or the status text
   ("Flying to <city> · N mi"). When the jet touches down the city name fades in above it (`LandingDraw` in `gl/Labels.kt`, `landingTex` in
   `gl/LabelSprites.kt`) and goes when the chat opens. Same on the web (`targetLabel`, `#landLabel`).
+
+## 1.8.0 (versionCode 9)
+- While the jet flies the camera is fully automatic (owner): finger drag / pinch / double-tap do nothing, and the camera hint toast is gone
+  (`World.viewOn()` is false; the old user-view code stays but is unused). Explore mode (spin the globe) still works when parked.
+- Automatic zoom redone: close on the ground (jet ~95 px wide), eases out as the jet climbs (long flights go farther, short hops stay closer), back in
+  for the descent and the landing roll. The jet is never smaller than ~40 px; zoom speed is limited to 0.3 /s so it never jumps. Test: `AutoZoom`.

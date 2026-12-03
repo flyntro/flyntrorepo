@@ -287,7 +287,6 @@ class AppModel(val act: MainActivity) : WorldUi {
     fun flyAgain() { val a = active; if (a != null && a.demo) { closeChat(false); fly(true) } else { closeChat(); fly(false) } }
 
     private fun flyTo(t: Person) {
-        if (!hinted) { hinted = true; main.postDelayed({ toast("camera", "Drag with one finger to move the camera around the jet, pinch to zoom. Double-tap to reset.", 4200) }, 2500) }
         if (t.real) store?.addRecent(t.uid)
         chatOpen = false; dockShown = false; act.hideKeyboard()
         setStatus("search", if (pref == "f") "Searching for women online…" else if (pref == "m") "Searching for men online…" else "Searching for someone online…")

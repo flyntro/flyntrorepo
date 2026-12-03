@@ -45,7 +45,7 @@ class World(val ui: WorldUi) {
     var pitch = 0.0
     private var spin = 0.0
     private var camBlend = 0.0
-    private var autoScale = 0.45
+    private var autoScale = 0.42
 
     // ---- camera ----
     val camPos = V3(0.0, 0.0, 4.0); val camUp = V3(0.0, 1.0, 0.0); val camLook = V3()
@@ -83,7 +83,10 @@ class World(val ui: WorldUi) {
         return hMax * min(prof((sv - roll0) / climbD), prof((sTD - sv) / descD))
     }
 
-    fun viewOn() = mode == "flying" || mode == "searching" || mode == "landed"
+    /** the camera is fully automatic while the jet flies (owner, 2026-12-03): no finger rotate / zoom */
+    fun viewOn() = false
+    /** current automatic zoom (camera distance factor), for tests */
+    val zoomScale get() = autoScale
 
     // ---------- explore ----------
     fun startExplore() {
@@ -248,7 +251,10 @@ class World(val ui: WorldUi) {
             fr.addScaled(p, -fr.dot(p)).normalize()
             val rgt = fr.clone().cross(p)
             val lift = if (mode == "flying" && hMax > 0) clamp((alt - GEAR_H) / hMax, 0.0, 1.0) else 0.0
-            autoScale += ((0.45 + 1.15 * smooth(min(1.0, lift * min(1.0, total / 0.4) * 1.3))) - autoScale) * min(1.0, dt * 2)
+            // automatic zoom: close on the ground, gradually farther as the jet climbs (long flights go farther than short hops), back in for the
+            // descent and the landing roll. The jet always stays big enough to see (about 40 px wide at the farthest); the zoom never jumps.
+            val farZoom = 0.62 + 0.40 * min(1.0, total / 0.5); val wantScale = 0.42 + (farZoom - 0.42) * smooth(min(1.0, lift * 1.2))
+            autoScale += clamp((wantScale - autoScale) * (1 - exp(-dt * 1.8)), -0.3 * dt, 0.3 * dt)
             val wp = pos.clone().addScaled(rgt, 0.02 * autoScale).addScaled(p, 0.07 * autoScale).addScaled(fr, -0.08 * autoScale)
             if (wp.length() < 1.0015) wp.setLength(1.0015)
             val wl = pos.clone()

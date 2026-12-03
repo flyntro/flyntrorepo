@@ -195,3 +195,40 @@ class CameraDrag {
     }
     private fun asinD(x: Double) = kotlin.math.asin(x.coerceIn(-1.0, 1.0))
 }
+
+class AutoZoom {
+    private val ui = object : WorldUi {
+        override fun status(icon: String, text: String) {}
+        override fun country(icon: String, text: String) {}
+        override fun toast(icon: String, text: String, ms: Long) {}
+        override fun flightStarted(p: Person) {}
+        override fun landed(p: Person) {}
+        override fun visitedCountry(name: String) {}
+    }
+    private fun flight(lat: Double, lng: Double, country: String, label: String) {
+        val w = World(ui); w.aspect = 420.0 / 892.0; w.enter()
+        val t = Person("x", "f", "Emma", 24, "City", country, lat, lng, "#fff", "#000", ""); w.people.add(t); w.flyTo(t, "Kosovo")
+        assertFalse("no finger control while flying", w.viewOn())
+        var time = 0.0; var prev = w.zoomScale; var maxRate = 0.0; var minPx = 1e9; var maxPx = 0.0; var maxScale = 0.0
+        val sb = StringBuilder("$label: ")
+        var next = 0.0
+        while (w.mode != "landed" && time < 600) {
+            w.step(1 / 60.0); time += 1 / 60.0
+            maxRate = maxOf(maxRate, kotlin.math.abs(w.zoomScale - prev) * 60); prev = w.zoomScale
+            if (w.mode == "flying") {
+                val span = 0.00504; val dist = w.camPos.distanceTo(w.jetPos)
+                val px = span / dist * (892.0 / 2) / kotlin.math.tan(World.FOV * D / 2)
+                minPx = minOf(minPx, px); maxPx = maxOf(maxPx, px); maxScale = maxOf(maxScale, w.zoomScale)
+                if (time >= next) { sb.append(String.format("%.0fs:%.2f/%.0fpx ", time, w.zoomScale, px)); next += 3.0 }
+            }
+        }
+        println(sb)
+        println("$label: max zoom speed %.3f /s, jet width %.0f..%.0f px, max scale %.2f, %.0f s".format(maxRate, minPx, maxPx, maxScale, time))
+        assertTrue("zoom never jumps: $maxRate", maxRate <= 0.31)
+        assertTrue("jet stays big enough: $minPx px", minPx >= 36)
+    }
+    @Test fun longFlight() = flight(43.65, -79.38, "Canada", "Toronto")
+    @Test fun mediumFlight() = flight(41.9, 12.5, "Italy", "Rome")
+    @Test fun shortHop() = flight(42.21, 20.74, "Kosovo", "Prizren")
+    @Test fun worldFlight() = flight(-33.87, 151.21, "Australia", "Sydney")
+}
