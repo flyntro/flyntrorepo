@@ -326,6 +326,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         s.friends.add(p.id); s.persist(); isFriend = true; toast("users", "${p.name} was added to your friends")
     }
     fun closeChat(dock: Boolean = true) {
+        w { hideDest = false }   // the city you flew to now shows on the map
         stopRealChat(); chatOpen = false; act.hideKeyboard()
         if (dock && world.mode != "flying" && world.mode != "searching") showDock()
     }
@@ -335,6 +336,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         if (p.real) { reportReal(p, reason); stopRealChat() }
         s.chats.remove(p.id); s.friends.remove(p.id); s.persist()
         w { blocked = s.blocked.toSet(); highlight() }
+        w { hideDest = false }
         reportOpen = false; chatOpen = false; act.hideKeyboard(); active = null
         if (world.mode != "flying" && world.mode != "searching") showDock()
         toast("flag", "${p.name} was reported and blocked")

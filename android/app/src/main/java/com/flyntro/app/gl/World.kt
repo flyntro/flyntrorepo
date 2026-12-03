@@ -41,11 +41,13 @@ class World(val ui: WorldUi) {
     var last: Person? = null
     var A = V3(); var axis = V3(0.0, 1.0, 0.0); var total = 0.0; var s = 0.0; var v = 0.0; var vc = 0.0; var hMax = 0.0
     var sTD = 0.0; var climbD = 0.0; var descD = 0.0; var rollV = 0.0; var dec = 0.0; var phase = ""; var country: String? = "Kosovo"; var cTimer = 0.0
+    /** the city you fly to stays off the map until the chat has opened and been closed (owner) */
+    @Volatile var hideDest = false
     var roll0 = 0.0245; var loop = false; var f0 = V3(); var searchT = 0.0
     var pitch = 0.0
     private var spin = 0.0
     private var camBlend = 0.0
-    private var autoScale = 0.42
+    private var autoScale = 0.75
 
     // ---- camera ----
     val camPos = V3(0.0, 0.0, 4.0); val camUp = V3(0.0, 1.0, 0.0); val camLook = V3()
@@ -109,7 +111,7 @@ class World(val ui: WorldUi) {
     // ---------- flight ----------
     fun flyTo(t: Person, here: String) {
         if (explore) { explore = false; camBlend = 0.0 }
-        target = t
+        target = t; hideDest = true
         A = p.clone()
         axis = A.clone().cross(t.v); if (axis.lengthSq() < 1e-12) axis = V3(0.0, 1.0, 0.0).cross(A); axis.normalize()
         val dist = angDist(A, t.v)
@@ -167,9 +169,9 @@ class World(val ui: WorldUi) {
         pitch += (wantPitch - pitch) * min(1.0, dt * 3)
         if (phase == "air") {
             val km = max(0.0, total - s) * R_KM
-            if (toTD < descD) ui.status("land", "Descending to land · ${mi(km)} mi")
-            else if (s < climbD) ui.status("takeoff", "Climbing toward ${t.city} · ${mi(km)} mi")
-            else ui.status("plane", "Flying to ${t.city} · ${mi(km)} mi")
+            if (toTD < descD) ui.status("land", "Descending to land · ${mi(km)} mi to go")
+            else if (s < climbD) ui.status("takeoff", "Climbing · ${mi(km)} mi to go")
+            else ui.status("plane", "Flying · ${mi(km)} mi to go")
         }
     }
 
@@ -229,7 +231,9 @@ class World(val ui: WorldUi) {
         // jet transform
         val pos = p.clone().mul(1 + alt); jetPos.copy(pos)
         val right = p.clone().cross(f)
-        jetMatrix.copy(M4.basis(right, p, f, pos).mul(M4.rotX(-pitch)).mul(M4.scale(JetModel.JET_SCALE, JetModel.JET_SCALE, JetModel.JET_SCALE)))
+        // a little bigger while far away, so the jet stays easy to see
+        val js = JetModel.JET_SCALE * (1 + clamp((autoScale - 0.75) / 1.65, 0.0, 1.0))
+        jetMatrix.copy(M4.basis(right, p, f, pos).mul(M4.rotX(-pitch)).mul(M4.scale(js, js, js)))
 
         updateTrail(dt, pos, if (mode == "flying") phase else "")
 
@@ -253,7 +257,7 @@ class World(val ui: WorldUi) {
             val lift = if (mode == "flying" && hMax > 0) clamp((alt - GEAR_H) / hMax, 0.0, 1.0) else 0.0
             // automatic zoom: close on the ground, gradually farther as the jet climbs (long flights go farther than short hops), back in for the
             // descent and the landing roll. The jet always stays big enough to see (about 40 px wide at the farthest); the zoom never jumps.
-            val farZoom = 0.62 + 0.40 * min(1.0, total / 0.5); val wantScale = 0.42 + (farZoom - 0.42) * smooth(min(1.0, lift * 1.2))
+            val farZoom = 1.3 + 1.1 * min(1.0, total / 0.5); val wantScale = 0.75 + (farZoom - 0.75) * smooth(min(1.0, lift * 1.2))   // far enough to see the whole country below
             autoScale += clamp((wantScale - autoScale) * (1 - exp(-dt * 1.8)), -0.3 * dt, 0.3 * dt)
             val wp = pos.clone().addScaled(rgt, 0.02 * autoScale).addScaled(p, 0.07 * autoScale).addScaled(fr, -0.08 * autoScale)
             if (wp.length() < 1.0015) wp.setLength(1.0015)

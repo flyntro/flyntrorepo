@@ -216,7 +216,7 @@ class AutoZoom {
             w.step(1 / 60.0); time += 1 / 60.0
             maxRate = maxOf(maxRate, kotlin.math.abs(w.zoomScale - prev) * 60); prev = w.zoomScale
             if (w.mode == "flying") {
-                val span = 0.00504; val dist = w.camPos.distanceTo(w.jetPos)
+                val span = 0.00504 * (w.jetMatrix.e[0].let { kotlin.math.sqrt(it * it + w.jetMatrix.e[1] * w.jetMatrix.e[1] + w.jetMatrix.e[2] * w.jetMatrix.e[2]) } / JetModel.JET_SCALE); val dist = w.camPos.distanceTo(w.jetPos)
                 val px = span / dist * (892.0 / 2) / kotlin.math.tan(World.FOV * D / 2)
                 minPx = minOf(minPx, px); maxPx = maxOf(maxPx, px); maxScale = maxOf(maxScale, w.zoomScale)
                 if (time >= next) { sb.append(String.format("%.0fs:%.2f/%.0fpx ", time, w.zoomScale, px)); next += 3.0 }
@@ -225,10 +225,30 @@ class AutoZoom {
         println(sb)
         println("$label: max zoom speed %.3f /s, jet width %.0f..%.0f px, max scale %.2f, %.0f s".format(maxRate, minPx, maxPx, maxScale, time))
         assertTrue("zoom never jumps: $maxRate", maxRate <= 0.31)
-        assertTrue("jet stays big enough: $minPx px", minPx >= 36)
+        assertTrue("jet stays big enough: $minPx px", minPx >= 24)
     }
     @Test fun longFlight() = flight(43.65, -79.38, "Canada", "Toronto")
     @Test fun mediumFlight() = flight(41.9, 12.5, "Italy", "Rome")
     @Test fun shortHop() = flight(42.21, 20.74, "Kosovo", "Prizren")
     @Test fun worldFlight() = flight(-33.87, 151.21, "Australia", "Sydney")
+}
+
+class Surprise {
+    @Test fun noCityNameBeforeTouchdown() {
+        val seen = ArrayList<String>()
+        val ui = object : WorldUi {
+            override fun status(icon: String, text: String) { seen.add(text) }
+            override fun country(icon: String, text: String) {}
+            override fun toast(icon: String, text: String, ms: Long) { seen.add(text) }
+            override fun flightStarted(p: Person) {}
+            override fun landed(p: Person) {}
+            override fun visitedCountry(name: String) {}
+        }
+        val w = World(ui); w.aspect = 0.47; w.enter()
+        val t = Person("x", "f", "Emma", 24, "Toronto", "Canada", 43.65, -79.38, "#fff", "#000", ""); w.people.add(t); w.flyTo(t, "Kosovo")
+        assertTrue(w.hideDest)
+        var time = 0.0; while (w.mode != "landed" && time < 600) { w.step(1 / 60.0); time += 1 / 60.0 }
+        val before = seen.takeWhile { !it.startsWith("Landed") }
+        assertTrue("no name / city in any status or toast before the landing: $before", before.none { it.contains("Toronto") || it.contains("Emma") })
+    }
 }

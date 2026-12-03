@@ -13,7 +13,7 @@
 <title>Flyntro: Meet Someone Anywhere in the World</title>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261203005054';
+window.APP_VERSION='20261203010150';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -1182,6 +1182,7 @@ function fly(test, instant) {
   tryPair();
 }
 function flyTo(t) {
+  setDest(t);
   if (t.real && SESSION) addRecent(t.uid);
   if (S.explore) { S.explore = false; camBlend = 0; ptrs.clear(); }
   $('sheet').classList.remove('open'); $('msg').blur();
@@ -1314,6 +1315,7 @@ $('reportBtn').onclick = () => { if (!active) return; $('rTitle').textContent = 
 document.querySelectorAll('input[name=rr]').forEach(i => i.onchange = () => { $('rDo').disabled = false; });
 $('rCancel').onclick = () => $('rmodal').classList.remove('open');
 $('rDo').onclick = () => {
+  S.hideDest = false;
   const reason = (document.querySelector('input[name=rr]:checked') || {}).value; if (!active || !reason) return;
   const p = active; save.blocked.push(p.id); save.reports.push({ id: p.id, reason, at: new Date().toISOString() });
   if (p.real) { reportReal(p, reason); stopRealChat(); if (p.g3) p.g3.visible = false; }
@@ -1322,7 +1324,7 @@ $('rDo').onclick = () => {
   if (S.mode !== 'flying' && S.mode !== 'searching') showDock();
   toast('flag', p.name + ' was reported and blocked');
 };
-$('closeSheet').onclick = () => { stopRealChat(); $('sheet').classList.remove('open'); $('msg').blur(); if (S.mode !== 'flying' && S.mode !== 'searching') showDock(); };
+$('closeSheet').onclick = () => { S.hideDest = false; stopRealChat(); $('sheet').classList.remove('open'); $('msg').blur(); if (S.mode !== 'flying' && S.mode !== 'searching') showDock(); };
 $('btnChats').onclick = async () => {
   await Promise.all([...realChats.values()].map(c => loadProfile(c.other).catch(() => null)));
   const ids = Object.keys(save.chats).filter(id => save.chats[id].length);
@@ -1395,7 +1397,7 @@ let last = performance.now(), trailAcc = 0, spin = 0, pitch = 0, camBlend = 0;
 // camera offsets relative to the jet: r = right, u = up, f = forward; l* = look-at point; upF = 0 horizon-up, 1 heading-up
 // nw = how much the view is turned so north stays at the top (0 = follow the jet, 1 = north up)
 // no automatic camera movement and no self-rotation: a fixed north-up view (from the south, above, looking at the jet) that the person rotates and zooms
-let autoScale = 0.42;   // automatic zoom: close on the ground, farther in the air
+let autoScale = 0.75;   // automatic zoom: close on the ground, farther in the air
 const cam = { r: 0.02, u: 0.07, f: -0.08, lr: 0, lu: 0, lf: 0, upF: 0, nw: 1 };   // north always at the top (nw: 1), a bit farther from the jet
 // One automatic camera: close behind the jet at takeoff, pulls back (north up) during cruise,
 // comes back down on approach, then rises over the destination so the whole city is in view.
@@ -1476,9 +1478,9 @@ function updateFlight(dt) {
   // status text
   if (S.phase === 'air') {
     const km = Math.max(0, S.total - S.s) * R_KM;
-    if (toTD < S.descD) setStatus('land', 'Descending to land · ' + Math.round(km * 0.621371).toLocaleString('en-US') + ' mi');
-    else if (S.s < S.climbD) setStatus('takeoff', 'Climbing toward ' + S.target.city + ' · ' + Math.round(km * 0.621371).toLocaleString('en-US') + ' mi');
-    else setStatus('plane', 'Flying to ' + S.target.city + ' · ' + Math.round(km * 0.621371).toLocaleString('en-US') + ' mi');
+    if (toTD < S.descD) setStatus('land', 'Descending to land · ' + Math.round(km * 0.621371).toLocaleString('en-US') + ' mi to go');
+    else if (S.s < S.climbD) setStatus('takeoff', 'Climbing · ' + Math.round(km * 0.621371).toLocaleString('en-US') + ' mi to go');
+    else setStatus('plane', 'Flying · ' + Math.round(km * 0.621371).toLocaleString('en-US') + ' mi to go');
   }
 }
 
@@ -1503,6 +1505,7 @@ function step(dt) {
   // jet transform
   const pos = S.p.clone().multiplyScalar(1 + S.alt);
   plane.position.copy(pos);
+  plane.scale.setScalar(JET_SCALE * (1 + clamp((autoScale - 0.75) / 1.65, 0, 1)));   // a little bigger while the camera is far away, so the jet stays easy to see
   tmpM.makeBasis(new V3().crossVectors(S.p, S.f), S.p, S.f); plane.quaternion.setFromRotationMatrix(tmpM);
   pitchQ.setFromAxisAngle(X, -pitch); plane.quaternion.multiply(pitchQ);
   bankQ.setFromAxisAngle(Z, 0); plane.quaternion.multiply(bankQ);
@@ -1530,8 +1533,8 @@ function step(dt) {
     const right = new V3().crossVectors(fr, S.p);
     const lift = S.mode === 'flying' && S.hMax ? clamp((S.alt - GEAR_H) / S.hMax, 0, 1) : 0;
     // automatic zoom: close on the ground, gradually farther as the jet climbs (long flights go farther than short hops), back in for the descent and
-    // the landing roll. The jet always stays big enough to see (about 40 px wide at the farthest) and the zoom never jumps (limited speed, eased).
-    const farZoom = 0.62 + 0.40 * Math.min(1, S.total / 0.5), wantScale = 0.42 + (farZoom - 0.42) * smooth(Math.min(1, lift * 1.2));
+    // the landing roll. The jet always stays big enough to see (about 30 px wide at the farthest) and the zoom never jumps (limited speed, eased).
+    const farZoom = 1.3 + 1.1 * Math.min(1, S.total / 0.5), wantScale = 0.75 + (farZoom - 0.75) * smooth(Math.min(1, lift * 1.2));   // far enough to see the whole country below
     autoScale += clamp((wantScale - autoScale) * (1 - Math.exp(-dt * 1.8)), -0.3 * dt, 0.3 * dt);
     const wp = pos.clone().addScaledVector(right, cam.r * autoScale).addScaledVector(S.p, cam.u * autoScale).addScaledVector(fr, cam.f * autoScale);
     if (wp.length() < 1.0015) wp.setLength(1.0015);
@@ -1583,10 +1586,19 @@ function step(dt) {
 // the dock at the bottom or the screen edge. The list of nearby items is refreshed a few times per second; every label is re-projected
 // every frame, so it stays glued to the map.
 function makeLayer(cls, max, items, rangeOf, allow, pri) { return { cls, max, items, rangeOf, allow, pri, active: [], t: Math.random() * 0.2 }; }
+// The city you fly to stays off the map until the chat has opened and been closed (owner): then its name shows where the jet is parked.
+// Cities that are not in our list (a small town) get a temporary entry for that.
+S.hideDest = false; let destExtra = null;
+function setDest(t) {
+  if (destExtra) { const i = cityList.indexOf(destExtra); if (i >= 0) cityList.splice(i, 1); destExtra = null; }
+  S.hideDest = true;
+  if (t && t.city && !cityList.some(c => c.name === t.city)) { destExtra = { tier: 1, name: t.city, lat: t.lat, lng: t.lng, lab: ll2v(t.lat, t.lng, 1.0012), el: null, extra: true }; cityList.push(destExtra); }
+}
+const destAllowed = c => !(S.target && (c.name === S.target.city) && (S.hideDest || (c.extra && S.mode !== 'landed')));
 const layers = [
   makeLayer('clabel', 60, () => countries, null, () => true, c => c.area),
   makeLayer('clabel city', 30, () => cityList, null,
-    (c, a) => (c.tier === 1 ? a < 0.5 : c.tier === 2 ? a < 0.18 : a < 0.07) && !(cityW > 0.5 && S.camCity && S.camCity.city === c.name) && !(S.target && S.mode === 'flying' && S.phase === 'roll' && S.target.city === c.name), c => 10 - c.tier)
+    (c, a) => (c.tier === 1 ? a < 0.5 : c.tier === 2 ? a < 0.18 : a < 0.07) && !(cityW > 0.5 && S.camCity && S.camCity.city === c.name) && destAllowed(c), c => 10 - c.tier)
 ];
 const lblPool = { clabel: [], 'clabel city': [] };
 const viewFocus = () => S.explore ? camPos.clone().normalize() : S.p;

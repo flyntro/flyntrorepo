@@ -21,7 +21,7 @@ class Labels {
     class Item(val name: String, val lab: V3, val pri: Double, val tier: Int, val bw: Double = 0.0) {
         var active = false; var op = 0.0; var w = 0.0; var h = 0.0; var measured = false
     }
-    private class Layer(val city: Boolean, val max: Int, val items: List<Item>) { var active = ArrayList<Item>(); var t = Math.random() * 0.2 }
+    private class Layer(val city: Boolean, val max: Int, val items: MutableList<Item>) { var active = ArrayList<Item>(); var t = Math.random() * 0.2 }
 
     companion object {
         const val COUNTRY_SIZE = 10f
@@ -39,8 +39,8 @@ class Labels {
         if (!fontsReady) { countryPaint.typeface = Fonts.typeface(Fonts.DMSANS, 600); cityPaint.typeface = Fonts.typeface(Fonts.DMSANS, 600); fontsReady = true }
         if (layers.isEmpty() && Countries.list.isNotEmpty()) {
             layers = listOf(
-                Layer(false, 60, Countries.list.map { Item(it.name, it.lab, it.area, 0, it.bw) }),
-                Layer(true, 30, Geo.cities.map { Item(it.name, it.lab, (10 - it.tier).toDouble(), it.tier) }))
+                Layer(false, 60, Countries.list.map { Item(it.name, it.lab, it.area, 0, it.bw) }.toMutableList()),
+                Layer(true, 30, Geo.cities.map { Item(it.name, it.lab, (10 - it.tier).toDouble(), it.tier) }.toMutableList()))
         }
     }
 
@@ -65,7 +65,7 @@ class Labels {
         val ls = clamp(1.25 - camAlt * 0.3, 0.6, 1.0)   // city names: smaller when zoomed out
         val pxPerRad = (H / 2) / tan(World.FOV * D / 2)
         fun uiFree(x: Double, y: Double, bw: Double) = y > 165 + top && y < H - bottom && x - bw / 2 > 4 && x + bw / 2 < W - 4
-        val landingCity = if (w.mode == "flying" && w.phase == "roll") w.target?.city else null
+        syncDest(w)
         for (L in layers) {
             if (w.mode == "intro") { L.active.forEach { it.active = false }; L.active = ArrayList(); continue }
             L.t -= dt
@@ -76,7 +76,7 @@ class Labels {
                 var want = clamp((c.lab.dot(camDir) - horizon) / (0.03 + 0.22 * (1 - horizon)), 0.0, 1.0)   // fade near the horizon
                 val sc = if (L.city) ls else 1.0; val bw = c.w * sc; val bh = c.h * sc
                 if (proj.z > 1 || !uiFree(x, y, bw)) want = 0.0
-                if (L.city && landingCity != null && c.name == landingCity) want = 0.0
+                if (L.city && w.target != null && c.name == w.target!!.city && (w.hideDest || (c === destExtra && w.mode != "landed"))) want = 0.0   // the destination stays off the map until the chat was closed
                 if (!L.city && c.bw * pxPerRad / w.camPos.distanceTo(c.lab) < c.w * 0.85) want = 0.0   // the name must fit inside its country
                 val box = doubleArrayOf(x - bw / 2 - PAD, y - bh / 2 - PAD / 2, x + bw / 2 + PAD, y + bh / 2 + PAD / 2)
                 if (want > 0.05 && placed.any { box[0] < it[2] && box[2] > it[0] && box[1] < it[3] && box[3] > it[1] }) want = 0.0   // a bigger country took the spot
@@ -104,6 +104,20 @@ class Labels {
         for (c in L.active) if (c !in nextSet) c.active = false
         for (c in next) if (!c.active) { c.active = true; c.op = 0.0; measure(L, c) }
         L.active = ArrayList(next.sortedWith { a, b -> val d = b.pri.compareTo(a.pri); if (d != 0) d else a.name.compareTo(b.name) })
+    }
+
+    private var destExtra: Item? = null; private var destFor: Person? = null
+    /** a city that is not in our list (a small town) gets a temporary entry, so its name shows where the jet is parked after the chat */
+    private fun syncDest(w: World) {
+        val t = w.target
+        if (t === destFor) return
+        destFor = t
+        val city = layers.firstOrNull { it.city } ?: return
+        destExtra?.let { e -> city.items.remove(e); if (e.active) { e.active = false; city.active.remove(e) } }
+        destExtra = null
+        if (t != null && t.city.isNotEmpty() && city.items.none { it.name == t.city }) {
+            destExtra = Item(t.city, ll2v(t.lat, t.lng, 1.0012), 9.0, 1).also { city.items.add(it) }
+        }
     }
 
     private var landA = 0.0

@@ -113,3 +113,11 @@ Tested in the cloud container: unit tests (flight Pristina→Tokyo, loop flight,
   (`World.viewOn()` is false; the old user-view code stays but is unused). Explore mode (spin the globe) still works when parked.
 - Automatic zoom redone: close on the ground (jet ~95 px wide), eases out as the jet climbs (long flights go farther, short hops stay closer), back in
   for the descent and the landing roll. The jet is never smaller than ~40 px; zoom speed is limited to 0.3 /s so it never jumps. Test: `AutoZoom`.
+
+## 1.9.0 (versionCode 10)
+- The city you fly to is a surprise on the map too (owner): its normal map label is hidden (`World.hideDest`, set in `flyTo`, cleared when the chat
+  is closed or the person is reported), the status text no longer names it ("Flying · N mi to go"), and only the big "CITY / COUNTRY" label above
+  the jet at touchdown shows it. After the chat is closed the city name shows on the map where the jet is parked; a small town that is not in the
+  city list gets a temporary entry (`syncDest` in `gl/Labels.kt`; web `setDest` / `destAllowed`). Test: `Surprise`.
+- Camera much farther (owner: "ekstrem afer"): zoom factor 0.75 on the ground up to 1.3-2.4 in the air (a whole country in view); the jet model grows
+  up to 2x with the zoom so it stays ~30 px wide (`js` in `World.step`, web `plane.scale`).
