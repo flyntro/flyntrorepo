@@ -13,7 +13,7 @@
 <title>Flyntro: Meet Someone Anywhere in the World</title>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261203104543';
+window.APP_VERSION='20261203105240';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -1495,7 +1495,7 @@ setPref(save.pref);
 const orbit = { lat: 30, lng: 20, dist: 2.6, tLat: 30, tLng: 20, tDist: 2.6 };
 function startExplore() {
   if (S.explore) return;
-  const ll = v2ll(camPos), d = camPos.length();
+  const ll = v2ll(S.mode === 'landed' ? S.p : camPos), d = camPos.length();   // parked after a flight: the view starts right above the jet (it used to start under the tilted chase camera, a few hundred miles south, so the jet was off screen)
   orbit.lat = orbit.tLat = clamp(ll.lat, -85, 85); orbit.lng = orbit.tLng = ll.lng; orbit.dist = orbit.tDist = clamp(d, 1.04, 4);
   S.explore = true;
 }

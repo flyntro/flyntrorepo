@@ -95,7 +95,7 @@ class World(val ui: WorldUi) {
     // ---------- explore ----------
     fun startExplore() {
         if (explore) return
-        val ll = v2ll(camPos); val d = camPos.length()
+        val ll = v2ll(if (mode == "landed") p else camPos); val d = camPos.length()   // parked after a flight: the view starts right above the jet (not under the tilted chase camera, where the jet was off screen)
         oLat = clamp(ll.lat, -85.0, 85.0); tLat = oLat; oLng = ll.lng; tLng = oLng; oDist = clamp(d, 1.04, 4.0); tDist = oDist
         explore = true
     }

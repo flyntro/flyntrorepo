@@ -175,3 +175,8 @@ Tested in the cloud container: unit tests (flight Pristina→Tokyo, loop flight,
 - No city name + dot under the parked jet any more (owner): `Labels` hides the target city label while `mode == "landed"` (web `destAllowed`); the jet stays exactly on the city
   (the sideways shift of 1.12.4 is removed).
 - The place chip at the top ("São Paulo, Brazil") is bigger: 19 sp / 22 dp icon (web `#country.chip`).
+
+## 1.12.6 (versionCode 19)
+- Real cause of "I lose the jet after closing the chat" (owner): the first touch on the globe while parked started explore mode from the CAMERA's position (a few hundred
+  miles south of the jet, looking straight down), so the jet was off screen (-47 % in the test) until the person zoomed out. `startExplore` now starts right above the jet
+  when `mode == "landed"` (web `startExplore`). Test: `AfterLandingTouch`.
