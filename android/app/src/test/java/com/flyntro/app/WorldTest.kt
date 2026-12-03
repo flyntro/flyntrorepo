@@ -208,7 +208,8 @@ class AutoZoom {
     private fun flight(lat: Double, lng: Double, country: String, label: String) {
         val w = World(ui); w.aspect = 420.0 / 892.0; w.enter()
         val t = Person("x", "f", "Emma", 24, "City", country, lat, lng, "#fff", "#000", ""); w.people.add(t); w.flyTo(t, "Kosovo")
-        assertFalse("no finger control while flying", w.viewOn())
+        assertTrue("pinch zoom works while flying", w.viewOn())
+        w.viewZoom(0.01); assertEquals("zoom limited close", 0.35, w.tZoom, 1e-9); w.viewZoom(1000.0); assertEquals("zoom limited far", 2.5, w.tZoom, 1e-9); w.resetView()
         var time = 0.0; var prev = w.zoomScale; var maxRate = 0.0; var minPx = 1e9; var maxPx = 0.0; var maxScale = 0.0
         val sb = StringBuilder("$label: ")
         var next = 0.0

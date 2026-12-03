@@ -13,7 +13,7 @@
 <title>Flyntro: Meet Someone Anywhere in the World</title>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261203010150';
+window.APP_VERSION='20261203010922';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -294,6 +294,7 @@ body.docked .toast{bottom:calc(262px + env(safe-area-inset-bottom))}
   <div class="legal"><a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a></div>
 </div></div>
 <div class="toast glass" id="toast"></div>
+<div class="toast glass" id="pinchHint"></div>
 <div class="rmodal" id="fmodal"><div class="rbox fbox">
   <h3>Who do you want to meet?</h3>
   <h4>Age</h4>
@@ -1211,6 +1212,7 @@ function startFlight() {
   const t = S.target; highlight(t);
   S.mode = 'flying'; setStatus('takeoff', 'Rolling for takeoff…');
   toast('users', 'Found someone! Taking off…');   // who it is stays a surprise until the chat opens
+  setTimeout(showPinchHint, 2400);
 }
 $('flyBtn').onclick = () => fly(false); $('testBtn').onclick = () => fly(true); $('again').onclick = () => { if (active && active.demo) fly(true); else { $('closeSheet').click(); fly(false); } };
 
@@ -1413,11 +1415,11 @@ function sphereLerp(a, b, t) {
 let cityW = 0; // 0 = follow the jet, 1 = city overview
 // the person can rotate (drag) and zoom (pinch / wheel) the view around the jet while it flies
 const uv = { yaw: 0, pitch: 0, zoom: 1, tYaw: 0, tPitch: 0, tZoom: 1 };
-if (save.view && isFinite(save.view.yaw)) { uv.yaw = uv.tYaw = save.view.yaw; uv.pitch = uv.tPitch = save.view.pitch; uv.zoom = uv.tZoom = save.view.zoom; }   // the view you left last time
+if (save.view && isFinite(save.view.zoom)) { uv.zoom = uv.tZoom = clamp(save.view.zoom, 0.35, 2.5); }   // the zoom you left last time (only zoom: the view is never rotated)
 let viewSaveT = 0;
-const saveView = () => { clearTimeout(viewSaveT); viewSaveT = setTimeout(() => { save.view = { yaw: uv.tYaw, pitch: uv.tPitch, zoom: uv.tZoom }; persist(); }, 400); };
+const saveView = () => { clearTimeout(viewSaveT); viewSaveT = setTimeout(() => { save.view = { zoom: uv.tZoom }; persist(); }, 400); };
 function resetView() { uv.tYaw = uv.tPitch = 0; uv.tZoom = 1; save.view = null; persist(); toast('camera', 'Camera reset', 1600); }
-const viewOn = () => false;   // the camera is fully automatic while the jet flies (owner, 2026-12-03): no finger rotate / zoom, only the automatic zoom below
+const viewOn = () => S.mode === 'flying' || S.mode === 'searching';   // while the jet flies the person can only zoom (pinch / wheel), never rotate; the rest is automatic (owner, 2026-12-03)
 function applyUserView(wp, wl, dt) {
   const k = Math.min(1, dt * 10);
   uv.yaw += (uv.tYaw - uv.yaw) * k; uv.pitch += (uv.tPitch - uv.pitch) * k; uv.zoom += (uv.tZoom - uv.zoom) * k;
@@ -1435,18 +1437,20 @@ function applyUserView(wp, wl, dt) {
   uv.tPitch = clamp(uv.tPitch, pMin, pMax); uv.pitch = clamp(uv.pitch, pMin, pMax);
   wp.copy(at(uv.pitch));
 }
+let pinchT = 0;
+function showPinchHint() { setIT($('pinchHint'), 'globe', 'Pinch to zoom in or out'); $('pinchHint').classList.add('show'); clearTimeout(pinchT); pinchT = setTimeout(hidePinchHint, 10000); }
+function hidePinchHint() { clearTimeout(pinchT); $('pinchHint').classList.remove('show'); }
 const vp = new Map(); let vp0 = 0, hinted = false;
 const vpDist = () => { const [a, b] = [...vp.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
 canvas.addEventListener('pointerdown', e => { if (!viewOn() || !$('overlay').classList.contains('hide')) return; canvas.setPointerCapture(e.pointerId); vp.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (vp.size === 2) vp0 = vpDist(); });
 canvas.addEventListener('pointermove', e => {
   const prev = vp.get(e.pointerId); if (!prev || !viewOn()) return;
   const dx = e.clientX - prev.x, dy = e.clientY - prev.y; vp.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (vp.size === 1) { uv.tYaw -= dx * 0.0075; uv.tPitch = clamp(uv.tPitch + dy * 0.0065, -1.25, 1.45); }   // one finger: move the camera around the jet; the poles stay locked (north is always the top of the screen)
-  else if (vp.size === 2) { const d = vpDist(); uv.tZoom = clamp(uv.tZoom * vp0 / d, 0.1, 40); vp0 = d; }
+  if (vp.size === 2) { const d = vpDist(); uv.tZoom = clamp(uv.tZoom * vp0 / d, 0.35, 2.5); vp0 = d; hidePinchHint(); }   // two fingers: zoom in / out around the jet (one finger does nothing)
 });
 const vpEnd = e => { vp.delete(e.pointerId); if (vp.size === 2) vp0 = vpDist(); saveView(); };
 canvas.addEventListener('pointerup', vpEnd); canvas.addEventListener('pointercancel', vpEnd);
-canvas.addEventListener('wheel', e => { if (viewOn()) { uv.tZoom = clamp(uv.tZoom * (e.deltaY > 0 ? 1.12 : 0.89), 0.1, 40); saveView(); } }, { passive: true });
+canvas.addEventListener('wheel', e => { if (viewOn()) { uv.tZoom = clamp(uv.tZoom * (e.deltaY > 0 ? 1.12 : 0.89), 0.35, 2.5); hidePinchHint(); saveView(); } }, { passive: true });
 canvas.addEventListener('dblclick', () => { if (viewOn()) resetView(); });   // double-tap: back to the starting view
 camera.position.copy(camPos);
 
@@ -1485,6 +1489,7 @@ function updateFlight(dt) {
 }
 
 function land() {
+  hidePinchHint();
   S.mode = 'landed'; S.phase = ''; S.v = 0; const p = S.target; S.last = p;
   S.country = p.country; setIT($('country'), 'pin', p.city + (p.country ? ', ' + p.country : ''));
   if (p.country && !visited.has(p.country)) visited.add(p.country);

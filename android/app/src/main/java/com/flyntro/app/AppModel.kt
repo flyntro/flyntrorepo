@@ -70,6 +70,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     var sessionName by mutableStateOf(auth.currentUser?.displayName?.takeIf { it.isNotBlank() } ?: (auth.currentUser?.email?.substringBefore('@') ?: ""))
     val sessionEmail: String = auth.currentUser?.email ?: ""
     var updateUrl by mutableStateOf<String?>(null)
+    var pinchHint by mutableStateOf(false)
     var updateName by mutableStateOf("")
     var updateBusy by mutableStateOf(false); var updateProgress by mutableFloatStateOf(0f); var updateMsg by mutableStateOf("")
     private var updateWaitingPermission = false
@@ -112,8 +113,12 @@ class AppModel(val act: MainActivity) : WorldUi {
     fun setStatus(icon: String, text: String) = status(icon, text)
 
     // who it is stays a surprise until the chat opens
-    override fun flightStarted(p: Person) = ui { toast("users", "Found someone! Taking off…") }
+    override fun flightStarted(p: Person) = ui {
+        toast("users", "Found someone! Taking off…")
+        main.postDelayed({ if (world.mode == "flying") { pinchHint = true; main.postDelayed({ pinchHint = false }, 10000) } }, 2400)
+    }
     override fun landed(p: Person) = ui {
+        pinchHint = false
         store?.let { s -> if (p.country.isNotEmpty()) s.countries.add(p.country); s.flights++; s.persist() }
         main.postDelayed({ openChat(p, true) }, 600)
     }
@@ -128,7 +133,7 @@ class AppModel(val act: MainActivity) : WorldUi {
             people.addAll(demo)
             pref = this@AppModel.pref
             blocked = store?.blocked?.toSet() ?: emptySet()
-            store?.view?.let { uYaw = it.yaw; tYaw = it.yaw; uPitch = it.pitch; tPitch = it.pitch; uZoom = it.zoom; tZoom = it.zoom }
+            store?.view?.let { v -> val z = v.zoom.coerceIn(0.35, 2.5); uZoom = z; tZoom = z }   // only the zoom is remembered; the view is never rotated
             highlight()
         }
         refreshFilterText()
@@ -660,8 +665,9 @@ class AppModel(val act: MainActivity) : WorldUi {
     // ---------- camera view saved per account ----------
     private var viewSave: Runnable? = null
     fun saveView() {
+        pinchHint = false
         viewSave?.let { main.removeCallbacks(it) }
-        viewSave = Runnable { val (y, p, z) = w { Triple(tYaw, tPitch, tZoom) }; store?.let { it.view = SavedView(y, p, z); it.persist() } }.also { main.postDelayed(it, 400) }
+        viewSave = Runnable { val z = w { tZoom }; store?.let { it.view = SavedView(0.0, 0.0, z); it.persist() } }.also { main.postDelayed(it, 400) }
     }
     fun resetView() { store?.let { it.view = null; it.persist() }; toast("camera", "Camera reset", 1600) }
 

@@ -81,7 +81,6 @@ class GlobeView(ctx: Context, val world: World, onReady: () -> Unit,
                     val dx = (x - prev[0]).toDouble(); val dy = (y - prev[1]).toDouble(); prev[0] = x; prev[1] = y
                     synchronized(world) {
                         if (exploring && world.explore) world.exploreDrag(dx, dy, hDp)
-                        if (viewing && world.viewOn()) world.viewDrag(dx, dy)
                     }
                 } else {
                     for (k in 0 until e.pointerCount) ptrs[e.getPointerId(k)]?.let { it[0] = e.getX(k) / density; it[1] = e.getY(k) / density }

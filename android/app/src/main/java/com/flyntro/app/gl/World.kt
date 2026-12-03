@@ -85,8 +85,8 @@ class World(val ui: WorldUi) {
         return hMax * min(prof((sv - roll0) / climbD), prof((sTD - sv) / descD))
     }
 
-    /** the camera is fully automatic while the jet flies (owner, 2026-12-03): no finger rotate / zoom */
-    fun viewOn() = false
+    /** while the jet flies the person can only zoom (pinch), never rotate; the rest is automatic (owner, 2026-12-03) */
+    fun viewOn() = mode == "flying" || mode == "searching"
     /** current automatic zoom (camera distance factor), for tests */
     val zoomScale get() = autoScale
 
@@ -309,6 +309,6 @@ class World(val ui: WorldUi) {
     }
     fun exploreZoom(factor: Double) { tDist = clamp(tDist * factor, 1.04, 4.0) }
     fun viewDrag(dx: Double, dy: Double) { tYaw -= dx * 0.0075; tPitch = clamp(tPitch + dy * 0.0065, -1.25, 1.45) }
-    fun viewZoom(factor: Double) { tZoom = clamp(tZoom * factor, 0.1, 40.0) }
+    fun viewZoom(factor: Double) { tZoom = clamp(tZoom * factor, 0.35, 2.5) }
     fun resetView() { tYaw = 0.0; tPitch = 0.0; tZoom = 1.0 }
 }

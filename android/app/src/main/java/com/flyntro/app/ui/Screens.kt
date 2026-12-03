@@ -41,6 +41,7 @@ fun AppScreen(m: AppModel) {
         AnimatedVisibility(m.dockShown && m.phase == "app", Modifier.align(Alignment.BottomCenter),
             enter = slideInVertically(tween(350)) { it * 14 / 10 } + fadeIn(tween(350)), exit = slideOutVertically(tween(350)) { it * 14 / 10 } + fadeOut(tween(350))) { Dock(m) }
         ToastView(m)
+        PinchHint(m)
         ChatSheet(m)
         ChatsPanel(m)
         AccountPanel(m)
@@ -283,6 +284,18 @@ fun ConfirmDelete(m: AppModel) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Btn("Cancel", Modifier.weight(1f)) { m.confirmDelete = false }
             Btn("Delete", Modifier.weight(1f), danger = true, enabled = !busy) { busy = true; scope.launch { val e = m.deleteAccount(); if (e != null) { err = e; busy = false } } }
+        }
+    }
+}
+
+/** shown for a few seconds while the jet flies: the only thing the finger can do is zoom */
+@Composable
+fun BoxScope.PinchHint(m: AppModel) {
+    AnimatedVisibility(m.pinchHint, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 26.dp, start = 16.dp, end = 16.dp),
+        enter = fadeIn(tween(250)) + slideInVertically(tween(250)) { 20 }, exit = fadeOut(tween(250)) + slideOutVertically(tween(250)) { 20 }) {
+        Row(Modifier.clip(RoundedCornerShape(14.dp)).background(Ui.glass).border(1.dp, Color(0x6654D9FF), RoundedCornerShape(14.dp)).padding(horizontal = 15.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Ic("globe", 15.dp, Ui.gold); Spacer(Modifier.width(7.dp))
+            Text("Pinch to zoom in or out", style = Ui.sans(12.5.sp, 400))
         }
     }
 }

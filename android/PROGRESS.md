@@ -121,3 +121,8 @@ Tested in the cloud container: unit tests (flight Pristina→Tokyo, loop flight,
   city list gets a temporary entry (`syncDest` in `gl/Labels.kt`; web `setDest` / `destAllowed`). Test: `Surprise`.
 - Camera much farther (owner: "ekstrem afer"): zoom factor 0.75 on the ground up to 1.3-2.4 in the air (a whole country in view); the jet model grows
   up to 2x with the zoom so it stays ~30 px wide (`js` in `World.step`, web `plane.scale`).
+
+## 1.10.0 (versionCode 11)
+- While the jet flies the person can ZOOM (two-finger pinch; wheel on the web; double-tap resets) but never rotate: one finger does nothing.
+  Zoom range 0.35 (close) to 2.5 (far) times the automatic distance, remembered (`save.view.zoom`). A hint "Pinch to zoom in or out" shows at the bottom
+  for 10 s after take-off (hidden when the person pinches or the jet lands). Web `viewOn()` / `showPinchHint`; Android `World.viewOn`, `viewZoom`, `PinchHint`.
