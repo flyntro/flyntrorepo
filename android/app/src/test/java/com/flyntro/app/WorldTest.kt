@@ -160,3 +160,38 @@ class HawkerExport {
         assertTrue(matList.size <= 24)
     }
 }
+
+class CameraDrag {
+    private val ui = object : WorldUi {
+        override fun status(icon: String, text: String) {}
+        override fun country(icon: String, text: String) {}
+        override fun toast(icon: String, text: String, ms: Long) {}
+        override fun flightStarted(p: Person) {}
+        override fun landed(p: Person) {}
+        override fun visitedCountry(name: String) {}
+    }
+    @Test fun noDeadZone() {
+        for (secs in doubleArrayOf(0.5, 4.0, 12.0, 17.0)) {
+            val w = World(ui); w.aspect = 0.5; w.enter()
+            val t = Person("x", "f", "Emma", 24, "Tokyo", "Japan", 35.68, 139.65, "#fff", "#000", ""); w.people.add(t); w.flyTo(t, "Kosovo")
+            var time = 0.0; while (time < secs) { w.step(1 / 60.0); time += 1 / 60.0 }
+            // swipe down as far as it goes, for a long time
+            repeat(200) { w.viewDrag(0.0, -30.0); w.step(1 / 60.0) }
+            val low = w.tPitch
+            assertTrue("target stays inside the possible range ($low)", low > -1.25 + 1e-9 || w.camPos.length() >= 1.0012)
+            assertTrue("camera above ground ${w.camPos.length()}", w.camPos.length() >= 1.0011)
+            // the very next swipe up must move the camera at once (no dead zone)
+            val before = w.camPos.length(); w.viewDrag(0.0, 20.0); repeat(30) { w.step(1 / 60.0) }
+            assertTrue("camera rises right away: $before -> ${w.camPos.length()} (t=$secs)", w.camPos.length() > before + 1e-6 || w.uPitch > low + 0.05)
+            // swipe up as far as it goes: never flips over the top
+            repeat(200) { w.viewDrag(0.0, 30.0); w.step(1 / 60.0) }
+            val high = w.tPitch
+            assertTrue("top limit $high", high <= 1.45 + 1e-9)
+            val d = w.camPos.clone().sub(w.jetPos); val elev = asinD(d.dot(w.p) / d.length())
+            assertTrue("never past straight over the top: elevation $elev", elev < 1.5)
+            repeat(30) { w.viewDrag(0.0, -20.0); w.step(1 / 60.0) }
+            assertTrue("comes back down at once after the top: pitch ${w.tPitch} vs $high", w.tPitch < high - 0.1)
+        }
+    }
+    private fun asinD(x: Double) = kotlin.math.asin(x.coerceIn(-1.0, 1.0))
+}

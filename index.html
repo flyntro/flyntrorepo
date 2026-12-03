@@ -13,7 +13,7 @@
 <title>Flyntro: Meet Someone Anywhere in the World</title>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261203001907';
+window.APP_VERSION='20261203003711';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -1417,13 +1417,21 @@ const saveView = () => { clearTimeout(viewSaveT); viewSaveT = setTimeout(() => {
 function resetView() { uv.tYaw = uv.tPitch = 0; uv.tZoom = 1; save.view = null; persist(); toast('camera', 'Camera reset', 1600); }
 const viewOn = () => S.mode === 'flying' || S.mode === 'searching' || S.mode === 'landed';
 function applyUserView(wp, wl, dt) {
-  const k = Math.min(1, dt * 8);
+  const k = Math.min(1, dt * 10);
   uv.yaw += (uv.tYaw - uv.yaw) * k; uv.pitch += (uv.tPitch - uv.pitch) * k; uv.zoom += (uv.tZoom - uv.zoom) * k;
   if (Math.abs(uv.yaw) + Math.abs(uv.pitch) < 1e-4 && Math.abs(uv.zoom - 1) < 1e-4) return;
   const d = wp.clone().sub(wl), len = d.length() * uv.zoom;
   d.applyAxisAngle(S.p, uv.yaw);
-  const ax = new V3().crossVectors(S.p, d); if (ax.lengthSq() > 1e-12) { ax.normalize(); d.applyAxisAngle(ax, -uv.pitch); }
-  wp.copy(wl).add(d.setLength(len));
+  // the camera moves on a ball around the jet; the up/down range is limited to what is possible (above the ground, below straight over the top),
+  // and the target is pulled back into that range, so there is no "dead" part of the swipe where nothing moves
+  const h = d.clone().addScaledVector(S.p, -d.dot(S.p)), hl = h.length();
+  if (hl < 1e-9) { wp.copy(wl).add(d.setLength(len)); return; }
+  h.multiplyScalar(1 / hl);
+  const e0 = Math.asin(clamp(d.dot(S.p) / d.length(), -1, 1)), at = pt => wl.clone().addScaledVector(h, len * Math.cos(e0 + pt)).addScaledVector(S.p, len * Math.sin(e0 + pt));
+  const pMax = Math.max(0, 1.42 - e0);
+  let pMin = -1.25; if (at(pMin).length() < 1.0018) { let lo = -1.25, hi = 0; for (let i = 0; i < 22; i++) { const m = (lo + hi) / 2; if (at(m).length() < 1.0018) lo = m; else hi = m; } pMin = hi; }
+  uv.tPitch = clamp(uv.tPitch, pMin, pMax); uv.pitch = clamp(uv.pitch, pMin, pMax);
+  wp.copy(at(uv.pitch));
 }
 const vp = new Map(); let vp0 = 0, hinted = false;
 const vpDist = () => { const [a, b] = [...vp.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
@@ -1431,7 +1439,7 @@ canvas.addEventListener('pointerdown', e => { if (!viewOn() || !$('overlay').cla
 canvas.addEventListener('pointermove', e => {
   const prev = vp.get(e.pointerId); if (!prev || !viewOn()) return;
   const dx = e.clientX - prev.x, dy = e.clientY - prev.y; vp.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (vp.size === 1) { uv.tYaw -= dx * 0.008; uv.tPitch = clamp(uv.tPitch + dy * 0.006, -1.25, 1.25); }   // one finger: move the camera around the jet; the poles stay locked (north is always the top of the screen)
+  if (vp.size === 1) { uv.tYaw -= dx * 0.0075; uv.tPitch = clamp(uv.tPitch + dy * 0.0065, -1.25, 1.45); }   // one finger: move the camera around the jet; the poles stay locked (north is always the top of the screen)
   else if (vp.size === 2) { const d = vpDist(); uv.tZoom = clamp(uv.tZoom * vp0 / d, 0.1, 40); vp0 = d; }
 });
 const vpEnd = e => { vp.delete(e.pointerId); if (vp.size === 2) vp0 = vpDist(); saveView(); };

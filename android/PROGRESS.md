@@ -97,3 +97,8 @@ Tested in the cloud container: unit tests (flight Pristina→Tokyo, loop flight,
 - Country names: one calm size for all (owner chose idea 2 of 5): shown only where the name fits inside its country, bigger countries first,
   dropped on collision, never under the chips, the dock or the screen edge (`gl/Labels.kt`, `gl/LabelSprites.kt`; the renderer gets the dock
   state and the navigation bar inset from MainActivity). Same rules as the web app.
+
+## 1.6.0 (versionCode 7)
+- Camera drag around the jet: the up/down range is now limited to what is possible (above the ground, below straight over the top) and the
+  target is pulled back into that range, so there is no "dead" part of the swipe (before, the target kept going past the ground and you had to
+  swipe back through nothing). Slightly gentler sensitivity. Same fix on the web (`applyUserView`). Test: `CameraDrag` in WorldTest.

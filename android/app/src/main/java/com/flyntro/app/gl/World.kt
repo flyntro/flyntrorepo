@@ -194,13 +194,23 @@ class World(val ui: WorldUi) {
 
     // ---------- user view around the jet ----------
     private fun applyUserView(wp: V3, wl: V3, dt: Double) {
-        val k = min(1.0, dt * 8)
+        val k = min(1.0, dt * 10)
         uYaw += (tYaw - uYaw) * k; uPitch += (tPitch - uPitch) * k; uZoom += (tZoom - uZoom) * k
         if (abs(uYaw) + abs(uPitch) < 1e-4 && abs(uZoom - 1) < 1e-4) return
         val d = wp.clone().sub(wl); val len = d.length() * uZoom
         d.applyAxisAngle(p, uYaw)
-        val ax = p.clone().cross(d); if (ax.lengthSq() > 1e-12) { ax.normalize(); d.applyAxisAngle(ax, -uPitch) }
-        wp.copy(wl).add(d.setLength(len))
+        // the camera moves on a ball around the jet; the up/down range is limited to what is possible (above the ground, below straight over the top)
+        // and the target is pulled back into that range, so there is no "dead" part of the swipe where nothing moves
+        val h = d.clone().addScaled(p, -d.dot(p)); val hl = h.length()
+        if (hl < 1e-9) { wp.copy(wl).add(d.setLength(len)); return }
+        h.mul(1 / hl)
+        val e0 = asin(clamp(d.dot(p) / d.length(), -1.0, 1.0))
+        fun at(pt: Double) = wl.clone().addScaled(h, len * cos(e0 + pt)).addScaled(p, len * sin(e0 + pt))
+        val pMax = max(0.0, 1.42 - e0)
+        var pMin = -1.25
+        if (at(pMin).length() < 1.0018) { var lo = -1.25; var hi = 0.0; repeat(22) { val m = (lo + hi) / 2; if (at(m).length() < 1.0018) lo = m else hi = m }; pMin = hi }
+        tPitch = clamp(tPitch, pMin, pMax); uPitch = clamp(uPitch, pMin, pMax)
+        wp.copy(at(uPitch))
     }
 
     // ---------- one frame ----------
@@ -287,7 +297,7 @@ class World(val ui: WorldUi) {
         tLat = clamp(tLat + dy * k, -85.0, 85.0)
     }
     fun exploreZoom(factor: Double) { tDist = clamp(tDist * factor, 1.04, 4.0) }
-    fun viewDrag(dx: Double, dy: Double) { tYaw -= dx * 0.008; tPitch = clamp(tPitch + dy * 0.006, -1.25, 1.25) }
+    fun viewDrag(dx: Double, dy: Double) { tYaw -= dx * 0.0075; tPitch = clamp(tPitch + dy * 0.0065, -1.25, 1.45) }
     fun viewZoom(factor: Double) { tZoom = clamp(tZoom * factor, 0.1, 40.0) }
     fun resetView() { tYaw = 0.0; tPitch = 0.0; tZoom = 1.0 }
 }
