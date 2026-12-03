@@ -89,6 +89,9 @@ class AppModel(val act: MainActivity) : WorldUi {
     // panels and modals
     var chatsOpen by mutableStateOf(false); val chatRows: SnapshotStateList<ChatRow> = mutableStateListOf()
     var acctOpen by mutableStateOf(false)
+    var settingsOpen by mutableStateOf(false)
+    private val prefs get() = act.getSharedPreferences("flyntro", android.content.Context.MODE_PRIVATE)
+    var clock24 by mutableStateOf(act.getSharedPreferences("flyntro", android.content.Context.MODE_PRIVATE).getBoolean("clock24", false))
     var profileOpen by mutableStateOf(false); var profileFirst by mutableStateOf(false)
     var filtersOpen by mutableStateOf(false)
     var reportOpen by mutableStateOf(false)
@@ -117,7 +120,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         main.postDelayed({ if (world.mode == "flying") { pinchHint = true; main.postDelayed({ pinchHint = false }, 10000) } }, 2400)
     }
     override fun landed(p: Person) = ui {
-        pinchHint = false; inFlight = false
+        pinchHint = false; inFlight = false; startLocalClock(p)
         store?.let { s -> if (p.country.isNotEmpty()) s.countries.add(p.country); s.flights++; s.persist() }
         main.postDelayed({ openChat(p, true) }, 600)
     }
@@ -170,7 +173,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     }
 
     fun screenFree() = phase == "app" && !gateOn
-    fun canExplore() = screenFree() && (world.mode == "idle" || world.mode == "landed") && !chatOpen && !chatsOpen && !acctOpen && !profileOpen && !filtersOpen && !reportOpen
+    fun canExplore() = screenFree() && (world.mode == "idle" || world.mode == "landed") && !chatOpen && !chatsOpen && !acctOpen && !settingsOpen && !profileOpen && !filtersOpen && !reportOpen
 
     fun showDock() { dockShown = true }
 
@@ -258,10 +261,27 @@ class AppModel(val act: MainActivity) : WorldUi {
     fun flyAgain() { val a = active; if (a != null && a.demo) { closeChat(false); fly(true) } else { closeChat(); if (!searching()) fly(false) } }
 
     private fun flyTo(t: Person) {
+        clockJob?.cancel()
         if (t.real) store?.addRecent(t.uid)
         stopRealChat(); chatOpen = false; dockShown = false; inFlight = true; act.hideKeyboard()
         setStatus("search", if (pref == "f") "Searching for women online…" else if (pref == "m") "Searching for men online…" else "Searching for someone online…")
         w { val here = hereCountry(); flyTo(t, here) }
+    }
+
+    // ---------- local time of the city you landed in ----------
+    private var clockJob: Job? = null
+    fun chooseClock24(on: Boolean) { clock24 = on; prefs.edit().putBoolean("clock24", on).apply(); if (world.mode == "landed") world.target?.let { startLocalClock(it) } }
+    private fun startLocalClock(p: Person) {
+        clockJob?.cancel()
+        clockJob = scope.launch {
+            var zone = ""; var tries = 0
+            while (isActive && zone.isEmpty() && tries < 3) { zone = Tz.zoneOf(act, p.lat, p.lng); if (zone.isEmpty()) delay(8000L * ++tries) }
+            if (zone.isEmpty()) return@launch
+            while (isActive && world.mode == "landed") {
+                try { status("clock", "Local time · " + Tz.localTime(zone, com.flyntro.app.gl.Clock.now(), clock24)) } catch (e: Exception) { status("clock", "") }
+                delay(5000)
+            }
+        }
     }
 
     // ---------- chat ----------

@@ -45,6 +45,7 @@ fun AppScreen(m: AppModel) {
         ChatSheet(m)
         ChatsPanel(m)
         AccountPanel(m)
+        SettingsPanel(m)
         ProfilePanel(m)
         if (m.filtersOpen) FiltersModal(m)
         if (m.reportOpen) ReportModal(m)
@@ -80,7 +81,7 @@ fun ToolBtn(icon: String, onClick: () -> Unit) {
 fun StatusChips(m: AppModel) {
     Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).padding(top = 104.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Chip(m.countryIcon, m.countryText, false)
-        Chip(m.statusIcon, m.statusText, true)
+        if (m.statusText.isNotEmpty()) Chip(m.statusIcon, m.statusText, true)
     }
 }
 

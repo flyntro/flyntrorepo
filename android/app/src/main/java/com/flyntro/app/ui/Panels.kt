@@ -172,6 +172,7 @@ fun BoxScope.AccountPanel(m: AppModel) {
             }
             Btn("Edit profile", Modifier.fillMaxWidth()) { m.openProfile(false) }
             Btn(if (fs) "Exit full screen" else "Full screen", Modifier.fillMaxWidth(), "globe") { fs = !fs; m.act.setFullscreen(fs) }
+            Btn("Settings", Modifier.fillMaxWidth(), "gear") { m.acctOpen = false; m.settingsOpen = true }
             Btn("Log out", Modifier.fillMaxWidth()) { m.logout() }
             Btn("Delete account", Modifier.fillMaxWidth(), danger = true) { m.confirmDelete = true }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
@@ -180,6 +181,17 @@ fun BoxScope.AccountPanel(m: AppModel) {
             }
             Btn("Check for updates", Modifier.fillMaxWidth(), "check") { m.checkUpdate(true) }
             Text("Flyntro for Android " + com.flyntro.app.BuildConfig.VERSION_NAME, style = Ui.sans(10.sp, 400, Color(0xFF7890A5)), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        }
+    }
+}
+
+@Composable
+fun BoxScope.SettingsPanel(m: AppModel) {
+    Panel(m.settingsOpen, "Settings", { m.settingsOpen = false }) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            PLabel("Clock")
+            Toggle3(listOf(Triple("12", "12-hour", null), Triple("24", "24-hour", null)), if (m.clock24) "24" else "12", { Color(0x2254E1FF) to Ui.acc }) { m.chooseClock24(it == "24") }
+            Text("More settings will come here.", style = Ui.sans(11.sp, 400, Ui.muted))
         }
     }
 }

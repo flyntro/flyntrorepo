@@ -13,7 +13,7 @@
 <title>Flyntro: Meet Someone Anywhere in the World</title>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261203110218';
+window.APP_VERSION='20261203111919';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -192,6 +192,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .seg2 button{display:flex;align-items:center;justify-content:center;gap:5px;padding:11px 4px;border-radius:11px;background:#ffffff0c;border:1px solid var(--line);font-weight:700;font-size:13px;color:#cfe0ee}
 .seg2 button.on[data-v="f"]{background:#ff6fa833;border-color:var(--pink);color:#fff}
 .seg2 button.on[data-v="m"]{background:#4389ff33;border-color:var(--acc2);color:#fff}
+#stClock button.on{background:#54e1ff22;border-color:var(--acc);color:#fff}
 .overlay{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at 50% 40%,#0a2238cc,#020710ee);transition:opacity .4s}
 .overlay.hide{opacity:0;pointer-events:none}
 .overlay.solid{background:radial-gradient(ellipse at 50% 28%,#0b2036,#030810 72%)}   /* opaque for everyone: the globe never shows behind the login or loading screen */
@@ -266,9 +267,13 @@ body.flying .status{opacity:0}   /* no chips while the jet flies: only the globe
   <button class="btn primary" id="aInstall" type="button" hidden>Install the Flyntro app</button>
   <button class="btn" id="aEdit" type="button">Edit profile</button>
   <button class="btn" id="aFull" type="button"><i data-i="globe"></i><span>Full screen</span></button>
+  <button class="btn" id="aSettings" type="button"><i data-i="gear"></i><span>Settings</span></button>
   <button class="btn" id="aOut" type="button">Log out</button>
   <button class="btn danger" id="aDel" type="button">Delete account</button>
   <div class="note legal"><a href="terms.html" target="_blank" rel="noopener">Terms of Service</a>·<a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a></div></div></div>
+<div class="panel" id="settingsPanel"><h3>Settings <button class="x" id="closeSettings"><i data-i="x"></i></button></h3>
+  <div class="acct"><span class="plabel">Clock</span><div class="seg2" id="stClock"><button data-v="12" type="button">12-hour</button><button data-v="24" type="button">24-hour</button></div>
+  <div class="note">More settings will come here.</div></div></div>
 <div class="panel" id="profile"><h3><span id="pfTitle">Your profile</span> <button class="x" id="pfClose"><i data-i="x"></i></button></h3>
   <div class="pform">
     <label>First name<input id="pfName" maxlength="40" autocomplete="given-name"></label>
@@ -371,6 +376,8 @@ const IC = {
   sliders: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
   flag: '<path d="M4 22V4"/><path d="M4 4h13l-2.5 4.5L17 13H4"/>',
   chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   video: '<rect x="2" y="6" width="14" height="12" rx="2"/><path d="M22 8l-6 4 6 4z"/>',
   globe: '<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/>',
   user: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
@@ -494,6 +501,9 @@ const Auth = {
     $('acctWho').querySelector('b').textContent = SESSION.name; $('acctWho').querySelector('span').textContent = SESSION.email;
     $('btnAcct').onclick = () => $('acctPanel').classList.add('open');
     $('closeAcct').onclick = () => $('acctPanel').classList.remove('open');
+    $('aSettings').onclick = () => { showClockSetting(); $('acctPanel').classList.remove('open'); $('settingsPanel').classList.add('open'); };
+    $('closeSettings').onclick = () => $('settingsPanel').classList.remove('open');
+    document.querySelectorAll('#stClock button').forEach(b => b.onclick = () => { LS.set('flyntro_clock24', b.dataset.v === '24'); showClockSetting(); tickClock(); });
     $('aOut').onclick = async () => { await Auth.logout(); location.reload(); };
     $('aEdit').onclick = () => { if (window.openProfile) window.openProfile(false); };
     $('aDel').onclick = async () => { if (!confirm('Delete your account and all its data on this device? This cannot be undone.')) return; try { await Auth.remove(); location.reload(); } catch (e) { alert(authErr(e)); } };
@@ -1082,7 +1092,41 @@ function pickPerson(test) {
   const list = fresh.length ? fresh : pool;
   return list[Math.floor(Math.random() * list.length)];
 }
-const setStatus = (ic, t) => setIT($('statusTxt'), ic, t);
+const setStatus = (ic, t) => { const el = $('statusTxt'); el.style.display = t ? '' : 'none'; setIT(el, ic, t); };   // (no text = no chip)
+/* ---------- local time of the city you landed in ----------
+   The time zone of the city comes from Open-Meteo (only the rounded city coordinates are sent, once per city; the answer is kept on the device),
+   the time itself is the synced real time (clockOffset) shown in that zone with Intl, so summer / winter time is always right. */
+const ZKEY = 'flyntro_tz';
+let clockT = 0, clockFor = null, clockZone = '';
+async function zoneOf(lat, lng) {
+  const k = lat.toFixed(1) + ',' + lng.toFixed(1), c = LS.get(ZKEY, {});
+  if (c[k]) return c[k];
+  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 8000);
+  try {
+    const r = await fetch('https://api.open-meteo.com/v1/forecast?forecast_days=1&timezone=auto&latitude=' + lat.toFixed(2) + '&longitude=' + lng.toFixed(2), { signal: ctl.signal });
+    const j = await r.json();
+    if (r.ok && j && typeof j.timezone === 'string' && j.timezone) { c[k] = j.timezone; LS.set(ZKEY, c); return j.timezone; }
+  } catch (e) {} finally { clearTimeout(to); }
+  return '';
+}
+function localTime(zone) {
+  const d = new Date(Date.now() + clockOffset), h24 = LS.get('flyntro_clock24', false);
+  const wd = new Intl.DateTimeFormat('en-US', { timeZone: zone, weekday: 'short' }).format(d);
+  const t = new Intl.DateTimeFormat('en-US', h24 ? { timeZone: zone, hourCycle: 'h23', hour: '2-digit', minute: '2-digit' } : { timeZone: zone, hour12: true, hour: 'numeric', minute: '2-digit' }).format(d);
+  return wd + ' ' + t;
+}
+function tickClock() {
+  if (S.mode !== 'landed' || !clockFor || !clockZone) return;
+  try { setStatus('clock', 'Local time · ' + localTime(clockZone)); } catch (e) { setStatus('clock', ''); }
+}
+function stopLocalClock() { clockFor = null; clockZone = ''; clearInterval(clockT); clockT = 0; }
+async function startLocalClock(p) {
+  stopLocalClock(); clockFor = p; setStatus('clock', '');
+  for (let i = 0; i < 3 && clockFor === p && !clockZone; i++) { const z = await zoneOf(p.lat, p.lng); if (clockFor !== p) return; if (z) clockZone = z; else await new Promise(r => setTimeout(r, 8000 * (i + 1))); }
+  if (clockFor !== p || !clockZone) return;
+  tickClock(); clockT = setInterval(tickClock, 5000);
+}
+function showClockSetting() { const on = LS.get('flyntro_clock24', false) ? '24' : '12'; document.querySelectorAll('#stClock button').forEach(b => b.classList.toggle('on', b.dataset.v === on)); }
 /* ---------- FLY: pair with people who are searching at the same moment ----------
    Every searcher has one small document queue/{uid}: the public profile, the meeting choices (s2) and a session id (sid).
    Nobody keeps a listener on the queue. When a search starts, the app reads the queue once (a page of 12, more pages only when needed)
@@ -1315,7 +1359,7 @@ function fly(test) {
   if (!document.hidden) startSession();
 }
 function flyTo(t) {
-  setDest(t);
+  stopLocalClock(); setDest(t);
   if (t.real && SESSION) addRecent(t.uid);
   if (S.explore) { S.explore = false; camBlend = 0; ptrs.clear(); }
   if (sheetEl.classList.contains('open')) { stopRealChat(); sheetEl.classList.remove('open'); }
@@ -1502,7 +1546,7 @@ function startExplore() {
   else { S.rig = false; orbit.dist = orbit.tDist = clamp(d, 1.04, 4); }
   S.explore = true;
 }
-const canExplore = () => $('overlay').classList.contains('hide') && (S.mode === 'idle' || S.mode === 'landed') && !$('sheet').classList.contains('open') && !$('chats').classList.contains('open') && !$('acctPanel').classList.contains('open');
+const canExplore = () => $('overlay').classList.contains('hide') && !$('settingsPanel').classList.contains('open') && (S.mode === 'idle' || S.mode === 'landed') && !$('sheet').classList.contains('open') && !$('chats').classList.contains('open') && !$('acctPanel').classList.contains('open');
 const ptrs = new Map(); let pinch0 = 0;
 const pinchDist = () => { const [a, b] = [...ptrs.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
 canvas.addEventListener('pointerdown', e => {
@@ -1629,7 +1673,7 @@ function land() {
   S.country = p.country; setIT($('country'), 'pin', p.city + (p.country ? ', ' + p.country : ''));
   if (p.country && !visited.has(p.country)) visited.add(p.country);
   save.countries = [...visited]; save.flights++; persist(); refreshStats();
-  setStatus('chat', 'Landed in ' + p.city + ' · Chat is open');
+  startLocalClock(p);   // (no "Landed" chip any more: the chip shows the local time of the city once it is known)
   setTimeout(() => openChat(p, true), 600);
 }
 

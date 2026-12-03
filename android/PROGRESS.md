@@ -185,3 +185,8 @@ Tested in the cloud container: unit tests (flight Pristina→Tokyo, loop flight,
 - Moving the map after a landing (owner): the view no longer jumps. Parked after a flight, explore mode keeps the chase camera exactly as it is (`rig`: camera, target and up are
   turned around the globe's centre by the drag; the pinch scales the distance from the jet). Before, it jumped to a camera looking straight down at the globe's centre (1.12.6 put it
   above the jet, still a jump). Before the first flight (idle) the old orbit view is unchanged. Web `S.rig` / `rig`. Test: `AfterLandingTouch`.
+
+## 1.13.0 (versionCode 21)
+- The "Landed in X · Chat is open" chip is gone; in its place the chip shows the LOCAL TIME of the city you landed in ("Local time · Thu 3:42 PM"), exact with summer / winter time:
+  zone from Open-Meteo (`Tz.zoneOf`, rounded city coordinates, cached in SharedPreferences `flyntro_tz`), time from the synced clock (`Clock.now()`) with `java.time` (web: `Intl`). Test: `LocalTimeTest`.
+- New Settings panel (Account → Settings): clock 12-hour / 24-hour (`clock24`). More settings later (owner). privacy.html lists the Open-Meteo forecast call.

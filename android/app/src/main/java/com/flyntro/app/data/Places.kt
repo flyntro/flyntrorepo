@@ -29,6 +29,27 @@ object Net {
     }
 }
 
+/** Time zone of a city (Open-Meteo, only the rounded city coordinates are sent, once per city; the answer is kept on the device). "" = unknown. */
+object Tz {
+    suspend fun zoneOf(ctx: Context, lat: Double, lng: Double): String {
+        val sp = ctx.getSharedPreferences("flyntro", Context.MODE_PRIVATE)
+        val k = "%.1f,%.1f".format(java.util.Locale.US, lat, lng)
+        val cache = try { JSONObject(sp.getString("flyntro_tz", "{}") ?: "{}") } catch (e: Exception) { JSONObject() }
+        cache.optString(k, "").let { if (it.isNotEmpty()) return it }
+        return try {
+            val j = JSONObject(Net.get("https://api.open-meteo.com/v1/forecast?forecast_days=1&timezone=auto&latitude=%.2f&longitude=%.2f".format(java.util.Locale.US, lat, lng)))
+            val z = j.optString("timezone", ""); java.time.ZoneId.of(z)   // (throws when it is not a real zone)
+            cache.put(k, z); sp.edit().putString("flyntro_tz", cache.toString()).apply(); z
+        } catch (e: Exception) { "" }
+    }
+    /** "Thu 3:42 PM" (or "Thu 15:42") in that zone, from the synced real time: summer / winter time is always right */
+    fun localTime(zone: String, nowMs: Long, h24: Boolean): String {
+        val t = java.time.ZonedDateTime.ofInstant(java.time.Instant.ofEpochMilli(nowMs), java.time.ZoneId.of(zone))
+        val f = java.time.format.DateTimeFormatter.ofPattern(if (h24) "EEE HH:mm" else "EEE h:mm a", java.util.Locale.US)
+        return t.format(f)
+    }
+}
+
 /** Location: required, read from the device; only the city (and the city centre) is ever kept. */
 object Places {
     class LocError(val code: Int) : Exception()   // 1 = permission denied, 2 = no position, -1 = no city found

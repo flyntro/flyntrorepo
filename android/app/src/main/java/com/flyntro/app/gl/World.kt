@@ -185,7 +185,7 @@ class World(val ui: WorldUi) {
         mode = "landed"; phase = ""; v = 0.0; val t = target ?: return; last = t
         country = t.country
         ui.country("pin", t.city + if (t.country.isNotEmpty()) ", " + t.country else "")
-        ui.status("chat", "Landed in ${t.city} · Chat is open")
+        ui.status("clock", "")   // no "Landed" chip: the chip shows the local time of the city once the app knows it
         ui.landed(t)
     }
 
