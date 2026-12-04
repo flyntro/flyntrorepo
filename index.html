@@ -13,7 +13,7 @@
 <title>Flyntro: Meet Someone Anywhere in the World</title>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261204123123';
+window.APP_VERSION='20261204224652';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -85,7 +85,11 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .flyrow{display:flex;gap:8px}.flyrow .fly{flex:1}
 .fly.busy{animation:pulse 1.4s ease-in-out infinite}.fly.busy span{display:flex;flex-direction:column;align-items:center;line-height:1.1}.fly.busy small{font-size:10px;font-weight:600;letter-spacing:.6px;opacity:.75;text-transform:none}
 @keyframes pulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.25)}}
-.fly.test{flex:0 0 27%;background:#ffffff14;border:1px dashed #ffffff44;color:#d8edff;box-shadow:none;font-size:13px;letter-spacing:1.4px}
+/* chats: a narrow square next to FLY; TEST (temporary) floats just above the dock on the right */
+.flyrow .chatb{flex:0 0 64px;position:relative;display:grid;place-items:center;border-radius:15px;background:#ffffff12;border:1px solid var(--line);color:#dcefff}
+.chatb .ic{width:24px;height:24px}
+.chatb .dot{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;border-radius:9px;background:var(--pink);font-size:10px;font-weight:800;display:none;place-items:center;padding:0 4px;color:#fff}
+.testb{position:absolute;right:0;bottom:calc(100% + 10px);padding:8px 16px;border-radius:12px;background:#0b1626cc;border:1px dashed #ffffff55;color:#d8edff;font-weight:800;font-size:12px;letter-spacing:1.4px;backdrop-filter:blur(8px)}
 .fly:disabled{opacity:.55}
 /* avatar */
 .av{width:52px;height:52px;border-radius:50%;flex:0 0 52px;position:relative;overflow:hidden;display:block}
@@ -209,7 +213,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .toast{position:fixed;z-index:11;bottom:calc(26px + env(safe-area-inset-bottom));left:50%;transform:translate(-50%,8px);display:flex;align-items:center;gap:7px;padding:10px 15px;font-size:12.5px;opacity:0;transition:.25s;pointer-events:none;white-space:normal;text-align:left;width:max-content;max-width:min(92vw,400px);border-color:#54d9ff66}
 .toast .ic{color:var(--gold)}
 .toast.show{opacity:1;transform:translate(-50%,0)}
-body.docked .toast{bottom:calc(262px + env(safe-area-inset-bottom))}
+body.docked .toast{bottom:calc(306px + env(safe-area-inset-bottom))}
 @media (max-width:899px){.sheet{left:0;width:100%;height:100vh;height:100dvh;border-radius:0;transform:translateY(110%);padding-top:calc(14px + env(safe-area-inset-top));z-index:20}.sheet.open{transform:none}}
 @media (min-width:900px){.sheet{left:auto;right:16px;bottom:16px;transform:translateX(130%);border-radius:22px;height:calc(100vh - 32px);max-height:720px}.sheet.open{transform:none}}
 body.flying .status{opacity:0}   /* no chips while the jet flies: only the globe and the jet (owner) */
@@ -228,7 +232,6 @@ body.flying .status{opacity:0}   /* no chips while the jet flies: only the globe
   </div>
   <div class="tools">
     <button class="tool glass" id="btnAcct" title="Account"><i data-i="user"></i></button>
-    <button class="tool glass" id="btnChats" title="Chats"><i data-i="chat"></i><span class="dot" id="unread"></span></button>
   </div>
 </div>
 
@@ -238,6 +241,7 @@ body.flying .status{opacity:0}   /* no chips while the jet flies: only the globe
 </div>
 
 <div class="dock glass" id="dock">
+  <button class="testb" id="testBtn" type="button" title="Fly to a demo profile (for testing)">TEST</button>
   <div class="label">Who do you want to meet?</div>
   <div class="seg">
     <button data-g="f"><i data-i="female"></i>Women</button>
@@ -245,7 +249,7 @@ body.flying .status{opacity:0}   /* no chips while the jet flies: only the globe
     <button data-g="all"><i data-i="globe"></i>Everyone</button>
   </div>
   <button class="filt" id="filtBtn2" type="button"><i data-i="sliders"></i><span>Age and countries<small id="filtSum2"></small></span></button>
-  <div class="flyrow"><button class="fly" id="flyBtn"><i data-i="plane"></i>FLY</button><button class="fly test" id="testBtn" title="Fly to a demo profile (for testing)">TEST</button></div>
+  <div class="flyrow"><button class="fly" id="flyBtn"><i data-i="plane"></i>FLY</button><button class="chatb" id="btnChats" type="button" title="Chats" aria-label="Chats"><i data-i="chat"></i><span class="dot" id="unread"></span></button></div>
 </div>
 
 <div class="sheet" id="sheet">
