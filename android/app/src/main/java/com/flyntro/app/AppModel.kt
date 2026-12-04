@@ -781,6 +781,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     // ---------- updates of the Android app (downloaded and installed from inside the app) ----------
     private var lastUpd = 0L
     fun checkUpdate(force: Boolean = false) {
+        if (!BuildConfig.SELF_UPDATE) { if (force) toast("check", "Updates come from Google Play", 2600); return }   // Google Play build: Play updates the app
         val t = System.currentTimeMillis(); if (!force && t - lastUpd < 30 * 60 * 1000) return; lastUpd = t
         scope.launch {
             try {

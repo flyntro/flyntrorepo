@@ -206,3 +206,8 @@ Tested in the cloud container: unit tests (flight Pristina→Tokyo, loop flight,
 
 ## 1.13.5 (versionCode 26)
 - The app now uses https://flyntro.com/ (update check, APK download, clock sync) instead of flyntro.github.io. Older apps (≤1.13.4) still check the old address, which redirects to flyntro.com; they only follow it once GitHub Pages "Enforce HTTPS" is on (https→http redirects are not followed).
+
+## Google Play bundle (.aab)
+- `cd android && ./gradlew bundlePlay` → `app/build/outputs/bundle/play/app-play.aab` (same code, versionCode and signing key as the APK).
+- Build type `play` = release, but `BuildConfig.SELF_UPDATE = false` (no in-app APK updater: Play policy) and `src/play/AndroidManifest.xml` removes `REQUEST_INSTALL_PACKAGES`. The downloadable APK (`assembleRelease`) is unchanged.
+- Upload to Play Console; keep versionCode in step with the APK (raise it for every upload).

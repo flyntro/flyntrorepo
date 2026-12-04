@@ -109,6 +109,8 @@ Read receipts: `chats/{id}.seen.{uid}` (server time the person last viewed the c
 ## Android app (native, `android/`)
 Kotlin + Jetpack Compose + OpenGL ES 3.0, package `com.flyntro.app`, same Firebase project and data as the web app. Targets Android 17 (compileSdk 37.1, targetSdk 37), runs on Android 8.0+. In-app updates (Updater.kt). Version history and build steps in `android/PROGRESS.md`. Plan, code map and release steps: `android/PROGRESS.md`. APK: https://flyntro.github.io/flyntrorepo/download/flyntro.apk (+ `download/android-version.json` for the in-app update notice). Signing key is NOT in git (owner has it). Any web feature change should also be made in the Android app. The globe is drawn **on demand** (`GlobeView`: every frame only while something moves or after a touch / `AppModel.w {}` change, ~1 frame/s when still, nothing while the chat covers it).
 
+**Google Play bundle:** `cd android && ./gradlew bundlePlay` (build type `play`: no self-updater, no `REQUEST_INSTALL_PACKAGES`; see `android/PROGRESS.md`). Same versionCode + key as the APK; raise versionCode for every Play upload.
+
 ## TODO (next)
 - Moderation: review `reports` in the Firebase console; maybe a simple admin view. Ban = delete the user's profile and disable the account in Firebase Auth.
 - Delete a user's messages on account deletion (needs Cloud Functions = Blaze plan, or a manual cleanup).

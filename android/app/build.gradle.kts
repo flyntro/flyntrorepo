@@ -20,6 +20,7 @@ android {
         targetSdk = 37
         versionCode = 26
         versionName = "1.13.5"
+        buildConfigField("boolean", "SELF_UPDATE", "true")   // the downloadable APK updates itself; the Google Play build must not (Play policy)
     }
     signingConfigs {
         create("release") {
@@ -38,6 +39,11 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = if (ks.isNotEmpty()) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
         }
+    }
+    buildTypes.create("play") {   // the bundle for Google Play: same as release, but without the self-updater and the install-packages permission
+        initWith(buildTypes.getByName("release"))
+        matchingFallbacks += listOf("release")
+        buildConfigField("boolean", "SELF_UPDATE", "false")
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
