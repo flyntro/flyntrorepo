@@ -5,7 +5,7 @@ name: Google Play release
 on:
   push:
     tags: ['v*']
-    # Every change to the Android app that lands on main goes to the internal track by itself
+    # Every change to the Android app that lands on main goes straight to closed testing (alpha)
     # (web-only changes and docs do not trigger it).
     branches: [main]
     paths:
@@ -18,7 +18,7 @@ on:
         description: Play track
         type: choice
         options: [internal, alpha, beta, production]
-        default: internal
+        default: alpha
       status:
         description: Release status
         type: choice
@@ -45,7 +45,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      TRACK: ${{ inputs.track || 'internal' }}
+      TRACK: ${{ inputs.track || 'alpha' }}
       STATUS: ${{ inputs.status || 'completed' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -121,6 +121,8 @@ jobs:
             || { echo "::error::The bundle is not signed with the Flyntro release key"; exit 1; }
 
       - name: Upload to Google Play
+        id: up
+        continue-on-error: true
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
@@ -130,6 +132,20 @@ jobs:
           track: ${{ env.TRACK }}
           status: ${{ env.STATUS }}
           whatsNewDirectory: play-store/whatsnew
+
+      # Play only accepts drafts until the app has passed its first review: retry as a draft then.
+      - name: Upload to Google Play as a draft (app not reviewed yet)
+        if: steps.up.outcome == 'failure'
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.flyntro.app
+          releaseFiles: android/app/build/outputs/bundle/play/app-play.aab
+          mappingFile: android/app/build/outputs/mapping/play/mapping.txt
+          track: ${{ env.TRACK }}
+          status: draft
+          whatsNewDirectory: play-store/whatsnew
+
 
       - name: Remove signing files
         if: always()
