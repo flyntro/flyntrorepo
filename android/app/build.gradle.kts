@@ -18,8 +18,8 @@ android {
         applicationId = "com.flyntro.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 26
-        versionName = "1.13.5"
+        versionCode = 27
+        versionName = "1.13.6"
         buildConfigField("boolean", "SELF_UPDATE", "true")   // the downloadable APK updates itself; the Google Play build must not (Play policy)
     }
     signingConfigs {

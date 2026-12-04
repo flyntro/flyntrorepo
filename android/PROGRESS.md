@@ -211,3 +211,6 @@ Tested in the cloud container: unit tests (flight Pristina→Tokyo, loop flight,
 - `cd android && ./gradlew bundlePlay` → `app/build/outputs/bundle/play/app-play.aab` (same code, versionCode and signing key as the APK).
 - Build type `play` = release, but `BuildConfig.SELF_UPDATE = false` (no in-app APK updater: Play policy) and `src/play/AndroidManifest.xml` removes `REQUEST_INSTALL_PACKAGES`. The downloadable APK (`assembleRelease`) is unchanged.
 - Upload to Play Console; keep versionCode in step with the APK (raise it for every upload).
+
+## 1.13.6 (versionCode 27)
+- Launcher icon: the word is smaller (45dp wide instead of 64dp) so it looks like the web app icon.
