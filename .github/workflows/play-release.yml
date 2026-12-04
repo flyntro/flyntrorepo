@@ -5,6 +5,13 @@ name: Google Play release
 on:
   push:
     tags: ['v*']
+    # Every change to the Android app that lands on main goes to the internal track by itself
+    # (web-only changes and docs do not trigger it).
+    branches: [main]
+    paths:
+      - 'android/**'
+      - '!android/**/*.md'
+      - 'play-store/whatsnew/**'
   workflow_dispatch:
     inputs:
       track:
