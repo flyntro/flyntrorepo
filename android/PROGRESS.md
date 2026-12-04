@@ -228,3 +228,4 @@ Workflow `.github/workflows/play-release.yml` builds the signed bundle (`bundleP
 - The APK flow (`assembleRelease`, `download/flyntro.apk`, `download/android-version.json`) is separate and unchanged.
 
 - 1.13.8 (2026-12-04): no app change. Google Play workflow uploads every Android change on main straight to closed testing (alpha), retrying as a draft while the app has not passed its first review. The "native debug symbols" Play warning stays: the only native libs (androidx graphics-path from Compose, datastore from Firebase) ship already stripped, so no symbols exist.
+- 1.13.9 (2026-12-04): LOG IN / FLY button painted in one layer (glow + gradient face in a single drawBehind, no clip/alpha layers), so it never turns dark while typing; glow even on all sides. Robolectric screenshot test `BtnShot` (writes app/build/btn.png).

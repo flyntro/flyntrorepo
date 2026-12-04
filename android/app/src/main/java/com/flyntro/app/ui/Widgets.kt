@@ -80,15 +80,21 @@ fun Modifier.glass(r: Dp = 14.dp) = this.clip(RoundedCornerShape(r)).background(
 fun FlyButton(text: String, icon: String? = "plane", modifier: Modifier = Modifier, enabled: Boolean = true, dim: Boolean = false, small: String? = null, pulse: Boolean = false, onClick: () -> Unit) {
     val inf = rememberInfiniteTransition(label = "p")
     val b by inf.animateFloat(1f, 1.25f, infiniteRepeatable(tween(700, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "b")
+    // Everything (glow + gradient face) is painted in ONE drawBehind on the button itself: no clip layer, no alpha layer,
+    // no system shadow. Those layers made the face vanish (dark button) on some phones while the keyboard was open.
+    val faded = !enabled || dim
     Box(modifier
-        .drawBehind {   // soft blue glow (drawn by hand: the system shadow made this button look black inside the scrolling login screen)
-            if (enabled) for ((grow, a) in listOf(14.dp to 0.05f, 9.dp to 0.07f, 5.dp to 0.09f, 2.dp to 0.12f)) {
-                val g = grow.toPx(); drawRoundRect(Color(0xFF259BFF).copy(alpha = a), Offset(-g, -g + 4.dp.toPx()), androidx.compose.ui.geometry.Size(size.width + 2 * g, size.height + 2 * g), androidx.compose.ui.geometry.CornerRadius(15.dp.toPx() + g))
+        .drawBehind {
+            val r = 15.dp.toPx()
+            if (!faded) for ((grow, a) in listOf(10.dp to 0.045f, 6.dp to 0.07f, 3.dp to 0.1f)) {
+                val g = grow.toPx()
+                drawRoundRect(Color(0xFF259BFF).copy(alpha = a), Offset(-g, -g), androidx.compose.ui.geometry.Size(size.width + 2 * g, size.height + 2 * g), androidx.compose.ui.geometry.CornerRadius(r + g))
             }
+            val k = if (faded) 0.7f else 1f
+            drawRoundRect(Brush.linearGradient(listOf(Ui.acc.copy(alpha = k), Ui.acc2.copy(alpha = k)), start = Offset.Zero, end = Offset(size.width, 0f)),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(r))
+            if (pulse && b > 1.001f) drawRoundRect(Color.White.copy(alpha = (b - 1f) * 0.5f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(r))
         }
-        .clip(RoundedCornerShape(15.dp)).background(Ui.accGrad)
-        .drawWithBrightness(if (pulse) b else 1f)
-        .alpha(if (!enabled || dim) 0.55f else 1f)
         .tap(enabled, onClick).padding(horizontal = 16.dp, vertical = if (small != null) 9.dp else 16.dp), contentAlignment = Alignment.Center) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
             if (icon != null) { Ic(icon, 20.dp, Color(0xFF03111B)); Spacer(Modifier.width(10.dp)) }
