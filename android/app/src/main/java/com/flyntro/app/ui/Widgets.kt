@@ -81,7 +81,11 @@ fun FlyButton(text: String, icon: String? = "plane", modifier: Modifier = Modifi
     val inf = rememberInfiniteTransition(label = "p")
     val b by inf.animateFloat(1f, 1.25f, infiniteRepeatable(tween(700, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "b")
     Box(modifier
-        .shadow(if (enabled) 18.dp else 0.dp, RoundedCornerShape(15.dp), ambientColor = Color(0x66259BFF), spotColor = Color(0x66259BFF))
+        .drawBehind {   // soft blue glow (drawn by hand: the system shadow made this button look black inside the scrolling login screen)
+            if (enabled) for ((grow, a) in listOf(14.dp to 0.05f, 9.dp to 0.07f, 5.dp to 0.09f, 2.dp to 0.12f)) {
+                val g = grow.toPx(); drawRoundRect(Color(0xFF259BFF).copy(alpha = a), Offset(-g, -g + 4.dp.toPx()), androidx.compose.ui.geometry.Size(size.width + 2 * g, size.height + 2 * g), androidx.compose.ui.geometry.CornerRadius(15.dp.toPx() + g))
+            }
+        }
         .clip(RoundedCornerShape(15.dp)).background(Ui.accGrad)
         .drawWithBrightness(if (pulse) b else 1f)
         .alpha(if (!enabled || dim) 0.55f else 1f)

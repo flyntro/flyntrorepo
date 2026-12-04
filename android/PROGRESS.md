@@ -214,3 +214,7 @@ Tested in the cloud container: unit tests (flight Pristina→Tokyo, loop flight,
 
 ## 1.13.6 (versionCode 27)
 - Launcher icon: the word is smaller (45dp wide instead of 64dp) so it looks like the web app icon.
+
+## 1.13.7 (versionCode 28)
+- Login button: the blue glow is drawn by hand instead of the system shadow (the button looked black inside after typing the password on some phones).
+- Google Play build (`bundlePlay`): no update code at all any more: no "Check for updates" button, no update dialog, no `UpdateReceiver`, `startUpdate`/`Updater` are removed by R8 (`BuildConfig.SELF_UPDATE = false`).

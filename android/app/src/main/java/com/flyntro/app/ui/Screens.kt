@@ -52,7 +52,7 @@ fun AppScreen(m: AppModel) {
         if (m.confirmDelete) ConfirmDelete(m)
         StartOverlay(m)
         if (m.gateOn) LocationGate(m)
-        m.updateUrl?.let { UpdateDialog(m, it) }
+        if (com.flyntro.app.BuildConfig.SELF_UPDATE) m.updateUrl?.let { UpdateDialog(m, it) }
     }
 }
 

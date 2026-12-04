@@ -792,6 +792,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         }
     }
     fun startUpdate() {
+        if (!BuildConfig.SELF_UPDATE) return
         val url = updateUrl ?: return; if (updateBusy) return
         if (!Updater.canInstall(act)) { updateWaitingPermission = true; updateMsg = "Allow \"Install unknown apps\" for Flyntro, then come back."; Updater.openInstallPermission(act); return }
         updateBusy = true; updateProgress = 0f; updateMsg = "Downloading…"
@@ -805,7 +806,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         }
     }
     /** back from the "Install unknown apps" setting: continue by itself */
-    private fun resumeUpdate() { if (updateWaitingPermission && Updater.canInstall(act)) { updateWaitingPermission = false; startUpdate() } }
+    private fun resumeUpdate() { if (BuildConfig.SELF_UPDATE && updateWaitingPermission && Updater.canInstall(act)) { updateWaitingPermission = false; startUpdate() } }
 
     fun dispose() { flyer?.dispose(); unsubChats?.remove(); unsubChats = null; stopRealChat(); scope.cancel() }
 }
