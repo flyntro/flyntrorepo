@@ -18,8 +18,9 @@ android {
         applicationId = "com.flyntro.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 28
-        versionName = "1.13.7"
+        // CI (Google Play workflow) passes -PversionCode / -PversionName; local builds keep these fixed values
+        versionCode = providers.gradleProperty("versionCode").map { it.toInt() }.getOrElse(28)
+        versionName = providers.gradleProperty("versionName").getOrElse("1.13.7")
         buildConfigField("boolean", "SELF_UPDATE", "true")   // the downloadable APK updates itself; the Google Play build must not (Play policy)
     }
     signingConfigs {

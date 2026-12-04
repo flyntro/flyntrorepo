@@ -1,0 +1,129 @@
+name: Google Play release
+
+# Push a tag like v1.13.8 (or run this workflow by hand) to build the signed
+# Android App Bundle and upload it to Google Play with the notes in play-store/whatsnew/.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      track:
+        description: Play track
+        type: choice
+        options: [internal, alpha, beta, production]
+        default: internal
+      status:
+        description: Release status
+        type: choice
+        options: [draft, completed]
+        default: completed
+      version_name:
+        description: Version name (empty = the one in build.gradle.kts)
+        type: string
+        default: ''
+
+concurrency:
+  group: play-release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  # versionCode = this base + run number, so it always grows and stays above anything uploaded by hand
+  VERSION_CODE_BASE: 1000
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      TRACK: ${{ inputs.track || 'internal' }}
+      STATUS: ${{ inputs.status || 'completed' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@7296c772c13d12d9871528814b51fb2143c138ef # v6.4.1
+
+      - name: Check secrets
+        env:
+          S1: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          S2: ${{ secrets.KEYSTORE_BASE64 }}
+          S3: ${{ secrets.KEYSTORE_PASSWORD }}
+          S4: ${{ secrets.KEY_ALIAS }}
+          S5: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          for n in S1:PLAY_SERVICE_ACCOUNT_JSON S2:KEYSTORE_BASE64 S3:KEYSTORE_PASSWORD S4:KEY_ALIAS S5:KEY_PASSWORD; do
+            v="${n%%:*}"; name="${n#*:}"
+            if [ -z "${!v}" ]; then echo "::error::Missing GitHub secret $name"; exit 1; fi
+          done
+
+      - name: Version
+        id: ver
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_NAME: ${{ inputs.version_name }}
+        run: |
+          code=$(( VERSION_CODE_BASE + GITHUB_RUN_NUMBER ))
+          name=""
+          if [ "$REF_TYPE" = "tag" ]; then name="${REF_NAME#v}"; elif [ -n "$INPUT_NAME" ]; then name="$INPUT_NAME"; fi
+          if [ -n "$name" ] && ! printf '%s' "$name" | grep -Eq '^[0-9]+(\.[0-9]+){1,3}([-+.][0-9A-Za-z.]+)?$'; then
+            echo "::error::Bad version name: $name"; exit 1
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "versionCode=$code versionName=${name:-<from build.gradle.kts>} track=$TRACK status=$STATUS"
+
+      - name: Signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          umask 077
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > android/flyntro-release.jks
+          {
+            echo "storeFile=flyntro-release.jks"
+            printf 'storePassword=%s\n' "$KEYSTORE_PASSWORD"
+            printf 'keyAlias=%s\n' "$KEY_ALIAS"
+            printf 'keyPassword=%s\n' "$KEY_PASSWORD"
+          } > android/keystore.properties
+
+      - name: Build bundle
+        working-directory: android
+        env:
+          VC: ${{ steps.ver.outputs.code }}
+          VN: ${{ steps.ver.outputs.name }}
+        run: |
+          args="-PversionCode=$VC"
+          [ -n "$VN" ] && args="$args -PversionName=$VN"
+          ./gradlew --no-daemon bundlePlay $args
+
+      - name: Check the signing certificate
+        run: |
+          keytool -printcert -jarfile android/app/build/outputs/bundle/play/app-play.aab \
+            | grep -i 'SHA256:' | head -1 | tr -d ' :' | tr 'A-Z' 'a-z' | tee /tmp/sha
+          grep -q 'd8c33b9beeb201d608baff6d71fc2fdd3c7937ade1442c3f9df329d90872dcef' /tmp/sha \
+            || { echo "::error::The bundle is not signed with the Flyntro release key"; exit 1; }
+
+      - name: Upload to Google Play
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.flyntro.app
+          releaseFiles: android/app/build/outputs/bundle/play/app-play.aab
+          mappingFile: android/app/build/outputs/mapping/play/mapping.txt
+          track: ${{ env.TRACK }}
+          status: ${{ env.STATUS }}
+          whatsNewDirectory: play-store/whatsnew
+
+      - name: Remove signing files
+        if: always()
+        run: rm -f android/flyntro-release.jks android/keystore.properties

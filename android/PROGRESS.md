@@ -218,3 +218,11 @@ Tested in the cloud container: unit tests (flight Pristina→Tokyo, loop flight,
 ## 1.13.7 (versionCode 28)
 - Login button: the blue glow is drawn by hand instead of the system shadow (the button looked black inside after typing the password on some phones).
 - Google Play build (`bundlePlay`): no update code at all any more: no "Check for updates" button, no update dialog, no `UpdateReceiver`, `startUpdate`/`Updater` are removed by R8 (`BuildConfig.SELF_UPDATE = false`).
+
+## Releasing to Google Play (automatic)
+Workflow `.github/workflows/play-release.yml` builds the signed bundle (`bundlePlay`) and uploads it to Google Play with the notes in `play-store/whatsnew/whatsnew-en-US`.
+- **Release:** write the notes (US English, max 500 characters, no dating words), push to `main`, then `git tag v1.13.8 && git push origin v1.13.8`. A tag goes to the **internal** track as `completed`. versionName = tag without `v`; versionCode = 1000 + the GitHub run number (always grows, passed as `-PversionCode/-PversionName`, nothing committed).
+- **Other track / draft:** GitHub -> Actions -> "Google Play release" -> Run workflow: `track` (internal | alpha | beta | production), `status` (draft | completed). Alpha = closed test.
+- **Secrets** (GitHub -> Settings -> Secrets and variables -> Actions): `PLAY_SERVICE_ACCOUNT_JSON` (Google Cloud service account key, invited in Play Console -> Users and permissions), `KEYSTORE_BASE64` (`base64 -w0 android/flyntro-release.jks`), `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` (from the owner's local `android/keystore.properties`). The run fails if the bundle is not signed with certificate SHA-256 `d8c33b9b...872dcef`.
+- **Rotate:** create a new key for the service account in Google Cloud (IAM -> Service accounts -> Keys), `gh secret set PLAY_SERVICE_ACCOUNT_JSON < key.json`, delete the old key and the local file. Never commit keys.
+- The APK flow (`assembleRelease`, `download/flyntro.apk`, `download/android-version.json`) is separate and unchanged.

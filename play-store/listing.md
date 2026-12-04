@@ -81,3 +81,6 @@ Nothing else: no contacts, no files, no audio, no health, no financial data, no 
 4. Production (or Internal testing first) → Create release → **Play App Signing: keep it on and, when asked, upload the existing upload key / let Play use the key you registered** → upload `flyntro-1.13.6.aab` → release notes: "First release." → Review and roll out.
 5. Every next upload needs a **higher versionCode** (raise it in `android/app/build.gradle.kts`, then `./gradlew bundlePlay`).
 New personal developer accounts must run a **closed test with 12+ testers for 14 days** before production is allowed.
+
+## Release notes ("What's new")
+`play-store/whatsnew/whatsnew-en-US` (max 500 characters, US English) is uploaded with every release by `.github/workflows/play-release.yml`. **Rewrite it for every version** before tagging.
