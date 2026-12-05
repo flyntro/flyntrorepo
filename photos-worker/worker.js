@@ -4,10 +4,16 @@
 //   GET    /v1/p/{uid}/{slot}?v={ver}   one photo (image/webp or image/jpeg)
 //   PUT    /v1/p/{slot}                 upload my photo in slot 0-3 (body = the image, max 400 KB) -> {ver}
 //   DELETE /v1/p/{slot}                 remove my photo in that slot
-//   DELETE /v1/me                       remove all my photos (account deletion)
+//   DELETE /v1/me                       remove all my photos and chat photos (account deletion)
+//   PUT    /v1/s/{toUid}?secs=N         a chat photo for one person (view once, shown N seconds). Allowed only after 5 messages from each
+//                                       person in that chat (checked by reading the chat document from Firestore with the sender's own token) -> {id}
+//   GET    /v1/s/{id}                   only the receiver; the photo is DELETED from the server in the same request (view once)
+//   DELETE /v1/s/{id}                   sender or receiver removes a chat photo that was not opened yet
+// Chat photos that are never opened are deleted after 7 days (cron trigger, hourly).
 // Moderation (owner, Cloudflare dashboard -> D1 -> flyntro-photos -> Console):
 //   UPDATE photos SET hidden = 1 WHERE uid = '<uid>';   or   DELETE FROM photos WHERE uid = '<uid>';
 const PROJECT = 'flyntro', SLOTS = 4, MAX = 400 * 1024, PER_DAY = 40;
+const SNAP_SECS = [3, 5, 10, 15, 30], SNAP_NEED = 5, SNAP_TTL = 7 * 86400000, SNAP_PER_DAY = 60;
 const TEMP = new RegExp('^.*@([a-z0-9-]+[.])*(mailinator[.]com|guerrillamail[.]com|guerrillamail[.]net|guerrillamail[.]org|guerrillamailblock[.]com|sharklasers[.]com|grr[.]la|10minutemail[.]com|10minutemail[.]net|temp-mail[.]org|temp-mail[.]io|tempmail[.]com|tempmail[.]net|tempmail[.]dev|tempmailo[.]com|tmpmail[.]org|tmpmail[.]net|throwawaymail[.]com|yopmail[.]com|yopmail[.]net|yopmail[.]fr|getnada[.]com|nada[.]email|trashmail[.]com|trashmail[.]de|dispostable[.]com|maildrop[.]cc|mailnesia[.]com|mohmal[.]com|emailondeck[.]com|fakeinbox[.]com|tempail[.]com|mintemail[.]com|mailcatch[.]com|spamgourmet[.]com|1secmail[.]com|1secmail[.]org|1secmail[.]net|minuteinbox[.]com|burnermail[.]io|moakt[.]com|tempr[.]email|discard[.]email|mail[.]tm|inboxkitten[.]com|emailfake[.]com|crazymailing[.]com|mytemp[.]email|dropmail[.]me|tempinbox[.]com|spambox[.]us|getairmail[.]com|mailpoof[.]com|tempmailaddress[.]com|fakemail[.]net|emailtemporanea[.]com|luxusmail[.]org|internxt[.]com|byom[.]de|mail7[.]io|33mail[.]com|anonaddy[.]me|mailsac[.]com)$');
 const ORIGIN = /^(https:\/\/(www\.)?flyntro\.com|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/;
 const JWK_URL = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
@@ -15,7 +21,7 @@ let keys = null, keysUntil = 0;
 
 function cors(req) {
   const o = req.headers.get('origin') || '';
-  return ORIGIN.test(o) ? { 'access-control-allow-origin': o, 'access-control-allow-methods': 'GET, PUT, DELETE, OPTIONS', 'access-control-allow-headers': 'authorization, content-type', 'access-control-max-age': '86400', vary: 'origin' } : {};
+  return ORIGIN.test(o) ? { 'access-control-allow-origin': o, 'access-control-allow-methods': 'GET, PUT, DELETE, OPTIONS', 'access-control-allow-headers': 'authorization, content-type, x-firebase-appcheck', 'access-control-max-age': '86400', vary: 'origin' } : {};
 }
 const json = (req, status, obj) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...cors(req) } });
 const b64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), c => c.charCodeAt(0));
@@ -48,6 +54,20 @@ function imageType(b) {
   if (b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';
   return null;
 }
+/** how many messages each of the two people wrote in their chat (null = no such chat, or I am not in it). Read with MY token, so the database rules decide. */
+async function chatCounts(req, token, me, other) {
+  const id = [me, other].sort().join('_');
+  const h = { authorization: 'Bearer ' + token }; const ac = req.headers.get('x-firebase-appcheck'); if (ac) h['x-firebase-appcheck'] = ac;
+  const r = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/chats/${id}?mask.fieldPaths=members&mask.fieldPaths=r`, { headers: h });
+  if (!r.ok) return null;
+  const f = (await r.json()).fields || {};
+  const members = ((f.members && f.members.arrayValue && f.members.arrayValue.values) || []).map(v => v.stringValue);
+  if (!members.includes(me) || !members.includes(other)) return null;
+  const rm = (f.r && f.r.mapValue && f.r.mapValue.fields) || {};
+  const n = u => ((rm[u] && rm[u].arrayValue && rm[u].arrayValue.values) || []).length;
+  return { mine: n(me), theirs: n(other) };
+}
+const cleanSnaps = env => env.DB.prepare('DELETE FROM snaps WHERE created < ?1').bind(Date.now() - SNAP_TTL).run();
 const cacheKey = (uid, slot, ver) => new Request(`https://photos.flyntro.com/_c/${encodeURIComponent(uid)}/${slot}/${ver}`);
 
 export default {
@@ -55,7 +75,7 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
     const url = new URL(req.url), seg = url.pathname.split('/').filter(Boolean);
     if (seg[0] !== 'v1') return json(req, 404, { error: 'not found' });
-    const me = await user(req);
+    const me = await user(req), token = (req.headers.get('authorization') || '').slice(7);
     if (!me) return json(req, 401, { error: 'sign in to Flyntro to see photos' });
 
     if (req.method === 'GET' && seg[1] === 'p' && seg.length === 4) {
@@ -89,14 +109,54 @@ export default {
       if (old) ctx.waitUntil(caches.default.delete(cacheKey(me, slot, old.ver)));
       return json(req, 200, { ver });
     }
+    if (seg[1] === 's' && seg.length === 3) {
+      if (req.method === 'PUT') {
+        const to = seg[2], secs = +url.searchParams.get('secs');
+        if (!to || to.length > 128 || to === me || !SNAP_SECS.includes(secs)) return json(req, 400, { error: 'bad photo' });
+        const day = 's' + new Date().toISOString().slice(0, 10);
+        const used = await env.DB.prepare('SELECT n FROM ups WHERE uid = ?1 AND day = ?2').bind(me, day).first();
+        if (used && used.n >= SNAP_PER_DAY) return json(req, 429, { error: 'Too many photos today. Try again tomorrow.' });
+        const c = await chatCounts(req, token, me, to);
+        if (!c) return json(req, 403, { error: 'You can only send photos in your chats' });
+        if (c.mine < SNAP_NEED || c.theirs < SNAP_NEED) return json(req, 403, { error: `Photos unlock after ${SNAP_NEED} messages from each of you` });
+        const buf = new Uint8Array(await req.arrayBuffer());
+        if (buf.length > MAX) return json(req, 413, { error: 'Photo is too big' });
+        const type = imageType(buf); if (!type) return json(req, 415, { error: 'Only JPEG or WebP photos' });
+        const id = crypto.randomUUID().replace(/-/g, '');
+        await env.DB.batch([
+          env.DB.prepare('INSERT INTO snaps (id, from_uid, to_uid, secs, type, created, data) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)').bind(id, me, to, secs, type, Date.now(), buf),
+          env.DB.prepare('INSERT INTO ups (uid, day, n) VALUES (?1, ?2, 1) ON CONFLICT (uid, day) DO UPDATE SET n = n + 1').bind(me, day)
+        ]);
+        ctx.waitUntil(cleanSnaps(env));
+        return json(req, 200, { id, secs });
+      }
+      const id = seg[2]; if (!/^[0-9a-f]{32}$/.test(id)) return json(req, 400, { error: 'bad photo' });
+      if (req.method === 'GET') {
+        const row = await env.DB.prepare('SELECT to_uid, secs, type, created, data FROM snaps WHERE id = ?1').bind(id).first();
+        if (!row || row.to_uid !== me) return json(req, 404, { error: 'This photo was already opened or has expired' });
+        await env.DB.prepare('DELETE FROM snaps WHERE id = ?1').bind(id).run();   // view once: gone from the server now
+        if (row.created < Date.now() - SNAP_TTL) return json(req, 404, { error: 'This photo has expired' });
+        return new Response(new Uint8Array(row.data), { headers: { 'content-type': row.type, 'cache-control': 'no-store', 'x-snap-secs': String(row.secs), 'access-control-expose-headers': 'x-snap-secs', ...cors(req) } });
+      }
+      if (req.method === 'DELETE') {
+        await env.DB.prepare('DELETE FROM snaps WHERE id = ?1 AND (from_uid = ?2 OR to_uid = ?2)').bind(id, me).run();
+        return json(req, 200, { ok: true });
+      }
+    }
     if (req.method === 'DELETE' && ((seg[1] === 'p' && seg.length === 3) || (seg[1] === 'me' && seg.length === 2))) {
       const all = seg[1] === 'me', slot = +seg[2];
       if (!all && !(slot >= 0 && slot < SLOTS)) return json(req, 400, { error: 'bad slot' });
       const rows = (await (all ? env.DB.prepare('SELECT slot, ver FROM photos WHERE uid = ?1').bind(me) : env.DB.prepare('SELECT slot, ver FROM photos WHERE uid = ?1 AND slot = ?2').bind(me, slot)).all()).results;
       await (all ? env.DB.prepare('DELETE FROM photos WHERE uid = ?1').bind(me) : env.DB.prepare('DELETE FROM photos WHERE uid = ?1 AND slot = ?2').bind(me, slot)).run();
+      if (all) await env.DB.prepare('DELETE FROM snaps WHERE from_uid = ?1 OR to_uid = ?1').bind(me).run();
       ctx.waitUntil(Promise.all(rows.map(r => caches.default.delete(cacheKey(me, r.slot, r.ver)))));
       return json(req, 200, { ok: true });
     }
     return json(req, 404, { error: 'not found' });
+  },
+  // hourly (cron trigger): chat photos that were never opened, and old upload counters
+  async scheduled(ev, env, ctx) {
+    await cleanSnaps(env);
+    await env.DB.prepare('DELETE FROM ups WHERE day < ?1 OR (day LIKE ?2 AND day < ?3)').bind(new Date(Date.now() - 3 * 86400000).toISOString().slice(0, 10), 's%', 's' + new Date(Date.now() - 3 * 86400000).toISOString().slice(0, 10)).run();
   }
 };

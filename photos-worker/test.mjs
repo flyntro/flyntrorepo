@@ -11,9 +11,18 @@ async function tok(sub, extra = {}) {
   return h + '.' + p + '.' + b64(await C.subtle.sign('RSASSA-PKCS1-v1_5', kp.privateKey, new TextEncoder().encode(h + '.' + p)));
 }
 const mf = new Miniflare({ modules: true, script: fs.readFileSync(new URL('./worker.js', import.meta.url), 'utf8'), d1Databases: ['DB'], compatibilityDate: '2024-09-01',
-  outboundService: req => new Response(JSON.stringify({ keys: [jwk] }), { headers: { 'content-type': 'application/json', 'cache-control': 'max-age=100' } }) });
+  outboundService: req => {
+    if (req.url.includes('firestore.googleapis.com')) {   // fake chat documents: alice_bob has `chatN` messages from each
+      if (!req.url.includes('/chats/alice_bob?')) return new Response('{}', { status: 404 });
+      const msgs = n => ({ arrayValue: { values: Array.from({ length: n }, () => ({ mapValue: {} })) } });
+      return new Response(JSON.stringify({ fields: { members: { arrayValue: { values: [{ stringValue: 'alice' }, { stringValue: 'bob' }] } }, r: { mapValue: { fields: { alice: msgs(chatN.alice), bob: msgs(chatN.bob) } } } } }));
+    }
+    return new Response(JSON.stringify({ keys: [jwk] }), { headers: { 'content-type': 'application/json', 'cache-control': 'max-age=100' } });
+  } });
+const chatN = { alice: 0, bob: 0 };
 const db = await mf.getD1Database('DB');
 await db.exec("CREATE TABLE photos (uid TEXT NOT NULL, slot INTEGER NOT NULL, ver INTEGER NOT NULL, type TEXT NOT NULL, size INTEGER NOT NULL, hidden INTEGER NOT NULL DEFAULT 0, data BLOB NOT NULL, PRIMARY KEY (uid, slot));");
+await db.exec("CREATE TABLE snaps (id TEXT PRIMARY KEY, from_uid TEXT NOT NULL, to_uid TEXT NOT NULL, secs INTEGER NOT NULL, type TEXT NOT NULL, created INTEGER NOT NULL, data BLOB NOT NULL);");
 await db.exec("CREATE TABLE ups (uid TEXT NOT NULL, day TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (uid, day));");
 let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };
 const U = 'https://photos.flyntro.com';
@@ -46,4 +55,24 @@ r = await mf.dispatchFetch(U + '/v1/p/0', { method: 'OPTIONS', headers: { origin
 r = await mf.dispatchFetch(U + '/v1/p/0', { method: 'OPTIONS', headers: { origin: 'https://flyntro.com' } }); ok(r.headers.get('access-control-allow-origin') === 'https://flyntro.com', 'flyntro.com gets CORS');
 for (let i = 0; i < 45; i++) r = await mf.dispatchFetch(U + '/v1/p/2', { method: 'PUT', body: jpg, headers: { authorization: 'Bearer ' + B } });
 ok(r.status === 429, 'daily upload limit');
+// chat photos (view once)
+const snap = (who, to, secs, body = jpg) => mf.dispatchFetch(U + `/v1/s/${to}?secs=${secs}`, { method: 'PUT', body, headers: { authorization: 'Bearer ' + who } });
+chatN.alice = 5; chatN.bob = 4;
+r = await snap(A, 'bob', 5); ok(r.status === 403, 'chat photo locked before 5 messages each (5 + 4)');
+chatN.bob = 5;
+r = await snap(A, 'carol', 5); ok(r.status === 403, 'no chat photo to someone you have no chat with');
+r = await snap(A, 'bob', 7); ok(r.status === 400, 'only 3/5/10/15/30 seconds');
+r = await snap(A, 'bob', 10); const sid = (await r.json()).id; ok(r.status === 200 && /^[0-9a-f]{32}$/.test(sid), 'chat photo sent after 5 + 5 messages');
+r = await mf.dispatchFetch(U + '/v1/s/' + sid); ok(r.status === 401, 'chat photo: nobody without an account');
+r = await mf.dispatchFetch(U + '/v1/s/' + sid, { headers: { authorization: 'Bearer ' + A } }); ok(r.status === 404, 'the sender cannot open it');
+r = await mf.dispatchFetch(U + '/v1/s/' + sid, { headers: { authorization: 'Bearer ' + B } }); ok(r.status === 200 && r.headers.get('x-snap-secs') === '10' && (await r.arrayBuffer()).byteLength === 3000, 'bob opens it once (10 s)');
+ok(!(await db.prepare('SELECT 1 FROM snaps WHERE id = ?1').bind(sid).first()), 'deleted from the server when opened');
+r = await mf.dispatchFetch(U + '/v1/s/' + sid, { headers: { authorization: 'Bearer ' + B } }); ok(r.status === 404, 'cannot be opened a second time');
+r = await snap(A, 'bob', 3); const sid2 = (await r.json()).id;
+await db.prepare('UPDATE snaps SET created = 1 WHERE id = ?1').bind(sid2).run();
+r = await mf.dispatchFetch(U + '/v1/s/' + sid2, { headers: { authorization: 'Bearer ' + B } }); ok(r.status === 404, 'unopened photo expires after 7 days');
+r = await snap(B, 'alice', 3); const sid3 = (await r.json()).id;
+r = await mf.dispatchFetch(U + '/v1/s/' + sid3, { method: 'DELETE', headers: { authorization: 'Bearer ' + B } }); ok(r.status === 200 && !(await db.prepare('SELECT 1 FROM snaps WHERE id = ?1').bind(sid3).first()), 'sender can take back an unopened photo');
+await snap(B, 'alice', 3);
+r = await mf.dispatchFetch(U + '/v1/me', { method: 'DELETE', headers: { authorization: 'Bearer ' + B } }); ok(!(await db.prepare("SELECT 1 FROM snaps WHERE from_uid = 'bob' OR to_uid = 'bob'").first()), 'delete account removes chat photos too');
 await mf.dispose(); console.log(fails ? fails + ' FAILED' : 'ALL OK'); process.exit(fails ? 1 : 0);

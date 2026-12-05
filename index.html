@@ -13,7 +13,7 @@
 <title>Flyntro: Meet Someone Anywhere in the World</title>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261205174327';
+window.APP_VERSION='20261205181944';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -171,6 +171,19 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 @keyframes pop{from{transform:scale(.9);opacity:0}}
 .send{display:flex;gap:6px}.send input{flex:1;min-width:0;background:#ffffff0d;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:16px;outline:0;user-select:text;-webkit-user-select:text}
 .send button{width:48px;border-radius:12px;background:#4c9cff;color:#06111e;display:grid;place-items:center}
+.send button.snapb{width:44px;background:#ffffff12;color:#dcefff;border:1px solid var(--line);position:relative}.send button.snapb.locked{color:#7f93a8}
+.send button.snapb .lk{position:absolute;right:3px;bottom:3px;width:15px;height:15px;border-radius:50%;background:#0a1a2c;display:grid;place-items:center}.send button.snapb .lk svg{width:10px;height:10px}
+.bubble.snap{display:flex;align-items:center;gap:8px;font-weight:600}.bubble.snap svg{width:17px;height:17px;flex:none}
+.bubble.snap.view{cursor:pointer;background:linear-gradient(90deg,#33d6ff33,#4c8dff33);border:1px solid #66c8ff66}.bubble.snap.gone{opacity:.6;font-weight:400}
+.snapsecs{display:flex;gap:6px;flex-wrap:wrap}.snapsecs button{flex:1;min-width:48px;padding:10px 0;border-radius:10px;border:1px solid var(--line);background:#ffffff0a;color:#dcefff;font-weight:700}.snapsecs button.on{background:#4c9cff;color:#06111e;border-color:#4c9cff}
+.snapprev{width:100%;max-height:38vh;object-fit:contain;border-radius:12px;background:#000}
+.sview{position:fixed;inset:0;z-index:60;background:#000;display:none;flex-direction:column;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.sview.open{display:flex}.sview .simg{flex:1;position:relative;overflow:hidden}
+.sview img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;-webkit-user-drag:none}
+.sview.hid img{visibility:hidden}.sview .shid{display:none;position:absolute;inset:0;place-items:center;color:#9fb3c8;font-size:14px;text-align:center;padding:30px}.sview.hid .shid{display:grid}
+.sview .sbar{position:absolute;top:0;left:0;right:0;height:3px;background:#ffffff30;z-index:2}.sview .sbar i{display:block;height:100%;background:#fff;width:100%}
+.sview .swm{position:absolute;inset:0;pointer-events:none;display:flex;flex-wrap:wrap;align-content:space-around;justify-content:space-around;opacity:.16;font:700 13px "DM Sans";color:#fff;transform:rotate(-24deg) scale(1.4);overflow:hidden}
+.sview .stop{position:absolute;top:14px;left:14px;right:14px;display:flex;align-items:center;justify-content:space-between;z-index:3;font-size:13px;color:#dcefff}
 .note{font-size:10px;color:#7890a5;text-align:center}
 .panel{position:fixed;z-index:9;inset:auto 0 0 0;margin:0 auto;width:min(100%,460px);max-height:70vh;overflow:auto;padding:16px 16px calc(16px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;background:#091727f6;border:1px solid var(--line);transform:translateY(110%);transition:transform .35s}
 .panel.open{transform:none}
@@ -287,7 +300,7 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active,.tes
   <div class="row"><button class="btn" id="addFriend"></button><button class="btn primary" id="again"><i data-i="plane"></i>Fly to someone new</button></div>
   <div class="messages" id="messages"></div>
   <div class="typing" id="typing"></div>
-  <div class="send"><input id="msg" placeholder="Write a message…" maxlength="300" enterkeyhint="send"><button id="send" title="Send"><i data-i="send"></i></button></div>
+  <div class="send"><button id="snapBtn" class="snapb" title="Send a photo" type="button" hidden><i data-i="camera"></i></button><input id="msg" placeholder="Write a message…" maxlength="300" enterkeyhint="send"><button id="send" title="Send"><i data-i="send"></i></button></div>
   <div class="note" id="sheetNote">Profiles and chats are demos, not real people.</div>
 </div>
 
@@ -307,7 +320,7 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active,.tes
   <div class="pform">
     <span class="plabel">Photos (up to 4, optional)</span>
     <div class="pics" id="pfPics"></div>
-    <input type="file" id="pfFile" accept="image/*" hidden>
+    <input type="file" id="snapFile" accept="image/*" hidden><input type="file" id="pfFile" accept="image/*" hidden>
     <label>First name<input id="pfName" maxlength="40" autocomplete="given-name"></label>
     <div class="two">
       <label>Age<input id="pfAge" type="number" min="18" max="99" inputmode="numeric"></label>
@@ -361,6 +374,16 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active,.tes
   <div class="row"><button class="btn" id="fReset" type="button">Reset</button><button class="btn primary" id="fSave" type="button">Save</button></div>
 </div></div>
 <div class="gal" id="gal"><div class="gimg" id="galImg"><div class="gbar" id="galBar"></div><button class="gnav l" id="galPrev" aria-label="Previous photo"></button><button class="gnav r" id="galNext" aria-label="Next photo"></button></div><button class="x gx" id="galClose" title="Close"><i data-i="x"></i></button><div class="ginfo"><strong id="galName"></strong><small id="galLoc"></small><p id="galBio"></p></div></div>
+<div class="rmodal" id="smodal"><div class="rbox">
+  <h3>Send a photo</h3>
+  <img class="snapprev" id="sPrev" alt="">
+  <p>They can open it <b>once</b>. Choose how long it stays on their screen; after that it is deleted from our server.</p>
+  <div class="snapsecs" id="sSecs"><button type="button" data-s="3">3 s</button><button type="button" data-s="5">5 s</button><button type="button" data-s="10">10 s</button><button type="button" data-s="15">15 s</button><button type="button" data-s="30">30 s</button></div>
+  <div class="err" id="sErr"></div>
+  <div class="row"><button class="btn" id="sCancel" type="button">Cancel</button><button class="btn primary" id="sSend" type="button"><i data-i="send"></i>Send</button></div>
+</div></div>
+<div class="sview" id="sview"><div class="simg" id="sImg"><div class="sbar"><i id="sBarI"></i></div><div class="swm" id="sWm"></div><div class="shid">The photo is hidden while Flyntro is not on screen.</div>
+  <div class="stop"><span id="sLeft"></span><button class="x" id="sClose" title="Close"><i data-i="x"></i></button></div></div></div>
 <div class="rmodal" id="rmodal"><div class="rbox">
   <h3 id="rTitle">Report and block</h3>
   <p>The person will be blocked: you won't meet them again and the chat is deleted. Why are you reporting?</p>
@@ -423,6 +446,7 @@ const IC = {
   sliders: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
   flag: '<path d="M4 22V4"/><path d="M4 4h13l-2.5 4.5L17 13H4"/>',
   chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
   clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   video: '<rect x="2" y="6" width="14" height="12" rx="2"/><path d="M22 8l-6 4 6 4z"/>',
@@ -1562,6 +1586,7 @@ function openChat(p, isNew) {
   active = p; chatHeader(p); friendBtn(p); $('typing').textContent = '';
   $('sheetNote').textContent = p.demo ? 'This is a demo profile, not a real person.' : 'Be kind. Never send money, passwords or codes to anyone you meet here.';
   $('sheet').classList.add('open'); $('dock').classList.add('hide'); document.body.classList.remove('docked');
+  $('snapBtn').hidden = true;
   if (p.real) { openRealChat(p, isNew); return; }
   stopRealChat(); renderChat(p);
   if (isNew && !chatOf(p).length) theyWrite(p, fill(openers[Math.floor(Math.random() * openers.length)], p), 1200);
@@ -2254,7 +2279,7 @@ function chatFromDoc(cv) {
     for (const x of arr) {
       if (!x || !x.i) continue;
       let m = cv.msgs.get(x.i);
-      if (!m) { m = { id: x.i, from: uid, text: String(x.t || ''), t: +x.a || 0 }; cv.msgs.set(x.i, m); }
+      if (!m) { m = { id: x.i, from: uid, text: String(x.t || ''), t: +x.a || 0 }; if (typeof x.s === 'string') { m.snap = x.s; m.secs = +x.d || 5; } cv.msgs.set(x.i, m); }
       if (uid === mine) { now.add(x.i); if (!pend) cv.okIds.add(x.i); m.pend = pend && !cv.okIds.has(x.i); }
     }
   }
@@ -2319,6 +2344,7 @@ function paintChat(cv, keep) {
       el = document.createElement('div'); el.className = 'bubble' + (m.from === SESSION.uid ? ' mine' : '') + (cv.painted ? '' : ' still');
       el.textContent = m.text; el.dataset.id = m.id; if (m.from === SESSION.uid && cv.painted) newMine = true;
       cv.els.set(m.id, el);
+      if (m.snap) snapBubble(el, m, cv);
     }
     el.classList.toggle('pending', !!m.pend);
     if (prev.nextSibling !== el) box.insertBefore(el, prev.nextSibling);
@@ -2326,6 +2352,7 @@ function paintChat(cv, keep) {
   }
   cv.els.forEach((el, id) => { const m = cv.msgs.get(id); if (!m || m.t < cv.floor) { el.remove(); cv.els.delete(id); } });
   cv.sys.textContent = cv.isNew && !list.length ? cv.hello : 'Chat with ' + cv.p.name;
+  snapLock(cv);
   if (stick || newMine) toBottom();
   cv.painted = true;
   refreshTicks(cv);
@@ -2351,7 +2378,7 @@ function flushSeen(force) {   // (also right away when the chat closes or the ap
   if (!cv || (document.hidden && force !== true)) return;
   fb.updateDoc(fb.doc(fb.db, 'chats', cv.id), { ['seen.' + SESSION.uid]: fb.serverTimestamp() }).catch(() => {});
 }
-async function sendReal(p, text) {
+async function sendReal(p, text, extra) {
   if (!me) { toast('user', 'Finish your profile first', 2600); return false; }
   text = text.slice(0, 500);
   const id = chatIdOf(p.uid), ref = fb.doc(fb.db, 'chats', id), c = realChats.get(id);
@@ -2359,7 +2386,7 @@ async function sendReal(p, text) {
   try {
     if (!d) await ensureChat(p);   // (normally the chat document exists: FLY wrote it)
     const mref = fb.doc(fb.collection(fb.db, 'chats', id, 'messages')), ST = fb.serverTimestamp();
-    const mineArr = d && d.r && Array.isArray(d.r[SESSION.uid]) ? d.r[SESSION.uid] : [], item = { i: mref.id, t: text, a: Math.round(nowMs()) };
+    const mineArr = d && d.r && Array.isArray(d.r[SESSION.uid]) ? d.r[SESSION.uid] : [], item = Object.assign({ i: mref.id, t: text, a: Math.round(nowMs()) }, extra || {});
     const upd = { lastText: text.slice(0, 100), lastFrom: SESSION.uid, lastId: mref.id, lastAt: ST, updatedAt: ST, ['seen.' + SESSION.uid]: ST };
     // add my message to my list in the chat document; now and then the list is cut back to the newest 100
     upd['r.' + SESSION.uid] = mineArr.length >= R_TRIM ? mineArr.slice(-(R_KEEP - 1)).concat([item]) : fb.arrayUnion(item);
@@ -2371,6 +2398,92 @@ async function sendReal(p, text) {
     return true;
   } catch (e) { console.warn('send', e); toast('x', 'Message not sent. Check your connection.', 3000); return false; }
 }
+/* ----- chat photos: view once, shown for a few seconds, then gone from the server (worker /v1/s). Unlock after 5 messages from each person. ----- */
+const SNAP_NEED = 5;
+const snapSeen = id => (save.snapSeen || []).includes(id);
+function snapMark(id) { const a = save.snapSeen || (save.snapSeen = []); if (!a.includes(id)) { a.push(id); if (a.length > 400) a.splice(0, a.length - 400); persist(); } }
+function snapCounts(cv) { let mine = 0, theirs = 0; cv.msgs.forEach(m => { if (m.pend) return; if (m.from === SESSION.uid) mine++; else if (m.from === cv.p.uid) theirs++; }); return { mine, theirs }; }
+function snapLock(cv) {
+  const b = $('snapBtn'); if (chatView !== cv) return;
+  const d = (realChats.get(cv.id) || {}).d || cv.d0, c = snapCounts(cv), open = c.mine >= SNAP_NEED && c.theirs >= SNAP_NEED && docOnly(d);
+  b.hidden = false; b.classList.toggle('locked', !open); b._c = c;
+  b.innerHTML = icon('camera') + (open ? '' : '<span class="lk">' + icon('lock') + '</span>');
+}
+function snapBubble(el, m, cv) {
+  el.classList.add('snap'); const mine = m.from === SESSION.uid;
+  const paint = () => {
+    const gone = !mine && snapSeen(m.snap);
+    el.classList.toggle('view', !mine && !gone); el.classList.toggle('gone', gone);
+    el.innerHTML = icon('camera') + '<span>' + (mine ? 'Photo · ' + m.secs + ' s · view once' : gone ? 'Photo opened' : 'Tap to view photo · ' + m.secs + ' s') + '</span>';
+  };
+  paint(); if (!mine) el.onclick = () => { if (!snapSeen(m.snap)) openSnap(m, cv.p, paint); };
+}
+$('snapBtn').onclick = () => {
+  const b = $('snapBtn'), cv = chatView; if (!cv || !active || !active.real) return;
+  if (b.classList.contains('locked')) { const c = b._c || { mine: 0, theirs: 0 }; toast('lock', `Photos unlock after ${SNAP_NEED} messages from each of you (you ${Math.min(c.mine, SNAP_NEED)}/${SNAP_NEED}, ${active.name} ${Math.min(c.theirs, SNAP_NEED)}/${SNAP_NEED})`, 3800); return; }
+  $('snapFile').value = ''; $('snapFile').click();
+};
+let snapBlob = null, snapSecs = 5;
+document.querySelectorAll('#sSecs button').forEach(x => x.onclick = () => { snapSecs = +x.dataset.s; document.querySelectorAll('#sSecs button').forEach(y => y.classList.toggle('on', y === x)); });
+$('snapFile').onchange = async () => {
+  const f = $('snapFile').files[0]; if (!f) return;
+  try { snapBlob = await shrinkPhoto(f); } catch (e) { toast('x', 'This photo could not be used. Try another one.', 3000); return; }
+  if ($('sPrev').src) URL.revokeObjectURL($('sPrev').src);
+  $('sPrev').src = URL.createObjectURL(snapBlob); $('sErr').textContent = ''; $('sSend').disabled = false;
+  document.querySelectorAll('#sSecs button').forEach(y => y.classList.toggle('on', +y.dataset.s === snapSecs));
+  $('smodal').classList.add('open');
+};
+const snapClose = () => { $('smodal').classList.remove('open'); if ($('sPrev').src) { URL.revokeObjectURL($('sPrev').src); $('sPrev').removeAttribute('src'); } snapBlob = null; };
+$('sCancel').onclick = snapClose;
+$('sSend').onclick = async () => {
+  const p = active; if (!p || !p.real || !snapBlob) return;
+  $('sSend').disabled = true; $('sErr').textContent = '';
+  try {
+    const t = await picToken(); if (!t) throw new Error('Sign in again to send photos');
+    const r = await fetch(`${PHOTOS}/s/${encodeURIComponent(p.uid)}?secs=${snapSecs}`, { method: 'PUT', headers: { authorization: 'Bearer ' + t, 'content-type': snapBlob.type }, body: snapBlob });
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Photo not sent. Check your connection.');
+    const ok = await sendReal(p, '📷 Photo', { s: j.id, d: snapSecs });
+    if (!ok) { fetch(`${PHOTOS}/s/${j.id}`, { method: 'DELETE', headers: { authorization: 'Bearer ' + t } }).catch(() => {}); throw new Error('Photo not sent. Check your connection.'); }
+    snapClose();
+  } catch (e) { $('sErr').textContent = e.message || 'Photo not sent.'; $('sSend').disabled = false; }
+};
+// the viewer: the photo is fetched once (the server deletes it in the same request), shown for its seconds, then thrown away.
+// Screenshots: the Android app blocks them (FLAG_SECURE). A web page cannot block them, so the photo hides whenever the page loses focus,
+// a print-screen key is pressed, and it carries the viewer's name as a watermark.
+let sv = null;
+async function openSnap(m, p, repaint) {
+  if (sv) return;
+  const t = await picToken(); if (!t) return;
+  snapMark(m.snap); repaint();   // once asked, it is gone from the server either way
+  let r; try { r = await fetch(`${PHOTOS}/s/${m.snap}`, { headers: { authorization: 'Bearer ' + t } }); } catch (e) { toast('x', 'Could not load the photo.', 2600); return; }
+  if (!r.ok) { toast('camera', 'This photo was already opened or has expired.', 3000); return; }
+  const url = URL.createObjectURL(await r.blob()), secs = +r.headers.get('x-snap-secs') || m.secs || 5;
+  const box = $('sImg'); box.querySelectorAll('img').forEach(x => x.remove());
+  const img = document.createElement('img'); img.alt = ''; img.draggable = false; img.src = url; box.insertBefore(img, box.firstChild);
+  const who = (me && me.name ? me.name : 'Flyntro') + ' · ' + new Date(nowMs()).toLocaleDateString();
+  $('sWm').innerHTML = Array.from({ length: 40 }, () => '<span>' + esc(who) + '</span>').join('');
+  $('sview').classList.add('open'); $('sview').classList.toggle('hid', document.hidden || !document.hasFocus());
+  const t0 = performance.now(), bar = $('sBarI');
+  sv = { url, end: t0 + secs * 1000, raf: 0 };
+  const tick = () => {
+    if (!sv) return; const left = Math.max(0, sv.end - performance.now());
+    bar.style.width = (left / (secs * 1000) * 100) + '%'; $('sLeft').textContent = Math.ceil(left / 1000) + ' s';
+    if (left <= 0) closeSnap(); else sv.raf = requestAnimationFrame(tick);
+  };
+  tick();
+}
+function closeSnap() {
+  if (!sv) return; cancelAnimationFrame(sv.raf); URL.revokeObjectURL(sv.url); sv = null;
+  $('sImg').querySelectorAll('img').forEach(x => { x.removeAttribute('src'); x.remove(); }); $('sview').classList.remove('open', 'hid');
+}
+$('sClose').onclick = closeSnap;
+const svHide = on => { if (sv) $('sview').classList.toggle('hid', on); };
+addEventListener('blur', () => svHide(true)); addEventListener('focus', () => svHide(false));
+document.addEventListener('visibilitychange', () => svHide(document.hidden));
+addEventListener('keydown', e => { if (sv && (e.key === 'PrintScreen' || e.key === 'Snapshot' || ((e.metaKey || e.ctrlKey) && e.shiftKey))) { svHide(true); toast('lock', 'Screenshots of photos are not allowed.', 2400); } });
+addEventListener('keyup', e => { if (sv && e.key === 'PrintScreen') { try { navigator.clipboard.writeText(''); } catch (x) {} } });
+$('sview').addEventListener('contextmenu', e => e.preventDefault());
+
 function reportReal(p, reason) {
   if (!me || !p.real) return;
   fb.addDoc(fb.collection(fb.db, 'reports'), { from: SESSION.uid, about: p.uid, reason, at: fb.serverTimestamp() }).catch(e => console.warn('report', e));

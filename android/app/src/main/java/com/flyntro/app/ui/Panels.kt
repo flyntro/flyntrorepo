@@ -25,6 +25,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -98,7 +100,7 @@ fun BoxScope.ChatSheet(m: AppModel) {
                 contentPadding = PaddingValues(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 val lastMine = m.messages.indexOfLast { it.who == "me" && !it.id.startsWith("#") && !it.pending }   // ticks are shown once, under the last message I sent
                 m.messages.forEachIndexed { i, it ->
-                    item(key = it.id) { Bubble(it) }
+                    item(key = it.id) { Bubble(it, m) }
                     if (i == lastMine) item(key = "__ticks") {
                         val seen = m.seenOther > 0 && it.at > 0 && it.at <= m.seenOther
                         Box(Modifier.fillMaxWidth().padding(end = 6.dp).offset(y = (-3).dp), contentAlignment = Alignment.CenterEnd) {
@@ -119,6 +121,10 @@ fun BoxScope.ChatSheet(m: AppModel) {
             }
             Text(m.typing, style = Ui.sans(11.sp, 400, Ui.muted), modifier = Modifier.padding(start = 4.dp).defaultMinSize(minHeight = 14.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.height(IntrinsicSize.Min)) {
+                if (p.real) Box(Modifier.width(44.dp).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(Color(0x12FFFFFF)).border(1.dp, Ui.line, RoundedCornerShape(12.dp)).tap { m.snapButton() }, contentAlignment = Alignment.Center) {
+                    Ic("camera", 20.dp, if (m.snapOk) Color(0xFFDCEFFF) else Color(0xFF7F93A8))
+                    if (!m.snapOk) Box(Modifier.align(Alignment.BottomEnd).padding(3.dp).size(15.dp).clip(CircleShape).background(Color(0xFF0A1A2C)), contentAlignment = Alignment.Center) { Ic("lock", 10.dp, Color(0xFFDCEFFF)) }
+                }
                 Field(m.msgInput, { m.msgInput = it }, "Write a message…", Modifier.weight(1f), maxLen = 300, onDone = { m.send() })
                 Box(Modifier.width(48.dp).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(Color(0xFF4C9CFF)).tap { m.send() }, contentAlignment = Alignment.Center) { Ic("send", 18.dp, Color(0xFF06111E)) }
             }
@@ -128,9 +134,22 @@ fun BoxScope.ChatSheet(m: AppModel) {
 }
 
 @Composable
-fun Bubble(it: ChatItem) {
-    when (it.who) {
-        "sys" -> Text(it.text, style = Ui.sans(11.sp, 400, Ui.muted), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+fun Bubble(it: ChatItem, m: AppModel) {
+    when {
+        it.who == "sys" -> Text(it.text, style = Ui.sans(11.sp, 400, Ui.muted), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        it.snap != null -> {   // a chat photo: view once
+            val mine = it.who == "me"; val gone = !mine && it.snap in m.snapSeen
+            BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = if (mine) Alignment.CenterEnd else Alignment.CenterStart) {
+                val shape = if (mine) RoundedCornerShape(14.dp, 14.dp, 4.dp, 14.dp) else RoundedCornerShape(14.dp, 14.dp, 14.dp, 4.dp)
+                var mod = Modifier.widthIn(max = maxWidth * 0.82f).alpha(if (it.pending || gone) 0.6f else 1f).clip(shape)
+                mod = if (mine) mod.background(Color(0xFF2678D8)) else if (gone) mod.background(Color(0x14FFFFFF))
+                    else mod.background(Brush.linearGradient(listOf(Color(0x3333D6FF), Color(0x334C8DFF)))).border(1.dp, Color(0x6666C8FF), shape).tap { m.openSnap(it) }
+                Row(mod.padding(horizontal = 11.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Ic("camera", 17.dp, Color.White); Spacer(Modifier.width(8.dp))
+                    Text(if (mine) "Photo · ${it.secs} s · view once" else if (gone) "Photo opened" else "Tap to view photo · ${it.secs} s", style = Ui.sans(13.sp, if (gone) 400 else 600))
+                }
+            }
+        }
         else -> {
             val mine = it.who == "me"
             BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = if (mine) Alignment.CenterEnd else Alignment.CenterStart) {
@@ -361,6 +380,56 @@ fun Gallery(m: AppModel) {
             }
             Text(p.city + if (p.country.isNotEmpty()) ", " + p.country else "", style = Ui.sans(13.sp, 400, Ui.muted))
             if (p.bio.isNotEmpty()) Text(p.bio, style = Ui.sans(14.sp, 400, Ui.soft).copy(lineHeight = 20.sp), modifier = Modifier.padding(top = 8.dp))
+        }
+    }
+}
+
+/** before sending a chat photo: preview, how many seconds it stays on their screen, send */
+@Composable
+fun SnapSend(m: AppModel) {
+    val d = m.snapDraft ?: return
+    androidx.activity.compose.BackHandler { m.snapDraft = null }
+    Box(Modifier.fillMaxSize().background(Color(0xD9020710)).eatTouches().padding(20.dp), contentAlignment = Alignment.Center) {
+        Column(Modifier.widthIn(max = 380.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFF0A1A2C)).border(1.dp, Ui.line, RoundedCornerShape(18.dp)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("Send a photo", style = Ui.grotesk(17.sp))
+            androidx.compose.foundation.Image(d.preview.asImageBitmap(), null, Modifier.fillMaxWidth().heightIn(max = 300.dp).clip(RoundedCornerShape(12.dp)).background(Color.Black), contentScale = ContentScale.Fit)
+            Text("They can open it once. Choose how long it stays on their screen; after that it is deleted from our server.", style = Ui.sans(12.5.sp, 400, Ui.soft).copy(lineHeight = 18.sp))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (s in com.flyntro.app.data.Photos.SNAP_SECS) {
+                    val on = m.snapSecs == s
+                    Box(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(if (on) Color(0xFF4C9CFF) else Color(0x0AFFFFFF)).border(1.dp, if (on) Color(0xFF4C9CFF) else Ui.line, RoundedCornerShape(10.dp)).tap { m.snapSecs = s }.padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
+                        Text("$s s", style = Ui.sans(14.sp, 700, if (on) Color(0xFF06111E) else Color(0xFFDCEFFF)))
+                    }
+                }
+            }
+            if (m.snapErr.isNotEmpty()) Text(m.snapErr, style = Ui.sans(12.sp, 400, Ui.err))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Btn("Cancel", Modifier.weight(1f)) { m.snapDraft = null }
+                Btn(if (m.snapBusy) "Sending…" else "Send", Modifier.weight(1f), "send", primary = true, enabled = !m.snapBusy) { m.sendSnap() }
+            }
+        }
+    }
+}
+
+/** a chat photo sent to me, shown for its seconds (screenshots are blocked while it is open: FLAG_SECURE, see MainActivity.secure) */
+@Composable
+fun SnapViewer(m: AppModel) {
+    val s = m.snapShow ?: return
+    androidx.activity.compose.BackHandler { m.closeSnap() }
+    var left by remember(s) { mutableStateOf(s.secs * 1000L) }
+    LaunchedEffect(s) {
+        val t0 = System.currentTimeMillis()
+        while (true) { left = s.secs * 1000L - (System.currentTimeMillis() - t0); if (left <= 0) break; kotlinx.coroutines.delay(50) }
+        m.closeSnap()
+    }
+    Box(Modifier.fillMaxSize().background(Color.Black).eatTouches()) {
+        androidx.compose.foundation.Image(s.bmp.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+        Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars)) {
+            Box(Modifier.fillMaxWidth().height(3.dp).background(Color(0x30FFFFFF))) { Box(Modifier.fillMaxWidth((left.coerceAtLeast(0) / (s.secs * 1000f)).coerceIn(0f, 1f)).fillMaxHeight().background(Color.White)) }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("${((left + 999) / 1000).coerceAtLeast(0)} s", style = Ui.sans(13.sp, 600, Color(0xFFDCEFFF)), modifier = Modifier.weight(1f))
+                RoundX("x") { m.closeSnap() }
+            }
         }
     }
 }

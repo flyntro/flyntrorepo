@@ -25,7 +25,7 @@ import org.json.JSONObject
 import kotlin.math.floor
 
 /** One line in the chat. who: me | them | sys */
-class ChatItem(val id: String, val text: String, val who: String, at: Long = 0L, pending: Boolean = false, val still: Boolean = true) {
+class ChatItem(val id: String, val text: String, val who: String, at: Long = 0L, pending: Boolean = false, val still: Boolean = true, val snap: String? = null, val secs: Int = 0) {
     var at by mutableLongStateOf(at)
     var pending by mutableStateOf(pending)
 }
@@ -398,6 +398,7 @@ class AppModel(val act: MainActivity) : WorldUi {
 
     private fun applyMe(d: Map<String, Any?>) {
         me = HashMap(d).also { it["uid"] = uid }; meState.value = me
+        if (snapSeen.isEmpty()) loadSnapSeen()
         w { signedInWithProfile = true; placeAt(num(d["lat"]), num(d["lng"])); highlight() }
         val city = d["city"] as? String ?: ""; val co = d["country"] as? String ?: ""
         if (world.last == null && (world.mode == "intro" || world.mode == "idle")) country("pin", city + if (co.isNotEmpty()) ", $co" else "")
@@ -517,7 +518,7 @@ class AppModel(val act: MainActivity) : WorldUi {
        The newest messages of each person are kept in the chat document itself (r.<uid>, up to 100 each; older ones are removed), so opening a
        chat costs no reads and a message is one write. Chats that older app versions also use (no "rs" flag) keep every message in
        chats/{id}/messages as well; for those the newest 40 are read from there, older ones on tap. */
-    private class CMsg(val id: String, val from: String, val text: String, var t: Long) { var pend = false; var sub = false }
+    private class CMsg(val id: String, val from: String, val text: String, var t: Long) { var pend = false; var sub = false; var snap: String? = null; var secs = 0 }
     private class ChatView(val id: String, val p: Person, val isNew: Boolean, val hello: String) {
         val msgs = HashMap<String, CMsg>(); val items = HashMap<String, ChatItem>(); val okIds = HashSet<String>()
         var oldest: DocumentSnapshot? = null; var floor = Long.MIN_VALUE; var sub = false; var seenUpTo = 0L
@@ -569,7 +570,7 @@ class AppModel(val act: MainActivity) : WorldUi {
             if (arr.size >= ChatDoc.R_KEEP) (arr[0] as? Map<*, *>)?.let { horizon = maxOf(horizon, (it["a"] as? Number)?.toLong() ?: 0L) }   // older messages of this person are no longer in the document
             for (x0 in arr) {
                 val x = x0 as? Map<*, *> ?: continue; val i = x["i"] as? String ?: continue; if (i.isEmpty()) continue
-                val m = cv.msgs.getOrPut(i) { CMsg(i, u, (x["t"] ?: "").toString(), (x["a"] as? Number)?.toLong() ?: 0L) }
+                val m = cv.msgs.getOrPut(i) { CMsg(i, u, (x["t"] ?: "").toString(), (x["a"] as? Number)?.toLong() ?: 0L).also { c -> (x["s"] as? String)?.let { s -> c.snap = s; c.secs = (x["d"] as? Number)?.toInt() ?: 5 } } }
                 if (u == mine) { now.add(i); if (!pend) cv.okIds.add(i); m.pend = pend && i !in cv.okIds }
             }
         }
@@ -628,7 +629,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         out.add(messages.firstOrNull()?.takeIf { it.id == "sys" && it.text == sysText } ?: ChatItem("sys", sysText, "sys"))
         for (m in list) {
             var it = cv.items[m.id]
-            if (it == null) { it = ChatItem(m.id, m.text, if (m.from == uid) "me" else "them", m.t, m.pend, still = !cv.painted); cv.items[m.id] = it; added = true }
+            if (it == null) { it = ChatItem(m.id, m.text, if (m.from == uid) "me" else "them", m.t, m.pend, still = !cv.painted, snap = m.snap, secs = m.secs); cv.items[m.id] = it; added = true }
             else { if (it.pending != m.pend) it.pending = m.pend; if (it.at != m.t) it.at = m.t }
             out.add(it)
         }
@@ -636,6 +637,8 @@ class AppModel(val act: MainActivity) : WorldUi {
         if (out.size != messages.size || out.indices.any { out[it] !== messages[it] }) { messages.clear(); messages.addAll(out) }
         if (!keep && (added || !cv.painted)) scrollToEnd++
         cv.painted = true
+        var mineN = 0; var theirsN = 0; cv.msgs.values.forEach { if (!it.pend) { if (it.from == uid) mineN++ else if (it.from == cv.p.uid) theirsN++ } }
+        snapMine = mineN; snapTheirs = theirsN; snapOk = mineN >= Photos.SNAP_NEED && theirsN >= Photos.SNAP_NEED && ChatDoc.docOnly(realChats[cv.id]?.d ?: cv.d0)
         refreshTicks(cv)
     }
     /** one tick = sent, two ticks = the other person has seen it (their "seen" time is in the chat document, so it costs no extra reads) */
@@ -649,7 +652,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         val cv = seenFor ?: return; seenFor = null; seenJob?.cancel(); seenJob = null
         if (visible) db.collection("chats").document(cv.id).update("seen.$uid", FieldValue.serverTimestamp())
     }
-    private suspend fun sendReal(p: Person, text0: String): Boolean {
+    private suspend fun sendReal(p: Person, text0: String, extra: Map<String, Any> = emptyMap()): Boolean {
         if (me == null) { toast("user", "Finish your profile first", 2600); return false }
         val text = text0.take(500); val mine = uid!!
         val id = chatIdOf(p.uid); val ref = db.collection("chats").document(id)
@@ -657,13 +660,59 @@ class AppModel(val act: MainActivity) : WorldUi {
         return try {
             if (d == null) ensureChat(p)   // (normally the chat document exists: FLY wrote it)
             val mref = ref.collection("messages").document(); val st = FieldValue.serverTimestamp()
-            val (upd, only) = ChatDoc.sendUpdate(d, mine, mref.id, text, Clock.now(), st)
+            val (upd, only) = ChatDoc.sendUpdate(d, mine, mref.id, text, Clock.now(), st, extra)
             scrollToEnd++
             if (only) ref.update(upd).await()
             else { val b = db.batch(); b.set(mref, hashMapOf("from" to mine, "text" to text, "at" to st)); b.update(ref, upd); b.commit().await() }
             true
         } catch (e: CancellationException) { throw e } catch (e: Exception) { toast("x", "Message not sent. Check your connection.", 3000); false }
     }
+    // ---------- chat photos: view once, shown for a few seconds, then gone from the server; unlock after 5 messages from each person ----------
+    var snapMine by mutableIntStateOf(0); var snapTheirs by mutableIntStateOf(0); var snapOk by mutableStateOf(false)
+    class SnapDraft(val bytes: ByteArray, val type: String, val preview: android.graphics.Bitmap)
+    class SnapShow(val bmp: android.graphics.Bitmap, val secs: Int)
+    var snapDraft by mutableStateOf<SnapDraft?>(null); var snapSecs by mutableIntStateOf(5); var snapBusy by mutableStateOf(false); var snapErr by mutableStateOf("")
+    var snapShow by mutableStateOf<SnapShow?>(null)
+    val snapSeen: SnapshotStateList<String> = mutableStateListOf()
+    private val snapPrefs get() = act.getSharedPreferences("flyntro_snaps", android.content.Context.MODE_PRIVATE)
+    private fun loadSnapSeen() { snapSeen.clear(); snapPrefs.getString("seen_$uid", "")?.split(',')?.filter { it.isNotEmpty() }?.let { snapSeen.addAll(it) } }
+    private fun markSnap(id: String) { if (id in snapSeen) return; snapSeen.add(id); while (snapSeen.size > 400) snapSeen.removeAt(0); snapPrefs.edit().putString("seen_$uid", snapSeen.joinToString(",")).apply() }
+    fun snapButton() {
+        val p = active ?: return; if (!p.real) return
+        if (!snapOk) { toast("lock", "Photos unlock after ${Photos.SNAP_NEED} messages from each of you (you ${minOf(snapMine, Photos.SNAP_NEED)}/${Photos.SNAP_NEED}, ${p.name} ${minOf(snapTheirs, Photos.SNAP_NEED)}/${Photos.SNAP_NEED})", 3800); return }
+        act.pickImage { uri ->
+            if (uri == null) return@pickImage
+            scope.launch {
+                try {
+                    val (bytes, type) = Photos.shrink(act, uri)
+                    val bmp = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: throw Exception("bad image")
+                    snapErr = ""; snapBusy = false; snapDraft = SnapDraft(bytes, type, bmp)
+                } catch (e: CancellationException) { throw e } catch (e: Exception) { toast("x", "This photo could not be used. Try another one.", 3000) }
+            }
+        }
+    }
+    fun sendSnap() {
+        val p = active ?: return; val dr = snapDraft ?: return; if (snapBusy) return
+        snapBusy = true; snapErr = ""
+        scope.launch {
+            try {
+                val id = Photos.snapSend(p.uid, snapSecs, dr.bytes, dr.type)
+                if (!sendReal(p, "📷 Photo", mapOf("s" to id, "d" to snapSecs))) { Photos.snapDelete(id); throw Exception("Photo not sent. Check your connection.") }
+                snapDraft = null
+            } catch (e: CancellationException) { throw e } catch (e: Exception) { snapErr = e.message ?: "Photo not sent." } finally { snapBusy = false }
+        }
+    }
+    fun openSnap(it: ChatItem) {
+        val id = it.snap ?: return; if (it.who == "me" || id in snapSeen || snapShow != null) return
+        markSnap(id)   // once asked, it is gone from the server either way
+        scope.launch {
+            val r = try { Photos.snapOpen(id) } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
+            if (r == null) { toast("camera", "This photo was already opened or has expired.", 3000); return@launch }
+            snapShow = SnapShow(r.first, r.second)
+        }
+    }
+    fun closeSnap() { snapShow?.bmp?.recycle(); snapShow = null }
+
     private fun reportReal(p: Person, reason: String) {
         if (me == null || !p.real) return
         db.collection("reports").add(hashMapOf("from" to uid, "about" to p.uid, "reason" to reason, "at" to FieldValue.serverTimestamp()))

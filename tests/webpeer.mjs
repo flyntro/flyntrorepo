@@ -13,7 +13,7 @@ const cut = (a, b) => { const i = main.indexOf(a); const j = main.indexOf(b, i);
 const flyBlock = cut('/* ---------- FLY: pair with people who are searching at the same moment', 'function flyTo(t) {');
 const rtBlock = cut('function toPerson(uid, d) {', 'function presence() {');
 const ensureBlock = cut('async function ensureChat(p) {', 'async function openRealChat(p, isNew) {');
-const sendBlock = cut('async function sendReal(p, text) {', 'function reportReal(p, reason) {');
+const sendBlock = cut('async function sendReal(p, text, extra) {', '/* ----- chat photos: view once');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const out = s => console.log(s);
 const PROJECT = 'demo-flyntro';

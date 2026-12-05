@@ -45,6 +45,15 @@ fun AppScreen(m: AppModel) {
         PinchHint(m)
         ChatSheet(m)
         Gallery(m)
+        SnapSend(m)
+        SnapViewer(m)
+        // no screenshots or screen recording while a photo is on screen (chat photo or profile photos)
+        val act = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
+        val secure = m.snapShow != null || m.gallery != null
+        DisposableEffect(secure) {
+            if (secure) act?.window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE) else act?.window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+            onDispose { }
+        }
         ChatsPanel(m)
         AccountPanel(m)
         SettingsPanel(m)

@@ -45,9 +45,9 @@ object ChatDoc {
         d["age"] is Number && d["lat"] is Number && d["lng"] is Number
     /** The update for one new message of mine (d = the chat document as last seen, st = the server time placeholder), and whether the chat
      *  document alone holds the chat (then no message document is written: one write per message). */
-    fun sendUpdate(d: Map<String, Any?>?, mine: String, msgId: String, text: String, now: Long, st: Any): Pair<HashMap<String, Any>, Boolean> {
+    fun sendUpdate(d: Map<String, Any?>?, mine: String, msgId: String, text: String, now: Long, st: Any, extra: Map<String, Any> = emptyMap()): Pair<HashMap<String, Any>, Boolean> {
         val mineArr = ((d?.get("r") as? Map<*, *>)?.get(mine) as? List<*>)?.filterNotNull() ?: emptyList()
-        val item = mapOf("i" to msgId, "t" to text, "a" to now)
+        val item = mapOf("i" to msgId, "t" to text, "a" to now) + extra   // extra: a chat photo (s = its id, d = seconds)
         val upd = HashMap<String, Any>(); upd["lastText"] = text.take(100); upd["lastFrom"] = mine; upd["lastId"] = msgId; upd["lastAt"] = st; upd["updatedAt"] = st; upd["seen.$mine"] = st
         // add my message to my list in the chat document; now and then the list is cut back to the newest 100
         upd["r.$mine"] = if (mineArr.size >= R_TRIM) mineArr.takeLast(R_KEEP - 1) + item else FieldValue.arrayUnion(item)

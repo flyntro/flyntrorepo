@@ -57,6 +57,7 @@ object Photos {
         val c = URL(BASE + path).openConnection() as HttpURLConnection
         c.requestMethod = method; c.connectTimeout = 10000; c.readTimeout = 20000
         c.setRequestProperty("Authorization", "Bearer $t")
+        appCheck()?.let { c.setRequestProperty("X-Firebase-AppCheck", it) }   // the photo server passes it on to the database (needed once App Check is enforced)
         if (body != null) { c.doOutput = true; c.setRequestProperty("Content-Type", type ?: "application/octet-stream"); c.setFixedLengthStreamingMode(body.size); c.outputStream.use { it.write(body) } }
         try { val code = c.responseCode; code to ((if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.use { it.readText() } ?: "") } finally { c.disconnect() }
     }
@@ -69,4 +70,29 @@ object Photos {
     }
     suspend fun delete(slot: Int) { val (code, _) = call("DELETE", "/p/$slot"); if (code !in 200..299) throw Exception("delete failed") }
     suspend fun deleteAll() { try { call("DELETE", "/me") } catch (e: Exception) { } }
+    private suspend fun appCheck(): String? = try { com.google.firebase.appcheck.FirebaseAppCheck.getInstance().getAppCheckToken(false).await().token.takeIf { it.isNotEmpty() } } catch (e: Exception) { null }
+
+    /* ----- chat photos: view once, shown for a few seconds, then gone from the server. Unlock after 5 messages from each person. ----- */
+    const val SNAP_NEED = 5
+    val SNAP_SECS = listOf(3, 5, 10, 15, 30)
+    /** send a chat photo to one person; returns its id (the server refuses it before 5 + 5 messages) */
+    suspend fun snapSend(to: String, secs: Int, bytes: ByteArray, type: String): String {
+        val (code, txt) = call("PUT", "/s/${Uri.encode(to)}?secs=$secs", bytes, type)
+        val j = try { JSONObject(txt) } catch (e: Exception) { JSONObject() }
+        if (code !in 200..299) throw Exception(j.optString("error", "Photo not sent. Check your connection."))
+        return j.getString("id")
+    }
+    /** open a chat photo sent to me: the server deletes it in the same request. null = already opened or expired. */
+    suspend fun snapOpen(id: String): Pair<Bitmap, Int>? = withContext(Dispatchers.IO) {
+        val t = token() ?: return@withContext null
+        val c = URL("$BASE/s/$id").openConnection() as HttpURLConnection
+        c.connectTimeout = 10000; c.readTimeout = 20000; c.setRequestProperty("Authorization", "Bearer $t")
+        try {
+            if (c.responseCode != 200) return@withContext null
+            val secs = c.getHeaderField("x-snap-secs")?.toIntOrNull() ?: 5
+            val bytes = c.inputStream.use { it.readBytes() }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.let { it to secs }
+        } finally { c.disconnect() }
+    }
+    suspend fun snapDelete(id: String) { try { call("DELETE", "/s/$id") } catch (e: Exception) { } }
 }

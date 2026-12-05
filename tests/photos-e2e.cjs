@@ -55,7 +55,7 @@ async function user(browser, name, gender, lat, lng) {
 
 
 // fake photos.flyntro.com: same API as photos-worker/worker.js; refuses requests without a Firebase token
-const store = new Map(); let calls = { put: 0, get: 0, noAuth: 0 };
+const store = new Map(); let calls = { put: 0, get: 0, noAuth: 0, snapPut: 0, snapGet: 0 }; const snaps = new Map();
 const subOf = h => { try { return JSON.parse(Buffer.from((h || '').replace('Bearer ', '').split('.')[1], 'base64url')).user_id; } catch (e) { return null; } };
 async function photoRoute(ctx) {
   await ctx.route('https://photos.flyntro.com/**', async route => {
@@ -63,6 +63,14 @@ async function photoRoute(ctx) {
     const cors = { 'access-control-allow-origin': 'http://127.0.0.1:' + PORT, 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, PUT, DELETE, OPTIONS' };
     if (q.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
     if (!me) { calls.noAuth++; return route.fulfill({ status: 401, headers: cors, body: '{}' }); }
+    if (seg[1] === 's') {   // chat photos: view once (the real Worker also checks the 5 + 5 messages; see photos-worker/test.mjs)
+      if (q.method() === 'PUT') { calls.snapPut++; const id = require('crypto').randomBytes(16).toString('hex'); snaps.set(id, { to: seg[2], secs: +u.searchParams.get('secs'), body: q.postDataBuffer(), type: q.headers()['content-type'] }); return route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify({ id }) }); }
+      const x = snaps.get(seg[2]);
+      if (q.method() === 'DELETE') { snaps.delete(seg[2]); return route.fulfill({ status: 200, headers: cors, body: '{}' }); }
+      if (!x || x.to !== me) return route.fulfill({ status: 404, headers: { ...cors, 'content-type': 'application/json' }, body: '{}' });
+      snaps.delete(seg[2]); calls.snapGet++;
+      return route.fulfill({ status: 200, headers: { ...cors, 'content-type': x.type, 'x-snap-secs': String(x.secs), 'access-control-expose-headers': 'x-snap-secs' }, body: x.body });
+    }
     if (q.method() === 'PUT') { calls.put++; const ver = Date.now(); store.set(me + '/' + seg[2], { ver, body: q.postDataBuffer(), type: q.headers()['content-type'] }); return route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify({ ver }) }); }
     if (q.method() === 'DELETE') { if (seg[1] === 'me') { for (const k of [...store.keys()]) if (k.startsWith(me + '/')) store.delete(k); } else store.delete(me + '/' + seg[2]); return route.fulfill({ status: 200, headers: cors, body: '{}' }); }
     calls.get++; const x = store.get(seg[2] + '/' + seg[3]);
@@ -105,8 +113,35 @@ async function photoRoute(ctx) {
     await b.click('#galNext'); await sleep(500);
     check(await b.evaluate(() => document.querySelectorAll('#galBar i')[1].classList.contains('on')), 'next photo');
     check(calls.noAuth === 0, 'every photo request carried a sign-in token');
-    // A removes a photo
     await b.click('#galClose');
+    // chat photos: locked until 5 messages from each person
+    check(await b.evaluate(() => { const x = document.getElementById('snapBtn'); return !x.hidden && x.classList.contains('locked'); }), 'camera button is locked at the start');
+    for (let k = 0; k < 5; k++) {
+      for (const [p, w] of [[a, 'A'], [b, 'B']]) { await p.fill('#msg', w + ' message ' + k); await p.click('#send'); await sleep(250); }
+    }
+    await a.waitForFunction(() => !document.getElementById('snapBtn').classList.contains('locked'), null, { timeout: 20000 });
+    await b.waitForFunction(() => !document.getElementById('snapBtn').classList.contains('locked'), null, { timeout: 20000 });
+    check(true, 'camera unlocks for both after 5 + 5 messages');
+    const [fc2] = await Promise.all([a.waitForEvent('filechooser'), a.click('#snapBtn')]);
+    await fc2.setFiles(img);
+    await a.waitForSelector('#smodal.open'); await a.click('#sSecs button[data-s="3"]');
+    await a.screenshot({ path: path.join(os.tmpdir(), 'snap-send.png') });
+    await a.click('#sSend');
+    await a.waitForFunction(() => !document.getElementById('smodal').classList.contains('open'), null, { timeout: 20000 });
+    check(calls.snapPut === 1 && [...snaps.values()][0].secs === 3, 'A sends a 3-second photo');
+    await a.waitForFunction(() => [...document.querySelectorAll('#messages .bubble.snap.mine')].some(e => /3 s/.test(e.textContent)), null, { timeout: 10000 });
+    check(true, 'A sees "Photo · 3 s · view once"');
+    await b.waitForSelector('#messages .bubble.snap.view', { timeout: 20000 });
+    check(true, 'B sees "Tap to view photo"');
+    await b.click('#messages .bubble.snap.view');
+    await b.waitForSelector('#sview.open #sImg img', { timeout: 10000 });
+    check(snaps.size === 0, 'the photo is deleted from the server as soon as B opens it');
+    await b.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await b.screenshot({ path: path.join(os.tmpdir(), 'snap-view.png') });
+    await b.waitForFunction(() => !document.getElementById('sview').classList.contains('open'), null, { timeout: 8000 });
+    check(true, 'the viewer closes by itself after 3 s');
+    check(await b.evaluate(() => !!document.querySelector('#messages .bubble.snap.gone')), 'B sees "Photo opened" and cannot open it again');
+    // A removes a photo
     await a.click('#closeSheet'); await a.evaluate(() => window.openProfile(false));
     await a.click('#pfPics .pic[data-i="2"] .rm');
     await a.waitForFunction(() => !document.querySelector('#pfPics .pic[data-i="2"]').classList.contains('has'), null, { timeout: 10000 });
