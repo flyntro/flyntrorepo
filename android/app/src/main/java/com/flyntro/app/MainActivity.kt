@@ -49,6 +49,8 @@ class MainActivity : ComponentActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         window.attributes = window.attributes.apply { layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES }
         immersive()
+        // App Check (Play Integrity): proves to Firebase that requests come from the real Flyntro app; bots and scripts get nothing once it is enforced in the console
+        if (!BuildConfig.DEBUG) try { com.google.firebase.appcheck.FirebaseAppCheck.getInstance().installAppCheckProviderFactory(com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory.getInstance()) } catch (e: Exception) { }
         Fonts.init(assets); Avatars.init(this)
         Thread { try { Countries.load(this) } catch (e: Exception) { } }.start()   // country shapes (names on the map, "which country is this"): off the main thread
         model = AppModel(this)

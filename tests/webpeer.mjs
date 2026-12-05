@@ -22,8 +22,9 @@ const dummyEl = () => ({ classList: { add() {}, remove() {}, toggle() {}, contai
 const app = initializeApp({ apiKey: 'fake-key', projectId: PROJECT, authDomain: PROJECT + '.firebaseapp.com' }, 'peer');
 const auth = A.getAuth(app); A.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
 const db = F.initializeFirestore(app, {}); F.connectFirestoreEmulator(db, '127.0.0.1', 8080);
+const verifyEmail = async uid => { const r = await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:update?key=fake-key', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ localId: uid, emailVerified: true }) }); if (!r.ok) throw Error('verify email ' + r.status); };   // the rules only let confirmed emails write
 const cred = await A.createUserWithEmailAndPassword(auth, name.toLowerCase() + '.' + Date.now() + '@test.dev', 'password123');
-const uid = cred.user.uid;
+const uid = cred.user.uid; await verifyEmail(uid); await cred.user.getIdToken(true);
 await F.setDoc(F.doc(db, 'users', uid), { name, age: 31, gender, city: 'London', country: 'United Kingdom', lat: 51.51, lng: -0.13, bio: 'web peer', photo: '', lastSeen: F.serverTimestamp() });
 let paired = null;
 const store = new Map();

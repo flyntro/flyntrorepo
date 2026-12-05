@@ -7,11 +7,19 @@ service cloud.firestore {
 
     function signedIn() { return request.auth != null; }
     function isMe(uid) { return signedIn() && request.auth.uid == uid; }
+    // Against fake accounts: the email must be confirmed (Google accounts always are) and must not be a throwaway address.
+    // The same list of throwaway services is in index.html (TEMP_MAIL) and the Android app (Accounts.kt).
+    function realMail() {
+      return request.auth.token.get('email_verified', false) == true
+        && !request.auth.token.get('email', '').lower().matches('.*@([a-z0-9-]+[.])*(mailinator[.]com|guerrillamail[.]com|guerrillamail[.]net|guerrillamail[.]org|guerrillamailblock[.]com|sharklasers[.]com|grr[.]la|10minutemail[.]com|10minutemail[.]net|temp-mail[.]org|temp-mail[.]io|tempmail[.]com|tempmail[.]net|tempmail[.]dev|tempmailo[.]com|tmpmail[.]org|tmpmail[.]net|throwawaymail[.]com|yopmail[.]com|yopmail[.]net|yopmail[.]fr|getnada[.]com|nada[.]email|trashmail[.]com|trashmail[.]de|dispostable[.]com|maildrop[.]cc|mailnesia[.]com|mohmal[.]com|emailondeck[.]com|fakeinbox[.]com|tempail[.]com|mintemail[.]com|mailcatch[.]com|spamgourmet[.]com|1secmail[.]com|1secmail[.]org|1secmail[.]net|minuteinbox[.]com|burnermail[.]io|moakt[.]com|tempr[.]email|discard[.]email|mail[.]tm|inboxkitten[.]com|emailfake[.]com|crazymailing[.]com|mytemp[.]email|dropmail[.]me|tempinbox[.]com|spambox[.]us|getairmail[.]com|mailpoof[.]com|tempmailaddress[.]com|fakemail[.]net|emailtemporanea[.]com|luxusmail[.]org|internxt[.]com|byom[.]de|mail7[.]io|33mail[.]com|anonaddy[.]me|mailsac[.]com)$');
+    }
+    function trusted() { return signedIn() && realMail(); }
+    function trustedMe(uid) { return isMe(uid) && realMail(); }
 
     // Public profile of every user: first name, age, gender, city and city coordinates, bio, photo, lastSeen
     match /users/{uid} {
       allow read: if signedIn();
-      allow create, update: if isMe(uid)
+      allow create, update: if trustedMe(uid)
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 40
         && request.resource.data.gender in ['f', 'm']
@@ -26,7 +34,7 @@ service cloud.firestore {
     // Removed when the search stops or ends; "at" can only be refreshed every 20 seconds, so nobody can hammer the database.
     match /queue/{uid} {
       allow read: if signedIn();
-      allow create: if isMe(uid)
+      allow create: if trustedMe(uid)
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 40
         && request.resource.data.gender in ['f', 'm']
@@ -34,7 +42,7 @@ service cloud.firestore {
         && request.resource.data.age >= 18 && request.resource.data.age <= 99
         && request.resource.data.lat is number && request.resource.data.lng is number
         && request.resource.data.at == request.time;
-      allow update: if isMe(uid)
+      allow update: if trustedMe(uid)
         && request.resource.data.at == request.time
         && request.time > resource.data.at + duration.value(20, 's');
       allow delete: if isMe(uid);
@@ -43,19 +51,19 @@ service cloud.firestore {
     // A chat between exactly two users. The id is the two user ids sorted and joined with "_".
     match /chats/{chatId} {
       allow read: if signedIn() && (resource == null || request.auth.uid in resource.data.members);
-      allow create: if signedIn()
+      allow create: if trusted()
         && request.resource.data.members is list
         && request.resource.data.members.size() == 2
         && request.auth.uid in request.resource.data.members
         && chatId == request.resource.data.members[0] + '_' + request.resource.data.members[1];
-      allow update: if signedIn()
+      allow update: if trusted()
         && request.auth.uid in resource.data.members
         && request.resource.data.members == resource.data.members;
 
       match /messages/{msgId} {
         allow read: if signedIn()
           && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members;
-        allow create: if signedIn()
+        allow create: if trusted()
           && request.resource.data.from == request.auth.uid
           && request.resource.data.keys().hasOnly(['from', 'text', 'at'])
           && request.resource.data.text is string

@@ -54,6 +54,7 @@ Single file: HTML, CSS, then one `<script type="module">` (Three.js from CDN, to
 - Labels scale down when zoomed out and fade near the globe edge so they stay inside the globe.
 - The shallow-water outline along coasts was removed on purpose (owner didn't like it).
 - Chat is full screen on phones (<900px), side panel on desktop.
+- **Against fake accounts (owner, 2026-12-05, both apps)**: (1) email/password accounts must confirm their email (verification email at sign-up; `#mailGate` / Android `MailGate` locks the app until the link is opened; Google accounts are verified already); (2) **App Check**: Android installs Play Integrity in release/play builds; web reads `APP_CHECK_KEY` (reCAPTCHA v3 site key, still null). Not enforced until the owner registers the apps in Firebase console -> App Check and presses Enforce – **enforcing breaks the sideloaded APK from flyntro.com** (Play Integrity only trusts Play installs); (3) throwaway email services are refused at sign-up and in the rules (same list in `TEMP_MAIL` in index.html, `data/Accounts.kt`, `realMail()` in `firestore.rules`); (4) Android refuses mock (fake GPS) locations (`Places.isMock`). Rules: writes to users/queue/chats/messages need `email_verified == true` and a non-throwaway email. Test: `node tests/fakes.mjs`; the other emulator tests confirm their emails through the Auth emulator REST API.
 - Report and block is **one** button (flag icon in the chat header). Blocked people are never met again and their chat is deleted.
 
 ## Status (last updated 2026-12-03)

@@ -37,7 +37,7 @@ class ChatRow(val p: Person, val title: String, val sub: String, val unread: Boo
 /** Everything the web app's script does outside the 3D scene: accounts, profile, location, FLY pairing, chats. */
 class AppModel(val act: MainActivity) : WorldUi {
     companion object {
-        const val LEGAL_VERSION = "2026-12-03"
+        const val LEGAL_VERSION = "2026-12-05"
         const val SITE = "https://flyntro.com/"
         /** "Online" = active in the last 25 minutes (the profile's lastSeen is written at most every 20 minutes while the app is open) */
         const val ONLINE_MS = 25 * 60 * 1000L; const val PRESENCE_EVERY = 20 * 60 * 1000L
@@ -96,6 +96,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     var filtersOpen by mutableStateOf(false)
     var reportOpen by mutableStateOf(false)
     var confirmDelete by mutableStateOf(false)
+    var mailGate by mutableStateOf(false); var mailMsg by mutableStateOf(""); var mailMsgOk by mutableStateOf(false)
     var gateOn by mutableStateOf(false); var gateMsg by mutableStateOf(""); var gateBtn by mutableStateOf("ALLOW LOCATION")
     var myPlace by mutableStateOf<Place?>(null)
     var me: Map<String, Any?>? = null
@@ -383,6 +384,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         rtRetryJob?.cancel(); rtRetryJob = null
         scope.launch {
             try { locEarly?.await() } catch (e: CancellationException) { throw e } catch (e: Exception) { }   // the app stays locked until location is allowed
+            requireVerified()   // and until an email/password account has confirmed its email (the database rules require it too)
             val snap = try { db.collection("users").document(uid!!).get().await() } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
             // never show "create your profile" because of a network error (or an old copy on this phone that says there is none)
             if (snap == null || (!snap.exists() && snap.metadata.isFromCache)) { rtRetry("Your profile could not load. Check your connection."); return@launch }
@@ -502,6 +504,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     fun onResume() {
         visible = true; resumeUpdate()
         if (uid == null) return
+        if (mailGate) mailCheck(false)   // back from the email app: check the link at once
         if (rtRetryJob != null) realtimeInit()
         presence(); flyer?.resume()   // a search that paused in the background goes on
         chatView?.let { chatFromDoc(it) }   // messages that came in meanwhile are now seen
@@ -693,6 +696,32 @@ class AppModel(val act: MainActivity) : WorldUi {
     }
 
     // ---------- location: required, from the device, shown as a city only ----------
+    // ---------- email verification gate (Google accounts are verified already) ----------
+    private var mailWait: CompletableDeferred<Boolean>? = null
+    private suspend fun requireVerified() {
+        val u = auth.currentUser ?: return
+        if (u.isEmailVerified) return
+        mailMsg = ""; mailGate = true
+        val poll = scope.launch { while (true) { delay(6000); if (visible) mailCheck(false) } }   // notices the click on the link by itself
+        try {
+            while (true) {
+                val wt = CompletableDeferred<Boolean>(); mailWait = wt
+                val manual = wt.await()
+                try { auth.currentUser?.reload()?.await() } catch (e: CancellationException) { throw e } catch (e: Exception) { }
+                val cu = auth.currentUser
+                if (cu != null && cu.isEmailVerified) { try { cu.getIdToken(true).await() } catch (e: Exception) { }; mailGate = false; return }
+                if (manual) { mailMsgOk = false; mailMsg = "Not verified yet. Open the link in the email from Flyntro (check spam too), then tap the button again." }
+            }
+        } finally { poll.cancel(); mailWait = null }
+    }
+    fun mailCheck(manual: Boolean) { mailWait?.complete(manual) }
+    fun mailResend() {
+        scope.launch {
+            try { auth.currentUser?.sendEmailVerification()?.await(); mailMsgOk = true; mailMsg = "Email sent again. Check your inbox and spam folder." }
+            catch (e: CancellationException) { throw e } catch (e: Exception) { mailMsgOk = false; mailMsg = authErr(e) }
+        }
+    }
+
     private var gateWait: CompletableDeferred<Unit>? = null
     private var locBusy: Deferred<Place>? = null
     var lastLocCheck = 0L
@@ -708,6 +737,7 @@ class AppModel(val act: MainActivity) : WorldUi {
                     if (!act.hasLocationPermission()) { if (!act.askLocationPermission()) throw Places.LocError(1) }
                     if (!Places.gpsOn(act)) throw Places.LocError(2)
                     val pos = Places.position(act)
+                    if (Places.isMock(pos)) throw Places.LocError(3)   // fake GPS apps are not allowed
                     val place = Places.placeFromCoords(pos.latitude, pos.longitude) ?: throw Places.LocError(-1)
                     myPlace = place; gateOn = false; lastLocCheck = System.currentTimeMillis()
                     w { placeAt(place.lat, place.lng) }
@@ -717,6 +747,7 @@ class AppModel(val act: MainActivity) : WorldUi {
                     val code = (e as? Places.LocError)?.code ?: 2
                     gateDenied = code == 1
                     gateMsg = if (code == 1) "Location is blocked for Flyntro. Tap the button below, open Permissions, set Location to \"Allow\", then come back here."
+                        else if (code == 3) "Flyntro cannot use a fake location. Turn off any fake GPS or mock location app (and \"Select mock location app\" in Developer options), then try again."
                         else "We could not find your location. Turn on your phone's location (GPS) and check your internet connection, then try again."
                     gateBtn = if (code == 1) "OPEN SETTINGS" else "ALLOW LOCATION"
                     gateOn = true
@@ -755,6 +786,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     suspend fun signup(name: String, email: String, pw: String) {
         val c = auth.createUserWithEmailAndPassword(email, pw).await()
         c.user?.updateProfile(UserProfileChangeRequest.Builder().setDisplayName(name).build())?.await()
+        try { c.user?.sendEmailVerification()?.await() } catch (e: Exception) { }
     }
     suspend fun login(email: String, pw: String) { auth.signInWithEmailAndPassword(email, pw).await() }
     suspend fun google(idToken: String) { auth.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null)).await() }

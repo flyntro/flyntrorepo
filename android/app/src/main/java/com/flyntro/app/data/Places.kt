@@ -59,6 +59,10 @@ object Places {
         return try { lm.isProviderEnabled(LocationManager.GPS_PROVIDER) || lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER) } catch (e: Exception) { true }
     }
 
+    /** true when the position comes from a fake GPS / mock location app */
+    @Suppress("DEPRECATION")
+    fun isMock(l: Location): Boolean = if (android.os.Build.VERSION.SDK_INT >= 31) l.isMock else l.isFromMockProvider
+
     @SuppressLint("MissingPermission")
     suspend fun position(ctx: Context, maxAgeMs: Long = 60000): Location {
         val fused = LocationServices.getFusedLocationProviderClient(ctx)

@@ -64,6 +64,15 @@ class FlyEmulatorTest {
         }
     }
 
+    /** the rules only let confirmed emails write: confirm it in the Auth emulator */
+    private fun verifyEmail(uid: String) {
+        (URL("http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:update?key=fake-key").openConnection() as HttpURLConnection).run {
+            requestMethod = "POST"; doOutput = true; setRequestProperty("content-type", "application/json"); setRequestProperty("authorization", "Bearer owner")
+            outputStream.use { it.write("{\"localId\":\"$uid\",\"emailVerified\":true}".toByteArray()) }
+            assertEquals(200, responseCode)
+        }
+    }
+
     private fun run(webDelay: Long, androidDelay: Long) {
         assumeTrue("emulators are not running", up(8080) && up(9099) && File(peerScript).exists())
         (URL("http://127.0.0.1:8080/emulator/v1/projects/demo-flyntro/databases/(default)/documents").openConnection() as HttpURLConnection).run { requestMethod = "DELETE"; responseCode }
@@ -74,6 +83,7 @@ class FlyEmulatorTest {
         val db = FirebaseFirestore.getInstance(app); db.useEmulator("127.0.0.1", 8080)
         db.firestoreSettings = FirebaseFirestoreSettings.Builder().setLocalCacheSettings(MemoryCacheSettings.newBuilder().build()).build()
         val uid = await(auth.createUserWithEmailAndPassword("andy${System.nanoTime()}@test.dev", "password123")).user!!.uid
+        verifyEmail(uid); await(auth.currentUser!!.getIdToken(true))
         val card = mapOf<String, Any>("name" to "Andy", "age" to 29L, "gender" to "m", "city" to "Pristina", "country" to "Kosovo", "lat" to 42.66, "lng" to 21.17, "bio" to "android", "photo" to "")
         await(db.collection("users").document(uid).set(card + ("lastSeen" to FieldValue.serverTimestamp())))
         val search = mapOf<String, Any>("pref" to "all", "ageMin" to 18, "ageMax" to 99, "mode" to "all", "countries" to emptyList<String>(), "avoid" to emptyList<String>())
@@ -133,6 +143,7 @@ class FlyEmulatorTest {
         val db = FirebaseFirestore.getInstance(app); db.useEmulator("127.0.0.1", 8080)
         db.firestoreSettings = FirebaseFirestoreSettings.Builder().setLocalCacheSettings(MemoryCacheSettings.newBuilder().build()).build()
         val uid = await(auth.createUserWithEmailAndPassword("solo${System.nanoTime()}@test.dev", "password123")).user!!.uid
+        verifyEmail(uid); await(auth.currentUser!!.getIdToken(true))
         val card = mapOf<String, Any>("name" to "Solo", "age" to 40L, "gender" to "f", "city" to "Tirana", "country" to "Albania", "lat" to 41.33, "lng" to 19.82, "bio" to "", "photo" to "")
         val search = mapOf<String, Any>("pref" to "all", "ageMin" to 18, "ageMax" to 99, "mode" to "all", "countries" to emptyList<String>(), "avoid" to emptyList<String>())
         val scope = MainScope(); var stopped = 0

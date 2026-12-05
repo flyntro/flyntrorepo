@@ -19,8 +19,8 @@ android {
         minSdk = 26
         targetSdk = 37
         // CI (Google Play workflow) passes -PversionCode / -PversionName; local builds keep these fixed values
-        versionCode = providers.gradleProperty("versionCode").map { it.toInt() }.getOrElse(32)
-        versionName = providers.gradleProperty("versionName").getOrElse("1.14.1")
+        versionCode = providers.gradleProperty("versionCode").map { it.toInt() }.getOrElse(33)
+        versionName = providers.gradleProperty("versionName").getOrElse("1.15.0")
         buildConfigField("boolean", "SELF_UPDATE", "true")   // the downloadable APK updates itself; the Google Play build must not (Play policy)
     }
     signingConfigs {
@@ -68,6 +68,7 @@ dependencies {
     implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
     implementation("com.google.firebase:firebase-auth")
     implementation("com.google.firebase:firebase-firestore")
+    implementation("com.google.firebase:firebase-appcheck-playintegrity")   // App Check: only the real app (from Google Play) may use the database once enforced
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.11.0")
 
     implementation("com.google.android.gms:play-services-location:21.4.0")

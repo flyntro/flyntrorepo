@@ -36,6 +36,12 @@ async function user(browser, name, gender, lat, lng) {
   await p.fill('#aName', name); await p.fill('#aEmail', name.toLowerCase() + Date.now() + '@test.dev'); await p.fill('#aPass', 'password123');
   await p.check('#chkAge'); await p.check('#chkTerms');
   await Promise.all([p.waitForNavigation({ timeout: 60000 }), p.click('#aSubmit')]);
+  // new email accounts must confirm their email first: the gate shows, we confirm it in the Auth emulator, the gate notices by itself
+  await p.waitForFunction(() => !document.getElementById('mailGate').hidden, null, { timeout: 90000 });
+  const uid = await p.evaluate(() => window.__fb.auth.currentUser.uid);
+  const r = await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:update?key=fake-key', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ localId: uid, emailVerified: true }) });
+  if (!r.ok) throw Error('verify email ' + r.status);
+  await p.click('#mailBtn');
   await p.waitForSelector('#profile.open', { timeout: 90000 });
   await p.fill('#pfAge', '30'); await p.click(`#pfGender button[data-v="${gender}"]`);
   await p.check('#pfAge18'); await p.check('#pfTerms');

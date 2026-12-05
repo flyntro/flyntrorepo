@@ -7,7 +7,7 @@ p,li{color:#c3d6e8}.muted{color:#8fa7bc;font-size:14px}.back{display:inline-bloc
 .note{background:#0c2036;border:1px solid #2c4a66;border-radius:12px;padding:12px 14px;font-size:14px}
 </style></head><body><main><a class="back" href="./">← Back to Flyntro</a>
 <h1>Privacy Policy</h1>
-<p class="muted">Last updated: December 3, 2026</p>
+<p class="muted">Last updated: December 5, 2026</p>
 
 <h2>1. Summary</h2>
 <p>Flyntro is available as a web app and as an <b>Android app</b>. Both use the same accounts and the same data, and this policy covers both. To use Flyntro you create an account with your email and a password, or with your Google account. You then fill in a short <b>public profile</b> (first name, age, gender, city and a few optional words about you) so other people can meet you. Your chats with real people are stored <b>on our servers</b> so both of you can read them on any device. Some settings stay <b>on your device</b>. We record that you confirmed you are 18 or older and that you accepted the Terms and this Policy (with the date and the version of the documents).</p>
@@ -16,6 +16,7 @@ p,li{color:#c3d6e8}.muted{color:#8fa7bc;font-size:14px}.back{display:inline-bloc
 <ul>
 <li><b>Email and password</b> – to create your account and let you log in or reset your password. Accounts are handled by <b>Firebase Authentication</b> (Google). We never see your password; it is stored only in protected form by that service;</li>
 <li><b>Google sign-in</b> – if you choose "Continue with Google", Google shares your name, email address and profile photo with us;</li>
+<li><b>Email confirmation</b> – if you sign up with email and password, Firebase sends a confirmation link to your address. Until you open it you cannot use FLY, chat or save a profile. Addresses from throwaway (temporary) email services are not accepted. Accounts created with Google are confirmed by Google already;</li>
 <li><b>Age and agreement record</b> – the 18+ confirmation, the acceptance date and the version of the Terms and Policy.</li>
 </ul>
 
@@ -42,12 +43,13 @@ p,li{color:#c3d6e8}.muted{color:#8fa7bc;font-size:14px}.back{display:inline-bloc
 <p>This data stays in your browser or app storage. You can delete it by clearing the site data or uninstalling the app. The Android app also keeps a cache of your profile and chats on the phone so it opens faster.</p>
 
 <h2>6. Location</h2>
-<p><b>Location is required to use Flyntro.</b> When you sign in, your device asks for permission to use its location (GPS). In the Android app this is the Android location permission, read through Google Play services. If you do not allow it, the app stays locked until you do. The exact position is used only to find the name of your city and is <b>never stored by us</b>. Only your city, its country and the approximate coordinates of the city (rounded) are saved in your profile and shown to other users. Your city is checked again when you open the app, so it stays correct when you travel.</p>
+<p><b>Location is required to use Flyntro.</b> When you sign in, your device asks for permission to use its location (GPS). In the Android app this is the Android location permission, read through Google Play services. If you do not allow it, the app stays locked until you do. The exact position is used only to find the name of your city and is <b>never stored by us</b>. Only your city, its country and the approximate coordinates of the city (rounded) are saved in your profile and shown to other users. Your city is checked again when you open the app, so it stays correct when you travel. To stop fake profiles, the Android app also checks whether the position comes from a fake-location (mock location) app and, if so, does not accept it; this check happens on your device and nothing about it is stored.</p>
 
 <h2>7. Third-party services</h2>
 <p>To work, the app uses or loads files from other services. When it does, these services can see your IP address and device information, as with any website:</p>
 <ul>
 <li><b>Google Firebase</b> (Authentication and Cloud Firestore, files from gstatic.com) – accounts, profiles, chats and reports;</li>
+<li><b>Firebase App Check</b> with <b>Google Play Integrity</b> (Android app) and, on the website, <b>Google reCAPTCHA</b> – protection against bots and fake accounts: when the app talks to our database, Google checks that the request comes from the genuine Flyntro app on a real device or browser. For this Google receives technical signals about the app, the device or browser and the request. It does not receive your chats or your profile;</li>
 <li><b>Google</b> – sign-in with Google and profile photos (googleusercontent.com);</li>
 <li><b>jsDelivr and unpkg</b> – 3D library and map data;</li>
 <li><b>Google Fonts</b> – fonts;</li>

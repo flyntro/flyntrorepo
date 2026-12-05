@@ -14,6 +14,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const PROJECT = 'demo-flyntro';
 async function wipe() { await fetch(`http://127.0.0.1:8080/emulator/v1/projects/${PROJECT}/databases/(default)/documents`, { method: 'DELETE' }); }
 
+const verifyEmail = async uid => { const r = await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:update?key=fake-key', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ localId: uid, emailVerified: true }) }); if (!r.ok) throw Error('verify email ' + r.status); };   // the rules only let confirmed emails write
 let nClient = 0;
 const flights = [];   // {from, to, t}
 const dummyEl = () => ({ classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } }, innerHTML: '', textContent: '', style: {} });
@@ -23,7 +24,7 @@ async function makeClient(name, opts = {}) {
   const auth = A.getAuth(app); A.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
   const db = F.initializeFirestore(app, {}); F.connectFirestoreEmulator(db, '127.0.0.1', 8080);
   const cred = await A.createUserWithEmailAndPassword(auth, name.toLowerCase() + '.' + Date.now() + Math.random().toString(36).slice(2, 6) + '@test.dev', 'password123');
-  const uid = cred.user.uid;
+  const uid = cred.user.uid; await verifyEmail(uid); await cred.user.getIdToken(true);
   const store = new Map(), docL = [], winL = [];
   const env = {
     fb: Object.assign({ auth, db }, A, F),

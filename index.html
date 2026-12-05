@@ -13,7 +13,7 @@
 <title>Flyntro: Meet Someone Anywhere in the World</title>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261205001536';
+window.APP_VERSION='20261205003445';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -303,6 +303,14 @@ body.flying .status{opacity:0}   /* no chips while the jet flies: only the globe
   <button class="fly" id="locBtn" type="button"><i data-i="pin"></i>ALLOW LOCATION</button>
   <div class="legal"><a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a></div>
 </div></div>
+<div class="overlay solid" id="mailGate" hidden style="z-index:31"><div class="intro">
+  <div class="mark"><i data-i="check"></i></div>
+  <h1>VERIFY YOUR EMAIL</h1>
+  <p>We sent a link to <b id="mailTo"></b>. Open it to confirm that the email is yours, then come back here. This keeps Flyntro free of fake accounts.</p>
+  <p id="mailMsg" style="color:#ffb3b3"></p>
+  <button class="fly" id="mailBtn" type="button"><i data-i="check"></i>I VERIFIED MY EMAIL</button>
+  <div class="legal"><a href="#" id="mailResend">Send the email again</a> · <a href="#" id="mailOut">Log out</a></div>
+</div></div>
 <div class="toast glass" id="toast"></div>
 <div class="toast glass" id="pinchHint"></div>
 <div class="rmodal" id="fmodal"><div class="rbox fbox">
@@ -434,7 +442,9 @@ const FIREBASE_CONFIG = {
 };
 // Firebase App Check (blocks bots and copies of the app from using your quota): create a reCAPTCHA v3 key, register it in Firebase console -> App Check, paste the site key here.
 const APP_CHECK_KEY = null;
-const LEGAL_VERSION = '2026-12-03';   // change this date every time terms.html or privacy.html change
+const LEGAL_VERSION = '2026-12-05';   // change this date every time terms.html or privacy.html change
+// throwaway email services are not allowed (the same list is in firestore.rules and android Accounts.kt)
+const TEMP_MAIL = /@([a-z0-9-]+\.)*(mailinator\.com|guerrillamail\.com|guerrillamail\.net|guerrillamail\.org|guerrillamailblock\.com|sharklasers\.com|grr\.la|10minutemail\.com|10minutemail\.net|temp-mail\.org|temp-mail\.io|tempmail\.com|tempmail\.net|tempmail\.dev|tempmailo\.com|tmpmail\.org|tmpmail\.net|throwawaymail\.com|yopmail\.com|yopmail\.net|yopmail\.fr|getnada\.com|nada\.email|trashmail\.com|trashmail\.de|dispostable\.com|maildrop\.cc|mailnesia\.com|mohmal\.com|emailondeck\.com|fakeinbox\.com|tempail\.com|mintemail\.com|mailcatch\.com|spamgourmet\.com|1secmail\.com|1secmail\.org|1secmail\.net|minuteinbox\.com|burnermail\.io|moakt\.com|tempr\.email|discard\.email|mail\.tm|inboxkitten\.com|emailfake\.com|crazymailing\.com|mytemp\.email|dropmail\.me|tempinbox\.com|spambox\.us|getairmail\.com|mailpoof\.com|tempmailaddress\.com|fakemail\.net|emailtemporanea\.com|luxusmail\.org|internxt\.com|byom\.de|mail7\.io|33mail\.com|anonaddy\.me|mailsac\.com)$/i;
 const LS = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
 const SESSION = LS.get('flyntro_session', null);
 const toHex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -467,7 +477,7 @@ const authErr = e => AUTH_ERR[e && e.code] || (e && e.message) || 'Something wen
 const Auth = {
   async signup(name, email, pw) {
     const accepted = { terms: LEGAL_VERSION, age18: true, at: new Date().toISOString() };
-    if (FIREBASE_CONFIG) { const f = await fbInit(); const c = await f.createUserWithEmailAndPassword(f.auth, email, pw); await f.updateProfile(c.user, { displayName: name }); return { uid: c.user.uid, name, email, accepted }; }
+    if (FIREBASE_CONFIG) { const f = await fbInit(); const c = await f.createUserWithEmailAndPassword(f.auth, email, pw); await f.updateProfile(c.user, { displayName: name }); try { await f.sendEmailVerification(c.user); } catch (e) {} return { uid: c.user.uid, name, email, accepted }; }
     const db = LS.get('flyntro_accounts', {}); const k = email.toLowerCase();
     if (db[k]) throw { code: 'auth/email-already-in-use' };
     const salt = toHex(crypto.getRandomValues(new Uint8Array(16)));
@@ -526,6 +536,7 @@ const Auth = {
     const email = $('aEmail').value.trim(), pw = $('aPass').value;
     if (mode === 'signup' && !$('aName').value.trim()) return 'Type your first name.';
     if (!/^\S+@\S+\.\S+$/.test(email)) return 'Type a valid email address.';
+    if (mode === 'signup' && TEMP_MAIL.test(email)) return 'Please use your real email address, not a temporary one.';
     if (mode === 'signup' && pw.length < 8) return 'The password needs at least 8 characters.';
     if (!pw) return 'Type your password.';
     if (mode === 'signup' && !$('chkAge').checked) return 'Please confirm that you are 18 or older.';
@@ -1933,6 +1944,7 @@ async function realtimeInit() {
   const user = await new Promise(res => { const un = f.onAuthStateChanged(f.auth, u => { un(); res(u); }); });
   if (!user || user.uid !== SESSION.uid) { await Auth.logout(); location.reload(); return; }   // old device-only account or expired sign-in
   await locEarly;   // the app stays locked until location is allowed
+  await requireVerified(f);   // and until an email/password account has confirmed its email (the database rules require it too)
   let snap;
   try { snap = await f.getDoc(f.doc(f.db, 'users', user.uid)); }
   catch (e) { console.warn('profile read', e); return rtRetry('Your profile could not load. Check your connection.'); }   // (never show "create your profile" because of a network error)
@@ -1940,6 +1952,24 @@ async function realtimeInit() {
   if (snap.exists()) { setMe(snap.data()); startRealtime(); syncLocation(); }
   else openProfile(true);
 }
+// ---------- email verification gate (Google accounts are verified already) ----------
+let mailPoke = null, mailT = null;
+async function requireVerified(f) {
+  const u = f.auth.currentUser; if (!u || u.emailVerified) return;
+  $('mailTo').textContent = u.email || 'your email'; $('mailMsg').textContent = ''; $('mailGate').hidden = false;
+  mailT = setInterval(() => { if (!document.hidden && mailPoke) mailPoke(false); }, 6000);   // notices the click on the link by itself
+  for (;;) {
+    const manual = await new Promise(res => { mailPoke = res; });
+    try { await f.auth.currentUser.reload(); } catch (e) {}
+    const cu = f.auth.currentUser;
+    if (cu && cu.emailVerified) { try { await cu.getIdToken(true); } catch (e) {} clearInterval(mailT); mailPoke = null; $('mailGate').hidden = true; return; }
+    if (manual) $('mailMsg').style.color = '', $('mailMsg').textContent = 'Not verified yet. Open the link in the email from Flyntro (check spam too), then tap the button again.';
+  }
+}
+$('mailBtn').onclick = () => mailPoke && mailPoke(true);
+$('mailResend').onclick = async e => { e.preventDefault(); try { await fb.sendEmailVerification(fb.auth.currentUser); $('mailMsg').style.color = '#9fe6b0'; $('mailMsg').textContent = 'Email sent again. Check your inbox and spam folder.'; } catch (er) { $('mailMsg').style.color = ''; $('mailMsg').textContent = authErr(er); } };
+$('mailOut').onclick = async e => { e.preventDefault(); await Auth.logout(); location.reload(); };
+document.addEventListener('visibilitychange', () => { if (!document.hidden && mailPoke) mailPoke(false); });
 function rtRetry(msg) {   // try again in 5 s, 10 s, 20 s … (at most 2 minutes), or as soon as the phone is back online; the message shows only once
   if (!rtTry) toast('x', msg, 3500);
   const wait = Math.min(120000, 5000 * 2 ** rtTry++); let done = false;

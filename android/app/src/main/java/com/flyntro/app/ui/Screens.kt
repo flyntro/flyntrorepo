@@ -53,6 +53,7 @@ fun AppScreen(m: AppModel) {
         if (m.confirmDelete) ConfirmDelete(m)
         StartOverlay(m)
         if (m.gateOn) LocationGate(m)
+        if (m.mailGate) MailGate(m)
         if (com.flyntro.app.BuildConfig.SELF_UPDATE) m.updateUrl?.let { UpdateDialog(m, it) }
     }
 }
@@ -192,6 +193,7 @@ fun AuthBox(m: AppModel) {
     fun why(): String {
         if (mode == "signup" && name.isBlank()) return "Type your first name."
         if (!emailOk) return "Type a valid email address."
+        if (mode == "signup" && com.flyntro.app.data.Accounts.tempMail(email)) return "Please use your real email address, not a temporary one."
         if (mode == "signup" && pw.length < 8) return "The password needs at least 8 characters."
         if (pw.isEmpty()) return "Type your password."
         if (mode == "signup" && !age) return "Please confirm that you are 18 or older."
@@ -253,6 +255,23 @@ fun LocationGate(m: AppModel) {
             if (m.gateMsg.isNotEmpty()) Text(m.gateMsg, style = Ui.sans(14.sp, 400, Color(0xFFFFB3B3)).copy(lineHeight = 21.sp), textAlign = TextAlign.Center)
             FlyButton(m.gateBtn, "pin", Modifier.fillMaxWidth()) { m.gateButton() }
             LinkText("Privacy Policy") { m.act.openUrl(AppModel.SITE + "privacy.html") }
+        }
+    }
+}
+
+@Composable
+fun MailGate(m: AppModel) {
+    Box(Modifier.fillMaxSize().background(Ui.bg).background(Brush.radialGradient(listOf(Color(0xFF0B2036), Color(0xFF030810)), radius = 1600f, center = Offset(540f, 600f))).eatTouches().padding(20.dp), contentAlignment = Alignment.Center) {
+        Column(Modifier.widthIn(max = 400.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.size(60.dp).clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(listOf(Ui.acc, Ui.acc2))), contentAlignment = Alignment.Center) { Ic("check", 32.dp, Color(0xFF03111C)) }
+            Text("VERIFY YOUR EMAIL", style = Ui.grotesk(30.sp, 700, ls = 2.sp), textAlign = TextAlign.Center)
+            Text("We sent a link to ${m.sessionEmail}. Open it to confirm that the email is yours, then come back here. This keeps Flyntro free of fake accounts.", style = Ui.sans(14.sp, 400, Ui.soft).copy(lineHeight = 21.sp), textAlign = TextAlign.Center)
+            if (m.mailMsg.isNotEmpty()) Text(m.mailMsg, style = Ui.sans(14.sp, 400, if (m.mailMsgOk) Color(0xFF9FE6B0) else Color(0xFFFFB3B3)).copy(lineHeight = 21.sp), textAlign = TextAlign.Center)
+            FlyButton("I VERIFIED MY EMAIL", "check", Modifier.fillMaxWidth()) { m.mailCheck(true) }
+            Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                LinkText("Send the email again") { m.mailResend() }; Text("  ·  ", style = Ui.sans(11.sp, 400, Ui.muted))
+                LinkText("Log out") { m.logout() }
+            }
         }
     }
 }
