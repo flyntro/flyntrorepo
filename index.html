@@ -13,7 +13,7 @@
 <title>Flyntro: Meet Someone Anywhere in the World</title>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261204224652';
+window.APP_VERSION='20261205001536';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -174,6 +174,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .note{font-size:10px;color:#7890a5;text-align:center}
 .panel{position:fixed;z-index:9;inset:auto 0 0 0;margin:0 auto;width:min(100%,460px);max-height:70vh;overflow:auto;padding:16px 16px calc(16px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;background:#091727f6;border:1px solid var(--line);transform:translateY(110%);transition:transform .35s}
 .panel.open{transform:none}
+#chats{inset:0;width:100%;max-height:none;height:100%;border-radius:0;border:0;background:#081321;padding-top:calc(16px + env(safe-area-inset-top));z-index:12}
 .panel h3{margin:0 0 10px;font:700 16px "Space Grotesk";display:flex;justify-content:space-between;align-items:center}
 .item{display:flex;align-items:center;gap:10px;padding:9px;border-radius:12px;background:#ffffff08;margin-bottom:6px;width:100%;text-align:left}
 .item .av{width:40px;height:40px;flex-basis:40px}
@@ -231,6 +232,7 @@ body.flying .status{opacity:0}   /* no chips while the jet flies: only the globe
     <div class="stats glass"><span><i data-i="globe"></i><b id="sCountries">0</b> countries</span><span><i data-i="users"></i><b id="sFriends">0</b> friends</span><span><i data-i="plane"></i><b id="sFlights">0</b></span></div>
   </div>
   <div class="tools">
+    <button class="tool glass" id="btnSettings" title="Settings"><i data-i="gear"></i></button>
     <button class="tool glass" id="btnAcct" title="Account"><i data-i="user"></i></button>
   </div>
 </div>
@@ -263,13 +265,12 @@ body.flying .status{opacity:0}   /* no chips while the jet flies: only the globe
   <div class="note" id="sheetNote">Profiles and chats are demos, not real people.</div>
 </div>
 
-<div class="panel" id="chats"><h3>Chats <button class="x" id="closeChats"><i data-i="x"></i></button></h3><div id="chatList"></div></div>
+<div class="panel" id="chats"><h3>Chats <button class="x" id="closeChats" aria-label="Back"><i data-i="back"></i></button></h3><div id="chatList"></div></div>
 <div class="panel" id="acctPanel"><h3>Account <button class="x" id="closeAcct"><i data-i="x"></i></button></h3>
   <div class="acct"><div class="who" id="acctWho"></div>
   <button class="btn primary" id="aInstall" type="button" hidden>Install the Flyntro app</button>
   <button class="btn" id="aEdit" type="button">Edit profile</button>
   <button class="btn" id="aFull" type="button"><i data-i="globe"></i><span>Full screen</span></button>
-  <button class="btn" id="aSettings" type="button"><i data-i="gear"></i><span>Settings</span></button>
   <button class="btn" id="aOut" type="button">Log out</button>
   <button class="btn danger" id="aDel" type="button">Delete account</button>
   <div class="note legal"><a href="terms.html" target="_blank" rel="noopener">Terms of Service</a>·<a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a></div></div></div>
@@ -389,6 +390,7 @@ const IC = {
   female: '<circle cx="12" cy="9" r="5"/><path d="M12 14v8M9 19h6"/>',
   male: '<circle cx="10" cy="14" r="5"/><path d="M14 10l6-6M15 4h5v5"/>',
   x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  back: '<path d="M19 12H5M12 19l-7-7 7-7"/>',
   send: '<path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
@@ -503,7 +505,7 @@ const Auth = {
     $('acctWho').querySelector('b').textContent = SESSION.name; $('acctWho').querySelector('span').textContent = SESSION.email;
     $('btnAcct').onclick = () => $('acctPanel').classList.add('open');
     $('closeAcct').onclick = () => $('acctPanel').classList.remove('open');
-    $('aSettings').onclick = () => { showClockSetting(); $('acctPanel').classList.remove('open'); $('settingsPanel').classList.add('open'); };
+    $('btnSettings').onclick = () => { showClockSetting(); $('acctPanel').classList.remove('open'); $('settingsPanel').classList.add('open'); };
     $('closeSettings').onclick = () => $('settingsPanel').classList.remove('open');
     document.querySelectorAll('#stClock button').forEach(b => b.onclick = () => { LS.set('flyntro_clock24', b.dataset.v === '24'); showClockSetting(); tickClock(); });
     $('aOut').onclick = async () => { await Auth.logout(); location.reload(); };
@@ -511,7 +513,7 @@ const Auth = {
     $('aDel').onclick = async () => { if (!confirm('Delete your account and all its data on this device? This cannot be undone.')) return; try { await Auth.remove(); location.reload(); } catch (e) { alert(authErr(e)); } };
     return;
   }
-  $('btnAcct').hidden = true; $('loadmsg').hidden = true;   // signed out: just the login, no loading text behind it
+  $('btnAcct').hidden = true; $('btnSettings').hidden = true; $('loadmsg').hidden = true;   // signed out: just the login, no loading text behind it
   $('authBox').hidden = false;
   let mode = 'login';
   const ok = () => {

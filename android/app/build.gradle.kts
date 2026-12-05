@@ -19,8 +19,8 @@ android {
         minSdk = 26
         targetSdk = 37
         // CI (Google Play workflow) passes -PversionCode / -PversionName; local builds keep these fixed values
-        versionCode = providers.gradleProperty("versionCode").map { it.toInt() }.getOrElse(31)
-        versionName = providers.gradleProperty("versionName").getOrElse("1.14.0")
+        versionCode = providers.gradleProperty("versionCode").map { it.toInt() }.getOrElse(32)
+        versionName = providers.gradleProperty("versionName").getOrElse("1.14.1")
         buildConfigField("boolean", "SELF_UPDATE", "true")   // the downloadable APK updates itself; the Google Play build must not (Play policy)
     }
     signingConfigs {

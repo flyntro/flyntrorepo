@@ -62,6 +62,7 @@ fun Hud(m: AppModel) {
     Row(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).padding(start = 10.dp, end = 10.dp, top = 10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
         Ticket(19.sp, small = true)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            ToolBtn("gear") { m.settingsOpen = true }
             ToolBtn("user") { m.acctOpen = true }
         }
     }

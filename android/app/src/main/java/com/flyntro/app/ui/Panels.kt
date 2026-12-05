@@ -141,19 +141,28 @@ fun Bubble(it: ChatItem) {
 
 @Composable
 fun BoxScope.ChatsPanel(m: AppModel) {
-    Panel(m.chatsOpen, "Chats", { m.chatsOpen = false }) {
-        if (m.chatRows.isEmpty()) Text("No chats yet. Tap FLY to meet someone.", style = Ui.sans(12.sp, 400, Ui.muted), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(16.dp))
-        m.chatRows.forEach { r ->
-            Row(Modifier.fillMaxWidth().padding(bottom = 6.dp).clip(RoundedCornerShape(12.dp)).background(Color(0x08FFFFFF)).tap { m.chatsOpen = false; m.openChat(r.p, false) }.padding(9.dp), verticalAlignment = Alignment.CenterVertically) {
-                Avatar(r.p, 40.dp)
-                Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(r.title, style = Ui.sans(13.sp, 700), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false))
-                        if (r.unread) Text(" •", style = Ui.sans(13.sp, 800, Ui.pink))
-                        if (r.friend) { Spacer(Modifier.width(5.dp)); Ic("users", 13.dp) }
+    // full screen and opaque, with a back button at the top right
+    AnimatedVisibility(m.chatsOpen, Modifier.fillMaxSize(), enter = slideInVertically(tween(350)) { it }, exit = slideOutVertically(tween(350)) { it }) {
+        Column(Modifier.fillMaxSize().background(Color(0xFF081321)).eatTouches().windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).navigationBarsPadding().padding(start = 14.dp, end = 14.dp, top = 14.dp)) {
+            Row(Modifier.fillMaxWidth().padding(bottom = 12.dp, start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Chats", style = Ui.grotesk(20.sp), modifier = Modifier.weight(1f))
+                RoundX("back") { m.chatsOpen = false }
+            }
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                if (m.chatRows.isEmpty()) Text("No chats yet. Tap FLY to meet someone.", style = Ui.sans(12.sp, 400, Ui.muted), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(16.dp))
+                m.chatRows.forEach { r ->
+                    Row(Modifier.fillMaxWidth().padding(bottom = 6.dp).clip(RoundedCornerShape(12.dp)).background(Color(0x0FFFFFFF)).tap { m.chatsOpen = false; m.openChat(r.p, false) }.padding(9.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Avatar(r.p, 40.dp)
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(r.title, style = Ui.sans(13.sp, 700), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false))
+                                if (r.unread) Text(" •", style = Ui.sans(13.sp, 800, Ui.pink))
+                                if (r.friend) { Spacer(Modifier.width(5.dp)); Ic("users", 13.dp) }
+                            }
+                            Text(r.sub, style = Ui.sans(11.sp, 400, Ui.muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
                     }
-                    Text(r.sub, style = Ui.sans(11.sp, 400, Ui.muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -162,7 +171,6 @@ fun BoxScope.ChatsPanel(m: AppModel) {
 
 @Composable
 fun BoxScope.AccountPanel(m: AppModel) {
-    var fs by remember { mutableStateOf(m.act.isFullscreen()) }
     Panel(m.acctOpen, "Account", { m.acctOpen = false }) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Column {
@@ -171,8 +179,6 @@ fun BoxScope.AccountPanel(m: AppModel) {
                 Text(m.sessionEmail, style = Ui.sans(12.5.sp, 400, Ui.soft))
             }
             Btn("Edit profile", Modifier.fillMaxWidth()) { m.openProfile(false) }
-            Btn(if (fs) "Exit full screen" else "Full screen", Modifier.fillMaxWidth(), "globe") { fs = !fs; m.act.setFullscreen(fs) }
-            Btn("Settings", Modifier.fillMaxWidth(), "gear") { m.acctOpen = false; m.settingsOpen = true }
             Btn("Log out", Modifier.fillMaxWidth()) { m.logout() }
             Btn("Delete account", Modifier.fillMaxWidth(), danger = true) { m.confirmDelete = true }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
