@@ -24,7 +24,7 @@
 </script>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261205202753';
+window.APP_VERSION='20261205235202';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -202,7 +202,8 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .panel h3{margin:0 0 10px;font:700 16px "Space Grotesk";display:flex;justify-content:space-between;align-items:center}
 #chats h3{justify-content:flex-start;gap:12px;font-size:20px}#chats .hint{display:block;color:var(--muted);font-size:11.5px;margin:-2px 0 10px}
 .item.held{background:#ffffff16}
-.cmenu .btn{justify-content:flex-start;gap:10px;width:100%}.cmenu .btn svg{width:18px;height:18px}
+.sheet.left .send{display:none}.bubble.leftmsg{align-self:center;background:#ff8a8a14;border:1px solid #ff8a8a44;color:#ffc9c9;font-size:12.5px;border-radius:12px;padding:8px 12px;margin-top:6px}
+.cmenu .btn{justify-content:center;gap:10px;width:100%}.cmenu .btn svg{width:18px;height:18px}
 .gunf{margin-top:14px;align-self:flex-start;background:transparent;border:1px solid #ff7a7a66;color:#ffbcbc;border-radius:12px;padding:9px 14px;font:600 13px "DM Sans";display:flex;align-items:center;gap:8px}.gunf svg{width:16px;height:16px}
 .item{display:flex;align-items:center;gap:10px;padding:9px;border-radius:12px;background:#ffffff08;margin-bottom:6px;width:100%;text-align:left}
 .item .av{width:40px;height:40px;flex-basis:40px}
@@ -774,7 +775,7 @@ function openGallery(p) {
   $('galName').innerHTML = esc(p.name + ', ' + p.age) + flagImg(p.country);
   $('galLoc').textContent = p.city + (p.country ? ', ' + p.country : '');
   $('galBio').textContent = p.bio || '';
-  $('galUnf').hidden = !(p.real && p.uid !== SESSION.uid && active === p && $('sheet').classList.contains('open'));
+  $('galUnf').hidden = !(p.real && p.uid !== SESSION.uid && active === p && $('sheet').classList.contains('open') && save.friends.includes(p.id));
   $('gal').classList.add('open'); galShow();
 }
 function galShow() {
@@ -1621,7 +1622,7 @@ function openChat(p, isNew) {
   active = p; chatHeader(p); friendBtn(p); $('typing').textContent = '';
   $('sheetNote').textContent = p.demo ? 'This is a demo profile, not a real person.' : 'Be kind. Never send money, passwords or codes to anyone you meet here.';
   $('sheet').classList.add('open'); $('dock').classList.add('hide'); document.body.classList.remove('docked');
-  $('snapBtn').hidden = true; $('viewBtn').hidden = !p.real;
+  $('snapBtn').hidden = true; $('viewBtn').hidden = !p.real; sheetEl.classList.remove('left');
   if (p.real) { openRealChat(p, isNew); return; }
   stopRealChat(); renderChat(p);
   if (isNew && !chatOf(p).length) theyWrite(p, fill(openers[Math.floor(Math.random() * openers.length)], p), 1200);
@@ -1699,7 +1700,7 @@ async function renderChats() {
     b.innerHTML = '<div class="av"></div><div style="min-width:0;flex:1"><strong></strong><small></small></div>';
     setAv(b.querySelector('.av'), p);
     b.querySelector('strong').innerHTML = esc(p.name + (p.city ? ' · ' + p.city : '')) + (c.unread ? ' <b style="color:var(--pink)">•</b>' : '');
-    b.querySelector('small').textContent = c.last && c.mt > hidAt(c.d) ? (c.lastFrom === SESSION.uid ? 'You: ' : '') + c.last : 'Say hi!';
+    b.querySelector('small').textContent = chatEnded(c.d) ? p.name + ' left the chat' : c.last && c.mt > hidAt(c.d) ? (c.lastFrom === SESSION.uid ? 'You: ' : '') + c.last : 'Say hi!';
     b.onclick = () => { $('chats').classList.remove('open'); openChat(p, false); };
     holdMenu(b, () => chatMenu(p, c));
     $('chatList').appendChild(b);
@@ -1730,12 +1731,16 @@ function holdMenu(el, open) {
 }
 let cmFor = null;
 function chatMenu(p, c, step) {
-  cmFor = { p, c }; const m = $('cmodal');
-  $('cTitle').textContent = p.name; $('cPick').hidden = !!step; $('cDo').hidden = !step;
+  cmFor = { p, c }; const m = $('cmodal'), gone = p.real && chatEnded(c ? c.d : (realChats.get(chatIdOf(p.uid)) || {}).d);
+  $('cTitle').textContent = !step ? p.name : step === 'del' ? (p.real ? 'Leave this chat?' : 'Delete this chat?') : 'Unfriend ' + p.name + '?';
+  $('cPick').hidden = !!step; $('cDo').hidden = !step;
+  $('cUnf').hidden = !save.friends.includes(p.id);   // only people you added with "Add friend"
+  const after = gone ? '' : ' ' + p.name + ' will see that you left the chat and can no longer write to you. FLY won\'t connect you two again for 24 hours.';
   $('cText').textContent = !step ? 'What do you want to do with this chat?'
-    : step === 'del' ? 'The messages are removed from your chats. If ' + p.name + ' writes again, the chat comes back.'
-    : 'The chat is removed for both of you and ' + p.name + ' can no longer write to you. FLY can connect you again later (not in the next 24 hours).';
-  $('cDo').textContent = step === 'del' ? 'Delete chat' : 'Unfriend'; $('cDo').dataset.step = step || '';
+    : !p.real ? 'The chat with ' + p.name + ' will be deleted.'
+    : step === 'del' ? 'The chat with ' + p.name + ' will be deleted for you.' + after
+    : p.name + ' will be removed from your friends and you leave the chat.' + after;
+  $('cDo').textContent = 'Yes'; $('cCancel').textContent = step ? 'No' : 'Cancel'; $('cDo').dataset.step = step || '';
   m.classList.add('open');
 }
 $('cDel').onclick = () => cmFor && chatMenu(cmFor.p, cmFor.c, 'del');
@@ -1746,21 +1751,23 @@ $('cDo').onclick = async () => {
   const f = cmFor, step = $('cDo').dataset.step; if (!f) return; $('cmodal').classList.remove('open'); cmFor = null;
   const p = f.p, ok = step === 'del' ? await deleteChat(p) : await unfriend(p); if (!ok) return;
   if (active && active.id === p.id) closeChatSheet();
-  toast(step === 'del' ? 'trash' : 'userx', step === 'del' ? 'Chat deleted' : p.name + ' was removed from your friends', 2600);
+  toast(step === 'del' ? 'trash' : 'userx', step === 'del' ? (p.real ? 'You left the chat' : 'Chat deleted') : p.name + ' was removed from your friends', 2600);
   if ($('chats').classList.contains('open')) renderChats();
 };
+// Delete chat = leave it: gone for me (h.<me>); the other person keeps it, with "<name> left the chat" at the end, and can no longer write (un)
 async function deleteChat(p) {
   if (!p.real) { delete save.chats[p.id]; persist(); return true; }
-  try { await fb.updateDoc(fb.doc(fb.db, 'chats', chatIdOf(p.uid)), { ['h.' + SESSION.uid]: fb.serverTimestamp() }); return true; }
-  catch (e) { console.warn('delete chat', e); toast('x', 'Could not delete the chat. Check your connection.', 3000); return false; }
+  try {
+    const id = chatIdOf(p.uid), c = realChats.get(id), ST = fb.serverTimestamp(), upd = { ['h.' + SESSION.uid]: ST };
+    if (!chatEnded(c && c.d)) upd.un = { by: SESSION.uid, at: ST };   // (if they already left, only hide it for me)
+    await fb.updateDoc(fb.doc(fb.db, 'chats', id), upd); addUnf(p.uid); return true;
+  } catch (e) { console.warn('leave chat', e); toast('x', 'Could not delete the chat. Check your connection.', 3000); return false; }
 }
+// Unfriend (only people added with "Add friend"): no longer a friend, and you leave the chat
 async function unfriend(p) {
   if (!p.real) { delete save.chats[p.id]; save.friends = save.friends.filter(id => id !== p.id); persist(); refreshStats(); return true; }
-  try {
-    const ST = fb.serverTimestamp();
-    await fb.updateDoc(fb.doc(fb.db, 'chats', chatIdOf(p.uid)), { ['h.' + SESSION.uid]: ST, ['h.' + p.uid]: ST, un: { by: SESSION.uid, at: ST } });
-    addUnf(p.uid); save.friends = save.friends.filter(id => id !== p.id); persist(); refreshStats(); return true;
-  } catch (e) { console.warn('unfriend', e); toast('x', 'Could not unfriend. Check your connection.', 3000); return false; }
+  if (!(await deleteChat(p))) return false;
+  save.friends = save.friends.filter(id => id !== p.id); persist(); refreshStats(); return true;
 }
 $('closeChats').onclick = () => $('chats').classList.remove('open');
 
@@ -2297,7 +2304,7 @@ function onChats(snap) {
       seenOther: tms(sm[other]), seenMe: tms(sm[SESSION.uid]), ok: !!(d.fly && d.fly.st === 'ok') };
     const isOpen = !!chatView && chatView.id === id && sheetEl.classList.contains('open') && !document.hidden;
     c.unread = !isOpen && !!c.lastFrom && c.lastFrom !== SESSION.uid && mt > (save.read[id] || 0) && mt > hidAt(d) && !chatEnded(d) && !save.blocked.includes('u_' + other);
-    if (chatEnded(d) && !pend) { addUnf(other, tms(d.un.at)); if (chatView && chatView.id === id && d.un.by !== SESSION.uid) { closeChatSheet(); toast('userx', 'This chat has ended.', 3000); } }
+    if (chatEnded(d) && !pend) addUnf(other, tms(d.un.at));   // one of us left: FLY does not pair us again for a day
     if (isOpen && mt > (save.read[id] || 0)) { save.read[id] = mt; changed = true; }
     if (c.unread && live && chatsLive && mt > (prev ? prev.mt : 0)) { const p = realById.get(other) || profiles.get(other); toast('chat', 'New message from ' + (p ? p.name : 'someone'), 3000); }
     realChats.set(id, c);
@@ -2337,7 +2344,7 @@ async function ensureChat(p) {   // the chat document normally exists already (F
 const hidAt = d => tms(d && d.h && d.h[SESSION.uid]);
 const flyAt = d => d && d.fly && d.fly.st === 'ok' ? tms(d.fly.u || d.fly.at) : 0;
 const chatEnded = d => !!(d && d.un && !(flyAt(d) > tms(d.un.at)));
-const chatShown = c => !chatEnded(c.d) && ((!!c.last && c.mt > hidAt(c.d)) || (c.ok && flyAt(c.d) > hidAt(c.d)));
+const chatShown = c => (!!c.last && c.mt > hidAt(c.d)) || (c.ok && flyAt(c.d) > hidAt(c.d));
 const docOnly = d => !!d && ((d.rs === true && !oldMsg(d)) || (!d.lastText && !!d.fly && d.rs !== false));
 async function openRealChat(p, isNew) {
   stopRealChat();
@@ -2361,7 +2368,7 @@ async function openRealChat(p, isNew) {
 function chatFromDoc(cv) {
   if (chatView !== cv) return;
   const c = realChats.get(cv.id), d = c ? c.d : cv.d0; if (!d) return;
-  cv.hid = hidAt(d);
+  cv.hid = hidAt(d); cv.left = chatEnded(d) && d.un.by !== SESSION.uid;
   const r = d.r || {}, mine = SESSION.uid, other = cv.p.uid, pend = !!(c && c.pend);
   let horizon = -Infinity; const now = new Set();
   for (const uid of [mine, other]) {
@@ -2443,6 +2450,9 @@ function paintChat(cv, keep) {
   }
   cv.els.forEach((el, id) => { const m = cv.msgs.get(id); if (!m || m.t < cv.floor || m.t <= (cv.hid || 0)) { el.remove(); cv.els.delete(id); } });
   cv.sys.textContent = cv.isNew && !list.length ? cv.hello : 'Chat with ' + cv.p.name;
+  sheetEl.classList.toggle('left', !!cv.left);
+  if (cv.left) { if (!cv.leftEl) { cv.leftEl = document.createElement('div'); cv.leftEl.className = 'bubble leftmsg'; } cv.leftEl.textContent = cv.p.name + ' left the chat'; box.appendChild(cv.leftEl); }
+  else if (cv.leftEl) { cv.leftEl.remove(); cv.leftEl = null; }
   snapLock(cv);
   if (stick || newMine) toBottom();
   cv.painted = true;
@@ -2474,7 +2484,7 @@ async function sendReal(p, text, extra) {
   text = text.slice(0, 500);
   const id = chatIdOf(p.uid), ref = fb.doc(fb.db, 'chats', id), c = realChats.get(id);
   const d = c ? c.d : (chatView && chatView.id === id ? chatView.d0 : null);
-  if (chatEnded(d)) { toast('userx', 'This chat has ended.', 3000); return false; }
+  if (chatEnded(d)) { toast('userx', p.name + ' left the chat.', 3000); return false; }
   try {
     if (!d) await ensureChat(p);   // (normally the chat document exists: FLY wrote it)
     const mref = fb.doc(fb.collection(fb.db, 'chats', id, 'messages')), ST = fb.serverTimestamp();

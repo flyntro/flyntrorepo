@@ -1,4 +1,4 @@
-// End-to-end: Delete chat and Unfriend (press and hold in Chats, Unfriend in the profile view). Two browsers + the Firebase emulators.
+// End-to-end: Delete chat (leave: "<name> left the chat" for the other) and Unfriend (only for friends). Two browsers + the Firebase emulators.
 // Usage (repo root, emulators running): node tests/unfriend-e2e.cjs
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os');
@@ -74,39 +74,42 @@ const bubbles = p => p.evaluate(() => [...document.querySelectorAll('#messages .
     await a.click('#closeSheet'); await sleep(400); await a.click('#btnChats'); await a.waitForSelector('#chats.open'); await sleep(700);
     const bx = await a.evaluate(() => { const h = document.querySelector('#chats h3'), btn = document.getElementById('closeChats'), t = h.querySelector('span'); return btn.getBoundingClientRect().left < t.getBoundingClientRect().left; });
     check(bx, 'back button is left of "Chats"');
-    check(/Blerim/.test(await listText(a)), 'A sees the chat in the list');
-    await shot(a, 'chats');
-    // Delete chat (press and hold)
+    // not a friend yet: the menu has no Unfriend
     await hold(a, '#chatList .item'); await a.waitForSelector('#cmodal.open', { timeout: 3000 });
-    check(!(await a.evaluate(() => document.getElementById('chats').classList.contains('open') && document.getElementById('sheet').classList.contains('open'))), 'holding did not open the chat');
-    await shot(a, 'menu');
-    await a.click('#cDel'); await shot(a, 'confirm-del'); await a.click('#cDo');
-    await a.waitForFunction(() => /No chats yet/.test(document.getElementById('chatList').innerText), null, { timeout: 15000 });
-    check(true, 'A: chat gone from the list after Delete chat');
-    await b.click('#closeSheet'); await sleep(300); await b.click('#btnChats'); await b.waitForSelector('#chats.open'); await sleep(700);
-    check(/Arta/.test(await listText(b)), 'B still has the chat');
-    // B writes again: the chat comes back for A, without the old messages
-    await b.click('#chatList .item'); await b.waitForSelector('#sheet.open');
-    await b.fill('#msg', 'three'); await b.press('#msg', 'Enter');
-    await a.waitForFunction(id => { const c = window.__T.realChats.get(id); return c && c.last === 'three'; }, [uidA, uidB].sort().join('_'), { timeout: 20000 });
-    await a.click('#closeChats'); await sleep(300); await a.click('#btnChats'); await sleep(700);
-    check(/three/.test(await listText(a)), 'A: chat is back with the new message');
-    await a.click('#chatList .item'); await a.waitForSelector('#sheet.open'); await sleep(800);
-    const bA = await bubbles(a);
-    check(bA.join('|') === 'three', 'A sees only the new message: ' + bA.join('|'));
-    // Unfriend from the profile view inside the chat
+    check(!(await a.evaluate(() => document.getElementById('sheet').classList.contains('open'))), 'holding did not open the chat');
+    check(!(await a.isVisible('#cUnf')) && await a.isVisible('#cDel'), 'not a friend: only Delete chat in the menu');
+    await shot(a, 'menu-notfriend');
+    await a.click('#cCancel');
+    // add as friend, then Unfriend shows (menu + profile view in the chat)
+    await a.click('#chatList .item'); await a.waitForSelector('#sheet.open'); await sleep(600);
+    await a.click('#addFriend'); await sleep(300);
     await a.click('#viewBtn'); await a.waitForSelector('#gal.open');
-    check(await a.isVisible('#galUnf'), 'Unfriend shows in the profile view');
-    await shot(a, 'gallery');
-    await a.click('#galUnf'); await a.waitForSelector('#cmodal.open'); await shot(a, 'confirm-unf'); await a.click('#cDo');
-    await a.waitForFunction(() => !document.getElementById('sheet').classList.contains('open'), null, { timeout: 10000 });
-    check(true, 'A: chat closed after Unfriend');
-    await b.waitForFunction(() => !document.getElementById('sheet').classList.contains('open'), null, { timeout: 15000 });
-    check(true, 'B: open chat closed ("This chat has ended")');
-    await b.click('#btnChats'); await sleep(500);
-    check(/No chats yet/.test(await listText(b)), 'B: chat gone from the list');
-    await a.click('#btnChats'); await sleep(500);
-    check(/No chats yet/.test(await listText(a)), 'A: chat gone from the list');
+    check(await a.isVisible('#galUnf'), 'friend: Unfriend shows in the profile view');
+    await a.click('#galClose'); await a.click('#closeSheet'); await sleep(400); await a.click('#btnChats'); await sleep(700);
+    await hold(a, '#chatList .item'); await a.waitForSelector('#cmodal.open', { timeout: 3000 });
+    check(await a.isVisible('#cUnf'), 'friend: Unfriend in the menu too');
+    await shot(a, 'menu-friend');
+    // Delete chat: Yes / No first
+    await a.click('#cDel'); await shot(a, 'confirm-leave');
+    check((await a.textContent('#cDo')) === 'Yes' && (await a.textContent('#cCancel')) === 'No', 'asks Yes / No before leaving');
+    await a.click('#cDo');
+    await a.waitForFunction(() => /No chats yet/.test(document.getElementById('chatList').innerText), null, { timeout: 15000 });
+    check(true, 'A: chat gone after Delete chat');
+    // B: the chat stays, with "Arta left the chat" and no message box
+    await b.waitForFunction(() => document.querySelector('#messages .leftmsg'), null, { timeout: 15000 });
+    check(/Arta left the chat/.test(await b.textContent('#messages .leftmsg')), 'B (chat open) sees "Arta left the chat"');
+    check(!(await b.isVisible('#msg')), 'B: no message box any more');
+    const bB = await bubbles(b); check(bB.includes('one') && bB.includes('two'), 'B still sees the old messages');
+    await sleep(900); await shot(b, 'left');
+    await b.click('#closeSheet'); await sleep(300); await b.click('#btnChats'); await sleep(700);
+    check(/Arta left the chat/.test(await listText(b)), 'B: list says "Arta left the chat"');
+    await shot(b, 'list-left');
+    // B deletes it too: gone for B, no Unfriend (B never added Arta)
+    await hold(b, '#chatList .item'); await b.waitForSelector('#cmodal.open', { timeout: 3000 });
+    check(!(await b.isVisible('#cUnf')), 'B: no Unfriend (not a friend)');
+    await b.click('#cDel'); await b.click('#cDo');
+    await b.waitForFunction(() => /No chats yet/.test(document.getElementById('chatList').innerText), null, { timeout: 15000 });
+    check(true, 'B: chat gone after B deletes it too');
     const avA = await a.evaluate(() => mySearchAvoid()), avB = await b.evaluate(() => mySearchAvoid());
     check(avA.includes(uidB) && avB.includes(uidA), 'both avoid each other in FLY for now (24 h)');
     const errs = [...a.errs, ...b.errs].filter(e => !/Failed to load resource|photos\.flyntro|flagcdn|bigdatacloud|open-meteo|time\.now|cloudflare|gstatic|recaptcha/.test(e));

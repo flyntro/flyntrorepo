@@ -131,9 +131,14 @@ fun BoxScope.ChatSheet(m: AppModel) {
                         }
                     }
                 }
+                if (m.chatLeft.isNotEmpty()) item(key = "__left") {   // the other person deleted (left) the chat
+                    Box(Modifier.fillMaxWidth().padding(top = 6.dp), contentAlignment = Alignment.Center) {
+                        Text("${m.chatLeft} left the chat", style = Ui.sans(12.5.sp, 400, Color(0xFFFFC9C9)), modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0x14FF8A8A)).border(1.dp, Color(0x44FF8A8A), RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 8.dp))
+                    }
+                }
             }
             Text(m.typing, style = Ui.sans(11.sp, 400, Ui.muted), modifier = Modifier.padding(start = 4.dp).defaultMinSize(minHeight = 14.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.height(IntrinsicSize.Min)) {
+            if (m.chatLeft.isEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.height(IntrinsicSize.Min)) {
                 if (p.real) Box(Modifier.width(44.dp).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(Color(0x12FFFFFF)).border(1.dp, Ui.line, RoundedCornerShape(12.dp)).tap { m.snapButton() }, contentAlignment = Alignment.Center) {
                     Ic("camera", 20.dp, if (m.snapOk) Color(0xFFDCEFFF) else Color(0xFF7F93A8))
                 }
@@ -396,7 +401,7 @@ fun Gallery(m: AppModel) {
             Text(p.city + if (p.country.isNotEmpty()) ", " + p.country else "", style = Ui.sans(13.sp, 400, Ui.muted))
             if (p.bio.isNotEmpty()) Text(p.bio, style = Ui.sans(14.sp, 400, Ui.soft).copy(lineHeight = 20.sp), modifier = Modifier.padding(top = 8.dp))
             // Unfriend (only for the person of the open chat; there is no extra button in the chat header for it)
-            if (p.real && p.uid != m.uid && m.active === p && m.chatOpen)
+            if (p.real && p.uid != m.uid && m.active === p && m.chatOpen && m.isFriend)
                 Row(Modifier.padding(top = 14.dp).clip(RoundedCornerShape(12.dp)).border(1.dp, Color(0x66FF7A7A), RoundedCornerShape(12.dp)).tap { m.chatMenu = AppModel.ChatMenu(p, "unf") }.padding(horizontal = 14.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
                     Ic("userx", 16.dp, Color(0xFFFFBCBC)); Spacer(Modifier.width(8.dp)); Text("Unfriend", style = Ui.sans(13.sp, 600, Color(0xFFFFBCBC)))
                 }
@@ -409,20 +414,22 @@ fun Gallery(m: AppModel) {
 fun ChatMenuModal(m: AppModel) {
     val cm = m.chatMenu ?: return; val p = cm.p
     androidx.activity.compose.BackHandler { m.chatMenu = null }
+    val after = if (m.chatGone(p)) "" else " ${p.name} will see that you left the chat and can no longer write to you. FLY won't connect you two again for 24 hours."
     Modal({ m.chatMenu = null }) {
-        Text(p.name, style = Ui.grotesk(17.sp))
-        Text(when (cm.step) {
-            "" -> "What do you want to do with this chat?"
-            "del" -> "The messages are removed from your chats. If ${p.name} writes again, the chat comes back."
-            else -> "The chat is removed for both of you and ${p.name} can no longer write to you. FLY can connect you again later (not in the next 24 hours)."
+        Text(when (cm.step) { "" -> p.name; "del" -> if (p.real) "Leave this chat?" else "Delete this chat?"; else -> "Unfriend ${p.name}?" }, style = Ui.grotesk(17.sp))
+        Text(when {
+            cm.step.isEmpty() -> "What do you want to do with this chat?"
+            !p.real -> "The chat with ${p.name} will be deleted."
+            cm.step == "del" -> "The chat with ${p.name} will be deleted for you.$after"
+            else -> "${p.name} will be removed from your friends and you leave the chat.$after"
         }, style = Ui.sans(12.5.sp, 400, Ui.soft).copy(lineHeight = 19.sp))
         if (cm.step.isEmpty()) {
             Btn("Delete chat", Modifier.fillMaxWidth(), icon = "trash") { m.chatMenu = AppModel.ChatMenu(p, "del") }
-            Btn("Unfriend", Modifier.fillMaxWidth(), icon = "userx", danger = true) { m.chatMenu = AppModel.ChatMenu(p, "unf") }
+            if (m.isFriendOf(p)) Btn("Unfriend", Modifier.fillMaxWidth(), icon = "userx", danger = true) { m.chatMenu = AppModel.ChatMenu(p, "unf") }   // only people added with "Add friend"
             Btn("Cancel", Modifier.fillMaxWidth()) { m.chatMenu = null }
         } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
-            Btn("Cancel", Modifier.weight(1f)) { m.chatMenu = null }
-            Btn(if (cm.step == "del") "Delete chat" else "Unfriend", Modifier.weight(1f), danger = true) { m.chatMenuDo() }
+            Btn("No", Modifier.weight(1f)) { m.chatMenu = null }
+            Btn("Yes", Modifier.weight(1f), danger = true) { m.chatMenuDo() }
         }
     }
 }

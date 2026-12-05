@@ -297,7 +297,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     private fun chatHeader(p: Person) { headerOnline = isOnline(p); headerTick++ }
 
     fun openChat(p: Person, isNew: Boolean) {
-        active = p; isFriend = store?.friends?.contains(p.id) == true; typing = ""
+        active = p; isFriend = store?.friends?.contains(p.id) == true; typing = ""; chatLeft = ""
         chatOpen = true; dockShown = false; chatHeader(p)
         if (p.real) { openRealChat(p, isNew); return }
         stopRealChat(); messages.clear(); moreBtn = false; seenOther = 0
@@ -344,7 +344,11 @@ class AppModel(val act: MainActivity) : WorldUi {
     fun showUnread() { var n = unreadDemo; realChats.values.forEach { if (it.unread) n++ }; unreadCount = n }
 
     /** a chat shows in Chats: it has a message newer than my "Delete chat", or FLY paired us after it; never while unfriended */
-    private fun shown(c: RealChat): Boolean { val h = ChatDoc.hidAt(c.d, uid); return !ChatDoc.ended(c.d) && ((c.last.isNotEmpty() && c.mt > h) || (c.ok && ChatDoc.flyAt(c.d) > h)) }
+    private fun shown(c: RealChat): Boolean { val h = ChatDoc.hidAt(c.d, uid); return (c.last.isNotEmpty() && c.mt > h) || (c.ok && ChatDoc.flyAt(c.d) > h) }
+    fun isFriendOf(p: Person) = store?.friends?.contains(p.id) == true
+    fun chatGone(p: Person) = p.real && ChatDoc.ended(realChats[chatIdOf(p.uid)]?.d)
+    /** the name of the other person when they left (deleted) the open chat: no message box, "<name> left the chat" at the end */
+    var chatLeft by mutableStateOf("")
     // press and hold a chat in Chats (or Unfriend in the profile view of a chat): Delete chat / Unfriend
     class ChatMenu(val p: Person, val step: String)   // step: "" (pick) | "del" | "unf"
     var chatMenu by mutableStateOf<ChatMenu?>(null)
@@ -355,24 +359,25 @@ class AppModel(val act: MainActivity) : WorldUi {
             if (!ok) return@launch
             if (active?.id == p.id && chatOpen) closeChat()
             if (gallery != null && cm.step == "unf") gallery = null
-            toast(if (cm.step == "del") "trash" else "userx", if (cm.step == "del") "Chat deleted" else "${p.name} was removed from your friends", 2600)
+            toast(if (cm.step == "del") "trash" else "userx", if (cm.step == "del") (if (p.real) "You left the chat" else "Chat deleted") else "${p.name} was removed from your friends", 2600)
             if (chatsOpen) openChatsList()
         }
     }
     private suspend fun deleteChat(p: Person): Boolean {
         val s = store ?: return false
         if (!p.real) { s.chats.remove(p.id); s.persist(); return true }
-        return try { db.collection("chats").document(chatIdOf(p.uid)).update("h.$uid", FieldValue.serverTimestamp()).await(); true }
-        catch (e: CancellationException) { throw e } catch (e: Exception) { toast("x", "Could not delete the chat. Check your connection.", 3000); false }
+        // leave: gone for me (h.<me>); the other person keeps it with "<name> left the chat" and can no longer write (un)
+        return try {
+            val id = chatIdOf(p.uid); val st = FieldValue.serverTimestamp(); val upd = hashMapOf<String, Any>("h.$uid" to st)
+            if (!ChatDoc.ended(realChats[id]?.d)) upd["un"] = mapOf("by" to uid, "at" to st)   // (if they already left, only hide it for me)
+            db.collection("chats").document(id).update(upd).await(); s.addUnf(p.uid); true
+        } catch (e: CancellationException) { throw e } catch (e: Exception) { toast("x", "Could not delete the chat. Check your connection.", 3000); false }
     }
     private suspend fun unfriend(p: Person): Boolean {
         val s = store ?: return false
         if (!p.real) { s.chats.remove(p.id); s.friends.remove(p.id); s.persist(); isFriend = false; return true }
-        return try {
-            val st = FieldValue.serverTimestamp()
-            db.collection("chats").document(chatIdOf(p.uid)).update(mapOf("h.$uid" to st, "h.${p.uid}" to st, "un" to mapOf("by" to uid, "at" to st))).await()
-            s.addUnf(p.uid); s.friends.remove(p.id); s.persist(); isFriend = false; true
-        } catch (e: CancellationException) { throw e } catch (e: Exception) { toast("x", "Could not unfriend. Check your connection.", 3000); false }
+        if (!deleteChat(p)) return false
+        s.friends.remove(p.id); s.persist(); isFriend = false; return true
     }
 
     fun openChatsList() {
@@ -384,7 +389,7 @@ class AppModel(val act: MainActivity) : WorldUi {
             chatRows.clear()
             real.forEach { c ->
                 val p = realById[c.other] ?: profiles[c.other] ?: Person("u_" + c.other, "m", "Traveler", 0, "", "", 0.0, 0.0, Demo.SKIN[1], Demo.HAIR[0], "", real = true, uid = c.other)
-                chatRows.add(ChatRow(p, p.name + if (p.city.isNotEmpty()) " · " + p.city else "", if (c.last.isNotEmpty() && c.mt > ChatDoc.hidAt(c.d, uid)) (if (c.lastFrom == uid) "You: " else "") + c.last else "Say hi!", c.unread, false, c))
+                chatRows.add(ChatRow(p, p.name + if (p.city.isNotEmpty()) " · " + p.city else "", if (ChatDoc.ended(c.d)) "${p.name} left the chat" else if (c.last.isNotEmpty() && c.mt > ChatDoc.hidAt(c.d, uid)) (if (c.lastFrom == uid) "You: " else "") + c.last else "Say hi!", c.unread, false, c))
             }
             s.chats.keys.toList().reversed().forEach { id ->
                 val l = s.chats[id] ?: return@forEach; if (l.isEmpty()) return@forEach
@@ -511,10 +516,7 @@ class AppModel(val act: MainActivity) : WorldUi {
                 ChatDoc.tms(sm?.get(other)), ChatDoc.tms(sm?.get(mine)), (d["fly"] as? Map<*, *>)?.get("st") == "ok")
             val cv = chatView; val isOpen = cv != null && cv.id == id && chatOpen && visible; val read = s.read[id] ?: 0L
             c.unread = !isOpen && c.lastFrom.isNotEmpty() && c.lastFrom != mine && mt > read && mt > ChatDoc.hidAt(d, mine) && !ChatDoc.ended(d) && !s.blocked.contains("u_$other")
-            if (ChatDoc.ended(d) && !pend) {   // unfriended (by either of us): no FLY pairing for a day; an open chat closes
-                s.addUnf(other, ChatDoc.unAt(d))
-                if (cv != null && cv.id == id && chatOpen && ChatDoc.unBy(d) != mine) { closeChat(); toast("userx", "This chat has ended.", 3000) }
-            }
+            if (ChatDoc.ended(d) && !pend) s.addUnf(other, ChatDoc.unAt(d))   // one of us left: FLY does not pair us again for a day
             if (isOpen && mt > read) { s.read[id] = mt; changed = true }
             if (c.unread && live && chatsLive && mt > (prev?.mt ?: 0L)) { val p = realById[other] ?: profiles[other]; toast("chat", "New message from " + (p?.name ?: "someone"), 3000) }
             realChats[id] = c
@@ -600,6 +602,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         if (chatView !== cv) return
         val c = realChats[cv.id]; val d = c?.d ?: cv.d0 ?: return
         cv.hid = ChatDoc.hidAt(d, uid)
+        val left = if (ChatDoc.ended(d) && ChatDoc.unBy(d) != uid) cv.p.name else ""; if (chatLeft != left) { chatLeft = left; if (left.isNotEmpty()) scrollToEnd++ }
         val r = d["r"] as? Map<*, *>; val mine = uid ?: return; val other = cv.p.uid; val pend = c?.pend == true
         var horizon = Long.MIN_VALUE; val now = HashSet<String>()
         for (u in listOf(mine, other)) {
@@ -694,7 +697,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         val text = text0.take(500); val mine = uid!!
         val id = chatIdOf(p.uid); val ref = db.collection("chats").document(id)
         val d = realChats[id]?.d ?: chatView?.takeIf { it.id == id }?.d0
-        if (ChatDoc.ended(d)) { toast("userx", "This chat has ended.", 3000); return false }
+        if (ChatDoc.ended(d)) { toast("userx", "${p.name} left the chat.", 3000); return false }
         return try {
             if (d == null) ensureChat(p)   // (normally the chat document exists: FLY wrote it)
             val mref = ref.collection("messages").document(); val st = FieldValue.serverTimestamp()
