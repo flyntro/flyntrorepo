@@ -788,7 +788,7 @@ class AppModel(val act: MainActivity) : WorldUi {
             while (true) {
                 try {
                     if (!act.hasLocationPermission()) { if (!act.askLocationPermission()) throw Places.LocError(1) }
-                    if (!Places.gpsOn(act)) throw Places.LocError(2)
+                    if (!Places.gpsOn(act)) throw Places.LocError(4)
                     val pos = Places.position(act)
                     if (Places.isMock(pos)) throw Places.LocError(3)   // fake GPS apps are not allowed
                     val place = Places.placeFromCoords(pos.latitude, pos.longitude) ?: throw Places.LocError(-1)
@@ -801,8 +801,10 @@ class AppModel(val act: MainActivity) : WorldUi {
                     gateDenied = code == 1
                     gateMsg = if (code == 1) "Location is blocked for Flyntro. Tap the button below, open Permissions, set Location to \"Allow\", then come back here."
                         else if (code == 3) "Flyntro cannot use a fake location. Turn off any fake GPS or mock location app (and \"Select mock location app\" in Developer options), then try again."
-                        else "We could not find your location. Turn on your phone's location and check your internet connection, then try again."
-                    gateBtn = if (code == 1) "OPEN SETTINGS" else "ALLOW LOCATION"
+                        else if (code == 4) "Your phone's location is turned off. Tap the button below and turn on Location (Use location), then come back here."
+                        else if (code == -1) "We found your position but could not find the name of your city. Check your internet connection, then try again."
+                        else "We could not find your location. Make sure Location is on and Flyntro is allowed to use it, check your internet connection, then try again."
+                    gateBtn = if (code == 1) "OPEN SETTINGS" else if (code == 4) "TURN ON LOCATION" else "TRY AGAIN"
                     gateOn = true
                     val wt = CompletableDeferred<Unit>(); gateWait = wt; wt.await()
                 }

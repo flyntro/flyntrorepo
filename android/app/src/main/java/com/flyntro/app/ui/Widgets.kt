@@ -1,5 +1,6 @@
 package com.flyntro.app.ui
 
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -68,13 +69,14 @@ object Ui {
     fun grotesk(size: TextUnit, w: Int = 700, color: Color = text, ls: TextUnit = TextUnit.Unspecified) = TextStyle(fontFamily = Fonts.grotesk, fontWeight = FontWeight(w), fontSize = size, color = color, letterSpacing = ls)
 }
 
+/** tappable with a visible press: a soft white ripple inside the element's shape (the clip set before .tap) */
 @Composable fun Modifier.tap(enabled: Boolean = true, onClick: () -> Unit): Modifier =
-    this.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, enabled = enabled, onClick = onClick)
+    this.clickable(interactionSource = remember { MutableInteractionSource() }, indication = androidx.compose.material3.ripple(color = Color.White), enabled = enabled, onClick = onClick)
 
 fun Modifier.glass(r: Dp = 14.dp) = this.clip(RoundedCornerShape(r)).background(Ui.glass).border(1.dp, Ui.line, RoundedCornerShape(r))
 
 /** blocks touches from reaching the globe underneath */
-@Composable fun Modifier.eatTouches(): Modifier = this.tap { }
+@Composable fun Modifier.eatTouches(): Modifier = this.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { }
 
 @Composable
 fun FlyButton(text: String, icon: String? = "plane", modifier: Modifier = Modifier, enabled: Boolean = true, dim: Boolean = false, small: String? = null, pulse: Boolean = false, onClick: () -> Unit) {
@@ -83,6 +85,8 @@ fun FlyButton(text: String, icon: String? = "plane", modifier: Modifier = Modifi
     // Everything (glow + gradient face) is painted in ONE drawBehind on the button itself: no clip layer, no alpha layer,
     // no system shadow. Those layers made the face vanish (dark button) on some phones while the keyboard was open.
     val faded = !enabled || dim
+    val src = remember { MutableInteractionSource() }
+    val pressed by src.collectIsPressedAsState()
     Box(modifier
         .drawBehind {
             val r = 15.dp.toPx()
@@ -94,8 +98,9 @@ fun FlyButton(text: String, icon: String? = "plane", modifier: Modifier = Modifi
             drawRoundRect(Brush.linearGradient(listOf(Ui.acc.copy(alpha = k), Ui.acc2.copy(alpha = k)), start = Offset.Zero, end = Offset(size.width, 0f)),
                 cornerRadius = androidx.compose.ui.geometry.CornerRadius(r))
             if (pulse && b > 1.001f) drawRoundRect(Color.White.copy(alpha = (b - 1f) * 0.5f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(r))
+            if (pressed) drawRoundRect(Color(0xFF03111B).copy(alpha = 0.22f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(r))
         }
-        .tap(enabled, onClick).padding(horizontal = 16.dp, vertical = if (small != null) 9.dp else 16.dp), contentAlignment = Alignment.Center) {
+        .clickable(interactionSource = src, indication = null, enabled = enabled, onClick = onClick).padding(horizontal = 16.dp, vertical = if (small != null) 9.dp else 16.dp), contentAlignment = Alignment.Center) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
             if (icon != null) { Ic(icon, 20.dp, Color(0xFF03111B)); Spacer(Modifier.width(10.dp)) }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {

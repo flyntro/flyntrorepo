@@ -63,18 +63,44 @@ object Places {
     @Suppress("DEPRECATION")
     fun isMock(l: Location): Boolean = if (android.os.Build.VERSION.SDK_INT >= 31) l.isMock else l.isFromMockProvider
 
+    /**
+     * The device position (approximate location is enough: only the city is used).
+     * 1. a recent known position, 2. a fresh one (balanced, then low power), 3. the Android location service directly,
+     * 4. an older known position (up to 12 h: the city rarely changes). Fails with LocError(2) only when all of them are empty.
+     */
     @SuppressLint("MissingPermission")
     suspend fun position(ctx: Context, maxAgeMs: Long = 60000): Location {
         val fused = LocationServices.getFusedLocationProviderClient(ctx)
+        var old: Location? = null
+        fun keep(l: Location?) { if (l != null && (old == null || l.time > old!!.time)) old = l }
         try {
-            val last = fused.lastLocation.await()
+            val last = fused.lastLocation.await(); keep(last)
             if (last != null && System.currentTimeMillis() - last.time < maxAgeMs) return last
         } catch (e: SecurityException) { throw LocError(1) } catch (e: Exception) { }
-        try {
-            val cts = CancellationTokenSource()
-            val loc = withTimeout(15000) { fused.getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, cts.token).await() }
-            return loc ?: throw LocError(2)
-        } catch (e: SecurityException) { throw LocError(1) } catch (e: LocError) { throw e } catch (e: Exception) { throw LocError(2) }
+        for ((prio, ms) in listOf(Priority.PRIORITY_BALANCED_POWER_ACCURACY to 12000L, Priority.PRIORITY_LOW_POWER to 8000L)) {
+            try {
+                val cts = CancellationTokenSource()
+                val loc = try { withTimeout(ms) { fused.getCurrentLocation(prio, cts.token).await() } } finally { cts.cancel() }
+                if (loc != null) return loc
+            } catch (e: SecurityException) { throw LocError(1) } catch (e: Exception) { }
+        }
+        // without Google Play services (or when they give nothing): ask Android's own location service
+        val lm = ctx.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        val providers = try { lm.getProviders(true).filter { it == LocationManager.NETWORK_PROVIDER || it == LocationManager.FUSED_PROVIDER || it == LocationManager.PASSIVE_PROVIDER || it == LocationManager.GPS_PROVIDER } } catch (e: Exception) { emptyList() }
+        for (p in providers) try { keep(lm.getLastKnownLocation(p)) } catch (e: Exception) { }
+        if (android.os.Build.VERSION.SDK_INT >= 30) for (p in providers.filter { it != LocationManager.PASSIVE_PROVIDER }) {
+            try {
+                val loc = withTimeout(10000) {
+                    kotlinx.coroutines.suspendCancellableCoroutine<Location?> { c ->
+                        val sig = android.os.CancellationSignal(); c.invokeOnCancellation { sig.cancel() }
+                        lm.getCurrentLocation(p, sig, ctx.mainExecutor) { l -> if (c.isActive) c.resumeWith(Result.success(l)) }
+                    }
+                }
+                if (loc != null) return loc
+            } catch (e: Exception) { }
+        }
+        old?.let { if (System.currentTimeMillis() - it.time < 12 * 3600_000L) return it }
+        throw LocError(2)
     }
 
     suspend fun searchCities(q: String): List<Place> {
