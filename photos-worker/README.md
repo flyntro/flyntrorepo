@@ -1,0 +1,11 @@
+# Flyntro photos (Cloudflare Worker + D1)
+
+Up to 4 profile photos per user, served on `https://photos.flyntro.com`. Only signed-in Flyntro users with a confirmed, real email can see or upload photos: every request carries the user's Firebase ID token, which `worker.js` checks against Google's public keys (project `flyntro`).
+
+- Worker: `flyntro-photos` (owner's Cloudflare account, custom domain `photos.flyntro.com` on the `flyntro.com` zone). Binding `DB` = D1 database `flyntro-photos` (id `873d37c2-ec2d-4262-86c4-bc6948821c8d`, Western Europe). **Never touch the `stoku-*` Workers or the `stoku.site` zone.**
+- Tables: `photos(uid, slot 0-3, ver, type, size, hidden, data BLOB)`, `ups(uid, day, n)` (max 40 uploads per user per day).
+- Deploy: upload `worker.js` with the Cloudflare API (`PUT /accounts/{account}/workers/scripts/flyntro-photos`, multipart, metadata `{main_module: "worker.js", compatibility_date: "2026-11-01", bindings: [{type: "d1", name: "DB", id: "<db id>"}]}`). The Cloudflare MCP connector can do it.
+- Free plan limits: Workers 100,000 requests/day, D1 5 GB, 5 M rows read/day, 100 k rows written/day. Photos are about 80–200 KB (longest side 1080 px, WebP), so 5 GB holds tens of thousands of photos.
+- Moderation (Cloudflare dashboard → Storage & Databases → D1 → `flyntro-photos` → Console):
+  - hide: `UPDATE photos SET hidden = 1 WHERE uid = '<uid>';`
+  - delete: `DELETE FROM photos WHERE uid = '<uid>';`

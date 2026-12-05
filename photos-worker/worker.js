@@ -1,0 +1,102 @@
+// Flyntro photos: up to 4 profile photos per user, stored in Cloudflare D1, served on https://photos.flyntro.com
+// Only signed-in Flyntro users with a confirmed (non-throwaway) email can see or upload photos: every request carries a Firebase ID token.
+// Deployed through the Cloudflare API (see README.md in this folder). Binding: DB = D1 database "flyntro-photos".
+//   GET    /v1/p/{uid}/{slot}?v={ver}   one photo (image/webp or image/jpeg)
+//   PUT    /v1/p/{slot}                 upload my photo in slot 0-3 (body = the image, max 400 KB) -> {ver}
+//   DELETE /v1/p/{slot}                 remove my photo in that slot
+//   DELETE /v1/me                       remove all my photos (account deletion)
+// Moderation (owner, Cloudflare dashboard -> D1 -> flyntro-photos -> Console):
+//   UPDATE photos SET hidden = 1 WHERE uid = '<uid>';   or   DELETE FROM photos WHERE uid = '<uid>';
+const PROJECT = 'flyntro', SLOTS = 4, MAX = 400 * 1024, PER_DAY = 40;
+const TEMP = new RegExp('^.*@([a-z0-9-]+[.])*(mailinator[.]com|guerrillamail[.]com|guerrillamail[.]net|guerrillamail[.]org|guerrillamailblock[.]com|sharklasers[.]com|grr[.]la|10minutemail[.]com|10minutemail[.]net|temp-mail[.]org|temp-mail[.]io|tempmail[.]com|tempmail[.]net|tempmail[.]dev|tempmailo[.]com|tmpmail[.]org|tmpmail[.]net|throwawaymail[.]com|yopmail[.]com|yopmail[.]net|yopmail[.]fr|getnada[.]com|nada[.]email|trashmail[.]com|trashmail[.]de|dispostable[.]com|maildrop[.]cc|mailnesia[.]com|mohmal[.]com|emailondeck[.]com|fakeinbox[.]com|tempail[.]com|mintemail[.]com|mailcatch[.]com|spamgourmet[.]com|1secmail[.]com|1secmail[.]org|1secmail[.]net|minuteinbox[.]com|burnermail[.]io|moakt[.]com|tempr[.]email|discard[.]email|mail[.]tm|inboxkitten[.]com|emailfake[.]com|crazymailing[.]com|mytemp[.]email|dropmail[.]me|tempinbox[.]com|spambox[.]us|getairmail[.]com|mailpoof[.]com|tempmailaddress[.]com|fakemail[.]net|emailtemporanea[.]com|luxusmail[.]org|internxt[.]com|byom[.]de|mail7[.]io|33mail[.]com|anonaddy[.]me|mailsac[.]com)$');
+const ORIGIN = /^(https:\/\/(www\.)?flyntro\.com|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/;
+const JWK_URL = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
+let keys = null, keysUntil = 0;
+
+function cors(req) {
+  const o = req.headers.get('origin') || '';
+  return ORIGIN.test(o) ? { 'access-control-allow-origin': o, 'access-control-allow-methods': 'GET, PUT, DELETE, OPTIONS', 'access-control-allow-headers': 'authorization, content-type', 'access-control-max-age': '86400', vary: 'origin' } : {};
+}
+const json = (req, status, obj) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...cors(req) } });
+const b64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), c => c.charCodeAt(0));
+
+async function googleKeys() {
+  if (keys && Date.now() < keysUntil) return keys;
+  const r = await fetch(JWK_URL, { cf: { cacheTtl: 3600 } });
+  const j = await r.json(); const m = /max-age=(\d+)/.exec(r.headers.get('cache-control') || '');
+  keys = {}; for (const k of j.keys) keys[k.kid] = await crypto.subtle.importKey('jwk', k, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+  keysUntil = Date.now() + Math.min(6 * 3600, m ? +m[1] : 3600) * 1000; return keys;
+}
+/** the Firebase user of this request, or null */
+async function user(req) {
+  const h = req.headers.get('authorization') || ''; const t = h.startsWith('Bearer ') ? h.slice(7) : '';
+  const p = t.split('.'); if (p.length !== 3) return null;
+  try {
+    const head = JSON.parse(new TextDecoder().decode(b64u(p[0]))), c = JSON.parse(new TextDecoder().decode(b64u(p[1])));
+    if (head.alg !== 'RS256') return null;
+    let k = (await googleKeys())[head.kid];
+    if (!k) { keysUntil = 0; k = (await googleKeys())[head.kid]; } if (!k) return null;
+    if (!await crypto.subtle.verify('RSASSA-PKCS1-v1_5', k, b64u(p[2]), new TextEncoder().encode(p[0] + '.' + p[1]))) return null;
+    const now = Date.now() / 1000;
+    if (c.aud !== PROJECT || c.iss !== 'https://securetoken.google.com/' + PROJECT || !(c.exp > now) || !(c.iat < now + 300) || !c.sub || typeof c.sub !== 'string' || c.sub.length > 128) return null;
+    if (c.email_verified !== true || TEMP.test(String(c.email || '').toLowerCase())) return null;   // same rule as the database: confirmed, real email
+    return c.sub;
+  } catch (e) { return null; }
+}
+function imageType(b) {
+  if (b.length > 12 && b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50) return 'image/webp';
+  if (b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';
+  return null;
+}
+const cacheKey = (uid, slot, ver) => new Request(`https://photos.flyntro.com/_c/${encodeURIComponent(uid)}/${slot}/${ver}`);
+
+export default {
+  async fetch(req, env, ctx) {
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
+    const url = new URL(req.url), seg = url.pathname.split('/').filter(Boolean);
+    if (seg[0] !== 'v1') return json(req, 404, { error: 'not found' });
+    const me = await user(req);
+    if (!me) return json(req, 401, { error: 'sign in to Flyntro to see photos' });
+
+    if (req.method === 'GET' && seg[1] === 'p' && seg.length === 4) {
+      const uid = seg[2], slot = +seg[3], v = url.searchParams.get('v') || '';
+      if (!(slot >= 0 && slot < SLOTS) || !uid || uid.length > 128) return json(req, 400, { error: 'bad photo' });
+      const cache = caches.default;
+      if (v) { const hit = await cache.match(cacheKey(uid, slot, v)); if (hit) { const r = new Response(hit.body, hit); r.headers.set('cache-control', 'private, max-age=31536000, immutable'); for (const [a, b] of Object.entries(cors(req))) r.headers.set(a, b); return r; } }
+      const row = await env.DB.prepare('SELECT ver, type, data FROM photos WHERE uid = ?1 AND slot = ?2 AND hidden = 0').bind(uid, slot).first();
+      if (!row) return json(req, 404, { error: 'no photo' });
+      const exact = v && String(row.ver) === v;
+      const body = new Uint8Array(row.data);
+      const hdr = { 'content-type': row.type, 'cache-control': exact ? 'private, max-age=31536000, immutable' : 'private, max-age=60', 'x-photo-ver': String(row.ver), 'access-control-expose-headers': 'x-photo-ver' };
+      if (exact) ctx.waitUntil(cache.put(cacheKey(uid, slot, row.ver), new Response(body, { headers: { ...hdr, 'cache-control': 'public, max-age=86400' } })));
+      return new Response(body, { headers: { ...hdr, ...cors(req) } });
+    }
+    if (req.method === 'PUT' && seg[1] === 'p' && seg.length === 3) {
+      const slot = +seg[2]; if (!(slot >= 0 && slot < SLOTS)) return json(req, 400, { error: 'bad slot' });
+      const day = new Date().toISOString().slice(0, 10);
+      const used = await env.DB.prepare('SELECT n FROM ups WHERE uid = ?1 AND day = ?2').bind(me, day).first();
+      if (used && used.n >= PER_DAY) return json(req, 429, { error: 'Too many photo uploads today. Try again tomorrow.' });
+      const buf = new Uint8Array(await req.arrayBuffer());
+      if (buf.length > MAX) return json(req, 413, { error: 'Photo is too big' });
+      const type = imageType(buf); if (!type) return json(req, 415, { error: 'Only JPEG or WebP photos' });
+      const old = await env.DB.prepare('SELECT ver FROM photos WHERE uid = ?1 AND slot = ?2').bind(me, slot).first();
+      const ver = Date.now();
+      await env.DB.batch([
+        env.DB.prepare('INSERT OR REPLACE INTO photos (uid, slot, ver, type, size, hidden, data) VALUES (?1, ?2, ?3, ?4, ?5, 0, ?6)').bind(me, slot, ver, type, buf.length, buf),
+        env.DB.prepare('INSERT INTO ups (uid, day, n) VALUES (?1, ?2, 1) ON CONFLICT (uid, day) DO UPDATE SET n = n + 1').bind(me, day),
+        env.DB.prepare('DELETE FROM ups WHERE day < ?1').bind(new Date(Date.now() - 3 * 86400000).toISOString().slice(0, 10))
+      ]);
+      if (old) ctx.waitUntil(caches.default.delete(cacheKey(me, slot, old.ver)));
+      return json(req, 200, { ver });
+    }
+    if (req.method === 'DELETE' && ((seg[1] === 'p' && seg.length === 3) || (seg[1] === 'me' && seg.length === 2))) {
+      const all = seg[1] === 'me', slot = +seg[2];
+      if (!all && !(slot >= 0 && slot < SLOTS)) return json(req, 400, { error: 'bad slot' });
+      const rows = (await (all ? env.DB.prepare('SELECT slot, ver FROM photos WHERE uid = ?1').bind(me) : env.DB.prepare('SELECT slot, ver FROM photos WHERE uid = ?1 AND slot = ?2').bind(me, slot)).all()).results;
+      await (all ? env.DB.prepare('DELETE FROM photos WHERE uid = ?1').bind(me) : env.DB.prepare('DELETE FROM photos WHERE uid = ?1 AND slot = ?2').bind(me, slot)).run();
+      ctx.waitUntil(Promise.all(rows.map(r => caches.default.delete(cacheKey(me, r.slot, r.ver)))));
+      return json(req, 200, { ok: true });
+    }
+    return json(req, 404, { error: 'not found' });
+  }
+};
