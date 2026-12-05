@@ -17,6 +17,7 @@ async function wipe() { await fetch(`http://127.0.0.1:8080/emulator/v1/projects/
 const verifyEmail = async uid => { const r = await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:update?key=fake-key', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ localId: uid, emailVerified: true }) }); if (!r.ok) throw Error('verify email ' + r.status); };   // the rules only let confirmed emails write
 let nClient = 0;
 const flights = [];   // {from, to, t}
+const claimDev = async (db, uid, id = 'w-' + [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, '0')).join('')) => { const b = F.writeBatch(db); b.set(F.doc(db, 'devices', id), { uid, at: F.serverTimestamp() }); b.set(F.doc(db, 'priv', uid), { dev: id }); await b.commit(); return id; };   // one account per device (the rules require it to search)
 const dummyEl = () => ({ classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } }, innerHTML: '', textContent: '', style: {} });
 
 async function makeClient(name, opts = {}) {
@@ -24,7 +25,7 @@ async function makeClient(name, opts = {}) {
   const auth = A.getAuth(app); A.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
   const db = F.initializeFirestore(app, {}); F.connectFirestoreEmulator(db, '127.0.0.1', 8080);
   const cred = await A.createUserWithEmailAndPassword(auth, name.toLowerCase() + '.' + Date.now() + Math.random().toString(36).slice(2, 6) + '@test.dev', 'password123');
-  const uid = cred.user.uid; await verifyEmail(uid); await cred.user.getIdToken(true);
+  const uid = cred.user.uid; await verifyEmail(uid); await cred.user.getIdToken(true); await claimDev(db, uid);
   const store = new Map(), docL = [], winL = [];
   const env = {
     fb: Object.assign({ auth, db }, A, F),

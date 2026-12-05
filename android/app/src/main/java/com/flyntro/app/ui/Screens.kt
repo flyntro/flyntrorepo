@@ -54,6 +54,7 @@ fun AppScreen(m: AppModel) {
         StartOverlay(m)
         if (m.gateOn) LocationGate(m)
         if (m.mailGate) MailGate(m)
+        if (m.devGate) DevGate(m)
     }
 }
 
@@ -271,6 +272,18 @@ fun MailGate(m: AppModel) {
                 LinkText("Send the email again") { m.mailResend() }; Text("  ·  ", style = Ui.sans(11.sp, 400, Ui.muted))
                 LinkText("Log out") { m.logout() }
             }
+        }
+    }
+}
+
+@Composable
+fun DevGate(m: AppModel) {
+    Box(Modifier.fillMaxSize().background(Ui.bg).background(Brush.radialGradient(listOf(Color(0xFF0B2036), Color(0xFF030810)), radius = 1600f, center = Offset(540f, 600f))).eatTouches().padding(20.dp), contentAlignment = Alignment.Center) {
+        Column(Modifier.widthIn(max = 400.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.size(60.dp).clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(listOf(Ui.acc, Ui.acc2))), contentAlignment = Alignment.Center) { Ic("user", 32.dp, Color(0xFF03111C)) }
+            Text("ONE ACCOUNT PER DEVICE", style = Ui.grotesk(28.sp, 700, ls = 2.sp), textAlign = TextAlign.Center)
+            Text("This phone already has a Flyntro account. To keep Flyntro free of fake profiles, each person can have only one account. Log in with your account, or log in to the other one and delete it first.", style = Ui.sans(14.sp, 400, Ui.soft).copy(lineHeight = 21.sp), textAlign = TextAlign.Center)
+            FlyButton("LOG IN WITH ANOTHER ACCOUNT", "user", Modifier.fillMaxWidth()) { m.logout() }
         }
     }
 }

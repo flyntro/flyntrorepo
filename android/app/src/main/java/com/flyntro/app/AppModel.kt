@@ -92,6 +92,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     var filtersOpen by mutableStateOf(false)
     var reportOpen by mutableStateOf(false)
     var confirmDelete by mutableStateOf(false)
+    var devGate by mutableStateOf(false)
     var mailGate by mutableStateOf(false); var mailMsg by mutableStateOf(""); var mailMsgOk by mutableStateOf(false)
     var gateOn by mutableStateOf(false); var gateMsg by mutableStateOf(""); var gateBtn by mutableStateOf("ALLOW LOCATION")
     var myPlace by mutableStateOf<Place?>(null)
@@ -380,6 +381,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         scope.launch {
             try { locEarly?.await() } catch (e: CancellationException) { throw e } catch (e: Exception) { }   // the app stays locked until location is allowed
             requireVerified()   // and until an email/password account has confirmed its email (the database rules require it too)
+            if (claimDevice() == "taken") { devGate = true; return@launch }   // one account per device
             val snap = try { db.collection("users").document(uid!!).get().await() } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
             // never show "create your profile" because of a network error (or an old copy on this phone that says there is none)
             if (snap == null || (!snap.exists() && snap.metadata.isFromCache)) { rtRetry("Your profile could not load. Check your connection."); return@launch }
@@ -690,6 +692,29 @@ class AppModel(val act: MainActivity) : WorldUi {
     }
 
     // ---------- location: required, from the device, shown as a city only ----------
+    // ---------- one account per device: devices/{id} = the account that owns this phone, priv/{uid}.dev = my device ----------
+    private fun devId(): String {
+        val aid = android.provider.Settings.Secure.getString(act.contentResolver, android.provider.Settings.Secure.ANDROID_ID) ?: ""
+        val raw = if (aid.isNotEmpty()) "flyntro:$aid" else prefs.getString("dev_rand", null) ?: java.util.UUID.randomUUID().toString().also { prefs.edit().putString("dev_rand", it).apply() }
+        val h = java.security.MessageDigest.getInstance("SHA-256").digest(raw.toByteArray())
+        return "a-" + h.joinToString("") { "%02x".format(it) }
+    }
+    /** "ok", "taken" (another account owns this phone, or it is banned) or "later" (no connection) */
+    private suspend fun claimDevice(): String {
+        val u = uid ?: return "later"; val id = devId(); val ref = db.collection("devices").document(id)
+        val ok = prefs.getString("devok_$u", null)
+        return try {
+            db.runTransaction { tx ->
+                val s = tx.get(ref); var w = ok != id
+                if (!s.exists() || s.getString("uid") != u) { tx.set(ref, mapOf("uid" to u, "at" to FieldValue.serverTimestamp())); w = true }   // the rules refuse it when another account owns this phone
+                if (w) tx.set(db.collection("priv").document(u), mapOf("dev" to id))
+                null
+            }.await()
+            prefs.edit().putString("devok_$u", id).apply(); "ok"
+        } catch (e: CancellationException) { throw e }
+        catch (e: Exception) { if ((e as? FirebaseFirestoreException)?.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) "taken" else "later" }
+    }
+
     // ---------- email verification gate (Google accounts are verified already) ----------
     private var mailWait: CompletableDeferred<Boolean>? = null
     private suspend fun requireVerified() {
@@ -790,7 +815,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         val u = auth.currentUser ?: return null
         return try {
             stopSearch()
-            for (c in listOf("queue", "users")) try { db.collection(c).document(u.uid).delete().await() } catch (e: Exception) { }
+            for (c in listOf("queue", "users", "priv")) try { db.collection(c).document(u.uid).delete().await() } catch (e: Exception) { }
             u.delete().await(); store?.wipe(); act.restart(); null
         } catch (e: Exception) { authErr(e) }
     }

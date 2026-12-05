@@ -17,6 +17,7 @@ const sendBlock = cut('async function sendReal(p, text) {', 'function reportReal
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const out = s => console.log(s);
 const PROJECT = 'demo-flyntro';
+const claimDev = async (db, uid, id = 'w-' + [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, '0')).join('')) => { const b = F.writeBatch(db); b.set(F.doc(db, 'devices', id), { uid, at: F.serverTimestamp() }); b.set(F.doc(db, 'priv', uid), { dev: id }); await b.commit(); return id; };   // one account per device (the rules require it to search)
 const dummyEl = () => ({ classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } }, innerHTML: '', textContent: '', style: {} });
 
 const app = initializeApp({ apiKey: 'fake-key', projectId: PROJECT, authDomain: PROJECT + '.firebaseapp.com' }, 'peer');
@@ -24,7 +25,7 @@ const auth = A.getAuth(app); A.connectAuthEmulator(auth, 'http://127.0.0.1:9099'
 const db = F.initializeFirestore(app, {}); F.connectFirestoreEmulator(db, '127.0.0.1', 8080);
 const verifyEmail = async uid => { const r = await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:update?key=fake-key', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ localId: uid, emailVerified: true }) }); if (!r.ok) throw Error('verify email ' + r.status); };   // the rules only let confirmed emails write
 const cred = await A.createUserWithEmailAndPassword(auth, name.toLowerCase() + '.' + Date.now() + '@test.dev', 'password123');
-const uid = cred.user.uid; await verifyEmail(uid); await cred.user.getIdToken(true);
+const uid = cred.user.uid; await verifyEmail(uid); await cred.user.getIdToken(true); await claimDev(db, uid);
 await F.setDoc(F.doc(db, 'users', uid), { name, age: 31, gender, city: 'London', country: 'United Kingdom', lat: 51.51, lng: -0.13, bio: 'web peer', photo: '', lastSeen: F.serverTimestamp() });
 let paired = null;
 const store = new Map();

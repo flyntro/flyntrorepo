@@ -72,7 +72,8 @@ Data is encrypted in transit: **Yes**. Users can request data deletion: **Yes** 
 | Photos (profile picture from Google sign-in) | Yes, only if you use Google sign-in | Account / profile | Optional |
 | Messages (in-app chat) | Yes | App functionality | Required for chat |
 | Other user-generated content (bio, reports) | Yes | App functionality, safety | Optional |
-Nothing else: no contacts, no files, no audio, no health, no financial data, no analytics, no advertising ID, no crash-report SDK.
+| Device or other IDs (SHA-256 hash of the Android ID) | Yes | Fraud prevention, security (one account per device) | Required |
+Nothing else: no contacts, no files, no audio, no health, no financial data, no analytics, no advertising ID (only the hashed device ID above), no crash-report SDK.
 
 ## Release
 1. Play Console → Create app → name above, default language English (United States), App, Free, accept the declarations.

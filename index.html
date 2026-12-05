@@ -13,7 +13,7 @@
 <title>Flyntro: Meet Someone Anywhere in the World</title>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261205010609';
+window.APP_VERSION='20261205112223';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -311,6 +311,12 @@ body.flying .status{opacity:0}   /* no chips while the jet flies: only the globe
   <button class="fly" id="mailBtn" type="button"><i data-i="check"></i>I VERIFIED MY EMAIL</button>
   <div class="legal"><a href="#" id="mailResend">Send the email again</a> · <a href="#" id="mailOut">Log out</a></div>
 </div></div>
+<div class="overlay solid" id="devGate" hidden style="z-index:31"><div class="intro">
+  <div class="mark"><i data-i="user"></i></div>
+  <h1>ONE ACCOUNT PER DEVICE</h1>
+  <p>This device already has a Flyntro account. To keep Flyntro free of fake profiles, each person can have only one account. Log in with your account, or log in to the other one and delete it first.</p>
+  <button class="fly" id="devOut" type="button"><i data-i="user"></i>LOG IN WITH ANOTHER ACCOUNT</button>
+</div></div>
 <div class="toast glass" id="toast"></div>
 <div class="toast glass" id="pinchHint"></div>
 <div class="rmodal" id="fmodal"><div class="rbox fbox">
@@ -501,7 +507,7 @@ const Auth = {
   async remove() {
     if (FIREBASE_CONFIG) {
       const f = await fbInit(); const u = f.auth.currentUser;
-      if (u) { for (const c of ['queue', 'users']) { try { await f.deleteDoc(f.doc(f.db, c, u.uid)); } catch (e) {} } await f.deleteUser(u); }
+      if (u) { for (const c of ['queue', 'users', 'priv']) { try { await f.deleteDoc(f.doc(f.db, c, u.uid)); } catch (e) {} } await f.deleteUser(u); }
     }
     else { const db = LS.get('flyntro_accounts', {}); delete db[SESSION.email.toLowerCase()]; LS.set('flyntro_accounts', db); }
     LS.del('worldfly_v05_' + SESSION.uid); LS.del('flyntro_session');
@@ -1945,6 +1951,7 @@ async function realtimeInit() {
   if (!user || user.uid !== SESSION.uid) { await Auth.logout(); location.reload(); return; }   // old device-only account or expired sign-in
   await locEarly;   // the app stays locked until location is allowed
   await requireVerified(f);   // and until an email/password account has confirmed its email (the database rules require it too)
+  if (await claimDevice(f) === 'taken') { $('devGate').hidden = false; return; }   // one account per device
   let snap;
   try { snap = await f.getDoc(f.doc(f.db, 'users', user.uid)); }
   catch (e) { console.warn('profile read', e); return rtRetry('Your profile could not load. Check your connection.'); }   // (never show "create your profile" because of a network error)
@@ -1952,6 +1959,29 @@ async function realtimeInit() {
   if (snap.exists()) { setMe(snap.data()); startRealtime(); syncLocation(); }
   else openProfile(true);
 }
+// ---------- one account per device: devices/{id} = the account that owns this browser, priv/{uid}.dev = my device ----------
+function devId() {
+  let id = null; try { id = localStorage.getItem('flyntro_dev'); } catch (e) {}
+  if (!/^w-[0-9a-f]{32}$/.test(id || '')) {
+    const b = new Uint8Array(16); crypto.getRandomValues(b); id = 'w-' + [...b].map(x => x.toString(16).padStart(2, '0')).join('');
+    try { localStorage.setItem('flyntro_dev', id); } catch (e) {}
+  }
+  return id;
+}
+async function claimDevice(f) {
+  const id = devId(), uid = f.auth.currentUser.uid, ref = f.doc(f.db, 'devices', id), mk = 'flyntro_devok_' + uid;
+  let ok = null; try { ok = localStorage.getItem(mk); } catch (e) {}
+  try {
+    await f.runTransaction(f.db, async tx => {
+      const s = await tx.get(ref); let w = ok !== id;
+      if (!s.exists() || s.data().uid !== uid) { tx.set(ref, { uid, at: f.serverTimestamp() }); w = true; }   // the rules refuse it when another account owns this device
+      if (w) tx.set(f.doc(f.db, 'priv', uid), { dev: id });
+    });
+    try { localStorage.setItem(mk, id); } catch (e) {}
+    return 'ok';
+  } catch (e) { console.warn('device', e); return e && e.code === 'permission-denied' ? 'taken' : 'later'; }
+}
+$('devOut').onclick = async () => { await Auth.logout(); location.reload(); };
 // ---------- email verification gate (Google accounts are verified already) ----------
 let mailPoke = null, mailT = null;
 async function requireVerified(f) {

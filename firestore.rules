@@ -15,6 +15,14 @@ service cloud.firestore {
     }
     function trusted() { return signedIn() && realMail(); }
     function trustedMe(uid) { return isMe(uid) && realMail(); }
+    // One account per device: devices/{id} holds the account that owns this phone or browser, priv/{uid}.dev points to it.
+    // Only the owner of a device that is not banned can search (FLY). The owner bans a device by adding banned: true in the console.
+    function dpath(id) { return /databases/$(database)/documents/devices/$(id); }
+    function myDevice() {
+      let p = get(/databases/$(database)/documents/priv/$(request.auth.uid));
+      let d = get(dpath(p.data.dev));
+      return d.data.uid == request.auth.uid && !('banned' in d.data);
+    }
 
     // Public profile of every user: first name, age, gender, city and city coordinates, bio, photo, lastSeen
     match /users/{uid} {
@@ -41,10 +49,37 @@ service cloud.firestore {
         && request.resource.data.age is int
         && request.resource.data.age >= 18 && request.resource.data.age <= 99
         && request.resource.data.lat is number && request.resource.data.lng is number
-        && request.resource.data.at == request.time;
+        && request.resource.data.at == request.time
+        && myDevice();
       allow update: if trustedMe(uid)
         && request.resource.data.at == request.time
         && request.time > resource.data.at + duration.value(20, 's');
+      allow delete: if isMe(uid);
+    }
+
+    // One account per device. id = "a-" + SHA-256 of the Android ID, or "w-" + a random id kept in the browser.
+    // A device can be taken over only when its old account has no profile any more (deleted account), and never when banned.
+    match /devices/{id} {
+      allow get: if trusted();
+      allow create: if trusted()
+        && id.matches('^[aw]-[0-9a-f]{32,64}$')
+        && request.resource.data.keys().hasOnly(['uid', 'at'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.at == request.time;
+      allow update: if trusted()
+        && !('banned' in resource.data)
+        && request.resource.data.keys().hasOnly(['uid', 'at'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.at == request.time
+        && !exists(/databases/$(database)/documents/users/$(resource.data.uid));
+    }
+    // Private to each account: which device it uses (never shown to others).
+    match /priv/{uid} {
+      allow get: if isMe(uid);
+      allow create, update: if trustedMe(uid)
+        && request.resource.data.keys().hasOnly(['dev'])
+        && request.resource.data.dev is string
+        && getAfter(dpath(request.resource.data.dev)).data.uid == uid;
       allow delete: if isMe(uid);
     }
 
