@@ -19,9 +19,8 @@ android {
         minSdk = 26
         targetSdk = 37
         // CI (Google Play workflow) passes -PversionCode / -PversionName; local builds keep these fixed values
-        versionCode = providers.gradleProperty("versionCode").map { it.toInt() }.getOrElse(33)
-        versionName = providers.gradleProperty("versionName").getOrElse("1.15.0")
-        buildConfigField("boolean", "SELF_UPDATE", "true")   // the downloadable APK updates itself; the Google Play build must not (Play policy)
+        versionCode = providers.gradleProperty("versionCode").map { it.toInt() }.getOrElse(34)
+        versionName = providers.gradleProperty("versionName").getOrElse("1.15.1")
     }
     signingConfigs {
         create("release") {
@@ -41,10 +40,9 @@ android {
             signingConfig = if (ks.isNotEmpty()) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
         }
     }
-    buildTypes.create("play") {   // the bundle for Google Play: same as release, but without the self-updater and the install-packages permission
+    buildTypes.create("play") {   // the bundle for Google Play (bundlePlay, used by the release workflow); the app is only distributed through Google Play
         initWith(buildTypes.getByName("release"))
         matchingFallbacks += listOf("release")
-        buildConfigField("boolean", "SELF_UPDATE", "false")
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
