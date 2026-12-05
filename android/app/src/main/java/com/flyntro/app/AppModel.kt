@@ -711,6 +711,12 @@ class AppModel(val act: MainActivity) : WorldUi {
             snapShow = SnapShow(r.first, r.second)
         }
     }
+    /** my own profile as other people see it (with the photos as they are in the form right now) */
+    fun previewMe() {
+        val u = uid ?: return; val d = HashMap<String, Any?>(me ?: emptyMap()); d["pics"] = myPics.toList()
+        if ((d["name"] as? String).isNullOrEmpty()) { toast("user", "Save your profile first", 2400); return }
+        gallery = toPerson(u, d)
+    }
     fun closeSnap() { snapShow?.bmp?.recycle(); snapShow = null }
 
     private fun reportReal(p: Person, reason: String) {

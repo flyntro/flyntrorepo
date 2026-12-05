@@ -13,7 +13,7 @@
 <title>Flyntro: Meet Someone Anywhere in the World</title>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261205181944';
+window.APP_VERSION='20261205183444';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -221,6 +221,11 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .gbtn{display:flex;align-items:center;justify-content:center;gap:9px;padding:13px;border-radius:13px;background:#fff;color:#1f1f1f;font-weight:700;font-size:14px}
 .gbtn .ic{width:18px;height:18px}.gbtn:disabled{opacity:.6}
 #profile{z-index:12;max-height:88vh}
+/* profile and settings: a whole opaque page that fades in (owner), not a sheet from the bottom */
+#profile,#settingsPanel{inset:0;width:100%;max-height:none;height:100%;border-radius:0;border:0;background:#081321;padding:calc(16px + env(safe-area-inset-top)) max(16px,calc(50% - 260px)) calc(20px + env(safe-area-inset-bottom));transform:none;opacity:0;visibility:hidden;transition:opacity .22s,visibility 0s .22s;z-index:12}
+#profile.open,#settingsPanel.open{opacity:1;visibility:visible;transition:opacity .22s}
+#profile h3,#settingsPanel h3{font-size:20px;margin-bottom:14px}
+#pfView{width:100%;margin-bottom:12px}
 .pform{display:flex;flex-direction:column;gap:10px}
 .pform label,.plabel{display:flex;flex-direction:column;gap:5px;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
 .pform input:not([type=checkbox]),.pform select,.pform textarea{font:inherit;font-size:16px;text-transform:none;letter-spacing:0;color:#fff;background:#ffffff0d;border:1px solid var(--line);border-radius:11px;padding:11px;outline:0;user-select:text;-webkit-user-select:text;resize:none;width:100%}
@@ -295,7 +300,7 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active,.tes
 
 <div class="sheet" id="sheet">
   <div class="grab"></div>
-  <div class="person"><div class="online"><div class="av" id="pAvatar"></div></div><div style="min-width:0"><strong id="pName">—</strong><small id="pLoc">—</small></div><button class="x rep" id="reportBtn" title="Report and block"><i data-i="flag"></i></button><button class="x" id="closeSheet" title="Close"><i data-i="x"></i></button></div>
+  <div class="person"><div class="online"><div class="av" id="pAvatar"></div></div><div style="min-width:0"><strong id="pName">—</strong><small id="pLoc">—</small></div><button class="x" id="viewBtn" title="View profile"><i data-i="user"></i></button><button class="x rep" id="reportBtn" title="Report and block"><i data-i="flag"></i></button><button class="x" id="closeSheet" title="Close"><i data-i="x"></i></button></div>
   <p class="bio" id="pBio"></p>
   <div class="row"><button class="btn" id="addFriend"></button><button class="btn primary" id="again"><i data-i="plane"></i>Fly to someone new</button></div>
   <div class="messages" id="messages"></div>
@@ -318,6 +323,7 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active,.tes
   <div class="note">More settings will come here.</div></div></div>
 <div class="panel" id="profile"><h3><span id="pfTitle">Your profile</span> <button class="x" id="pfClose"><i data-i="x"></i></button></h3>
   <div class="pform">
+    <button class="btn" id="pfView" type="button"><i data-i="user"></i>View my profile as others see it</button>
     <span class="plabel">Photos (up to 4, optional)</span>
     <div class="pics" id="pfPics"></div>
     <input type="file" id="snapFile" accept="image/*" hidden><input type="file" id="pfFile" accept="image/*" hidden>
@@ -1586,7 +1592,7 @@ function openChat(p, isNew) {
   active = p; chatHeader(p); friendBtn(p); $('typing').textContent = '';
   $('sheetNote').textContent = p.demo ? 'This is a demo profile, not a real person.' : 'Be kind. Never send money, passwords or codes to anyone you meet here.';
   $('sheet').classList.add('open'); $('dock').classList.add('hide'); document.body.classList.remove('docked');
-  $('snapBtn').hidden = true;
+  $('snapBtn').hidden = true; $('viewBtn').hidden = !p.real;
   if (p.real) { openRealChat(p, isNew); return; }
   stopRealChat(); renderChat(p);
   if (isNew && !chatOf(p).length) theyWrite(p, fill(openers[Math.floor(Math.random() * openers.length)], p), 1200);
@@ -2407,7 +2413,7 @@ function snapLock(cv) {
   const b = $('snapBtn'); if (chatView !== cv) return;
   const d = (realChats.get(cv.id) || {}).d || cv.d0, c = snapCounts(cv), open = c.mine >= SNAP_NEED && c.theirs >= SNAP_NEED && docOnly(d);
   b.hidden = false; b.classList.toggle('locked', !open); b._c = c;
-  b.innerHTML = icon('camera') + (open ? '' : '<span class="lk">' + icon('lock') + '</span>');
+  b.innerHTML = icon('camera');
 }
 function snapBubble(el, m, cv) {
   el.classList.add('snap'); const mine = m.from === SESSION.uid;
@@ -2508,7 +2514,9 @@ function openProfile(first) {
 }
 window.openProfile = openProfile;
 $('pfClose').onclick = () => $('profile').classList.remove('open');
-$('pAvatar').onclick = $('pName').onclick = () => openGallery(hdrP);
+$('pAvatar').onclick = $('pName').onclick = $('viewBtn').onclick = () => openGallery(hdrP);
+// my own profile, the way other people see it (with the photos as they are in the form right now)
+$('pfView').onclick = () => { if (!me || !me.name) { toast('user', 'Save your profile first', 2400); return; } openGallery(toPerson(SESSION.uid, Object.assign({}, me, { pics: pfPics.slice() }))); };
 // profile form: up to 4 photos, each uploaded at once (the list of photo versions is saved in the profile as "pics")
 let pfPics = [0, 0, 0, 0], pfSlot = -1;
 function paintPfPics() {

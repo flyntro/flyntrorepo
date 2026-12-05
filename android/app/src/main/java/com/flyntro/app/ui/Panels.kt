@@ -43,8 +43,20 @@ import kotlin.math.roundToInt
 
 /** bottom panel like the web app's .panel */
 @Composable
-fun BoxScope.Panel(open: Boolean, title: String, onClose: (() -> Unit)?, maxFrac: Float = 0.7f, content: @Composable ColumnScope.() -> Unit) {
-    AnimatedVisibility(open, Modifier.align(Alignment.BottomCenter), enter = slideInVertically(tween(350)) { it }, exit = slideOutVertically(tween(350)) { it }) {
+fun BoxScope.Panel(open: Boolean, title: String, onClose: (() -> Unit)?, maxFrac: Float = 0.7f, full: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+    // full: a whole opaque page (profile, settings) that fades in, instead of a sheet from the bottom
+    if (full) AnimatedVisibility(open, Modifier.fillMaxSize(), enter = fadeIn(tween(220)), exit = fadeOut(tween(200))) {
+        Box(Modifier.fillMaxSize().background(Color(0xFF081321)).eatTouches(), contentAlignment = Alignment.TopCenter) {
+            Column(Modifier.widthIn(max = 520.dp).fillMaxSize().windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                .imePadding().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(16.dp)) {
+                Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(title, style = Ui.grotesk(20.sp), modifier = Modifier.weight(1f))
+                    if (onClose != null) RoundX(onClick = onClose)
+                }
+                content()
+            }
+        }
+    } else AnimatedVisibility(open, Modifier.align(Alignment.BottomCenter), enter = slideInVertically(tween(350)) { it }, exit = slideOutVertically(tween(350)) { it }) {
         BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
             val maxH = maxHeight
             Column(Modifier.widthIn(max = 460.dp).fillMaxWidth().heightIn(max = maxH * maxFrac).clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
@@ -87,6 +99,7 @@ fun BoxScope.ChatSheet(m: AppModel) {
                         Text(p.city + (if (p.country.isNotEmpty()) ", " + p.country else "") + if (online) " · Online" else " · Offline", style = Ui.sans(12.sp, 400, Ui.muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
+                if (p.real) { RoundX("user") { m.gallery = p }; Spacer(Modifier.width(8.dp)) }
                 RoundX("flag", Color(0xFFFFB3B3)) { m.reportOpen = true }
                 Spacer(Modifier.width(8.dp))
                 RoundX { m.closeChat() }
@@ -123,7 +136,6 @@ fun BoxScope.ChatSheet(m: AppModel) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.height(IntrinsicSize.Min)) {
                 if (p.real) Box(Modifier.width(44.dp).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(Color(0x12FFFFFF)).border(1.dp, Ui.line, RoundedCornerShape(12.dp)).tap { m.snapButton() }, contentAlignment = Alignment.Center) {
                     Ic("camera", 20.dp, if (m.snapOk) Color(0xFFDCEFFF) else Color(0xFF7F93A8))
-                    if (!m.snapOk) Box(Modifier.align(Alignment.BottomEnd).padding(3.dp).size(15.dp).clip(CircleShape).background(Color(0xFF0A1A2C)), contentAlignment = Alignment.Center) { Ic("lock", 10.dp, Color(0xFFDCEFFF)) }
                 }
                 Field(m.msgInput, { m.msgInput = it }, "Write a message…", Modifier.weight(1f), maxLen = 300, onDone = { m.send() })
                 Box(Modifier.width(48.dp).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(Color(0xFF4C9CFF)).tap { m.send() }, contentAlignment = Alignment.Center) { Ic("send", 18.dp, Color(0xFF06111E)) }
@@ -215,7 +227,7 @@ fun BoxScope.AccountPanel(m: AppModel) {
 
 @Composable
 fun BoxScope.SettingsPanel(m: AppModel) {
-    Panel(m.settingsOpen, "Settings", { m.settingsOpen = false }) {
+    Panel(m.settingsOpen, "Settings", { m.settingsOpen = false }, full = true) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             PLabel("Clock")
             Toggle3(listOf(Triple("12", "12-hour", null), Triple("24", "24-hour", null)), if (m.clock24) "24" else "12", { Color(0x2254E1FF) to Ui.acc }) { m.chooseClock24(it == "24") }
@@ -237,8 +249,9 @@ fun BoxScope.ProfilePanel(m: AppModel) {
     var a18 by remember(m.profileOpen) { mutableStateOf(false) }; var terms by remember(m.profileOpen) { mutableStateOf(false) }
     var err by remember(m.profileOpen) { mutableStateOf("") }; var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    Panel(m.profileOpen, if (m.profileFirst) "Create your profile" else "Your profile", if (m.profileFirst) null else ({ m.profileOpen = false }), 0.88f) {
+    Panel(m.profileOpen, if (m.profileFirst) "Create your profile" else "Your profile", if (m.profileFirst) null else ({ m.profileOpen = false }), 0.88f, full = true) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Btn("View my profile as others see it", Modifier.fillMaxWidth(), "user") { m.previewMe() }
             PLabel("Photos (up to 4, optional)")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val mainSlot = m.myPics.indexOfFirst { it > 0 }
