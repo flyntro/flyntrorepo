@@ -7,6 +7,7 @@ const ROOT = path.join(__dirname, '..'), PORT = 8771;
 /** index.html with Firebase pointed at the local emulators (demo project) and a few internals exposed for the checks */
 function page() {
   let s = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  s = s.replace(/const APP_CHECK_KEY = [^;]*;/, 'const APP_CHECK_KEY = null;');
   s = s.replace(/const FIREBASE_CONFIG = \{[^}]*\};/, "const FIREBASE_CONFIG = { apiKey: 'fake-key', authDomain: 'demo-flyntro.firebaseapp.com', projectId: 'demo-flyntro', appId: '1:1:web:1' };");
   const init = "  fb = Object.assign({ auth: A.getAuth(app), db }, A, F); return fb;";
   if (!s.includes(init)) throw Error('fbInit() changed: update tests/chat-e2e.cjs');
