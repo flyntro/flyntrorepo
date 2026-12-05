@@ -1,5 +1,9 @@
 package com.flyntro.app.ui
 
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -69,9 +73,9 @@ fun BoxScope.ChatSheet(m: AppModel) {
         Column(Modifier.fillMaxSize().background(Color(0xFF081321)).eatTouches().windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).imePadding().navigationBarsPadding().padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Box(Modifier.align(Alignment.CenterHorizontally).size(40.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x30FFFFFF)))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Avatar(p, 52.dp, online)
+                Box(Modifier.tap { if (p.real) m.gallery = p }) { Avatar(p, 52.dp, online) }
                 Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
+                Column(Modifier.weight(1f).tap { if (p.real) m.gallery = p }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("${p.name}, ${p.age}", style = Ui.grotesk(17.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false))
                         if (Geo.flagUrl(p.country) != null) { Spacer(Modifier.width(6.dp)); Flag(p.country, 13.dp) }
@@ -216,6 +220,23 @@ fun BoxScope.ProfilePanel(m: AppModel) {
     val scope = rememberCoroutineScope()
     Panel(m.profileOpen, if (m.profileFirst) "Create your profile" else "Your profile", if (m.profileFirst) null else ({ m.profileOpen = false }), 0.88f) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            PLabel("Photos (up to 4, optional)")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val mainSlot = m.myPics.indexOfFirst { it > 0 }
+                for (i in 0 until 4) {
+                    val v = m.myPics[i]
+                    Box(Modifier.weight(1f).aspectRatio(0.75f).clip(RoundedCornerShape(12.dp)).background(Color(0x0AFFFFFF))
+                        .border(1.dp, if (v > 0) Color(0x26FFFFFF) else Color(0x40FFFFFF), RoundedCornerShape(12.dp)).tap { m.pickPic(i) }, contentAlignment = Alignment.Center) {
+                        if (v > 0) {
+                            PicImage(m.uid ?: "", i, v, Modifier.matchParentSize())
+                            Box(Modifier.align(Alignment.TopEnd).padding(4.dp).size(26.dp).clip(CircleShape).background(Color(0xCC020710)).tap { m.removePic(i) }, contentAlignment = Alignment.Center) { Ic("x", 14.dp, Color.White) }
+                            if (i == mainSlot) Text("MAIN", style = Ui.sans(9.sp, 700, Color.White, 1.sp), modifier = Modifier.align(Alignment.BottomStart).padding(5.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xB0020710)).padding(horizontal = 5.dp, vertical = 1.dp))
+                        } else Ic("plus", 22.dp, Color(0xFF9FB3C8))
+                        if (m.picBusy[i]) Box(Modifier.matchParentSize().background(Color(0xA0020710)), contentAlignment = Alignment.Center) { androidx.compose.material3.CircularProgressIndicator(Modifier.size(24.dp), color = Ui.acc, strokeWidth = 2.5.dp) }
+                    }
+                }
+            }
+            if (m.picErr.isNotEmpty()) Text(m.picErr, style = Ui.sans(12.sp, 400, Ui.err))
             Column(verticalArrangement = Arrangement.spacedBy(5.dp)) { PLabel("First name"); Field(name, { name = it }, "", maxLen = 40, radius = 11.dp, pad = 11.dp) }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) { PLabel("Age"); Field(age, { age = it.filter { c -> c.isDigit() }.take(2) }, "", keyboard = KeyboardType.Number, radius = 11.dp, pad = 11.dp) }
@@ -242,7 +263,7 @@ fun BoxScope.ProfilePanel(m: AppModel) {
                 busy = true; err = "Saving…"
                 scope.launch { val e = m.saveProfile(name.trim(), age.toIntOrNull(), gender, bio, a18, terms); err = e ?: ""; busy = false; if (e == null) m.act.hideKeyboard() }
             }
-            Text("Other people see your first name, age, city, photo and the few words about you. Your city is found from your device location and updates by itself when you move. Only the city is shown on the globe, never your exact position.",
+            Text("Other people who use Flyntro see your first name, age, city, photos and the few words about you. Only signed-in Flyntro users can see your photos. Please use real photos of yourself only: no nudity, no other people's photos, no children. Your city is found from your device location and updates by itself when you move. Only the city is shown on the globe, never your exact position.",
                 style = Ui.sans(10.sp, 400, Color(0xFF7890A5)), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         }
     }
@@ -311,6 +332,35 @@ fun ReportModal(m: AppModel) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
             Btn("Cancel", Modifier.weight(1f)) { m.reportOpen = false }
             Btn("Report & block", Modifier.weight(1f), danger = true, enabled = reason.isNotEmpty()) { m.reportAndBlock(reason) }
+        }
+    }
+}
+
+/** full-screen photos of a person (tap the photo or the name in the chat header): tap left/right or swipe */
+@Composable
+fun Gallery(m: AppModel) {
+    val p = m.gallery ?: return
+    val list = remember(p, p.pics) { p.pics.mapIndexedNotNull { i, v -> if (v > 0) i to v else null } }
+    var idx by remember(p) { mutableStateOf(0) }
+    androidx.activity.compose.BackHandler { m.gallery = null }
+    Column(Modifier.fillMaxSize().background(Color(0xFF020710)).eatTouches()) {
+        Box(Modifier.weight(1f).fillMaxWidth().pointerInput(list) {
+            var dx = 0f
+            detectHorizontalDragGestures(onDragStart = { dx = 0f }, onDragEnd = { if (list.size > 1 && kotlin.math.abs(dx) > 60f) idx = (idx + (if (dx < 0) 1 else -1) + list.size) % list.size }) { _, d -> dx += d }
+        }.pointerInput(list) { detectTapGestures { o -> if (list.size > 1) idx = (idx + (if (o.x > size.width / 2) 1 else -1) + list.size) % list.size } }) {
+            if (list.isEmpty()) Box(Modifier.align(Alignment.Center).size(220.dp)) { Avatar(p, 220.dp) }
+            else { val (slot, ver) = list[idx.coerceIn(0, list.size - 1)]; PicImage(p.uid, slot, ver, Modifier.fillMaxSize(), ContentScale.Fit) }
+            if (list.size > 1) Row(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(horizontal = 12.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                list.indices.forEach { i -> Box(Modifier.weight(1f).height(3.dp).clip(RoundedCornerShape(2.dp)).background(if (i == idx) Color.White else Color(0x40FFFFFF))) }
+            }
+            Box(Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.statusBars).padding(top = 18.dp, end = 12.dp)) { RoundX("x") { m.gallery = null } }
+        }
+        Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 18.dp, vertical = 14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("${p.name}, ${p.age}", style = Ui.grotesk(20.sp)); if (Geo.flagUrl(p.country) != null) { Spacer(Modifier.width(8.dp)); Flag(p.country, 14.dp) }
+            }
+            Text(p.city + if (p.country.isNotEmpty()) ", " + p.country else "", style = Ui.sans(13.sp, 400, Ui.muted))
+            if (p.bio.isNotEmpty()) Text(p.bio, style = Ui.sans(14.sp, 400, Ui.soft).copy(lineHeight = 20.sp), modifier = Modifier.padding(top = 8.dp))
         }
     }
 }

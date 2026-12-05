@@ -22,6 +22,7 @@ p,li{color:#c3d6e8}.muted{color:#8fa7bc;font-size:14px}.back{display:inline-bloc
 
 <h2>3. Your public profile</h2>
 <p>Your profile is stored in <b>Cloud Firestore</b> (Google), in the European Union (multi-region "eur3"). It contains your first name, age, gender, city, the coordinates of that city, the optional words about you, your Google profile photo (if you signed in with Google) and the time you were last active. <b>Every signed-in Flyntro user can see it</b>: your profile is shown to a person when you are brought together through FLY, and in your chat. Nobody sees dots or a map of where people are. You can change your profile at any time with "Edit profile" in the account panel.</p>
+<p><b>Profile photos (optional).</b> You can add up to 4 photos to your profile. Before upload, the app makes each photo smaller (about 1080 pixels on the longest side, compressed). The photos are stored on <b>Cloudflare</b> (Cloudflare Workers and Cloudflare D1, served from photos.flyntro.com), not in Firestore; your profile only keeps a version number for each photo. <b>Photos can only be seen by people who are signed in to Flyntro</b> with a confirmed email: every request must carry a valid Flyntro sign-in, so nobody can open them without an account. People see your photos in the chat with you. You can remove a photo at any time in "Edit profile"; all your photos are deleted when you delete your account. Photos that break our Terms (for example nudity, other people's photos or photos of children) can be hidden or deleted by us after a report.</p>
 
 <h2>4. Chats and reports</h2>
 <ul>
@@ -52,6 +53,7 @@ p,li{color:#c3d6e8}.muted{color:#8fa7bc;font-size:14px}.back{display:inline-bloc
 <li><b>Google Firebase</b> (Authentication and Cloud Firestore, files from gstatic.com) – accounts, profiles, chats and reports;</li>
 <li><b>Firebase App Check</b> with <b>Google Play Integrity</b> (Android app) and, on the website, <b>Google reCAPTCHA</b> – protection against bots and fake accounts: when the app talks to our database, Google checks that the request comes from the genuine Flyntro app on a real device or browser. For this Google receives technical signals about the app, the device or browser and the request. It does not receive your chats or your profile;</li>
 <li><b>Google</b> – sign-in with Google and profile photos (googleusercontent.com);</li>
+<li><b>Cloudflare Workers and D1</b> (photos.flyntro.com) – stores and serves the profile photos you add, only to signed-in Flyntro users. To check that you are signed in, it receives your Flyntro sign-in token (user id and email confirmation status);</li>
 <li><b>jsDelivr and unpkg</b> – 3D library and map data;</li>
 <li><b>Google Fonts</b> – fonts;</li>
 <li><b>flagcdn.com</b> – country flag images;</li>
@@ -72,7 +74,7 @@ p,li{color:#c3d6e8}.muted{color:#8fa7bc;font-size:14px}.back{display:inline-bloc
 <p>When we add or change features that affect your data (for example an online database, messages stored on a server, or new services), we update this page and the date at the top before the change goes live.</p>
 
 <h2>10. Your rights</h2>
-<p>You can see and change your profile with "Edit profile", and delete your account and profile at any time with "Delete account" in the account panel (top right), or follow the steps on <a href="delete-account.html">flyntro.com/delete-account.html</a>. Data on your device is removed with it. If you have questions or requests about your data, for example to remove your messages, contact us.</p>
+<p>You can see and change your profile with "Edit profile", and delete your account, profile and photos at any time with "Delete account" in the account panel (top right), or follow the steps on <a href="delete-account.html">flyntro.com/delete-account.html</a>. Data on your device is removed with it. If you have questions or requests about your data, for example to remove your messages, contact us.</p>
 
 <h2>11. Contact</h2>
 <p><b>mendurb@gmail.com</b></p>

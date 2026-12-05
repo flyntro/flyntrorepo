@@ -21,6 +21,7 @@ class Person(
     val uid: String = "",
     var photo: String = "",
     var seen: Long = 0L,
+    var pics: List<Long> = listOf(0L, 0L, 0L, 0L),
 ) {
     var v: V3 = ll2v(lat, lng)
     var markerVisible = true

@@ -230,7 +230,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         val m = me ?: return null
         val name = (m["name"] as? String)?.takeIf { it.isNotEmpty() } ?: return null; val g = m["gender"] as? String ?: return null
         return mapOf("name" to name, "age" to num(m["age"]).toLong(), "gender" to g, "city" to (m["city"] as? String ?: ""), "country" to (m["country"] as? String ?: ""),
-            "lat" to num(m["lat"]), "lng" to num(m["lng"]), "bio" to (m["bio"] as? String ?: ""), "photo" to (m["photo"] as? String ?: ""))
+            "lat" to num(m["lat"]), "lng" to num(m["lng"]), "bio" to (m["bio"] as? String ?: ""), "photo" to (m["photo"] as? String ?: ""), "pics" to Photos.picsOf(m["pics"]))
     }
 
     fun fly(test: Boolean) {
@@ -406,7 +406,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     private fun toPerson(u: String, d: Map<String, Any?>): Person {
         val p = Person("u_$u", d["gender"] as? String ?: "m", d["name"] as? String ?: "Traveler", num(d["age"]).toInt(), d["city"] as? String ?: "", Geo.canon(d["country"] as? String ?: ""),
             num(d["lat"]), num(d["lng"]), Demo.SKIN[u[0].code % Demo.SKIN.size], Demo.HAIR[u.getOrElse(1) { 'a' }.code % Demo.HAIR.size], d["bio"] as? String ?: "", real = true, uid = u,
-            photo = d["photo"] as? String ?: "", seen = ChatDoc.tms(d["lastSeen"]).takeIf { it > 0 } ?: Clock.now())   // (no lastSeen: the copy came from a live search, so they are online now)
+            photo = d["photo"] as? String ?: "", pics = Photos.picsOf(d["pics"]), seen = ChatDoc.tms(d["lastSeen"]).takeIf { it > 0 } ?: Clock.now())   // (no lastSeen: the copy came from a live search, so they are online now)
         return p
     }
     /** a person met through FLY (their place is where the jet flies to) */
@@ -417,7 +417,7 @@ class AppModel(val act: MainActivity) : WorldUi {
             val p = realById[u]
             if (p == null) { realById[u] = n; people.add(n) }
             else if (!(target === p && (mode == "flying" || mode == "searching"))) {   // never move the place the jet is flying to
-                p.g = n.g; p.name = n.name; p.age = n.age; p.city = n.city; p.country = n.country; p.lat = n.lat; p.lng = n.lng; p.bio = n.bio; p.photo = n.photo; p.seen = n.seen; p.place()
+                p.g = n.g; p.name = n.name; p.age = n.age; p.city = n.city; p.country = n.country; p.lat = n.lat; p.lng = n.lng; p.bio = n.bio; p.photo = n.photo; p.pics = n.pics; p.seen = n.seen; p.place()
             }
             highlight()
         }
@@ -440,7 +440,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         freshAt[p.uid] = System.currentTimeMillis()
         db.collection("users").document(p.uid).get().addOnSuccessListener { s ->
             val d = s.data ?: return@addOnSuccessListener; val n = toPerson(p.uid, d)
-            w { p.name = n.name; p.age = n.age; p.g = n.g; p.bio = n.bio; p.photo = n.photo; p.seen = n.seen; p.city = n.city; p.country = n.country }   // (not the coordinates: the jet may be on its way there)
+            w { p.name = n.name; p.age = n.age; p.g = n.g; p.bio = n.bio; p.photo = n.photo; p.pics = n.pics; p.seen = n.seen; p.city = n.city; p.country = n.country }   // (not the coordinates: the jet may be on its way there)
             if (active === p && chatOpen) chatHeader(p)
         }.addOnFailureListener { freshAt.remove(p.uid) }
     }
@@ -670,7 +670,41 @@ class AppModel(val act: MainActivity) : WorldUi {
     }
 
     // ---------- profile ----------
-    fun openProfile(first: Boolean) { profileFirst = first; acctOpen = false; profileOpen = true }
+    fun openProfile(first: Boolean) {
+        profileFirst = first; acctOpen = false; picErr = ""
+        Photos.picsOf(me?.get("pics")).forEachIndexed { i, v -> myPics[i] = v; picBusy[i] = false }
+        profileOpen = true
+    }
+    // ---------- my photos (up to 4), uploaded at once; the list of their versions is saved in the profile as "pics" ----------
+    val myPics: SnapshotStateList<Long> = mutableStateListOf(0L, 0L, 0L, 0L)
+    val picBusy: SnapshotStateList<Boolean> = mutableStateListOf(false, false, false, false)
+    var picErr by mutableStateOf("")
+    var gallery by mutableStateOf<Person?>(null)
+    private suspend fun savePics() {
+        val m = me ?: return
+        try { db.collection("users").document(uid!!).update("pics", myPics.toList()).await(); val n = HashMap(m); n["pics"] = myPics.toList(); me = n; meState.value = n } catch (e: CancellationException) { throw e } catch (e: Exception) { }
+    }
+    fun pickPic(slot: Int) {
+        if (picBusy[slot]) return
+        act.pickImage { uri ->
+            if (uri == null) return@pickImage
+            picBusy[slot] = true; picErr = ""
+            scope.launch {
+                try { val (b, t) = Photos.shrink(act, uri); myPics[slot] = Photos.upload(slot, b, t); savePics() }
+                catch (e: CancellationException) { throw e }
+                catch (e: Exception) { picErr = if (e.message?.contains("Too many", true) == true) e.message!! else "This photo could not be added. Try another photo." }
+                finally { picBusy[slot] = false }
+            }
+        }
+    }
+    fun removePic(slot: Int) {
+        val old = myPics[slot]; if (old == 0L || picBusy[slot]) return
+        myPics[slot] = 0L; picBusy[slot] = true
+        scope.launch {
+            try { Photos.delete(slot); savePics() } catch (e: CancellationException) { throw e } catch (e: Exception) { myPics[slot] = old; toast("x", "Could not remove the photo. Try again.", 3000) }
+            finally { picBusy[slot] = false }
+        }
+    }
     suspend fun saveProfile(name: String, age: Int?, gender: String, bio: String, age18: Boolean, terms: Boolean): String? {
         val c = myPlace
         if (name.isEmpty()) return "Please type your first name."
@@ -681,7 +715,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         if (profileFirst && !terms) return "Please accept the Terms of Service and Privacy Policy."
         val data = hashMapOf<String, Any>("name" to name.take(40), "age" to age, "gender" to gender, "bio" to bio.trim().take(160), "city" to c.city.take(60),
             "country" to c.country, "lat" to Math.round(c.lat * 100) / 100.0, "lng" to Math.round(c.lng * 100) / 100.0,
-            "photo" to (auth.currentUser?.photoUrl?.toString() ?: ""), "lastSeen" to FieldValue.serverTimestamp(), "updatedAt" to FieldValue.serverTimestamp())
+            "photo" to (auth.currentUser?.photoUrl?.toString() ?: ""), "pics" to myPics.toList(), "lastSeen" to FieldValue.serverTimestamp(), "updatedAt" to FieldValue.serverTimestamp())
         if (profileFirst) data["accepted"] = mapOf("terms" to LEGAL_VERSION, "age18" to true, "at" to java.time.Instant.now().toString(), "app" to "android")
         return try {
             db.collection("users").document(uid!!).set(data, SetOptions.merge()).await()
@@ -814,7 +848,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     suspend fun deleteAccount(): String? {
         val u = auth.currentUser ?: return null
         return try {
-            stopSearch()
+            stopSearch(); Photos.deleteAll()
             for (c in listOf("queue", "users", "priv")) try { db.collection(c).document(u.uid).delete().await() } catch (e: Exception) { }
             u.delete().await(); store?.wipe(); act.restart(); null
         } catch (e: Exception) { authErr(e) }

@@ -44,6 +44,7 @@ fun AppScreen(m: AppModel) {
         ToastView(m)
         PinchHint(m)
         ChatSheet(m)
+        Gallery(m)
         ChatsPanel(m)
         AccountPanel(m)
         SettingsPanel(m)

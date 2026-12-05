@@ -69,7 +69,7 @@ Data is encrypted in transit: **Yes**. Users can request data deletion: **Yes** 
 | Other info: age, gender | Yes | App functionality (who you can meet), shown to others | Required |
 | Approximate location (city and its rounded coordinates) | Yes | App functionality | Required |
 | Precise location | **Not used.** The app has only the approximate location permission (do not tick) | – | – |
-| Photos (profile picture from Google sign-in) | Yes, only if you use Google sign-in | Account / profile | Optional |
+| Photos (up to 4 profile photos the user adds; profile picture from Google sign-in) | Yes, optional | App functionality, Account management | Optional |
 | Messages (in-app chat) | Yes | App functionality | Required for chat |
 | Other user-generated content (bio, reports) | Yes | App functionality, safety | Optional |
 | Device or other IDs (SHA-256 hash of the Android ID) | Yes | Fraud prevention, security (one account per device) | Required |

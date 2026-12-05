@@ -1,0 +1,72 @@
+package com.flyntro.app.data
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
+import android.net.Uri
+import android.os.Build
+import com.google.firebase.auth.FirebaseAuth
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.io.ByteArrayOutputStream
+import java.net.HttpURLConnection
+import java.net.URL
+
+/** Profile photos (up to 4 per person) on https://photos.flyntro.com (Cloudflare Worker + D1, see photos-worker/ in the repo).
+ *  Every request carries the Firebase ID token: only signed-in Flyntro users with a confirmed email can see or upload photos. */
+object Photos {
+    const val BASE = "https://photos.flyntro.com/v1"
+    const val SLOTS = 4
+
+    fun url(uid: String, slot: Int, ver: Long) = "$BASE/p/${Uri.encode(uid)}/$slot?v=$ver"
+    /** the versions of a person's photos, 0 = empty slot */
+    fun picsOf(v: Any?): List<Long> { val a = v as? List<*> ?: emptyList<Any?>(); return List(SLOTS) { i -> (a.getOrNull(i) as? Number)?.toLong()?.takeIf { it > 0 } ?: 0L } }
+    /** the first photo (slot, version), or null */
+    fun main(pics: List<Long>): Pair<Int, Long>? { pics.forEachIndexed { i, v -> if (v > 0) return i to v }; return null }
+
+    suspend fun token(): String? = try { FirebaseAuth.getInstance().currentUser?.getIdToken(false)?.await()?.token } catch (e: Exception) { null }
+
+    /** a picked photo, made smaller on the phone: longest side 1080 px, WebP (JPEG before Android 11 too), under 380 KB */
+    suspend fun shrink(ctx: Context, uri: Uri): Pair<ByteArray, String> = withContext(Dispatchers.Default) {
+        val bmp: Bitmap = if (Build.VERSION.SDK_INT >= 28) {
+            ImageDecoder.decodeBitmap(ImageDecoder.createSource(ctx.contentResolver, uri)) { d, info, _ ->
+                val m = maxOf(info.size.width, info.size.height); if (m > 2160) { val k = 2160.0 / m; d.setTargetSize((info.size.width * k).toInt(), (info.size.height * k).toInt()) }
+                d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+            }
+        } else {
+            val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            ctx.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, o) }
+            var s = 1; while (maxOf(o.outWidth, o.outHeight) / (s * 2) >= 1080) s *= 2
+            ctx.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = s }) } ?: throw Exception("bad image")
+        }
+        for ((side, q) in listOf(1080 to 80, 1080 to 70, 900 to 68, 720 to 65)) {
+            val k = minOf(1.0, side.toDouble() / maxOf(bmp.width, bmp.height))
+            val b = if (k < 1.0) Bitmap.createScaledBitmap(bmp, (bmp.width * k).toInt().coerceAtLeast(1), (bmp.height * k).toInt().coerceAtLeast(1), true) else bmp
+            val out = ByteArrayOutputStream()
+            val type = if (Build.VERSION.SDK_INT >= 30) { b.compress(Bitmap.CompressFormat.WEBP_LOSSY, q, out); "image/webp" } else { b.compress(Bitmap.CompressFormat.JPEG, q + 5, out); "image/jpeg" }
+            if (out.size() <= 380 * 1024) return@withContext out.toByteArray() to type
+        }
+        throw Exception("too big")
+    }
+
+    private suspend fun call(method: String, path: String, body: ByteArray? = null, type: String? = null): Pair<Int, String> = withContext(Dispatchers.IO) {
+        val t = token() ?: throw Exception("signed out")
+        val c = URL(BASE + path).openConnection() as HttpURLConnection
+        c.requestMethod = method; c.connectTimeout = 10000; c.readTimeout = 20000
+        c.setRequestProperty("Authorization", "Bearer $t")
+        if (body != null) { c.doOutput = true; c.setRequestProperty("Content-Type", type ?: "application/octet-stream"); c.setFixedLengthStreamingMode(body.size); c.outputStream.use { it.write(body) } }
+        try { val code = c.responseCode; code to ((if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.use { it.readText() } ?: "") } finally { c.disconnect() }
+    }
+    /** upload my photo into a slot; returns its version */
+    suspend fun upload(slot: Int, bytes: ByteArray, type: String): Long {
+        val (code, txt) = call("PUT", "/p/$slot", bytes, type)
+        val j = try { JSONObject(txt) } catch (e: Exception) { JSONObject() }
+        if (code !in 200..299) throw Exception(j.optString("error", "upload failed"))
+        return j.getLong("ver")
+    }
+    suspend fun delete(slot: Int) { val (code, _) = call("DELETE", "/p/$slot"); if (code !in 200..299) throw Exception("delete failed") }
+    suspend fun deleteAll() { try { call("DELETE", "/me") } catch (e: Exception) { } }
+}

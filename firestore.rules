@@ -34,7 +34,9 @@ service cloud.firestore {
         && request.resource.data.age is int
         && request.resource.data.age >= 18 && request.resource.data.age <= 99
         && request.resource.data.lat is number && request.resource.data.lng is number
-        && (!('bio' in request.resource.data) || (request.resource.data.bio is string && request.resource.data.bio.size() <= 160));
+        && (!('bio' in request.resource.data) || (request.resource.data.bio is string && request.resource.data.bio.size() <= 160))
+        // up to 4 profile photos (the photos themselves live on photos.flyntro.com; this is the list of their versions, 0 = empty)
+        && (!('pics' in request.resource.data) || (request.resource.data.pics is list && request.resource.data.pics.size() <= 4));
       allow delete: if isMe(uid);
     }
 

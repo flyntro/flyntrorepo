@@ -43,6 +43,10 @@ class MainActivity : ComponentActivity() {
         permWait?.complete(r.values.any { it }); permWait = null
     }
     private var askedOnce = false
+    // photo picker (no storage permission needed)
+    private var pickCb: ((android.net.Uri?) -> Unit)? = null
+    private val pickLauncher = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { u -> pickCb?.invoke(u); pickCb = null }
+    fun pickImage(cb: (android.net.Uri?) -> Unit) { pickCb = cb; pickLauncher.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

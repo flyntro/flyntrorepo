@@ -9,3 +9,4 @@ Up to 4 profile photos per user, served on `https://photos.flyntro.com`. Only si
 - Moderation (Cloudflare dashboard → Storage & Databases → D1 → `flyntro-photos` → Console):
   - hide: `UPDATE photos SET hidden = 1 WHERE uid = '<uid>';`
   - delete: `DELETE FROM photos WHERE uid = '<uid>';`
+- Test: `cd photos-worker && npm i --no-save miniflare@3 && node test.mjs` (20 checks: only signed-in confirmed users, forged/expired tokens, max 4 slots, size/type limits, delete, moderation, CORS, daily limit).

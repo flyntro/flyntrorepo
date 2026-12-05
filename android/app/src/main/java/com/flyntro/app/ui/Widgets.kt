@@ -185,6 +185,20 @@ fun Modifier.pointerTapLinks(txt: androidx.compose.ui.text.AnnotatedString, layo
         }
     }
 
+/** one profile photo from photos.flyntro.com (sent with my sign-in token; kept in Coil's memory and disk cache by its version) */
+@Composable
+fun PicImage(uid: String, slot: Int, ver: Long, modifier: Modifier, scale: ContentScale = ContentScale.Crop) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val token by androidx.compose.runtime.produceState<String?>(null) { value = com.flyntro.app.data.Photos.token() }
+    val t = token ?: return
+    val key = "pic/$uid/$slot/$ver"
+    val req = androidx.compose.runtime.remember(key, t) {
+        coil.request.ImageRequest.Builder(ctx).data(com.flyntro.app.data.Photos.url(uid, slot, ver)).addHeader("Authorization", "Bearer $t")
+            .memoryCacheKey(key).diskCacheKey(key).crossfade(true).build()
+    }
+    AsyncImage(req, null, modifier, contentScale = scale)
+}
+
 /** the person's avatar (drawn like the web app, or their photo) */
 @Composable
 fun Avatar(p: Person, size: Dp, online: Boolean = false) {
@@ -192,7 +206,9 @@ fun Avatar(p: Person, size: Dp, online: Boolean = false) {
         Canvas(Modifier.matchParentSize()) {
             drawIntoCanvas { c -> Avatars.draw(c.nativeCanvas, p, 0f, 0f, this.size.width) }
         }
-        if (p.photo.isNotEmpty()) AsyncImage(p.photo, null, Modifier.matchParentSize().clip(CircleShape), contentScale = ContentScale.Crop)
+        val mp = if (p.real) com.flyntro.app.data.Photos.main(p.pics) else null
+        if (mp != null) PicImage(p.uid, mp.first, mp.second, Modifier.matchParentSize().clip(CircleShape))
+        else if (p.photo.isNotEmpty()) AsyncImage(p.photo, null, Modifier.matchParentSize().clip(CircleShape), contentScale = ContentScale.Crop)
         if (online) Box(Modifier.align(Alignment.BottomEnd).padding(1.dp).size(12.dp).clip(CircleShape).background(Color(0xFF091727)).padding(2.dp).clip(CircleShape).background(Color(0xFF3EE089)))
     }
 }
