@@ -103,15 +103,15 @@ class MainActivity : ComponentActivity() {
     fun openUrl(url: String) { try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (e: Exception) { } }
 
     // ---------- location permission ----------
-    fun hasLocationPermission() = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
-        ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+    // only the approximate location: the app needs nothing more than the city
+    fun hasLocationPermission() = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
     suspend fun askLocationPermission(): Boolean {
         if (hasLocationPermission()) return true
         val d = CompletableDeferred<Boolean>(); permWait = d; askedOnce = true
-        permLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+        permLauncher.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION))
         return d.await()
     }
-    fun canAskAgain() = !askedOnce || shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION)
+    fun canAskAgain() = !askedOnce || shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_COARSE_LOCATION)
     fun openAppSettings() = try { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))) } catch (e: Exception) { }
     fun openLocationSettings() = try { startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) } catch (e: Exception) { }
 

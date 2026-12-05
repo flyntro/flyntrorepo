@@ -13,7 +13,7 @@
 <title>Flyntro: Meet Someone Anywhere in the World</title>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261205112223';
+window.APP_VERSION='20261205132118';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -375,7 +375,7 @@ body.flying .status{opacity:0}   /* no chips while the jet flies: only the globe
       navigator.geolocation.getCurrentPosition(res, function (e) {
         var g = document.getElementById('locGate'); if (g) { g.hidden = false; var m = document.getElementById('locMsg'); if (m) m.textContent = e && e.code === 1 ? 'Location is blocked for Flyntro. Allow Location for this site in Chrome (Site settings), then tap the button.' : 'We could not find your location. Turn on your phone\'s location (GPS) and try again.'; }
         rej(e);
-      }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+      }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 });
     });
     window.__geoEarly.catch(function () {});
   } catch (e) {}
@@ -2295,7 +2295,7 @@ $('pfClose').onclick = () => $('profile').classList.remove('open');
 /* ---------- location: required, found from the device (GPS), shown as a city only ---------- */
 let myLoc = null, gateResolve = null, gateOpen = false, locBusy = null, lastLocCheck = 0;
 const geoPos = (maxAge = 60000) => { if (window.__geoEarly) { const p = window.__geoEarly; window.__geoEarly = null; return p; } return geoNow(maxAge); };
-const geoNow = (maxAge) => new Promise((res, rej) => { if (!navigator.geolocation) return rej({ code: 0 }); navigator.geolocation.getCurrentPosition(res, rej, { enableHighAccuracy: true, timeout: 15000, maximumAge: maxAge }); });
+const geoNow = (maxAge) => new Promise((res, rej) => { if (!navigator.geolocation) return rej({ code: 0 }); navigator.geolocation.getCurrentPosition(res, rej, { enableHighAccuracy: false, timeout: 15000, maximumAge: maxAge }); });
 async function searchCities(q) {
   const r = await fetch('https://geocoding-api.open-meteo.com/v1/search?count=10&language=en&format=json&name=' + encodeURIComponent(q));
   if (!r.ok) throw Error('geo');

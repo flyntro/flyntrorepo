@@ -767,7 +767,7 @@ class AppModel(val act: MainActivity) : WorldUi {
                     gateDenied = code == 1
                     gateMsg = if (code == 1) "Location is blocked for Flyntro. Tap the button below, open Permissions, set Location to \"Allow\", then come back here."
                         else if (code == 3) "Flyntro cannot use a fake location. Turn off any fake GPS or mock location app (and \"Select mock location app\" in Developer options), then try again."
-                        else "We could not find your location. Turn on your phone's location (GPS) and check your internet connection, then try again."
+                        else "We could not find your location. Turn on your phone's location and check your internet connection, then try again."
                     gateBtn = if (code == 1) "OPEN SETTINGS" else "ALLOW LOCATION"
                     gateOn = true
                     val wt = CompletableDeferred<Unit>(); gateWait = wt; wt.await()

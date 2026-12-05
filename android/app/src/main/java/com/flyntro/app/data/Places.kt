@@ -72,7 +72,7 @@ object Places {
         } catch (e: SecurityException) { throw LocError(1) } catch (e: Exception) { }
         try {
             val cts = CancellationTokenSource()
-            val loc = withTimeout(15000) { fused.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, cts.token).await() }
+            val loc = withTimeout(15000) { fused.getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, cts.token).await() }
             return loc ?: throw LocError(2)
         } catch (e: SecurityException) { throw LocError(1) } catch (e: LocError) { throw e } catch (e: Exception) { throw LocError(2) }
     }
