@@ -21,6 +21,7 @@ They use `firestore.rules` from the repo (settings in `firebase.json` → `emula
 | `node tests/flytest.mjs` | FLY protocol with many simulated web clients: pairs are mutual, nobody is paired twice, filters (gender, age, countries, "met in the last hour") on both sides, stop/pause/new session, no leftovers in `queue` (14 checks) |
 | `node tests/photos-e2e.cjs` | Two browsers: A adds 2 profile photos (photos.flyntro.com is faked in the browser, it checks the token), `users.pics` is saved, B sees the photo in the chat header and the gallery, removing a photo works |
 | `node tests/chat-e2e.cjs` | Two real browsers (Playwright + Chromium, at 420x800): sign up, profile, FLY, landing, chat both ways, ✓/✓✓, unread, reload, chat list, 30 quick messages in order, one write per message |
+| `node tests/unfriend-e2e.cjs` | Two browsers: back button left in Chats, press and hold → Delete chat (gone for me only, comes back with only new messages), Unfriend from the profile view (gone for both, open chat closes, 24 h FLY cooldown on both). `SHOTS=<folder>` saves screenshots |
 | `cd android && FLYNTRO_PEER=$PWD/../tests/webpeer.mjs ./gradlew testDebugUnitTest --tests '*FlyEmulatorTest*'` | The Android code (`Fly.kt`, `ChatDoc`) together with the web code (`webpeer.mjs`, run by node): Android asks the web, the web asks Android, both at once, pause/resume/stop; messages arrive both ways |
 
 `FlyEmulatorTest` is skipped unless `FLYNTRO_PEER` is set. It uses Robolectric; without internet access to Maven Central set

@@ -60,6 +60,7 @@ fun AppScreen(m: AppModel) {
         Gallery(m)   // (above the profile page: "View my profile")
         if (m.filtersOpen) FiltersModal(m)
         if (m.reportOpen) ReportModal(m)
+        ChatMenuModal(m)
         if (m.confirmDelete) ConfirmDelete(m)
         StartOverlay(m)
         if (m.gateOn) LocationGate(m)

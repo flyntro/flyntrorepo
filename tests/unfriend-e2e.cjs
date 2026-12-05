@@ -1,0 +1,117 @@
+// End-to-end: Delete chat and Unfriend (press and hold in Chats, Unfriend in the profile view). Two browsers + the Firebase emulators.
+// Usage (repo root, emulators running): node tests/unfriend-e2e.cjs
+const { chromium } = require('playwright');
+const http = require('http'), fs = require('fs'), path = require('path'), os = require('os');
+const ROOT = path.join(__dirname, '..'), PORT = 8772;
+/** index.html with Firebase pointed at the local emulators (demo project) and a few internals exposed for the checks */
+function page() {
+  let s = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  s = s.replace(/const APP_CHECK_KEY = [^;]*;/, 'const APP_CHECK_KEY = null;');
+  s = s.replace(/const FIREBASE_CONFIG = \{[^}]*\};/, "const FIREBASE_CONFIG = { apiKey: 'fake-key', authDomain: 'demo-flyntro.firebaseapp.com', projectId: 'demo-flyntro', appId: '1:1:web:1' };");
+  const init = "  fb = Object.assign({ auth: A.getAuth(app), db }, A, F); return fb;";
+  if (!s.includes(init)) throw Error('fbInit() changed: update tests/unfriend-e2e.cjs');
+  s = s.replace(init, "  const auth = A.getAuth(app); A.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); F.connectFirestoreEmulator(db, '127.0.0.1', 8080);\n  fb = Object.assign({ auth, db }, A, F); window.__fb = fb; return fb;");
+  if (!s.includes('\nrealtimeInit();\n')) throw Error('the realtimeInit() call changed: update tests/unfriend-e2e.cjs');
+  return s.replace('\nrealtimeInit();\n', '\nrealtimeInit();\nwindow.__T = { S, get me() { return me; }, realChats, get chatView() { return chatView; }, get finding() { return finding; }, save };\nwindow.mySearchAvoid = () => mySearch().avoid;\n');
+}
+const HTML = page();
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.bin': 'application/octet-stream', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
+const srv = http.createServer((q, r) => {
+  const u = decodeURIComponent(q.url.split('?')[0]);
+  if (u === '/' || u === '/index.html') { r.writeHead(200, { 'content-type': 'text/html', 'cache-control': 'no-store' }); r.end(HTML); return; }
+  const f = path.join(ROOT, path.normalize(u));
+  if (!f.startsWith(ROOT)) { r.writeHead(404); r.end(); return; }
+  fs.readFile(f, (e, b) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': types[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-store' }); r.end(b); });
+}).listen(PORT, '127.0.0.1');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let fails = 0; const check = (ok, msg) => { console.log((ok ? 'ok   ' : 'FAIL ') + msg); if (!ok) fails++; };
+
+async function user(browser, name, gender, lat, lng) {
+  const ctx = await browser.newContext({ viewport: { width: 420, height: 800 }, geolocation: { latitude: lat, longitude: lng }, permissions: ['geolocation'] });
+  const p = await ctx.newPage(); p.errs = [];
+  p.on('pageerror', e => p.errs.push(e.message)); p.on('response', r => { if (r.status() >= 400) p.errs.push(r.status() + ' ' + r.request().method() + ' ' + r.url().slice(0, 160)); });
+  p.on('console', m => { if (m.type() === 'error' && !/favicon|404|net::ERR/.test(m.text())) p.errs.push('console: ' + m.text().slice(0, 200)); });
+  await p.goto(`http://127.0.0.1:${PORT}/`);
+  await p.click('#tabSignup');
+  await p.fill('#aName', name); await p.fill('#aEmail', name.toLowerCase() + Date.now() + '@test.dev'); await p.fill('#aPass', 'password123');
+  await p.check('#chkAge'); await p.check('#chkTerms');
+  await Promise.all([p.waitForNavigation({ timeout: 60000 }), p.click('#aSubmit')]);
+  // new email accounts must confirm their email first: the gate shows, we confirm it in the Auth emulator, the gate notices by itself
+  await p.waitForFunction(() => !document.getElementById('mailGate').hidden, null, { timeout: 90000 });
+  const uid = await p.evaluate(() => window.__fb.auth.currentUser.uid);
+  const r = await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:update?key=fake-key', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ localId: uid, emailVerified: true }) });
+  if (!r.ok) throw Error('verify email ' + r.status);
+  await p.click('#mailBtn');
+  await p.waitForSelector('#profile.open', { timeout: 90000 });
+  await p.fill('#pfAge', '30'); await p.click(`#pfGender button[data-v="${gender}"]`);
+  await p.check('#pfAge18'); await p.check('#pfTerms');
+  await p.waitForFunction(() => !document.getElementById('pfPlace').hidden, null, { timeout: 30000 });
+  await p.click('#pfSave');
+  await p.waitForFunction(() => window.__T && window.__T.me && document.getElementById('overlay').classList.contains('hide'), null, { timeout: 120000 });
+  p.ctx = ctx; return p;
+}
+
+const SHOT = process.env.SHOTS || null;   // a folder for screenshots (optional)
+const shot = (p, n) => SHOT ? p.screenshot({ path: path.join(SHOT, n + '.png') }) : null;
+const listText = p => p.evaluate(() => document.getElementById('chatList').innerText);
+async function hold(p, sel) { const b = await p.$(sel), r = await b.boundingBox(); await p.mouse.move(r.x + r.width / 2, r.y + r.height / 2); await p.mouse.down(); await sleep(800); await p.mouse.up(); }
+const bubbles = p => p.evaluate(() => [...document.querySelectorAll('#messages .bubble:not(.sys)')].map(e => e.textContent));
+
+(async () => {
+  await fetch('http://127.0.0.1:8080/emulator/v1/projects/demo-flyntro/databases/(default)/documents', { method: 'DELETE' });
+  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  try {
+    const a = await user(browser, 'Arta', 'f', 42.6629, 21.1655), b = await user(browser, 'Blerim', 'm', 51.5072, -0.1276);
+    const uidA = await a.evaluate(() => window.__T.me.uid), uidB = await b.evaluate(() => window.__T.me.uid);
+    await a.click('#flyBtn'); await sleep(700); await b.click('#flyBtn');
+    await Promise.all([a, b].map(p => p.waitForSelector('#sheet.open', { timeout: 150000 })));
+    check(true, 'paired and landed');
+    await a.fill('#msg', 'one'); await a.press('#msg', 'Enter');
+    await b.waitForFunction(() => document.getElementById('messages').innerText.includes('one'), null, { timeout: 20000 });
+    await b.fill('#msg', 'two'); await b.press('#msg', 'Enter');
+    await a.waitForFunction(() => document.getElementById('messages').innerText.includes('two'), null, { timeout: 20000 });
+    // A: Chats list, back button on the left of the title
+    await a.click('#closeSheet'); await sleep(400); await a.click('#btnChats'); await a.waitForSelector('#chats.open'); await sleep(700);
+    const bx = await a.evaluate(() => { const h = document.querySelector('#chats h3'), btn = document.getElementById('closeChats'), t = h.querySelector('span'); return btn.getBoundingClientRect().left < t.getBoundingClientRect().left; });
+    check(bx, 'back button is left of "Chats"');
+    check(/Blerim/.test(await listText(a)), 'A sees the chat in the list');
+    await shot(a, 'chats');
+    // Delete chat (press and hold)
+    await hold(a, '#chatList .item'); await a.waitForSelector('#cmodal.open', { timeout: 3000 });
+    check(!(await a.evaluate(() => document.getElementById('chats').classList.contains('open') && document.getElementById('sheet').classList.contains('open'))), 'holding did not open the chat');
+    await shot(a, 'menu');
+    await a.click('#cDel'); await shot(a, 'confirm-del'); await a.click('#cDo');
+    await a.waitForFunction(() => /No chats yet/.test(document.getElementById('chatList').innerText), null, { timeout: 15000 });
+    check(true, 'A: chat gone from the list after Delete chat');
+    await b.click('#closeSheet'); await sleep(300); await b.click('#btnChats'); await b.waitForSelector('#chats.open'); await sleep(700);
+    check(/Arta/.test(await listText(b)), 'B still has the chat');
+    // B writes again: the chat comes back for A, without the old messages
+    await b.click('#chatList .item'); await b.waitForSelector('#sheet.open');
+    await b.fill('#msg', 'three'); await b.press('#msg', 'Enter');
+    await a.waitForFunction(id => { const c = window.__T.realChats.get(id); return c && c.last === 'three'; }, [uidA, uidB].sort().join('_'), { timeout: 20000 });
+    await a.click('#closeChats'); await sleep(300); await a.click('#btnChats'); await sleep(700);
+    check(/three/.test(await listText(a)), 'A: chat is back with the new message');
+    await a.click('#chatList .item'); await a.waitForSelector('#sheet.open'); await sleep(800);
+    const bA = await bubbles(a);
+    check(bA.join('|') === 'three', 'A sees only the new message: ' + bA.join('|'));
+    // Unfriend from the profile view inside the chat
+    await a.click('#viewBtn'); await a.waitForSelector('#gal.open');
+    check(await a.isVisible('#galUnf'), 'Unfriend shows in the profile view');
+    await shot(a, 'gallery');
+    await a.click('#galUnf'); await a.waitForSelector('#cmodal.open'); await shot(a, 'confirm-unf'); await a.click('#cDo');
+    await a.waitForFunction(() => !document.getElementById('sheet').classList.contains('open'), null, { timeout: 10000 });
+    check(true, 'A: chat closed after Unfriend');
+    await b.waitForFunction(() => !document.getElementById('sheet').classList.contains('open'), null, { timeout: 15000 });
+    check(true, 'B: open chat closed ("This chat has ended")');
+    await b.click('#btnChats'); await sleep(500);
+    check(/No chats yet/.test(await listText(b)), 'B: chat gone from the list');
+    await a.click('#btnChats'); await sleep(500);
+    check(/No chats yet/.test(await listText(a)), 'A: chat gone from the list');
+    const avA = await a.evaluate(() => mySearchAvoid()), avB = await b.evaluate(() => mySearchAvoid());
+    check(avA.includes(uidB) && avB.includes(uidA), 'both avoid each other in FLY for now (24 h)');
+    const errs = [...a.errs, ...b.errs].filter(e => !/Failed to load resource|photos\.flyntro|flagcdn|bigdatacloud|open-meteo|time\.now|cloudflare|gstatic|recaptcha/.test(e));
+    check(!errs.length, 'no errors ' + errs.slice(0, 5).join(' / '));
+  } catch (e) { console.log('FAIL', e.message); fails++; }
+  finally { await browser.close(); srv.close(); }
+  console.log(fails ? fails + ' FAILED' : 'ALL OK'); process.exit(fails ? 1 : 0);
+})();

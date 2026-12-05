@@ -28,6 +28,13 @@ object ChatDoc {
     /** the newest messages of each person kept in the chat document (r.<uid>); the list is cut back to R_KEEP when it reaches R_TRIM */
     const val R_KEEP = 100; const val R_TRIM = 120
     fun tms(v: Any?): Long = (v as? Timestamp)?.toDate()?.time ?: 0L
+    /** "Delete chat": h.<uid> = when that person removed it (older messages are hidden for them). "Unfriend": un = {by, at}, removed for both,
+     *  ended until FLY pairs the two again (a newer fly answer). Same as the web app (hidAt, flyAt, chatEnded, chatShown). */
+    fun hidAt(d: Map<String, Any?>?, me: String?): Long = tms((d?.get("h") as? Map<*, *>)?.get(me))
+    fun flyAt(d: Map<String, Any?>?): Long { val f = d?.get("fly") as? Map<*, *> ?: return 0L; return if (f["st"] == "ok") tms(f["u"] ?: f["at"]) else 0L }
+    fun ended(d: Map<String, Any?>?): Boolean { val un = d?.get("un") as? Map<*, *> ?: return false; return flyAt(d) <= tms(un["at"]) }
+    fun unBy(d: Map<String, Any?>?): String? = (d?.get("un") as? Map<*, *>)?.get("by") as? String
+    fun unAt(d: Map<String, Any?>?): Long = tms((d?.get("un") as? Map<*, *>)?.get("at"))
     private fun hasText(d: Map<String, Any?>) = !(d["lastText"] as? String).isNullOrEmpty()
     /** The time of the newest message is lastAt (written by this version) or updatedAt (older versions only write updatedAt). FLY writes move
      *  updatedAt too (so the other person's chat listener sees them) and mark that in fly.u, so a newer updatedAt means an older version wrote a message. */

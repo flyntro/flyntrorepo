@@ -176,17 +176,19 @@ fun Bubble(it: ChatItem, m: AppModel) {
 
 @Composable
 fun BoxScope.ChatsPanel(m: AppModel) {
-    // full screen and opaque, with a back button at the top right
+    // full screen and opaque, with a back button at the top left; press and hold a chat: Delete chat / Unfriend
     AnimatedVisibility(m.chatsOpen, Modifier.fillMaxSize(), enter = slideInVertically(tween(350)) { it }, exit = slideOutVertically(tween(350)) { it }) {
         Column(Modifier.fillMaxSize().background(Color(0xFF081321)).eatTouches().windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).navigationBarsPadding().padding(start = 14.dp, end = 14.dp, top = 14.dp)) {
             Row(Modifier.fillMaxWidth().padding(bottom = 12.dp, start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Chats", style = Ui.grotesk(20.sp), modifier = Modifier.weight(1f))
                 RoundX("back") { m.chatsOpen = false }
+                Spacer(Modifier.width(12.dp))
+                Text("Chats", style = Ui.grotesk(20.sp), modifier = Modifier.weight(1f))
             }
+            if (m.chatRows.isNotEmpty()) Text("Press and hold a chat for more options.", style = Ui.sans(11.5.sp, 400, Ui.muted), modifier = Modifier.padding(start = 4.dp, bottom = 10.dp))
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                 if (m.chatRows.isEmpty()) Text("No chats yet. Tap FLY to meet someone.", style = Ui.sans(12.sp, 400, Ui.muted), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(16.dp))
                 m.chatRows.forEach { r ->
-                    Row(Modifier.fillMaxWidth().padding(bottom = 6.dp).clip(RoundedCornerShape(12.dp)).background(Color(0x0FFFFFFF)).tap { m.chatsOpen = false; m.openChat(r.p, false) }.padding(9.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().padding(bottom = 6.dp).clip(RoundedCornerShape(12.dp)).background(Color(0x0FFFFFFF)).tapHold({ m.chatMenu = AppModel.ChatMenu(r.p, "") }) { m.chatsOpen = false; m.openChat(r.p, false) }.padding(9.dp), verticalAlignment = Alignment.CenterVertically) {
                         Avatar(r.p, 40.dp)
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
@@ -393,6 +395,34 @@ fun Gallery(m: AppModel) {
             }
             Text(p.city + if (p.country.isNotEmpty()) ", " + p.country else "", style = Ui.sans(13.sp, 400, Ui.muted))
             if (p.bio.isNotEmpty()) Text(p.bio, style = Ui.sans(14.sp, 400, Ui.soft).copy(lineHeight = 20.sp), modifier = Modifier.padding(top = 8.dp))
+            // Unfriend (only for the person of the open chat; there is no extra button in the chat header for it)
+            if (p.real && p.uid != m.uid && m.active === p && m.chatOpen)
+                Row(Modifier.padding(top = 14.dp).clip(RoundedCornerShape(12.dp)).border(1.dp, Color(0x66FF7A7A), RoundedCornerShape(12.dp)).tap { m.chatMenu = AppModel.ChatMenu(p, "unf") }.padding(horizontal = 14.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Ic("userx", 16.dp, Color(0xFFFFBCBC)); Spacer(Modifier.width(8.dp)); Text("Unfriend", style = Ui.sans(13.sp, 600, Color(0xFFFFBCBC)))
+                }
+        }
+    }
+}
+
+/** press and hold a chat: Delete chat / Unfriend, then a short confirmation */
+@Composable
+fun ChatMenuModal(m: AppModel) {
+    val cm = m.chatMenu ?: return; val p = cm.p
+    androidx.activity.compose.BackHandler { m.chatMenu = null }
+    Modal({ m.chatMenu = null }) {
+        Text(p.name, style = Ui.grotesk(17.sp))
+        Text(when (cm.step) {
+            "" -> "What do you want to do with this chat?"
+            "del" -> "The messages are removed from your chats. If ${p.name} writes again, the chat comes back."
+            else -> "The chat is removed for both of you and ${p.name} can no longer write to you. FLY can connect you again later (not in the next 24 hours)."
+        }, style = Ui.sans(12.5.sp, 400, Ui.soft).copy(lineHeight = 19.sp))
+        if (cm.step.isEmpty()) {
+            Btn("Delete chat", Modifier.fillMaxWidth(), icon = "trash") { m.chatMenu = AppModel.ChatMenu(p, "del") }
+            Btn("Unfriend", Modifier.fillMaxWidth(), icon = "userx", danger = true) { m.chatMenu = AppModel.ChatMenu(p, "unf") }
+            Btn("Cancel", Modifier.fillMaxWidth()) { m.chatMenu = null }
+        } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
+            Btn("Cancel", Modifier.weight(1f)) { m.chatMenu = null }
+            Btn(if (cm.step == "del") "Delete chat" else "Unfriend", Modifier.weight(1f), danger = true) { m.chatMenuDo() }
         }
     }
 }

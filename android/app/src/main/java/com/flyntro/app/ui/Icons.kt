@@ -28,6 +28,8 @@ object Icons {
         "camera" to listOf(El("M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"), El(c(12.0, 13.0, 4.0))),
         "sliders" to listOf(El("M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6")),
         "flag" to listOf(El("M4 22V4"), El("M4 4h13l-2.5 4.5L17 13H4")),
+        "trash" to listOf(El("M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6")),
+        "userx" to listOf(El("M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"), El(c(9.0, 7.0, 4.0)), El("m17 8 5 5M22 8l-5 5")),
         "chat" to listOf(El("M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z")),
         "globe" to listOf(El(c(12.0, 12.0, 10.0)), El("M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20")),
         "user" to listOf(El("M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"), El(c(12.0, 7.0, 4.0))),

@@ -75,6 +75,14 @@ object Ui {
 
 fun Modifier.glass(r: Dp = 14.dp) = this.clip(RoundedCornerShape(r)).background(Ui.glass).border(1.dp, Ui.line, RoundedCornerShape(r))
 
+/** tap + press and hold (with the same white ripple as tap) */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable fun Modifier.tapHold(onLong: () -> Unit, onClick: () -> Unit): Modifier {
+    val hf = androidx.compose.ui.platform.LocalHapticFeedback.current
+    return this.combinedClickable(interactionSource = remember { MutableInteractionSource() }, indication = androidx.compose.material3.ripple(color = Color.White),
+        onLongClick = { hf.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); onLong() }, onClick = onClick)
+}
+
 /** blocks touches from reaching the globe underneath */
 @Composable fun Modifier.eatTouches(): Modifier = this.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { }
 

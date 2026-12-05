@@ -57,13 +57,27 @@ class Store(ctx: Context, uid: String) {
         sp.edit().putString(key, o.toString()).apply()
     }
 
-    fun wipe() { sp.edit().remove(key).remove(recentKey).apply() }
+    fun wipe() { sp.edit().remove(key).remove(recentKey).remove(unfKey).apply() }
 
     // people met in the last hour (never paired again during that hour)
     fun recentUids(): List<String> {
         val t = System.currentTimeMillis(); val a = JSONArray(sp.getString(recentKey, "[]")); val out = ArrayList<String>()
         for (i in 0 until a.length()) { val x = a.getJSONObject(i); if (t - x.getLong("t") < 3600_000) out.add(x.getString("uid")) }
+        return out + unfUids()
+    }
+    // after an unfriend (by either person) FLY does not pair the two for a day; after that they can meet again
+    private val unfKey = "flyntro_unf_$uid"
+    private val UNF_MS = 24 * 3600_000L
+    fun unfUids(): List<String> {
+        val t = System.currentTimeMillis(); val a = JSONArray(sp.getString(unfKey, "[]")); val out = ArrayList<String>()
+        for (i in 0 until a.length()) { val x = a.getJSONObject(i); if (t - x.getLong("t") < UNF_MS) out.add(x.getString("uid")) }
         return out
+    }
+    fun addUnf(uid: String, at: Long = 0L) {
+        val t = System.currentTimeMillis(); val a = JSONArray(sp.getString(unfKey, "[]")); val l = ArrayList<JSONObject>()
+        for (i in 0 until a.length()) { val x = a.getJSONObject(i); if (t - x.getLong("t") < UNF_MS && x.getString("uid") != uid) l.add(x) }
+        l.add(JSONObject().put("uid", uid).put("t", if (at > 0) minOf(t, at) else t))
+        sp.edit().putString(unfKey, JSONArray(l.takeLast(50)).toString()).apply()
     }
     fun addRecent(uid: String) {
         val t = System.currentTimeMillis(); val a = JSONArray(sp.getString(recentKey, "[]")); val l = ArrayList<JSONObject>()

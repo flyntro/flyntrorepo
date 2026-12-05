@@ -24,7 +24,7 @@
 </script>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261205190327';
+window.APP_VERSION='20261205202753';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -200,6 +200,10 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .panel.open{transform:none}
 #chats{inset:0;width:100%;max-height:none;height:100%;border-radius:0;border:0;background:#081321;padding-top:calc(16px + env(safe-area-inset-top));z-index:12}
 .panel h3{margin:0 0 10px;font:700 16px "Space Grotesk";display:flex;justify-content:space-between;align-items:center}
+#chats h3{justify-content:flex-start;gap:12px;font-size:20px}#chats .hint{display:block;color:var(--muted);font-size:11.5px;margin:-2px 0 10px}
+.item.held{background:#ffffff16}
+.cmenu .btn{justify-content:flex-start;gap:10px;width:100%}.cmenu .btn svg{width:18px;height:18px}
+.gunf{margin-top:14px;align-self:flex-start;background:transparent;border:1px solid #ff7a7a66;color:#ffbcbc;border-radius:12px;padding:9px 14px;font:600 13px "DM Sans";display:flex;align-items:center;gap:8px}.gunf svg{width:16px;height:16px}
 .item{display:flex;align-items:center;gap:10px;padding:9px;border-radius:12px;background:#ffffff08;margin-bottom:6px;width:100%;text-align:left}
 .item .av{width:40px;height:40px;flex-basis:40px}
 .item strong{display:flex;align-items:center;gap:5px;font-size:13px}.item small{display:block;color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -320,7 +324,7 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active,.tes
   <div class="note" id="sheetNote">Profiles and chats are demos, not real people.</div>
 </div>
 
-<div class="panel" id="chats"><h3>Chats <button class="x" id="closeChats" aria-label="Back"><i data-i="back"></i></button></h3><div id="chatList"></div></div>
+<div class="panel" id="chats"><h3><button class="x" id="closeChats" aria-label="Back"><i data-i="back"></i></button><span>Chats</span></h3><small class="hint">Press and hold a chat for more options.</small><div id="chatList"></div></div>
 <div class="panel" id="acctPanel"><h3>Account <button class="x" id="closeAcct"><i data-i="x"></i></button></h3>
   <div class="acct"><div class="who" id="acctWho"></div>
   <button class="btn primary" id="aInstall" type="button" hidden>Install the Flyntro app</button>
@@ -390,7 +394,7 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active,.tes
   <div class="err" id="fErr" style="color:#ff9d9d;font-size:12.5px;min-height:16px;text-align:center"></div>
   <div class="row"><button class="btn" id="fReset" type="button">Reset</button><button class="btn primary" id="fSave" type="button">Save</button></div>
 </div></div>
-<div class="gal" id="gal"><div class="gimg" id="galImg"><div class="gbar" id="galBar"></div><button class="gnav l" id="galPrev" aria-label="Previous photo"></button><button class="gnav r" id="galNext" aria-label="Next photo"></button></div><button class="x gx" id="galClose" title="Close"><i data-i="x"></i></button><div class="ginfo"><strong id="galName"></strong><small id="galLoc"></small><p id="galBio"></p></div></div>
+<div class="gal" id="gal"><div class="gimg" id="galImg"><div class="gbar" id="galBar"></div><button class="gnav l" id="galPrev" aria-label="Previous photo"></button><button class="gnav r" id="galNext" aria-label="Next photo"></button></div><button class="x gx" id="galClose" title="Close"><i data-i="x"></i></button><div class="ginfo"><strong id="galName"></strong><small id="galLoc"></small><p id="galBio"></p><button class="gunf" id="galUnf" hidden><i data-i="userx"></i>Unfriend</button></div></div>
 <div class="rmodal" id="smodal"><div class="rbox">
   <h3>Send a photo</h3>
   <img class="snapprev" id="sPrev" alt="">
@@ -401,6 +405,12 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active,.tes
 </div></div>
 <div class="sview" id="sview"><div class="simg" id="sImg"><div class="sbar"><i id="sBarI"></i></div><div class="swm" id="sWm"></div><div class="shid">The photo is hidden while Flyntro is not on screen.</div>
   <div class="stop"><span id="sLeft"></span><button class="x" id="sClose" title="Close"><i data-i="x"></i></button></div></div></div>
+<div class="rmodal" id="cmodal"><div class="rbox cmenu">
+  <h3 id="cTitle"></h3>
+  <p id="cText"></p>
+  <div id="cPick"><button class="btn" id="cDel"><i data-i="trash"></i>Delete chat</button><button class="btn danger" id="cUnf" style="margin-top:8px"><i data-i="userx"></i>Unfriend</button></div>
+  <div class="row"><button class="btn" id="cCancel">Cancel</button><button class="btn danger" id="cDo" hidden>Delete</button></div>
+</div></div>
 <div class="rmodal" id="rmodal"><div class="rbox">
   <h3 id="rTitle">Report and block</h3>
   <p>The person will be blocked: you won't meet them again and the chat is deleted. Why are you reporting?</p>
@@ -475,6 +485,8 @@ const IC = {
   female: '<circle cx="12" cy="9" r="5"/><path d="M12 14v8M9 19h6"/>',
   male: '<circle cx="10" cy="14" r="5"/><path d="M14 10l6-6M15 4h5v5"/>',
   x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  trash: '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/>',
+  userx: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m17 8 5 5M22 8l-5 5"/>',
   back: '<path d="M19 12H5M12 19l-7-7 7-7"/>',
   send: '<path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
@@ -762,6 +774,7 @@ function openGallery(p) {
   $('galName').innerHTML = esc(p.name + ', ' + p.age) + flagImg(p.country);
   $('galLoc').textContent = p.city + (p.country ? ', ' + p.country : '');
   $('galBio').textContent = p.bio || '';
+  $('galUnf').hidden = !(p.real && p.uid !== SESSION.uid && active === p && $('sheet').classList.contains('open'));
   $('gal').classList.add('open'); galShow();
 }
 function galShow() {
@@ -775,6 +788,7 @@ const galStep = d => { if (galList.length < 2) return; galI = (galI + d + galLis
 const galTap = d => () => { if (Date.now() - ($('galImg')._sw || 0) > 400) galStep(d); };
 $('galPrev').onclick = galTap(-1); $('galNext').onclick = galTap(1);
 $('galClose').onclick = () => { $('gal').classList.remove('open'); galP = null; };
+$('galUnf').onclick = () => { const p = galP; if (!p) return; $('galClose').onclick(); chatMenu(p, null, 'unf'); };
 { let x0 = null; const g = $('galImg'); g.addEventListener('pointerdown', e => { x0 = e.clientX; }); g.addEventListener('pointerup', e => { if (x0 != null && Math.abs(e.clientX - x0) > 50) { galStep(e.clientX < x0 ? 1 : -1); g._sw = Date.now(); } x0 = null; }); }
 const openers = ['Hey! I saw your jet land near me.', 'Hi there! Welcome to {city}.', 'Oh, a new traveler! Where are you from?', 'Hiii, how is your day going?', 'Welcome! Is this your first time in {country}?'];
 const replies = ['Haha, that\'s awesome!', 'Really? Tell me more!', 'I\'ve never been to Kosovo. What is it like?', 'Same here!', 'What do you like to do in your free time?', 'Haha, you\'re funny.', 'You should come visit {city} sometime!', 'Where are you from?', 'I\'m good, how about you?'];
@@ -1302,7 +1316,11 @@ function showClockSetting() { const on = LS.get('flyntro_clock24', false) ? '24'
 let finding = null;   // the search the person started; finding.fs = the live session (null while the app is in the background)
 const RECENT_MS = 60 * 60 * 1000, nowMs = () => Date.now() + clockOffset;
 const recentKey = () => 'flyntro_recent_' + SESSION.uid;
-function recentUids() { const t = Date.now(); return LS.get(recentKey(), []).filter(x => t - x.t < RECENT_MS).map(x => x.uid); }
+function recentUids() { const t = Date.now(); return LS.get(recentKey(), []).filter(x => t - x.t < RECENT_MS).map(x => x.uid).concat(unfUids()); }
+// after an unfriend (by either person) FLY does not pair the two for a day; after that they can meet again
+const UNF_MS = 24 * 60 * 60 * 1000, unfKey = () => 'flyntro_unf_' + SESSION.uid;
+function unfUids() { const t = Date.now(); return LS.get(unfKey(), []).filter(x => t - x.t < UNF_MS).map(x => x.uid); }
+function addUnf(uid, at) { const t = Date.now(), l = LS.get(unfKey(), []).filter(x => t - x.t < UNF_MS && x.uid !== uid); l.push({ uid, t: Math.min(t, at || t) }); LS.set(unfKey(), l.slice(-50)); }
 function addRecent(uid) { const t = Date.now(), l = LS.get(recentKey(), []).filter(x => t - x.t < RECENT_MS && x.uid !== uid); l.push({ uid, t }); LS.set(recentKey(), l.slice(-30)); }
 const rid = () => { const a = new Uint8Array(9); crypto.getRandomValues(a); return toHex(a); };
 const tms = v => v && v.toMillis ? v.toMillis() : 0;
@@ -1666,10 +1684,12 @@ $('rDo').onclick = () => {
   if (S.mode !== 'flying' && S.mode !== 'searching') showDock();
   toast('flag', p.name + ' was reported and blocked');
 };
-$('closeSheet').onclick = () => { S.hideDest = false; stopRealChat(); $('sheet').classList.remove('open'); $('msg').blur(); if (S.mode !== 'flying' && S.mode !== 'searching') showDock(); };
-$('btnChats').onclick = async () => {
-  // real chats with messages, or where FLY paired the two people (an ask that did not work out is not a chat)
-  const real = [...realChats.values()].filter(c => (c.last || c.ok) && !save.blocked.includes('u_' + c.other)).sort((a, b) => b.t - a.t);
+function closeChatSheet() { S.hideDest = false; stopRealChat(); $('sheet').classList.remove('open'); $('msg').blur(); if (S.mode !== 'flying' && S.mode !== 'searching') showDock(); }
+$('closeSheet').onclick = closeChatSheet;
+$('btnChats').onclick = async () => { await renderChats(); unread = 0; showUnread(); $('chats').classList.add('open'); };
+async function renderChats() {
+  // real chats with messages, or where FLY paired the two people (an ask that did not work out is not a chat); not the deleted or unfriended ones
+  const real = [...realChats.values()].filter(c => chatShown(c) && !save.blocked.includes('u_' + c.other)).sort((a, b) => b.t - a.t);
   await Promise.all(real.map(c => loadProfile(c.other, c.d).catch(() => null)));
   const ids = Object.keys(save.chats).filter(id => save.chats[id].length && !save.blocked.includes(id) && people.some(x => x.id === id && x.demo));
   $('chatList').innerHTML = ids.length || real.length ? '' : '<div class="empty">No chats yet. Tap FLY to meet someone.</div>';
@@ -1679,8 +1699,9 @@ $('btnChats').onclick = async () => {
     b.innerHTML = '<div class="av"></div><div style="min-width:0;flex:1"><strong></strong><small></small></div>';
     setAv(b.querySelector('.av'), p);
     b.querySelector('strong').innerHTML = esc(p.name + (p.city ? ' · ' + p.city : '')) + (c.unread ? ' <b style="color:var(--pink)">•</b>' : '');
-    b.querySelector('small').textContent = c.last ? (c.lastFrom === SESSION.uid ? 'You: ' : '') + c.last : 'Say hi!';
+    b.querySelector('small').textContent = c.last && c.mt > hidAt(c.d) ? (c.lastFrom === SESSION.uid ? 'You: ' : '') + c.last : 'Say hi!';
     b.onclick = () => { $('chats').classList.remove('open'); openChat(p, false); };
+    holdMenu(b, () => chatMenu(p, c));
     $('chatList').appendChild(b);
   });
   ids.reverse().forEach(id => {
@@ -1692,10 +1713,55 @@ $('btnChats').onclick = async () => {
     b.querySelector('strong').innerHTML = esc(p.name + ' · ' + p.city) + (save.friends.includes(p.id) ? icon('users') : '');
     b.querySelector('small').textContent = (last.w === 'me' ? 'You: ' : '') + last.t;
     b.onclick = () => { $('chats').classList.remove('open'); openChat(p, false); };
+    holdMenu(b, () => chatMenu(p, null));
     $('chatList').appendChild(b);
   });
-  unread = 0; showUnread(); $('chats').classList.add('open');
+}
+// press and hold a chat (or right-click): Delete chat / Unfriend
+function holdMenu(el, open) {
+  let t = 0, x0 = 0, y0 = 0, fired = false;
+  const stop = () => { clearTimeout(t); t = 0; el.classList.remove('held'); };
+  el.addEventListener('pointerdown', e => { fired = false; x0 = e.clientX; y0 = e.clientY; el.classList.add('held');
+    t = setTimeout(() => { fired = true; stop(); try { navigator.vibrate && navigator.vibrate(15); } catch (x) {} open(); }, 480); });
+  el.addEventListener('pointermove', e => { if (t && Math.hypot(e.clientX - x0, e.clientY - y0) > 10) stop(); });
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(ev, stop);
+  el.addEventListener('click', e => { if (fired) { e.stopImmediatePropagation(); e.preventDefault(); fired = false; } }, true);
+  el.addEventListener('contextmenu', e => { e.preventDefault(); if (!fired) { stop(); fired = true; open(); } });
+}
+let cmFor = null;
+function chatMenu(p, c, step) {
+  cmFor = { p, c }; const m = $('cmodal');
+  $('cTitle').textContent = p.name; $('cPick').hidden = !!step; $('cDo').hidden = !step;
+  $('cText').textContent = !step ? 'What do you want to do with this chat?'
+    : step === 'del' ? 'The messages are removed from your chats. If ' + p.name + ' writes again, the chat comes back.'
+    : 'The chat is removed for both of you and ' + p.name + ' can no longer write to you. FLY can connect you again later (not in the next 24 hours).';
+  $('cDo').textContent = step === 'del' ? 'Delete chat' : 'Unfriend'; $('cDo').dataset.step = step || '';
+  m.classList.add('open');
+}
+$('cDel').onclick = () => cmFor && chatMenu(cmFor.p, cmFor.c, 'del');
+$('cUnf').onclick = () => cmFor && chatMenu(cmFor.p, cmFor.c, 'unf');
+$('cCancel').onclick = () => { $('cmodal').classList.remove('open'); cmFor = null; };
+$('cmodal').addEventListener('click', e => { if (e.target === $('cmodal')) $('cCancel').onclick(); });
+$('cDo').onclick = async () => {
+  const f = cmFor, step = $('cDo').dataset.step; if (!f) return; $('cmodal').classList.remove('open'); cmFor = null;
+  const p = f.p, ok = step === 'del' ? await deleteChat(p) : await unfriend(p); if (!ok) return;
+  if (active && active.id === p.id) closeChatSheet();
+  toast(step === 'del' ? 'trash' : 'userx', step === 'del' ? 'Chat deleted' : p.name + ' was removed from your friends', 2600);
+  if ($('chats').classList.contains('open')) renderChats();
 };
+async function deleteChat(p) {
+  if (!p.real) { delete save.chats[p.id]; persist(); return true; }
+  try { await fb.updateDoc(fb.doc(fb.db, 'chats', chatIdOf(p.uid)), { ['h.' + SESSION.uid]: fb.serverTimestamp() }); return true; }
+  catch (e) { console.warn('delete chat', e); toast('x', 'Could not delete the chat. Check your connection.', 3000); return false; }
+}
+async function unfriend(p) {
+  if (!p.real) { delete save.chats[p.id]; save.friends = save.friends.filter(id => id !== p.id); persist(); refreshStats(); return true; }
+  try {
+    const ST = fb.serverTimestamp();
+    await fb.updateDoc(fb.doc(fb.db, 'chats', chatIdOf(p.uid)), { ['h.' + SESSION.uid]: ST, ['h.' + p.uid]: ST, un: { by: SESSION.uid, at: ST } });
+    addUnf(p.uid); save.friends = save.friends.filter(id => id !== p.id); persist(); refreshStats(); return true;
+  } catch (e) { console.warn('unfriend', e); toast('x', 'Could not unfriend. Check your connection.', 3000); return false; }
+}
 $('closeChats').onclick = () => $('chats').classList.remove('open');
 
 
@@ -2230,7 +2296,8 @@ function onChats(snap) {
     const c = { id, other, d, pend, mt, last: d.lastText || '', lastFrom: d.lastFrom || '', t: mt || tms(d.updatedAt),
       seenOther: tms(sm[other]), seenMe: tms(sm[SESSION.uid]), ok: !!(d.fly && d.fly.st === 'ok') };
     const isOpen = !!chatView && chatView.id === id && sheetEl.classList.contains('open') && !document.hidden;
-    c.unread = !isOpen && !!c.lastFrom && c.lastFrom !== SESSION.uid && mt > (save.read[id] || 0) && !save.blocked.includes('u_' + other);
+    c.unread = !isOpen && !!c.lastFrom && c.lastFrom !== SESSION.uid && mt > (save.read[id] || 0) && mt > hidAt(d) && !chatEnded(d) && !save.blocked.includes('u_' + other);
+    if (chatEnded(d) && !pend) { addUnf(other, tms(d.un.at)); if (chatView && chatView.id === id && d.un.by !== SESSION.uid) { closeChatSheet(); toast('userx', 'This chat has ended.', 3000); } }
     if (isOpen && mt > (save.read[id] || 0)) { save.read[id] = mt; changed = true; }
     if (c.unread && live && chatsLive && mt > (prev ? prev.mt : 0)) { const p = realById.get(other) || profiles.get(other); toast('chat', 'New message from ' + (p ? p.name : 'someone'), 3000); }
     realChats.set(id, c);
@@ -2265,6 +2332,12 @@ async function ensureChat(p) {   // the chat document normally exists already (F
   return id;
 }
 // the chat document holds every message of this chat (or will: a chat that FLY started and that has no messages yet)
+// "Delete chat" (h.<uid> = when that person removed it: older messages are hidden for them) and "Unfriend" (un = {by, at}: removed for both;
+// ended until FLY pairs the two again, which writes a newer fly answer)
+const hidAt = d => tms(d && d.h && d.h[SESSION.uid]);
+const flyAt = d => d && d.fly && d.fly.st === 'ok' ? tms(d.fly.u || d.fly.at) : 0;
+const chatEnded = d => !!(d && d.un && !(flyAt(d) > tms(d.un.at)));
+const chatShown = c => !chatEnded(c.d) && ((!!c.last && c.mt > hidAt(c.d)) || (c.ok && flyAt(c.d) > hidAt(c.d)));
 const docOnly = d => !!d && ((d.rs === true && !oldMsg(d)) || (!d.lastText && !!d.fly && d.rs !== false));
 async function openRealChat(p, isNew) {
   stopRealChat();
@@ -2288,6 +2361,7 @@ async function openRealChat(p, isNew) {
 function chatFromDoc(cv) {
   if (chatView !== cv) return;
   const c = realChats.get(cv.id), d = c ? c.d : cv.d0; if (!d) return;
+  cv.hid = hidAt(d);
   const r = d.r || {}, mine = SESSION.uid, other = cv.p.uid, pend = !!(c && c.pend);
   let horizon = -Infinity; const now = new Set();
   for (const uid of [mine, other]) {
@@ -2353,7 +2427,7 @@ function moreButton(cv) {   // "Load earlier messages" (chats that keep every me
 function paintChat(cv, keep) {
   if (chatView !== cv) return;
   const box = $('messages'), stick = !keep && (!cv.painted || nearBottom());
-  const list = [...cv.msgs.values()].filter(m => m.t >= cv.floor).sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1));
+  const list = [...cv.msgs.values()].filter(m => m.t >= cv.floor && m.t > (cv.hid || 0)).sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1));
   let prev = cv.more || cv.sys, newMine = false; tkLine.remove();   // (the tick line is put back under the last sent message by refreshTicks)
   for (const m of list) {
     let el = cv.els.get(m.id);
@@ -2367,7 +2441,7 @@ function paintChat(cv, keep) {
     if (prev.nextSibling !== el) box.insertBefore(el, prev.nextSibling);
     prev = el;
   }
-  cv.els.forEach((el, id) => { const m = cv.msgs.get(id); if (!m || m.t < cv.floor) { el.remove(); cv.els.delete(id); } });
+  cv.els.forEach((el, id) => { const m = cv.msgs.get(id); if (!m || m.t < cv.floor || m.t <= (cv.hid || 0)) { el.remove(); cv.els.delete(id); } });
   cv.sys.textContent = cv.isNew && !list.length ? cv.hello : 'Chat with ' + cv.p.name;
   snapLock(cv);
   if (stick || newMine) toBottom();
@@ -2400,6 +2474,7 @@ async function sendReal(p, text, extra) {
   text = text.slice(0, 500);
   const id = chatIdOf(p.uid), ref = fb.doc(fb.db, 'chats', id), c = realChats.get(id);
   const d = c ? c.d : (chatView && chatView.id === id ? chatView.d0 : null);
+  if (chatEnded(d)) { toast('userx', 'This chat has ended.', 3000); return false; }
   try {
     if (!d) await ensureChat(p);   // (normally the chat document exists: FLY wrote it)
     const mref = fb.doc(fb.collection(fb.db, 'chats', id, 'messages')), ST = fb.serverTimestamp();
@@ -2419,7 +2494,7 @@ async function sendReal(p, text, extra) {
 const SNAP_NEED = 5;
 const snapSeen = id => (save.snapSeen || []).includes(id);
 function snapMark(id) { const a = save.snapSeen || (save.snapSeen = []); if (!a.includes(id)) { a.push(id); if (a.length > 400) a.splice(0, a.length - 400); persist(); } }
-function snapCounts(cv) { let mine = 0, theirs = 0; cv.msgs.forEach(m => { if (m.pend) return; if (m.from === SESSION.uid) mine++; else if (m.from === cv.p.uid) theirs++; }); return { mine, theirs }; }
+function snapCounts(cv) { let mine = 0, theirs = 0; cv.msgs.forEach(m => { if (m.pend || m.t <= (cv.hid || 0)) return; if (m.from === SESSION.uid) mine++; else if (m.from === cv.p.uid) theirs++; }); return { mine, theirs }; }
 function snapLock(cv) {
   const b = $('snapBtn'); if (chatView !== cv) return;
   const d = (realChats.get(cv.id) || {}).d || cv.d0, c = snapCounts(cv), open = c.mine >= SNAP_NEED && c.theirs >= SNAP_NEED && docOnly(d);

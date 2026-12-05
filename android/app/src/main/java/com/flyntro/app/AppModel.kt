@@ -32,7 +32,7 @@ class ChatItem(val id: String, val text: String, val who: String, at: Long = 0L,
 /** one of my chats, as the chats listener last saw it (d = the chat document, mt = time of the newest message, ok = FLY paired us) */
 class RealChat(val id: String, val other: String, val d: Map<String, Any?>, val pend: Boolean, val mt: Long, val last: String, val lastFrom: String,
                val t: Long, val seenOther: Long, val seenMe: Long, val ok: Boolean) { var unread = false }
-class ChatRow(val p: Person, val title: String, val sub: String, val unread: Boolean, val friend: Boolean)
+class ChatRow(val p: Person, val title: String, val sub: String, val unread: Boolean, val friend: Boolean, val c: RealChat? = null)
 
 /** Everything the web app's script does outside the 3D scene: accounts, profile, location, FLY pairing, chats. */
 class AppModel(val act: MainActivity) : WorldUi {
@@ -343,16 +343,48 @@ class AppModel(val act: MainActivity) : WorldUi {
 
     fun showUnread() { var n = unreadDemo; realChats.values.forEach { if (it.unread) n++ }; unreadCount = n }
 
+    /** a chat shows in Chats: it has a message newer than my "Delete chat", or FLY paired us after it; never while unfriended */
+    private fun shown(c: RealChat): Boolean { val h = ChatDoc.hidAt(c.d, uid); return !ChatDoc.ended(c.d) && ((c.last.isNotEmpty() && c.mt > h) || (c.ok && ChatDoc.flyAt(c.d) > h)) }
+    // press and hold a chat in Chats (or Unfriend in the profile view of a chat): Delete chat / Unfriend
+    class ChatMenu(val p: Person, val step: String)   // step: "" (pick) | "del" | "unf"
+    var chatMenu by mutableStateOf<ChatMenu?>(null)
+    fun chatMenuDo() {
+        val cm = chatMenu ?: return; chatMenu = null; val p = cm.p
+        scope.launch {
+            val ok = if (cm.step == "del") deleteChat(p) else unfriend(p)
+            if (!ok) return@launch
+            if (active?.id == p.id && chatOpen) closeChat()
+            if (gallery != null && cm.step == "unf") gallery = null
+            toast(if (cm.step == "del") "trash" else "userx", if (cm.step == "del") "Chat deleted" else "${p.name} was removed from your friends", 2600)
+            if (chatsOpen) openChatsList()
+        }
+    }
+    private suspend fun deleteChat(p: Person): Boolean {
+        val s = store ?: return false
+        if (!p.real) { s.chats.remove(p.id); s.persist(); return true }
+        return try { db.collection("chats").document(chatIdOf(p.uid)).update("h.$uid", FieldValue.serverTimestamp()).await(); true }
+        catch (e: CancellationException) { throw e } catch (e: Exception) { toast("x", "Could not delete the chat. Check your connection.", 3000); false }
+    }
+    private suspend fun unfriend(p: Person): Boolean {
+        val s = store ?: return false
+        if (!p.real) { s.chats.remove(p.id); s.friends.remove(p.id); s.persist(); isFriend = false; return true }
+        return try {
+            val st = FieldValue.serverTimestamp()
+            db.collection("chats").document(chatIdOf(p.uid)).update(mapOf("h.$uid" to st, "h.${p.uid}" to st, "un" to mapOf("by" to uid, "at" to st))).await()
+            s.addUnf(p.uid); s.friends.remove(p.id); s.persist(); isFriend = false; true
+        } catch (e: CancellationException) { throw e } catch (e: Exception) { toast("x", "Could not unfriend. Check your connection.", 3000); false }
+    }
+
     fun openChatsList() {
         scope.launch {
             val s = store ?: return@launch
             // real chats with messages, or where FLY paired the two people (an ask that did not work out is not a chat)
-            val real = realChats.values.filter { (it.last.isNotEmpty() || it.ok) && !s.blocked.contains("u_" + it.other) }.sortedByDescending { it.t }
+            val real = realChats.values.filter { shown(it) && !s.blocked.contains("u_" + it.other) }.sortedByDescending { it.t }
             real.forEach { c -> try { loadProfile(c.other, c.d) } catch (e: CancellationException) { throw e } catch (e: Exception) { } }
             chatRows.clear()
             real.forEach { c ->
                 val p = realById[c.other] ?: profiles[c.other] ?: Person("u_" + c.other, "m", "Traveler", 0, "", "", 0.0, 0.0, Demo.SKIN[1], Demo.HAIR[0], "", real = true, uid = c.other)
-                chatRows.add(ChatRow(p, p.name + if (p.city.isNotEmpty()) " · " + p.city else "", if (c.last.isNotEmpty()) (if (c.lastFrom == uid) "You: " else "") + c.last else "Say hi!", c.unread, false))
+                chatRows.add(ChatRow(p, p.name + if (p.city.isNotEmpty()) " · " + p.city else "", if (c.last.isNotEmpty() && c.mt > ChatDoc.hidAt(c.d, uid)) (if (c.lastFrom == uid) "You: " else "") + c.last else "Say hi!", c.unread, false, c))
             }
             s.chats.keys.toList().reversed().forEach { id ->
                 val l = s.chats[id] ?: return@forEach; if (l.isEmpty()) return@forEach
@@ -478,7 +510,11 @@ class AppModel(val act: MainActivity) : WorldUi {
             val c = RealChat(id, other, d, pend, mt, d["lastText"] as? String ?: "", d["lastFrom"] as? String ?: "", if (mt > 0) mt else ChatDoc.tms(d["updatedAt"]),
                 ChatDoc.tms(sm?.get(other)), ChatDoc.tms(sm?.get(mine)), (d["fly"] as? Map<*, *>)?.get("st") == "ok")
             val cv = chatView; val isOpen = cv != null && cv.id == id && chatOpen && visible; val read = s.read[id] ?: 0L
-            c.unread = !isOpen && c.lastFrom.isNotEmpty() && c.lastFrom != mine && mt > read && !s.blocked.contains("u_$other")
+            c.unread = !isOpen && c.lastFrom.isNotEmpty() && c.lastFrom != mine && mt > read && mt > ChatDoc.hidAt(d, mine) && !ChatDoc.ended(d) && !s.blocked.contains("u_$other")
+            if (ChatDoc.ended(d) && !pend) {   // unfriended (by either of us): no FLY pairing for a day; an open chat closes
+                s.addUnf(other, ChatDoc.unAt(d))
+                if (cv != null && cv.id == id && chatOpen && ChatDoc.unBy(d) != mine) { closeChat(); toast("userx", "This chat has ended.", 3000) }
+            }
             if (isOpen && mt > read) { s.read[id] = mt; changed = true }
             if (c.unread && live && chatsLive && mt > (prev?.mt ?: 0L)) { val p = realById[other] ?: profiles[other]; toast("chat", "New message from " + (p?.name ?: "someone"), 3000) }
             realChats[id] = c
@@ -522,7 +558,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     private class ChatView(val id: String, val p: Person, val isNew: Boolean, val hello: String) {
         val msgs = HashMap<String, CMsg>(); val items = HashMap<String, ChatItem>(); val okIds = HashSet<String>()
         var oldest: DocumentSnapshot? = null; var floor = Long.MIN_VALUE; var sub = false; var seenUpTo = 0L
-        var d0: Map<String, Any?>? = null; var painted = false; var unsub: ListenerRegistration? = null
+        var d0: Map<String, Any?>? = null; var painted = false; var unsub: ListenerRegistration? = null; var hid = 0L
     }
     private var chatView: ChatView? = null
     private var seenJob: Job? = null; private var seenFor: ChatView? = null
@@ -563,6 +599,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     private fun chatFromDoc(cv: ChatView) {
         if (chatView !== cv) return
         val c = realChats[cv.id]; val d = c?.d ?: cv.d0 ?: return
+        cv.hid = ChatDoc.hidAt(d, uid)
         val r = d["r"] as? Map<*, *>; val mine = uid ?: return; val other = cv.p.uid; val pend = c?.pend == true
         var horizon = Long.MIN_VALUE; val now = HashSet<String>()
         for (u in listOf(mine, other)) {
@@ -623,7 +660,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     /** draw only what changed: bubbles keep their place and state, so the chat never flickers or jumps */
     private fun paintChat(cv: ChatView, keep: Boolean = false) {
         if (chatView !== cv) return
-        val list = cv.msgs.values.filter { it.t >= cv.floor }.sortedWith(compareBy<CMsg>({ it.t }, { it.id }))
+        val list = cv.msgs.values.filter { it.t >= cv.floor && it.t > cv.hid }.sortedWith(compareBy<CMsg>({ it.t }, { it.id }))
         val out = ArrayList<ChatItem>(list.size + 1); var added = false
         val sysText = if (cv.isNew && list.isEmpty()) cv.hello else "Chat with ${cv.p.name}"
         out.add(messages.firstOrNull()?.takeIf { it.id == "sys" && it.text == sysText } ?: ChatItem("sys", sysText, "sys"))
@@ -637,7 +674,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         if (out.size != messages.size || out.indices.any { out[it] !== messages[it] }) { messages.clear(); messages.addAll(out) }
         if (!keep && (added || !cv.painted)) scrollToEnd++
         cv.painted = true
-        var mineN = 0; var theirsN = 0; cv.msgs.values.forEach { if (!it.pend) { if (it.from == uid) mineN++ else if (it.from == cv.p.uid) theirsN++ } }
+        var mineN = 0; var theirsN = 0; cv.msgs.values.forEach { if (!it.pend && it.t > cv.hid) { if (it.from == uid) mineN++ else if (it.from == cv.p.uid) theirsN++ } }
         snapMine = mineN; snapTheirs = theirsN; snapOk = mineN >= Photos.SNAP_NEED && theirsN >= Photos.SNAP_NEED && ChatDoc.docOnly(realChats[cv.id]?.d ?: cv.d0)
         refreshTicks(cv)
     }
@@ -657,6 +694,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         val text = text0.take(500); val mine = uid!!
         val id = chatIdOf(p.uid); val ref = db.collection("chats").document(id)
         val d = realChats[id]?.d ?: chatView?.takeIf { it.id == id }?.d0
+        if (ChatDoc.ended(d)) { toast("userx", "This chat has ended.", 3000); return false }
         return try {
             if (d == null) ensureChat(p)   // (normally the chat document exists: FLY wrote it)
             val mref = ref.collection("messages").document(); val st = FieldValue.serverTimestamp()
