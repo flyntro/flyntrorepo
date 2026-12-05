@@ -12,8 +12,19 @@
 <meta name="apple-mobile-web-app-title" content="Flyntro">
 <title>Flyntro: Meet Someone Anywhere in the World</title>
 <script>
+/* computers get a page with the Google Play link instead of the app (owner, 2026-12-05); phones and tablets get the app.
+   localhost / 127.0.0.1 always get the app (development and tests) */
+(function () {
+  try {
+    var h = location.hostname; if (h === 'localhost' || h === '127.0.0.1') return;
+    var touch = navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches;
+    if (!touch && !/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) location.replace('desktop.html');
+  } catch (e) {}
+})();
+</script>
+<script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261205183444';
+window.APP_VERSION='20261205185053';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
