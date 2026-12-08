@@ -156,6 +156,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .lsheet{position:fixed;inset:0;z-index:40;background:#000a;opacity:0;pointer-events:none;transition:opacity .25s}.lsheet.open{opacity:1;pointer-events:auto}
 .lsheet .sh{position:absolute;left:0;right:0;bottom:0;margin:0 auto;max-width:480px;background:#0b1626;border-top:1px solid #28d3ff55;border-radius:24px 24px 0 0;padding:10px 20px calc(22px + env(safe-area-inset-bottom));text-align:center;transform:translateY(100%);transition:transform .3s cubic-bezier(.2,.8,.2,1)}.lsheet.open .sh{transform:none}
 .lsheet .grab{width:40px;height:4px;border-radius:2px;background:#24364d;margin:0 auto 14px}
+.lsheet .sh{touch-action:none}.grab{position:relative;touch-action:none;cursor:grab}.grab:before{content:"";position:absolute;left:-90px;right:-90px;top:-14px;bottom:-12px}   /* the handle: drag it down to close (bigger touch area) */
 .lsheet .ico{width:52px;height:52px;border-radius:50%;margin:0 auto 10px;background:linear-gradient(135deg,#28d3ff33,#3a6df033);display:grid;place-items:center;color:#28d3ff}.lsheet .ico svg{width:26px;height:26px}
 .lsheet h4{font:800 17px Manrope,sans-serif;margin:0 0 4px}.lsheet p{font-size:13px;color:#8aa0b8;margin:0 0 14px;line-height:1.4}
 .lsheet .r{display:flex;justify-content:space-between;align-items:center;padding:9px 0;font-size:13.5px;border-top:1px solid #ffffff0a;gap:10px}.lsheet .r span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1787,8 +1788,22 @@ $('rDo').onclick = () => {
   if (S.mode !== 'flying' && S.mode !== 'searching') showDock();
   toast('flag', p.name + ' was reported and blocked');
 };
+// drag a sheet down by its handle to close it (owner, 2026-12-08): follows the finger, closes past 110 px or on a quick flick, else springs back
+function swipeDown(grip, sheet, close, ok) {
+  let y0 = 0, t0 = 0, dy = 0, on = false;
+  grip.addEventListener('pointerdown', e => { if (ok && !ok()) return; on = true; y0 = e.clientY; t0 = performance.now(); dy = 0; sheet.style.transition = 'none'; });
+  grip.addEventListener('pointermove', e => { if (!on) return; dy = Math.max(0, e.clientY - y0); if (dy > 6 && !grip.hasPointerCapture(e.pointerId)) try { grip.setPointerCapture(e.pointerId); } catch (x) {} sheet.style.transform = 'translateY(' + dy + 'px)'; });
+  const end = () => {
+    if (!on) return; on = false; sheet.style.transition = '';
+    const fast = dy > 30 && dy / Math.max(1, performance.now() - t0) > 0.6;
+    if (dy > 110 || fast) { close(); requestAnimationFrame(() => { sheet.style.transform = ''; }); }
+    else sheet.style.transform = '';
+  };
+  grip.addEventListener('pointerup', end); grip.addEventListener('pointercancel', end);
+}
 function closeChatSheet() { S.hideDest = false; stopRealChat(); $('sheet').classList.remove('open'); $('msg').blur(); if (S.mode !== 'flying' && S.mode !== 'searching') showDock(); }
 $('closeSheet').onclick = closeChatSheet;
+swipeDown(document.querySelector('#sheet .grab'), $('sheet'), closeChatSheet, () => innerWidth < 900);
 $('btnChats').onclick = async () => { await renderChats(); unread = 0; showUnread(); $('chats').classList.add('open'); };
 // Chats page: search, filter chips (All / Unread / Friends / Online), one row per chat (flag, online dot, time, ticks, unread count)
 let chatRows = [], chatFilter = 'all';
@@ -2767,6 +2782,7 @@ function openLockSheet(c, name) {
   $('lockSheet').classList.add('open');
 }
 $('lsOk').onclick = () => $('lockSheet').classList.remove('open');
+swipeDown(document.querySelector('#lockSheet .sh'), document.querySelector('#lockSheet .sh'), () => $('lockSheet').classList.remove('open'));
 $('lockSheet').addEventListener('click', e => { if (e.target === $('lockSheet')) $('lockSheet').classList.remove('open'); });
 $('snapBtn').onclick = () => {
   const b = $('snapBtn'), cv = chatView; if (!cv || !active || !active.real) return;

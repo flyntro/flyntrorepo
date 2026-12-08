@@ -3,6 +3,7 @@ package com.flyntro.app.ui
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
@@ -11,6 +12,8 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -51,7 +54,6 @@ import androidx.compose.ui.text.TextStyle
 import coil.compose.AsyncImage
 import com.flyntro.app.data.Filters
 import com.flyntro.app.data.Geo
-import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 /** bottom panel like the web app's .panel */
@@ -85,8 +87,33 @@ fun BoxScope.Panel(open: Boolean, title: String, onClose: (() -> Unit)?, maxFrac
     }
 }
 
+/** drag a sheet down to close it (owner, 2026-12-08): the sheet follows the finger, closes past 110 dp or on a quick flick, else springs back */
+class SwipeDown(val off: androidx.compose.animation.core.Animatable<Float, androidx.compose.animation.core.AnimationVector1D>, val scope: kotlinx.coroutines.CoroutineScope, val limit: Float, val close: () -> Unit)
+@Composable
+fun rememberSwipeDown(open: Boolean, close: () -> Unit): SwipeDown {
+    val off = remember { androidx.compose.animation.core.Animatable(0f) }; val scope = rememberCoroutineScope()
+    val limit = with(androidx.compose.ui.platform.LocalDensity.current) { 110.dp.toPx() }
+    LaunchedEffect(open) { if (open) off.snapTo(0f) }
+    val cl by rememberUpdatedState(close)
+    return remember(off, scope) { SwipeDown(off, scope, limit) { cl() } }
+}
+fun Modifier.swipeDownGrip(s: SwipeDown): Modifier = pointerInput(s) {
+    val vt = androidx.compose.ui.input.pointer.util.VelocityTracker()
+    detectVerticalDragGestures(
+        onDragStart = { vt.resetTracking() },
+        onDragEnd = {
+            val v = vt.calculateVelocity().y
+            if (s.off.value > s.limit || (v > 1400f && s.off.value > 20f)) { s.close(); s.scope.launch { kotlinx.coroutines.delay(450); s.off.snapTo(0f) } }
+            else s.scope.launch { s.off.animateTo(0f, androidx.compose.animation.core.spring(dampingRatio = 0.8f)) }
+        },
+        onDragCancel = { s.scope.launch { s.off.animateTo(0f) } }
+    ) { ch, dy -> ch.consume(); vt.addPosition(ch.uptimeMillis, ch.position); s.scope.launch { s.off.snapTo((s.off.value + dy).coerceAtLeast(0f)) } }
+}
+fun Modifier.swipeDownMove(s: SwipeDown): Modifier = graphicsLayer { translationY = s.off.value }
+
 @Composable
 fun BoxScope.ChatSheet(m: AppModel) {
+    val sw = rememberSwipeDown(m.chatOpen) { m.closeChat() }
     AnimatedVisibility(m.chatOpen && m.active != null, Modifier.fillMaxSize(), enter = slideInVertically(tween(400)) { it * 11 / 10 }, exit = slideOutVertically(tween(400)) { it * 11 / 10 }) {
         val p = m.active ?: return@AnimatedVisibility
         val list = rememberLazyListState()
@@ -97,8 +124,10 @@ fun BoxScope.ChatSheet(m: AppModel) {
             val lastVis = list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
             if (m.messages.last().who == "me" || lastVis >= last - 3 || list.layoutInfo.totalItemsCount <= 1) list.scrollToItem(last)
         }
-        Column(Modifier.fillMaxSize().background(Color(0xFF081321)).eatTouches().windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).imePadding().navigationBarsPadding().padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(Modifier.align(Alignment.CenterHorizontally).size(40.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x30FFFFFF)))
+        Column(Modifier.fillMaxSize().swipeDownMove(sw).background(Color(0xFF081321)).eatTouches().windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).imePadding().navigationBarsPadding().padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(Modifier.fillMaxWidth().height(26.dp).padding(top = 0.dp).swipeDownGrip(sw).padding(bottom = 4.dp), contentAlignment = Alignment.TopCenter) {   // the handle: drag down to close
+                Box(Modifier.size(40.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x30FFFFFF)))
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.tap { if (p.real) m.gallery = p }) { Avatar(p, 52.dp, online) }
                 Spacer(Modifier.width(12.dp))
@@ -681,13 +710,14 @@ fun SnapSend(m: AppModel) {
 /** chat photos are still locked: a small sheet from below with the count of both people as dots (owner chose idea 5, 2026-12-08) */
 @Composable
 fun BoxScope.LockSheet(m: AppModel) {
+    val sw = rememberSwipeDown(m.lockOpen) { m.lockOpen = false }
     if (m.lockOpen) androidx.activity.compose.BackHandler { m.lockOpen = false }
     AnimatedVisibility(m.lockOpen, Modifier.matchParentSize(), enter = fadeIn(tween(250)), exit = fadeOut(tween(250))) {
         Box(Modifier.fillMaxSize().background(Color(0xAA000000)).pointerInput(Unit) { detectTapGestures { m.lockOpen = false } })
     }
     AnimatedVisibility(m.lockOpen, Modifier.align(Alignment.BottomCenter), enter = slideInVertically(tween(300)) { it }, exit = slideOutVertically(tween(250)) { it }) {
         val acc = Color(0xFF28D3FF); val need = com.flyntro.app.data.Photos.SNAP_NEED
-        Column(Modifier.widthIn(max = 480.dp).fillMaxWidth().clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(Color(0xFF0B1626))
+        Column(Modifier.widthIn(max = 480.dp).fillMaxWidth().swipeDownMove(sw).swipeDownGrip(sw).clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(Color(0xFF0B1626))
             .border(1.dp, Color(0x5528D3FF), RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).eatTouches().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 22.dp),
             horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.size(40.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF24364D)))
