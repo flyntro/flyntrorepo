@@ -33,7 +33,10 @@ class ChatItem(val id: String, val text: String, val who: String, at: Long = 0L,
 class RealChat(val id: String, val other: String, val d: Map<String, Any?>, val pend: Boolean, val mt: Long, val last: String, val lastFrom: String,
                val t: Long, val seenOther: Long, val seenMe: Long, val ok: Boolean) { var unread = false }
 /** one row of the Chats page: [n] = new messages, [mine] = the last message is mine ([seen] = they saw it), [gone] = one of us left */
-class ChatRow(val p: Person, val text: String, val t: Long, val n: Int, val mine: Boolean, val seen: Boolean, val gone: Boolean, val friend: Boolean, val online: Boolean, val c: RealChat? = null)
+class ChatRow(val p: Person, val text: String, val t: Long, val n: Int, val mine: Boolean, val seen: Boolean, val gone: Boolean, val friend: Boolean, val online: Boolean, val c: RealChat? = null) {
+    var pin = false; var mute = false; var mu = false   // pinned, alerts muted, marked unread by hand
+    val new get() = n > 0 || mu
+}
 
 /** Everything the web app's script does outside the 3D scene: accounts, profile, location, FLY pairing, chats. */
 class AppModel(val act: MainActivity) : WorldUi {
@@ -384,6 +387,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     private fun chatHeader(p: Person) { headerOnline = isOnline(p); headerTick++ }
 
     fun openChat(p: Person, isNew: Boolean) {
+        store?.let { s -> if (s.munread.remove(p.id)) { s.persist(); showUnread() } }
         active = p; isFriend = store?.friends?.contains(p.id) == true; typing = ""; chatLeft = ""
         chatOpen = true; dockShown = false; chatHeader(p)
         if (p.real) { openRealChat(p, isNew); return }
@@ -428,7 +432,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         showUnread()
     }
 
-    fun showUnread() { var n = unreadDemo; realChats.values.forEach { if (it.unread) n++ }; unreadCount = n }
+    fun showUnread() { var n = unreadDemo; val mu = store?.munread ?: emptyList<String>(); realChats.values.forEach { if (it.unread || mu.contains("u_" + it.other)) n++ }; unreadCount = n }
 
     /** a chat shows in Chats: it has a message newer than my "Delete chat", or FLY paired us after it; never while unfriended */
     private fun shown(c: RealChat): Boolean { val h = ChatDoc.hidAt(c.d, uid); return (c.last.isNotEmpty() && c.mt > h) || (c.ok && ChatDoc.flyAt(c.d) > h) }
@@ -437,7 +441,22 @@ class AppModel(val act: MainActivity) : WorldUi {
     /** the name of the other person when they left (deleted) the open chat: no message box, "<name> left the chat" at the end */
     var chatLeft by mutableStateOf("")
     // press and hold a chat in Chats (or Unfriend in the profile view of a chat): Delete chat / Unfriend
-    class ChatMenu(val p: Person, val step: String)   // step: "" (pick) | "del" | "unf"
+    class ChatMenu(val p: Person, val step: String, val r: ChatRow? = null)   // step: "" (pick) | "del" | "unf"
+    /** the other options of the chat menu (owner, 2026-12-08): profile, pin, read / unread, alerts, add friend, report */
+    fun chatMenuOpt(a: String) {
+        val cm = chatMenu ?: return; val p = cm.p; val s = store ?: return; chatMenu = null
+        fun flip(l: ArrayList<String>, on: Boolean) { l.remove(p.id); if (on) l.add(p.id); s.persist() }
+        when (a) {
+            "view" -> { gallery = p; return }
+            "pin" -> { val on = !s.pinned.contains(p.id); flip(s.pinned, on); toast("tack", if (on) "Pinned to the top" else "Unpinned", 1800) }
+            "read" -> { flip(s.munread, false); cm.r?.c?.let { c -> if (c.mt > (s.read[c.id] ?: 0L)) s.read[c.id] = c.mt; c.unread = false; s.persist() }; showUnread() }
+            "unread" -> { flip(s.munread, true); showUnread() }
+            "mute" -> { val on = !s.muted.contains(p.id); flip(s.muted, on); toast(if (on) "bellx" else "bell", if (on) "No alerts from ${p.name}" else "Alerts from ${p.name} are on", 2200) }
+            "friend" -> if (!s.friends.contains(p.id)) { s.friends.add(p.id); s.persist(); if (active?.id == p.id) isFriend = true; toast("users", "${p.name} was added to your friends", 2200) }
+            "report" -> { chatsOpen = false; openChat(p, false); reportOpen = true; return }
+        }
+        scope.launch { buildChatRows() }
+    }
     var chatMenu by mutableStateOf<ChatMenu?>(null)
     fun chatMenuDo() {
         val cm = chatMenu ?: return; chatMenu = null; val p = cm.p
@@ -495,6 +514,8 @@ class AppModel(val act: MainActivity) : WorldUi {
             val last = l.last()
             rows.add(ChatRow(p, last.t, last.at, 0, last.w == "me", true, false, s.friends.contains(p.id), true))
         }
+        rows.forEach { it.pin = s.pinned.contains(it.p.id); it.mute = s.muted.contains(it.p.id); it.mu = it.n == 0 && s.munread.contains(it.p.id) }
+        rows.sortWith(compareByDescending<ChatRow> { it.pin }.thenByDescending { it.t })   // pinned chats first
         chatRows.clear(); chatRows.addAll(rows)
     }
     /** "4:35 PM" today, "Yesterday", "Mon" this week, else "Dec 3" */
@@ -628,7 +649,7 @@ class AppModel(val act: MainActivity) : WorldUi {
             c.unread = !isOpen && c.lastFrom.isNotEmpty() && c.lastFrom != mine && mt > read && mt > ChatDoc.hidAt(d, mine) && !ChatDoc.ended(d) && !s.blocked.contains("u_$other")
             if (ChatDoc.ended(d) && !pend) s.addUnf(other, ChatDoc.unAt(d))   // one of us left: FLY does not pair us again for a day
             if (isOpen && mt > read) { s.read[id] = mt; changed = true }
-            if (c.unread && live && chatsLive && mt > (prev?.mt ?: 0L)) { val p = realById[other] ?: profiles[other]; if (alerts) { toast("chat", "New message from " + (p?.name ?: "someone"), 3000); if (vibrate) buzz() } }
+            if (c.unread && live && chatsLive && mt > (prev?.mt ?: 0L)) { val p = realById[other] ?: profiles[other]; if (alerts && !s.muted.contains("u_$other")) { toast("chat", "New message from " + (p?.name ?: "someone"), 3000); if (vibrate) buzz() } }
             realChats[id] = c
             if (!pend && live) flyer?.onFly(d)   // asks for me, and answers to my own ask
             if (cv != null && cv.id == id) chatFromDoc(cv)

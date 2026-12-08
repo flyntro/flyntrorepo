@@ -23,6 +23,8 @@ object Icons {
     val map: Map<String, List<El>> = mapOf(
         "heart" to listOf(El("M12 21s-7.5-4.6-9.6-9.4C.9 8 3.1 4 6.9 4c2.2 0 3.9 1.2 5.1 3 1.2-1.8 2.9-3 5.1-3 3.8 0 6 4 4.5 7.6C19.5 16.4 12 21 12 21z", filled = true)),
         "pen" to listOf(El("M4 20h4L19 9l-4-4L4 16zM14 6l4 4")),
+        "bellx" to listOf(El("M8.7 3A6 6 0 0 1 18 8c0 2.8.5 4.8 1.1 6.2M17 17H3s3-2 3-9c0-.5 0-1 .1-1.4M10 21h4M2 2l20 20")),
+        "tack" to listOf(El("M12 17v5M9 3h6l-1 6 3 3v2H7v-2l3-3z")),
         "bell" to listOf(El("M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4")),
         "eye" to listOf(El("M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"), El(c(12.0, 12.0, 3.0))),
         "ban" to listOf(El(c(12.0, 12.0, 9.0)), El("M5.6 5.6l12.8 12.8")),

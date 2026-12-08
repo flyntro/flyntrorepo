@@ -77,7 +77,7 @@ const bubbles = p => p.evaluate(() => [...document.querySelectorAll('#messages .
     // not a friend yet: the menu has no Unfriend
     await hold(a, '#chatList .crow'); await a.waitForSelector('#cmodal.open', { timeout: 3000 });
     check(!(await a.evaluate(() => document.getElementById('sheet').classList.contains('open'))), 'holding did not open the chat');
-    check(!(await a.isVisible('#cUnf')) && await a.isVisible('#cDel'), 'not a friend: only Delete chat in the menu');
+    check(!(await a.isVisible('#cPick [data-a=unf]')) && await a.isVisible('#cPick [data-a=del]'), 'not a friend: Delete chat but no Unfriend in the menu');
     await shot(a, 'menu-notfriend');
     await a.click('#cCancel');
     // add as friend, then Unfriend shows (menu + profile view in the chat)
@@ -87,10 +87,10 @@ const bubbles = p => p.evaluate(() => [...document.querySelectorAll('#messages .
     check(await a.isVisible('#galUnf'), 'friend: Unfriend shows in the profile view');
     await a.click('#galClose'); await a.click('#closeSheet'); await sleep(400); await a.click('#btnChats'); await sleep(700);
     await hold(a, '#chatList .crow'); await a.waitForSelector('#cmodal.open', { timeout: 3000 });
-    check(await a.isVisible('#cUnf'), 'friend: Unfriend in the menu too');
+    check(await a.isVisible('#cPick [data-a=unf]'), 'friend: Unfriend in the menu too');
     await shot(a, 'menu-friend');
     // Delete chat: Yes / No first
-    await a.click('#cDel'); await shot(a, 'confirm-leave');
+    await a.click('#cPick [data-a=del]'); await shot(a, 'confirm-leave');
     check((await a.textContent('#cDo')) === 'Yes' && (await a.textContent('#cCancel')) === 'No', 'asks Yes / No before leaving');
     await a.click('#cDo');
     await a.waitForFunction(() => /No chats yet/.test(document.getElementById('chatList').innerText), null, { timeout: 15000 });
@@ -106,8 +106,8 @@ const bubbles = p => p.evaluate(() => [...document.querySelectorAll('#messages .
     await shot(b, 'list-left');
     // B deletes it too: gone for B, no Unfriend (B never added Arta)
     await hold(b, '#chatList .crow'); await b.waitForSelector('#cmodal.open', { timeout: 3000 });
-    check(!(await b.isVisible('#cUnf')), 'B: no Unfriend (not a friend)');
-    await b.click('#cDel'); await b.click('#cDo');
+    check(!(await b.isVisible('#cPick [data-a=unf]')), 'B: no Unfriend (not a friend)');
+    await b.click('#cPick [data-a=del]'); await b.click('#cDo');
     await b.waitForFunction(() => /No chats yet/.test(document.getElementById('chatList').innerText), null, { timeout: 15000 });
     check(true, 'B: chat gone after B deletes it too');
     const avA = await a.evaluate(() => mySearchAvoid()), avB = await b.evaluate(() => mySearchAvoid());

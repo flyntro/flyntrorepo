@@ -238,6 +238,8 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .item.held{background:#ffffff16}
 .sheet.left .send{display:none}.bubble.leftmsg{align-self:center;background:#ff8a8a14;border:1px solid #ff8a8a44;color:#ffc9c9;font-size:12.5px;border-radius:12px;padding:8px 12px;margin-top:6px}
 .cmenu .btn{justify-content:center;gap:10px;width:100%}.cmenu .btn svg{width:18px;height:18px}
+.copts{border-radius:16px;background:#ffffff08;border:1px solid #ffffff10;overflow:hidden;margin-bottom:12px}.copt{display:flex;align-items:center;gap:12px;width:100%;padding:13px 16px;border:0;border-bottom:1px solid #ffffff0a;background:none;color:#e8f1fb;font:500 15px "DM Sans",sans-serif;text-align:left}.copt:last-child{border-bottom:0}.copt svg{width:19px;height:19px;color:#28d3ff;flex:none}.copt.danger,.copt.danger svg{color:#ff8a8a}
+.crow .pinI,.crow .muI{width:13px;height:13px;color:#6f86a0;flex:none}.cbadge.dot{min-width:10px;width:10px;height:10px;padding:0}
 .gunf{margin-top:14px;align-self:flex-start;background:transparent;border:1px solid #ff7a7a66;color:#ffbcbc;border-radius:12px;padding:9px 14px;font:600 13px "DM Sans";display:flex;align-items:center;gap:8px}.gunf svg{width:16px;height:16px}
 .item{display:flex;align-items:center;gap:10px;padding:9px;border-radius:12px;background:#ffffff08;margin-bottom:6px;width:100%;text-align:left}
 .item .av{width:40px;height:40px;flex-basis:40px}
@@ -467,7 +469,7 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active,.tes
 <div class="rmodal" id="cmodal"><div class="rbox cmenu">
   <h3 id="cTitle"></h3>
   <p id="cText"></p>
-  <div id="cPick"><button class="btn" id="cDel"><i data-i="trash"></i>Delete chat</button><button class="btn danger" id="cUnf" style="margin-top:8px"><i data-i="userx"></i>Unfriend</button></div>
+  <div id="cPick" class="copts"></div>
   <div class="row"><button class="btn" id="cCancel">Cancel</button><button class="btn danger" id="cDo" hidden>Delete</button></div>
 </div></div>
 <div class="rmodal" id="rmodal"><div class="rbox">
@@ -536,6 +538,8 @@ const IC = {
   camera: '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
   reset: '<path d="M1 4v6h6"/><path d="M3.5 15a9 9 0 1 0 2.1-9.4L1 10"/>',
   pen: '<path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/>',
+  bellx: '<path d="M8.7 3A6 6 0 0 1 18 8c0 2.8.5 4.8 1.1 6.2M17 17H3s3-2 3-9c0-.5 0-1 .1-1.4M10 21h4M2 2l20 20"/>',
+  tack: '<path d="M12 17v5M9 3h6l-1 6 3 3v2H7v-2l3-3z"/>',
   bell: '<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4"/>',
   eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   ban: '<circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/>',
@@ -750,7 +754,7 @@ const SKEY = 'worldfly_v05' + (SESSION ? '_' + SESSION.uid : '');   // every acc
 let save = { pref: 'all', countries: [], friends: [], flights: 0, chats: {}, blocked: [], reports: [] };
 try { const s = JSON.parse(localStorage.getItem(SKEY) || 'null'); if (s) save = Object.assign(save, s); } catch (e) {}
 const DEF_FILTERS = { ageMin: 18, ageMax: 99, mode: 'all', countries: [] };
-save.filters = Object.assign({}, DEF_FILTERS, save.filters); save.blocked = save.blocked || []; save.reports = save.reports || []; save.read = save.read || {};
+save.filters = Object.assign({}, DEF_FILTERS, save.filters); save.blocked = save.blocked || []; save.reports = save.reports || []; save.read = save.read || {}; save.pinned = save.pinned || []; save.muted = save.muted || []; save.munread = save.munread || [];
 // signed-in user's profile (null until loaded), real people by user id, real chats by chat id
 // "Online" = active in the last 25 minutes (the profile's lastSeen is written at most every 20 minutes while the app is open)
 let me = null; const ONLINE_MS = 25 * 60 * 1000, PRESENCE_EVERY = 20 * 60 * 1000, realById = new Map(), realChats = new Map();
@@ -1690,7 +1694,7 @@ function bubble(text, who, id, still, before) {   // keeps your place if you scr
   if (stick) toBottom(); return b;
 }
 function renderChat(p) { $('messages').innerHTML = ''; bubble('You met in ' + p.city, 'sys'); chatOf(p).forEach(m => bubble(m.t, m.w, null, true)); toBottom(); }
-function showUnread() { let n = unread; realChats.forEach(c => { if (c.unread) n++; }); const d = $('unread'); d.textContent = n; d.style.display = n ? 'grid' : 'none'; }
+function showUnread() { let n = unread; realChats.forEach(c => { if (c.unread || save.munread.includes('u_' + c.other)) n++; }); const d = $('unread'); d.textContent = n; d.style.display = n ? 'grid' : 'none'; }
 function theyWrite(p, text, delay) {
   clearTimeout(typingT); $('typing').textContent = p.name + ' is typing…';
   typingT = setTimeout(() => {
@@ -1722,6 +1726,7 @@ function chatHeader(p) {
   $('pBio').textContent = p.bio || '';
 }
 function openChat(p, isNew) {
+  if (save.munread.includes(p.id)) { save.munread = save.munread.filter(x => x !== p.id); persist(); }
   active = p; chatHeader(p); friendBtn(p); $('typing').textContent = '';
   $('sheetNote').textContent = p.demo ? 'This is a demo profile, not a real person.' : 'Be kind. Never send money, passwords or codes to anyone you meet here.';
   $('sheet').classList.add('open'); $('dock').classList.add('hide'); document.body.classList.remove('docked');
@@ -1831,14 +1836,16 @@ async function renderChats() {
     const last = save.chats[id][save.chats[id].length - 1];
     rows.push({ p, c: null, t: +last.at || 0, n: 0, mine: last.w === 'me', seen: true, gone: false, text: last.t, online: true, demo: true });
   });
+  rows.forEach(r => { r.pin = save.pinned.includes(r.p.id); r.mute = save.muted.includes(r.p.id); r.mu = !r.n && save.munread.includes(r.p.id); });
+  rows.sort((a, b) => (b.pin - a.pin) || (b.t - a.t));   // pinned chats first
   chatRows = rows; paintChats();
 }
 function paintChats() {
   const q = ($('chatSearch').value || '').trim().toLowerCase(), list = $('chatList');
-  const cnt = chatRows.filter(r => r.n).length;
+  const cnt = chatRows.filter(r => r.n || r.mu).length;
   $('chatChips').querySelector('[data-f=unread]').textContent = cnt ? 'Unread · ' + cnt : 'Unread';
   $('chatChips').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.f === chatFilter));
-  const rows = chatRows.filter(r => (chatFilter === 'all' || (chatFilter === 'unread' && r.n) || (chatFilter === 'friends' && save.friends.includes(r.p.id)) || (chatFilter === 'online' && r.online))
+  const rows = chatRows.filter(r => (chatFilter === 'all' || (chatFilter === 'unread' && (r.n || r.mu)) || (chatFilter === 'friends' && save.friends.includes(r.p.id)) || (chatFilter === 'online' && r.online))
     && (!q || (r.p.name + ' ' + (r.p.city || '') + ' ' + (r.p.country || '')).toLowerCase().includes(q)));
   list.innerHTML = '';
   if (!rows.length) {
@@ -1848,11 +1855,12 @@ function paintChats() {
   $('chats').querySelector('.chint').hidden = false;
   rows.forEach(r => {
     const p = r.p, b = document.createElement('button'), cc = ISO[p.country];
-    b.className = 'crow' + (r.n ? ' new' : '');
+    b.className = 'crow' + (r.n || r.mu ? ' new' : '');
     b.innerHTML = '<div class="cav"><div class="av"></div>' + (cc ? '<img class="cflag" alt="" loading="lazy" src="https://flagcdn.com/w40/' + cc + '.png" onerror="this.remove()">' : '') + (r.online && !p.demo ? '<i class="con"></i>' : '') + '</div>'
-      + '<div class="cmid"><div class="l1"><span class="nm"></span><span class="ct"></span><span class="tm"></span></div><div class="l2"><span class="tx"></span>'
+      + '<div class="cmid"><div class="l1"><span class="nm"></span><span class="ct"></span><span class="tm"></span>' + (r.pin ? '<svg class="pinI" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + IC.tack + '</svg>' : '') + '</div><div class="l2"><span class="tx"></span>'
       + (save.friends.includes(p.id) ? '<svg class="fr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + IC.users + '</svg>' : '')
-      + (r.n ? '<span class="cbadge">' + (r.n > 99 ? '99+' : r.n) + '</span>' : '') + '</div></div>';
+      + (r.mute ? '<svg class="muI" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + IC.bellx + '</svg>' : '')
+      + (r.n ? '<span class="cbadge">' + (r.n > 99 ? '99+' : r.n) + '</span>' : r.mu ? '<span class="cbadge dot"></span>' : '') + '</div></div>';
     setAv(b.querySelector('.av'), p);
     b.querySelector('.nm').textContent = p.name;
     b.querySelector('.ct').textContent = p.city ? '· ' + p.city : '';
@@ -1862,7 +1870,7 @@ function paintChats() {
     else if (r.mine) { tx.innerHTML = '<span class="tk' + (r.seen ? ' seen' : '') + '">' + (r.seen ? '✓✓' : '✓') + '</span><span></span>'; tx.lastChild.textContent = r.text; }
     else tx.textContent = r.text;
     b.onclick = () => { $('chats').classList.remove('open'); openChat(p, false); };
-    holdMenu(b, () => chatMenu(p, r.c));
+    holdMenu(b, () => chatMenu(p, r.c, '', r));
     list.appendChild(b);
   });
 }
@@ -1882,21 +1890,45 @@ function holdMenu(el, open) {
   el.addEventListener('contextmenu', e => { e.preventDefault(); if (!fired) { stop(); fired = true; open(); } });
 }
 let cmFor = null;
-function chatMenu(p, c, step) {
-  cmFor = { p, c }; const m = $('cmodal'), gone = p.real && chatEnded(c ? c.d : (realChats.get(chatIdOf(p.uid)) || {}).d);
+function chatMenu(p, c, step, r) {
+  if (!step && r) cmFor = { p, c, r }; else cmFor = Object.assign(cmFor || {}, { p, c });
+  const m = $('cmodal'), gone = p.real && chatEnded(c ? c.d : (realChats.get(chatIdOf(p.uid)) || {}).d), row = cmFor.r || {};
+  if (!step) {   // the options (owner, 2026-12-08): profile, pin, read/unread, alerts, add friend, report, delete, unfriend
+    const fr = save.friends.includes(p.id), o = [];
+    o.push(['user', 'View profile', 'view']);
+    o.push(['tack', row.pin ? 'Unpin' : 'Pin to top', 'pin']);
+    o.push(row.n || row.mu ? ['check', 'Mark as read', 'read'] : ['chat', 'Mark as unread', 'unread']);
+    if (p.real) o.push(save.muted.includes(p.id) ? ['bell', 'Turn on alerts', 'mute'] : ['bellx', 'Mute alerts', 'mute']);
+    if (!fr && !gone) o.push(['plus', 'Add friend', 'friend']);
+    o.push(['flag', 'Report and block', 'report', 'danger']);
+    o.push(['trash', p.real ? 'Delete chat' : 'Delete chat', 'del', 'danger']);
+    if (fr) o.push(['userx', 'Unfriend', 'unf', 'danger']);
+    $('cPick').innerHTML = o.map(([ic, l, a, cl]) => '<button class="copt' + (cl ? ' ' + cl : '') + '" type="button" data-a="' + a + '">' + icon(ic) + '<span>' + l + '</span></button>').join('');
+  }
   $('cTitle').textContent = !step ? p.name : step === 'del' ? (p.real ? 'Leave this chat?' : 'Delete this chat?') : 'Unfriend ' + p.name + '?';
   $('cPick').hidden = !!step; $('cDo').hidden = !step;
-  $('cUnf').hidden = !save.friends.includes(p.id);   // only people you added with "Add friend"
   const after = gone ? '' : ' ' + p.name + ' will see that you left the chat and can no longer write to you. FLY won\'t connect you two again for 24 hours.';
-  $('cText').textContent = !step ? 'What do you want to do with this chat?'
+  $('cText').textContent = !step ? (p.city ? p.city + (p.country ? ', ' + p.country : '') : '')
     : !p.real ? 'The chat with ' + p.name + ' will be deleted.'
     : step === 'del' ? 'The chat with ' + p.name + ' will be deleted for you.' + after
     : p.name + ' will be removed from your friends and you leave the chat.' + after;
   $('cDo').textContent = 'Yes'; $('cCancel').textContent = step ? 'No' : 'Cancel'; $('cDo').dataset.step = step || '';
   m.classList.add('open');
 }
-$('cDel').onclick = () => cmFor && chatMenu(cmFor.p, cmFor.c, 'del');
-$('cUnf').onclick = () => cmFor && chatMenu(cmFor.p, cmFor.c, 'unf');
+$('cPick').onclick = e => {
+  const b = e.target.closest('[data-a]'); if (!b || !cmFor) return; const a = b.dataset.a, { p, c } = cmFor;
+  if (a === 'del' || a === 'unf') return chatMenu(p, c, a);
+  $('cmodal').classList.remove('open'); cmFor = null;
+  const flip = (list, on) => { const l = save[list].filter(x => x !== p.id); if (on) l.push(p.id); save[list] = l; persist(); };
+  if (a === 'view') return openGallery(p);
+  if (a === 'pin') { const on = !save.pinned.includes(p.id); flip('pinned', on); toast('tack', on ? 'Pinned to the top' : 'Unpinned', 1800); }
+  else if (a === 'read') { flip('munread', false); if (c) { if (c.mt > (save.read[c.id] || 0)) save.read[c.id] = c.mt; c.unread = false; persist(); } showUnread(); }
+  else if (a === 'unread') { flip('munread', true); showUnread(); }
+  else if (a === 'mute') { const on = !save.muted.includes(p.id); flip('muted', on); toast(on ? 'bellx' : 'bell', on ? 'No alerts from ' + p.name : 'Alerts from ' + p.name + ' are on', 2200); }
+  else if (a === 'friend') { if (!save.friends.includes(p.id)) { save.friends.push(p.id); persist(); refreshStats(); if (active && active.id === p.id) friendBtn(p); toast('users', p.name + ' was added to your friends', 2200); } }
+  else if (a === 'report') { $('chats').classList.remove('open'); openChat(p, false); setTimeout(() => $('reportBtn').click(), 450); return; }
+  renderChats();
+};
 $('cCancel').onclick = () => { $('cmodal').classList.remove('open'); cmFor = null; };
 $('cmodal').addEventListener('click', e => { if (e.target === $('cmodal')) $('cCancel').onclick(); });
 $('cDo').onclick = async () => {
@@ -2558,7 +2590,7 @@ function onChats(snap) {
     c.unread = !isOpen && !!c.lastFrom && c.lastFrom !== SESSION.uid && mt > (save.read[id] || 0) && mt > hidAt(d) && !chatEnded(d) && !save.blocked.includes('u_' + other);
     if (chatEnded(d) && !pend) addUnf(other, tms(d.un.at));   // one of us left: FLY does not pair us again for a day
     if (isOpen && mt > (save.read[id] || 0)) { save.read[id] = mt; changed = true; }
-    if (c.unread && live && chatsLive && mt > (prev ? prev.mt : 0)) { const p = realById.get(other) || profiles.get(other); if (PREF.alerts()) { toast('chat', 'New message from ' + (p ? p.name : 'someone'), 3000); if (PREF.vibrate()) try { navigator.vibrate && navigator.vibrate(40); } catch (e) {} } }
+    if (c.unread && live && chatsLive && mt > (prev ? prev.mt : 0)) { const p = realById.get(other) || profiles.get(other); if (PREF.alerts() && !save.muted.includes('u_' + other)) { toast('chat', 'New message from ' + (p ? p.name : 'someone'), 3000); if (PREF.vibrate()) try { navigator.vibrate && navigator.vibrate(40); } catch (e) {} } }
     realChats.set(id, c);
     if (!pend) onFly(d, !live);
     if (chatView && chatView.id === id) chatFromDoc(chatView);

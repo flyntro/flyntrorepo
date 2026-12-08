@@ -25,6 +25,7 @@ class Store(ctx: Context, uid: String) {
     val reports = JSONArray()
     var filters = Filters()
     val read = HashMap<String, Long>()
+    val pinned = ArrayList<String>(); val muted = ArrayList<String>(); val munread = ArrayList<String>()   // chat menu: pinned, no alerts, marked unread (person ids)
     var view: SavedView? = null
 
     init { load() }
@@ -41,6 +42,7 @@ class Store(ctx: Context, uid: String) {
             o.optJSONArray("blocked")?.let { for (i in 0 until it.length()) blocked.add(it.getString(i)) }
             o.optJSONArray("reports")?.let { for (i in 0 until it.length()) reports.put(it.get(i)) }
             o.optJSONObject("filters")?.let { f -> filters = Filters(f.optInt("ageMin", 18), f.optInt("ageMax", 99), f.optString("mode", "all"), ArrayList<String>().also { l -> f.optJSONArray("countries")?.let { for (i in 0 until it.length()) l.add(it.getString(i)) } }) }
+            for ((k, l) in listOf("pinned" to pinned, "muted" to muted, "munread" to munread)) o.optJSONArray(k)?.let { for (i in 0 until it.length()) l.add(it.getString(i)) }
             o.optJSONObject("read")?.let { r -> r.keys().forEach { read[it] = r.getLong(it) } }
             o.optJSONObject("view")?.let { v -> if (v.has("yaw")) view = SavedView(v.getDouble("yaw"), v.getDouble("pitch"), v.getDouble("zoom")) }
         } catch (e: Exception) { }
@@ -53,6 +55,7 @@ class Store(ctx: Context, uid: String) {
         o.put("blocked", JSONArray(blocked)); o.put("reports", reports)
         o.put("filters", JSONObject().put("ageMin", filters.ageMin).put("ageMax", filters.ageMax).put("mode", filters.mode).put("countries", JSONArray(filters.countries)))
         val r = JSONObject(); read.forEach { (k, v) -> r.put(k, v) }; o.put("read", r)
+        o.put("pinned", JSONArray(pinned)); o.put("muted", JSONArray(muted)); o.put("munread", JSONArray(munread))
         view?.let { o.put("view", JSONObject().put("yaw", it.yaw).put("pitch", it.pitch).put("zoom", it.zoom)) }
         sp.edit().putString(key, o.toString()).apply()
     }

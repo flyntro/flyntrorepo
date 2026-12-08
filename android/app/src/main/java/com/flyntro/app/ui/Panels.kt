@@ -242,7 +242,7 @@ fun BoxScope.ChatsPanel(m: AppModel) {
                 if (m.chatSearch.isNotEmpty()) Box(Modifier.size(28.dp).clip(CircleShape).tap { m.chatSearch = "" }, contentAlignment = Alignment.Center) { Ic("x", 16.dp, Color(0xFF6F86A0)) }
             }
             // chips
-            val nUnread = m.chatRows.count { it.n > 0 }
+            val nUnread = m.chatRows.count { it.new }
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("all" to "All", "unread" to (if (nUnread > 0) "Unread · $nUnread" else "Unread"), "friends" to "Friends", "online" to "Online").forEach { (k, label) ->
                     val on = m.chatFilter == k
@@ -253,7 +253,7 @@ fun BoxScope.ChatsPanel(m: AppModel) {
             }
             val q = m.chatSearch.trim().lowercase()
             val rows = m.chatRows.filter { r ->
-                (m.chatFilter == "all" || (m.chatFilter == "unread" && r.n > 0) || (m.chatFilter == "friends" && r.friend) || (m.chatFilter == "online" && r.online)) &&
+                (m.chatFilter == "all" || (m.chatFilter == "unread" && r.new) || (m.chatFilter == "friends" && r.friend) || (m.chatFilter == "online" && r.online)) &&
                     (q.isEmpty() || "${r.p.name} ${r.p.city} ${r.p.country}".lowercase().contains(q))
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
@@ -264,7 +264,7 @@ fun BoxScope.ChatsPanel(m: AppModel) {
                     m.chatFilter == "friends" -> "No friends yet. Open a chat and tap Add friend."
                     else -> "Nobody is online right now."
                 }, style = Ui.sans(14.sp, 400, Ui.muted), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 40.dp))
-                rows.forEachIndexed { i, r -> ChatRowView(r, m.chatWhen(r.t), i == rows.lastIndex, { m.chatMenu = AppModel.ChatMenu(r.p, "") }) { m.chatsOpen = false; m.openChat(r.p, false) } }
+                rows.forEachIndexed { i, r -> ChatRowView(r, m.chatWhen(r.t), i == rows.lastIndex, { m.chatMenu = AppModel.ChatMenu(r.p, "", r) }) { m.chatsOpen = false; m.openChat(r.p, false) } }
                 if (rows.isNotEmpty()) Text("Press and hold a chat for more options.", style = Ui.sans(11.5.sp, 400, Ui.muted), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 10.dp))
             }
         }
@@ -273,7 +273,7 @@ fun BoxScope.ChatsPanel(m: AppModel) {
 
 @Composable
 fun ChatRowView(r: ChatRow, time: String, last: Boolean, onHold: () -> Unit, onTap: () -> Unit) {
-    val cyan = Color(0xFF28D3FF); val soft = Color(0xFF8AA0B8); val dim = Color(0xFF6F86A0); val new = r.n > 0
+    val cyan = Color(0xFF28D3FF); val soft = Color(0xFF8AA0B8); val dim = Color(0xFF6F86A0); val new = r.new
     Row(Modifier.fillMaxWidth().tapHold(onHold, onTap).padding(start = 18.dp, end = 18.dp, top = 12.dp)) {
         Box(Modifier.size(50.dp)) {
             Avatar(r.p, 50.dp)
@@ -293,6 +293,7 @@ fun ChatRowView(r: ChatRow, time: String, last: Boolean, onHold: () -> Unit, onT
                 }
                 Spacer(Modifier.width(6.dp))
                 Text(time, style = Ui.sans(12.sp, 500, if (new) cyan else dim))
+                if (r.pin) { Spacer(Modifier.width(5.dp)); Ic("tack", 13.dp, dim) }
             }
             Spacer(Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -301,7 +302,9 @@ fun ChatRowView(r: ChatRow, time: String, last: Boolean, onHold: () -> Unit, onT
                     Text(r.text, style = Ui.sans(14.sp, if (new) 600 else 400, if (r.gone) Color(0xFFFFB0B0) else if (new) Color(0xFFE8F1FB) else soft), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 if (r.friend) { Spacer(Modifier.width(8.dp)); Ic("users", 14.dp, soft) }
-                if (new) {
+                if (r.mute) { Spacer(Modifier.width(8.dp)); Ic("bellx", 13.dp, dim) }
+                if (r.mu) { Spacer(Modifier.width(8.dp)); Box(Modifier.size(10.dp).clip(CircleShape).background(Brush.horizontalGradient(listOf(cyan, Color(0xFF3A6DF0))))) }
+                else if (new) {
                     Spacer(Modifier.width(8.dp))
                     Box(Modifier.height(22.dp).widthIn(min = 22.dp).clip(RoundedCornerShape(11.dp)).background(Brush.horizontalGradient(listOf(cyan, Color(0xFF3A6DF0)))).padding(horizontal = 7.dp), contentAlignment = Alignment.Center) {
                         Text(if (r.n > 99) "99+" else r.n.toString(), style = Ui.sans(12.sp, 700, Color(0xFF04101E)))
@@ -664,14 +667,32 @@ fun ChatMenuModal(m: AppModel) {
     Modal({ m.chatMenu = null }) {
         Text(when (cm.step) { "" -> p.name; "del" -> if (p.real) "Leave this chat?" else "Delete this chat?"; else -> "Unfriend ${p.name}?" }, style = Ui.grotesk(17.sp))
         Text(when {
-            cm.step.isEmpty() -> "What do you want to do with this chat?"
+            cm.step.isEmpty() -> if (p.city.isNotEmpty()) p.city + (if (p.country.isNotEmpty()) ", " + p.country else "") else ""
             !p.real -> "The chat with ${p.name} will be deleted."
             cm.step == "del" -> "The chat with ${p.name} will be deleted for you.$after"
             else -> "${p.name} will be removed from your friends and you leave the chat.$after"
         }, style = Ui.sans(12.5.sp, 400, Ui.soft).copy(lineHeight = 19.sp))
         if (cm.step.isEmpty()) {
-            Btn("Delete chat", Modifier.fillMaxWidth(), icon = "trash") { m.chatMenu = AppModel.ChatMenu(p, "del") }
-            if (m.isFriendOf(p)) Btn("Unfriend", Modifier.fillMaxWidth(), icon = "userx", danger = true) { m.chatMenu = AppModel.ChatMenu(p, "unf") }   // only people added with "Add friend"
+            val r = cm.r; val fr = m.isFriendOf(p); val gone = m.chatGone(p); val s = m.store
+            val opts = ArrayList<Triple<String, String, String>>()   // icon, label, action
+            opts.add(Triple("user", "View profile", "view"))
+            opts.add(Triple("tack", if (r?.pin == true) "Unpin" else "Pin to top", "pin"))
+            opts.add(if (r?.new == true) Triple("check", "Mark as read", "read") else Triple("chat", "Mark as unread", "unread"))
+            if (p.real) opts.add(if (s?.muted?.contains(p.id) == true) Triple("bell", "Turn on alerts", "mute") else Triple("bellx", "Mute alerts", "mute"))
+            if (!fr && !gone) opts.add(Triple("plus", "Add friend", "friend"))
+            opts.add(Triple("flag", "Report and block", "report"))
+            opts.add(Triple("trash", "Delete chat", "del"))
+            if (fr) opts.add(Triple("userx", "Unfriend", "unf"))   // only people added with "Add friend"
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0x08FFFFFF)).border(1.dp, Color(0x10FFFFFF), RoundedCornerShape(16.dp))) {
+                opts.forEachIndexed { i, (ic, label, a) ->
+                    val danger = a == "report" || a == "del" || a == "unf"; val col = if (danger) Color(0xFFFF8A8A) else Ui.text
+                    Row(Modifier.fillMaxWidth().tap { if (a == "del" || a == "unf") m.chatMenu = AppModel.ChatMenu(p, a, r) else m.chatMenuOpt(a) }.padding(horizontal = 16.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Ic(ic, 19.dp, if (danger) col else Color(0xFF28D3FF)); Spacer(Modifier.width(12.dp))
+                        Text(label, style = Ui.sans(15.sp, 500, col))
+                    }
+                    if (i < opts.lastIndex) Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x0AFFFFFF)))
+                }
+            }
             Btn("Cancel", Modifier.fillMaxWidth()) { m.chatMenu = null }
         } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
             Btn("No", Modifier.weight(1f)) { m.chatMenu = null }

@@ -32,7 +32,7 @@ const store = new Map();
 const env = {
   fb: Object.assign({ auth, db }, A, F), SESSION: { uid, name },
   LS: { get(k, d) { return store.has(k) ? JSON.parse(store.get(k)) : d; }, set(k, v) { store.set(k, JSON.stringify(v)); }, del(k) { store.delete(k); } },
-  save: { pref: 'all', filters: { ageMin: 18, ageMax: 99, mode: 'all', countries: [] }, blocked: [], read: {}, chats: {} },
+  save: { pref: 'all', filters: { ageMin: 18, ageMax: 99, mode: 'all', countries: [] }, blocked: [], read: {}, chats: {}, muted: [], pinned: [], munread: [] },
   $: () => dummyEl(), sheetEl: dummyEl(), toast: (ic, m) => out('TOAST ' + m), setStatus: () => {}, S: { mode: 'idle' },
   document: { hidden: false, addEventListener: () => {} }, addEventListener: () => {},
   flew: t => { paired = t.uid; out('PAIRED ' + t.uid); }
