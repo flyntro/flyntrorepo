@@ -31,6 +31,7 @@ class World(val ui: WorldUi) {
     val people = ArrayList<Person>()
     var pref = "all"
     var blocked: Set<String> = emptySet()
+    var km = false; var cities = true   // Settings: distance in km, city names on the map
     var signedInWithProfile = false
 
     // ---- flight state S ----
@@ -147,7 +148,7 @@ class World(val ui: WorldUi) {
         ui.flightStarted(t)
     }
 
-    private fun mi(km: Double) = String.format(java.util.Locale.US, "%,d", (km * 0.621371).roundToLong())
+    private fun mi(d: Double) = String.format(java.util.Locale.US, "%,d", (if (km) d else d * 0.621371).roundToLong()) + if (km) " km" else " mi"
 
     private fun updateFlight(dt: Double) {
         val prevAlt = alt
@@ -175,9 +176,9 @@ class World(val ui: WorldUi) {
         pitch += (wantPitch - pitch) * min(1.0, dt * 3)
         if (phase == "air") {
             val km = max(0.0, total - s) * R_KM
-            if (toTD < descD) ui.status("land", "Descending to land · ${mi(km)} mi to go")
-            else if (s < climbD) ui.status("takeoff", "Climbing · ${mi(km)} mi to go")
-            else ui.status("plane", "Flying · ${mi(km)} mi to go")
+            if (toTD < descD) ui.status("land", "Descending to land · ${mi(km)} to go")
+            else if (s < climbD) ui.status("takeoff", "Climbing · ${mi(km)} to go")
+            else ui.status("plane", "Flying · ${mi(km)} to go")
         }
     }
 

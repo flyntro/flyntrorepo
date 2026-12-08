@@ -42,7 +42,7 @@ const src = `
   const { fb, SESSION, LS, save, $, sheetEl, toast, setStatus, S, document, addEventListener } = env;
   const picsOf = d => { const a = Array.isArray(d && d.pics) ? d.pics : []; return [0, 1, 2, 3].map(i => (typeof a[i] === 'number' && a[i] > 0) ? a[i] : 0); };
   const closeChatSheet = () => {};   // (hidAt, flyAt and chatEnded come with ensureBlock)
-  const FIREBASE_CONFIG = {}; let myLoc = { city: 'Test' }, rtGo = null, gateOpen = false;   // (start-flow state that FLY waits for: signed in, location found)
+  const FIREBASE_CONFIG = {}; let myLoc = { city: 'Test' }, rtGo = null, gateOpen = false; const chatsLiveUpdate = () => {}, PREF = { online: () => true, receipts: () => true, alerts: () => true, vibrate: () => true };   // (start-flow state that FLY waits for: signed in, location found)
   const icon = () => ''; const canon = n => n; const pickPerson = () => null; const persist = () => {}; const showUnread = () => {};
   const toHex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
   const people = []; const addMarker = p => {}; const SKIN = ['a', 'b']; const HAIR = ['c', 'd']; const ll2v = () => ({});

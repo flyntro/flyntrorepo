@@ -122,7 +122,7 @@ fun BoxScope.ChatSheet(m: AppModel) {
                 m.messages.forEachIndexed { i, it ->
                     item(key = it.id) { Bubble(it, m) }
                     if (i == lastMine) item(key = "__ticks") {
-                        val seen = m.seenOther > 0 && it.at > 0 && it.at <= m.seenOther
+                        val seen = m.receipts && m.seenOther > 0 && it.at > 0 && it.at <= m.seenOther   // (read receipts off in Settings: not shown for others either)
                         Box(Modifier.fillMaxWidth().padding(end = 6.dp).offset(y = (-3).dp), contentAlignment = Alignment.CenterEnd) {
                             Box(Modifier.alpha(if (seen) 1f else 0.55f)) {
                                 Text("✓", style = Ui.sans(11.sp, 400, if (seen) Ui.acc else Ui.text))
@@ -302,12 +302,166 @@ fun BoxScope.AccountPanel(m: AppModel) {
 
 @Composable
 fun BoxScope.SettingsPanel(m: AppModel) {
-    Panel(m.settingsOpen, "Settings", { m.settingsOpen = false }, full = true) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            PLabel("Clock")
-            Toggle3(listOf(Triple("12", "12-hour", null), Triple("24", "24-hour", null)), if (m.clock24) "24" else "12", { Color(0x2254E1FF) to Ui.acc }) { m.chooseClock24(it == "24") }
-            Text("More settings will come here.", style = Ui.sans(11.sp, 400, Ui.muted))
+    // owner chose idea 5 "glass" (2026-12-08): my profile on top (tap = Edit profile), quick switches, then every setting in groups
+    AnimatedVisibility(m.settingsOpen, Modifier.fillMaxSize(), enter = fadeIn(tween(220)), exit = fadeOut(tween(220))) {
+        androidx.activity.compose.BackHandler(m.settingsOpen && !m.blockedOpen) { m.settingsOpen = false }
+        val bg = Color(0xFF06101D)
+        Box(Modifier.fillMaxSize().background(bg).background(Brush.radialGradient(listOf(Color(0xFF173566), Color.Transparent), center = androidx.compose.ui.geometry.Offset(1400f, 0f), radius = 1400f)).eatTouches()) {
+            Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).navigationBarsPadding()) {
+                Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(42.dp).clip(CircleShape).background(Color(0xFF142134)).tap { m.settingsOpen = false }, contentAlignment = Alignment.Center) { Ic("back", 20.dp, Ui.text) }
+                    Spacer(Modifier.width(14.dp))
+                    Text("Settings", style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(700), fontSize = 24.sp, color = Ui.text))
+                }
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+                    SettingsBody(m)
+                }
+            }
         }
+    }
+    if (m.blockedOpen) BlockedModal(m)
+}
+
+@Composable
+private fun SettingsBody(m: AppModel) {
+    val acc = Color(0xFF28D3FF); val soft = Color(0xFF8AA0B8)
+    val me = m.meState.value; val p = remember(me) { m.mePerson() }
+    // profile card with a gradient frame
+    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Brush.linearGradient(listOf(acc, Color(0xFF3A6DF0), Color(0xFF1B2A44)))).padding(1.5.dp)) {
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(21.dp)).background(Color(0xFF0B1626)).tap { m.openProfile(false) }.padding(16.dp)) {
+            if (p != null) Avatar(p, 68.dp) else Box(Modifier.size(68.dp).clip(CircleShape).background(Color(0xFF162740)), contentAlignment = Alignment.Center) { Ic("user", 30.dp, soft) }
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    val name = (me?.get("name") as? String) ?: m.sessionName; val age = (me?.get("age") as? Number)?.toInt()
+                    Text(name + if (age != null) ", $age" else "", style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 20.sp, color = Ui.text), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false))
+                    if (p != null && p.country.isNotEmpty()) { Spacer(Modifier.width(6.dp)); Flag(p.country, 14.dp) }
+                }
+                val city = me?.get("city") as? String ?: ""; val country = me?.get("country") as? String ?: ""
+                Text(if (city.isNotEmpty()) city + (if (country.isNotEmpty()) ", $country" else "") else "Your profile", style = Ui.sans(13.sp, 400, soft), modifier = Modifier.padding(top = 3.dp))
+                val bio = me?.get("bio") as? String ?: ""
+                if (bio.isNotEmpty()) Text("\u201C$bio\u201D", style = Ui.sans(13.sp, 400, Color(0xFFB5C6D8)).copy(fontStyle = androidx.compose.ui.text.font.FontStyle.Italic), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
+            }
+            Box(Modifier.size(38.dp).clip(CircleShape).background(Color(0xFF162740)), contentAlignment = Alignment.Center) { Ic("pen", 18.dp, acc) }
+        }
+    }
+    Spacer(Modifier.height(16.dp))
+    // quick switches
+    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(Triple("online", "Online visible", m.showOnline), Triple("receipts", "Read receipts", m.receipts), Triple("alerts", "Alerts", m.alerts), Triple("full", "Full screen", m.fullscreen)).forEach { (k, l, on) ->
+            Row(Modifier.height(36.dp).clip(RoundedCornerShape(18.dp)).background(if (on) Color(0x2228D3FF) else Color(0x0DFFFFFF)).border(1.dp, if (on) Color(0x8828D3FF) else Color(0x14FFFFFF), RoundedCornerShape(18.dp)).tap { m.setting(k, !on) }.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(8.dp).clip(CircleShape).background(if (on) Color(0xFF2FD37A) else Color(0xFF4D6683)))
+                Spacer(Modifier.width(8.dp)); Text(l, style = Ui.sans(13.sp, 600, if (on) Color(0xFFBFF0FF) else Color(0xFF9FB3C9)))
+            }
+        }
+    }
+    Spacer(Modifier.height(18.dp))
+    val f = remember(m.filtersOpen) { m.store?.filters?.copy() ?: Filters() }   // (read again when the filters window closes)
+    SGroup("Account") {
+        SRow("mail", "Email", value = m.sessionEmail, chevron = false)
+        if (m.usesPassword()) SRow("key", "Change password", sub = "We email you a link to set a new one") { m.changePassword() }
+        else SRow("google", "Signed in with Google", chevron = false, tint = Color.Unspecified)
+        SRow("out", "Log out") { m.logout() }
+    }
+    SGroup("Meeting people") {
+        SRow("users", "Who to meet", right = { SSeg(listOf("f" to "Women", "m" to "Men", "all" to "All"), m.pref) { m.choosePref(it) } })
+        SRow("sliders", "Age range", value = "${f.ageMin}\u2013${f.ageMax}") { m.filtersOpen = true }
+        SRow("globe", "Countries", value = when (f.mode) { "only" -> "Only ${f.countries.size}"; "except" -> "All but ${f.countries.size}"; else -> "All" }) { m.filtersOpen = true }
+    }
+    SGroup("Privacy", note = "If you turn these off, you also won't see them for other people.") {
+        SRow("eye", "Show when I'm online", right = { SSwitch(m.showOnline) }) { m.setting("online", !m.showOnline) }
+        SRow("ticks", "Read receipts (\u2713\u2713)", right = { SSwitch(m.receipts) }) { m.setting("receipts", !m.receipts) }
+        val nb = remember(m.blockedOpen) { m.store?.blocked?.size ?: 0 }
+        SRow("ban", "Blocked people", value = if (nb > 0) nb.toString() else "None") { m.openBlocked() }
+    }
+    SGroup("Notifications") {
+        SRow("bell", "New message alerts", sub = "While Flyntro is open", right = { SSwitch(m.alerts) }) { m.setting("alerts", !m.alerts) }
+        SRow("vib", "Vibrate", right = { SSwitch(m.vibrate) }) { m.setting("vibrate", !m.vibrate) }
+    }
+    SGroup("Display") {
+        SRow("clock", "Clock", right = { SSeg(listOf("12" to "12h", "24" to "24h"), if (m.clock24) "24" else "12") { m.chooseClock24(it == "24") } })
+        SRow("ruler", "Distance", right = { SSeg(listOf("mi" to "mi", "km" to "km"), if (m.km) "km" else "mi") { m.setting("km", it == "km") } })
+        SRow("map", "City names on the map", right = { SSwitch(m.cities) }) { m.setting("cities", !m.cities) }
+        SRow("full", "Full screen", right = { SSwitch(m.fullscreen) }) { m.setting("full", !m.fullscreen) }
+    }
+    SGroup("Help and info") {
+        SRow("help", "Help and contact") { m.act.openUrl("mailto:mendurb@gmail.com?subject=Flyntro%20help") }
+        SRow("flag", "Community rules") { m.act.openUrl(AppModel.SITE + "terms.html#rules") }
+        SRow("star", "Rate Flyntro on Google Play") { m.act.openUrl("https://play.google.com/store/apps/details?id=com.flyntro.app") }
+        SRow("share", "Invite friends") { m.share() }
+        SRow("doc", "Terms of Service") { m.act.openUrl(AppModel.SITE + "terms.html") }
+        SRow("shield", "Privacy Policy") { m.act.openUrl(AppModel.SITE + "privacy.html") }
+    }
+    SGroup(null) { SRow("trash", "Delete account", chevron = false, danger = true) { m.confirmDelete = true } }
+    Text("Flyntro for Android " + com.flyntro.app.BuildConfig.VERSION_NAME, style = Ui.sans(12.sp, 400, Color(0xFF4D6683)), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 16.dp))
+}
+
+@Composable
+internal fun SGroup(title: String?, note: String? = null, content: @Composable ColumnScope.() -> Unit) {
+    if (title != null) Text(title, style = Ui.sans(13.sp, 600, Color(0xFF8AA0B8)), modifier = Modifier.padding(start = 6.dp, bottom = 8.dp))
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0x08FFFFFF)).border(1.dp, Color(0x10FFFFFF), RoundedCornerShape(18.dp)), content = content)
+    if (note != null) Text(note, style = Ui.sans(12.sp, 400, Color(0xFF6F86A0)), modifier = Modifier.padding(start = 6.dp, end = 6.dp, top = 8.dp))
+    Spacer(Modifier.height(18.dp))
+}
+
+@Composable
+internal fun SRow(icon: String, label: String, sub: String? = null, value: String? = null, chevron: Boolean = true, danger: Boolean = false, tint: Color? = null,
+                 right: (@Composable () -> Unit)? = null, onClick: (() -> Unit)? = null) {
+    val col = if (danger) Color(0xFFFF8A8A) else Color(0xFFE8F1FB)
+    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).then(if (onClick != null) Modifier.tap(onClick = onClick) else Modifier).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Ic(icon, 18.dp, tint ?: if (danger) col else Color(0xFF28D3FF))
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(label, style = Ui.sans(15.sp, 400, col))
+            if (sub != null) Text(sub, style = Ui.sans(12.sp, 400, Color(0xFF6F86A0)), modifier = Modifier.padding(top = 2.dp))
+        }
+        if (right != null) { Spacer(Modifier.width(8.dp)); right() }
+        else {
+            if (value != null) { Spacer(Modifier.width(8.dp)); Text(value, style = Ui.sans(14.sp, 400, Color(0xFF8AA0B8)), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 180.dp)) }
+            if (chevron && onClick != null) { Spacer(Modifier.width(6.dp)); Ic("chev", 16.dp, Color(0xFF4D6683)) }
+        }
+    }
+}
+
+@Composable
+internal fun SSwitch(on: Boolean) {
+    Box(Modifier.size(44.dp, 26.dp).clip(RoundedCornerShape(13.dp)).background(if (on) Brush.horizontalGradient(listOf(Color(0xFF28D3FF), Color(0xFF3A6DF0))) else Brush.horizontalGradient(listOf(Color(0xFF24364D), Color(0xFF24364D)))).padding(3.dp),
+        contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart) {
+        Box(Modifier.size(20.dp).clip(CircleShape).background(if (on) Color.White else Color(0xFF9FB3C9)))
+    }
+}
+
+@Composable
+internal fun SSeg(opts: List<Pair<String, String>>, cur: String, onPick: (String) -> Unit) {
+    Row(Modifier.clip(RoundedCornerShape(10.dp)).background(Color(0xFF0B1626)).padding(3.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        opts.forEach { (v, l) ->
+            val on = v == cur
+            Box(Modifier.clip(RoundedCornerShape(8.dp)).background(if (on) Color(0xFFE8F1FB) else Color.Transparent).tap { onPick(v) }.padding(horizontal = 10.dp, vertical = 6.dp)) {
+                Text(l, style = Ui.sans(12.sp, 600, if (on) Color(0xFF06101D) else Color(0xFF8AA0B8)))
+            }
+        }
+    }
+}
+
+@Composable
+fun BlockedModal(m: AppModel) {
+    androidx.activity.compose.BackHandler { m.blockedOpen = false }
+    Modal({ m.blockedOpen = false }) {
+        Text("Blocked people", style = Ui.grotesk(17.sp))
+        Text("People you blocked are never met again. Unblock someone to let FLY connect you two again.", style = Ui.sans(12.5.sp, 400, Ui.soft).copy(lineHeight = 19.sp))
+        if (m.blockedList.isEmpty()) Text(if ((m.store?.blocked?.size ?: 0) == 0) "You have not blocked anyone." else "Loading\u2026", style = Ui.sans(13.sp, 400, Ui.muted), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(14.dp))
+        m.blockedList.toList().forEach { p ->
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0x0FFFFFFF)).padding(9.dp), verticalAlignment = Alignment.CenterVertically) {
+                Avatar(p, 40.dp); Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(p.name, style = Ui.sans(14.sp, 700), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (p.city.isNotEmpty()) Text(p.city + if (p.country.isNotEmpty()) ", ${p.country}" else "", style = Ui.sans(11.sp, 400, Ui.muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Box(Modifier.clip(RoundedCornerShape(10.dp)).background(Color(0x0CFFFFFF)).border(1.dp, Ui.line, RoundedCornerShape(10.dp)).tap { m.unblock(p) }.padding(horizontal = 12.dp, vertical = 7.dp)) { Text("Unblock", style = Ui.sans(13.sp, 600)) }
+            }
+        }
+        Btn("Close", Modifier.fillMaxWidth()) { m.blockedOpen = false }
     }
 }
 

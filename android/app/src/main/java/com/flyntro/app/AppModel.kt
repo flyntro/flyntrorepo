@@ -135,6 +135,8 @@ class AppModel(val act: MainActivity) : WorldUi {
         w {
             people.addAll(demo)
             pref = this@AppModel.pref
+            km = act.getSharedPreferences("flyntro", android.content.Context.MODE_PRIVATE).getBoolean("km", false)
+            cities = !act.getSharedPreferences("flyntro", android.content.Context.MODE_PRIVATE).getBoolean("nocities", false)
             blocked = store?.blocked?.toSet() ?: emptySet()
             store?.view?.let { v -> val z = v.zoom.coerceIn(0.35, World.ZOOM_MAX); uZoom = z; tZoom = z }   // only the zoom is remembered; the view is never rotated
             highlight()
@@ -291,6 +293,66 @@ class AppModel(val act: MainActivity) : WorldUi {
 
     // ---------- local time of the city you landed in ----------
     private var clockJob: Job? = null
+    // ---------- Settings (owner chose idea 5 "glass", 2026-12-08) ----------
+    var showOnline by mutableStateOf(!prefs.getBoolean("hideonline", false))
+    var receipts by mutableStateOf(!prefs.getBoolean("noreceipts", false))
+    var alerts by mutableStateOf(!prefs.getBoolean("noalerts", false))
+    var vibrate by mutableStateOf(!prefs.getBoolean("novibrate", false))
+    var km by mutableStateOf(prefs.getBoolean("km", false))
+    var cities by mutableStateOf(!prefs.getBoolean("nocities", false))
+    var fullscreen by mutableStateOf(act.isFullscreen())
+    var blockedOpen by mutableStateOf(false)
+    val blockedList: SnapshotStateList<Person> = mutableStateListOf()
+    fun setting(what: String, on: Boolean) {
+        val e = prefs.edit()
+        when (what) {
+            "online" -> { showOnline = on; e.putBoolean("hideonline", !on); if (on) { Store.global(act).edit().remove("flyntro_seen_$uid").apply(); scope.launch { delay(100); presence() } } }
+            "receipts" -> { receipts = on; e.putBoolean("noreceipts", !on) }
+            "alerts" -> { alerts = on; e.putBoolean("noalerts", !on) }
+            "vibrate" -> { vibrate = on; e.putBoolean("novibrate", !on); if (on) buzz() }
+            "km" -> { km = on; e.putBoolean("km", on); w { this.km = on } }
+            "cities" -> { cities = on; e.putBoolean("nocities", !on); w { this.cities = on } }
+            "full" -> { fullscreen = on; act.setFullscreen(on) }
+        }
+        e.apply(); if (what == "online") chatView?.p?.let { chatHeader(it) }
+    }
+    fun buzz() { try { act.window.decorView.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS, android.view.HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING) } catch (e: Exception) { } }
+    fun usesPassword() = auth.currentUser?.providerData?.any { it.providerId == "password" } == true
+    fun changePassword() {
+        val email = sessionEmail; if (email.isEmpty()) return
+        scope.launch {
+            try { resetPw(email); toast("mail", "We sent a link to $email to set a new password.", 4200) }
+            catch (e: CancellationException) { throw e } catch (e: Exception) { toast("x", "Could not send the email. Try again later.", 3200) }
+        }
+    }
+    fun mePerson(): Person? { val d = meState.value ?: return null; val u = uid ?: return null; return try { toPerson(u, d) } catch (e: Exception) { null } }
+    fun openBlocked() {
+        blockedOpen = true; blockedList.clear()
+        val s = store ?: return
+        scope.launch {
+            for (id in s.blocked.toList()) {
+                var p = demo.find { it.id == id }
+                if (p == null && id.startsWith("u_")) {
+                    val u = id.removePrefix("u_")
+                    try { loadProfile(u, null) } catch (e: CancellationException) { throw e } catch (e: Exception) { }
+                    p = realById[u] ?: profiles[u] ?: Person(id, "m", "Someone", 0, "", "", 0.0, 0.0, Demo.SKIN[1], Demo.HAIR[0], "", real = true, uid = u)
+                }
+                if (p != null) blockedList.add(p)
+            }
+        }
+    }
+    fun unblock(p: Person) {
+        val s = store ?: return
+        s.blocked.remove(p.id); s.persist(); blockedList.remove(p); w { blocked = s.blocked.toSet(); highlight() }
+        toast("check", "${p.name} was unblocked", 2400)
+    }
+    fun share() {
+        try {
+            val i = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
+                .putExtra(android.content.Intent.EXTRA_TEXT, "Fly around the globe and meet people from other countries on Flyntro: https://flyntro.com")
+            act.startActivity(android.content.Intent.createChooser(i, "Invite friends"))
+        } catch (e: Exception) { }
+    }
     fun chooseClock24(on: Boolean) { clock24 = on; prefs.edit().putBoolean("clock24", on).apply(); if (world.mode == "landed") world.target?.let { startLocalClock(it) } }
     private fun startLocalClock(p: Person) {
         clockJob?.cancel()
@@ -311,6 +373,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     /** "Online": the freshest of the person's profile (lastSeen), their "seen" time in this chat and their last message */
     fun isOnline(p: Person): Boolean {
         if (p.demo) return true
+        if (!showOnline) return false   // ("Show when I'm online" off: you don't see it for others either)
         var t = p.seen; val d = if (uid != null) realChats[chatIdOf(p.uid)]?.d else null
         if (d != null) { t = maxOf(t, ChatDoc.tms((d["seen"] as? Map<*, *>)?.get(p.uid))); if (d["lastFrom"] == p.uid) t = maxOf(t, ChatDoc.msgTime(d)) }
         return Clock.now() - t < ONLINE_MS
@@ -424,7 +487,7 @@ class AppModel(val act: MainActivity) : WorldUi {
                 val arr = ((c.d["r"] as? Map<*, *>)?.get(c.other) as? List<*>) ?: emptyList<Any?>()
                 n = maxOf(1, arr.count { ((it as? Map<*, *>)?.get("a") as? Number)?.toLong()?.let { a -> a > after } == true })
             }
-            rows.add(ChatRow(p, if (gone) "${p.name} left the chat" else if (has) c.last else "Say hi!", c.t, n, my, my && c.seenOther >= c.mt, gone, s.friends.contains(p.id), !gone && isOnline(p), c))
+            rows.add(ChatRow(p, if (gone) "${p.name} left the chat" else if (has) c.last else "Say hi!", c.t, n, my, my && c.seenOther >= c.mt && receipts, gone, s.friends.contains(p.id), !gone && isOnline(p), c))
         }
         s.chats.keys.toList().reversed().forEach { id ->
             val l = s.chats[id] ?: return@forEach; if (l.isEmpty()) return@forEach
@@ -565,7 +628,7 @@ class AppModel(val act: MainActivity) : WorldUi {
             c.unread = !isOpen && c.lastFrom.isNotEmpty() && c.lastFrom != mine && mt > read && mt > ChatDoc.hidAt(d, mine) && !ChatDoc.ended(d) && !s.blocked.contains("u_$other")
             if (ChatDoc.ended(d) && !pend) s.addUnf(other, ChatDoc.unAt(d))   // one of us left: FLY does not pair us again for a day
             if (isOpen && mt > read) { s.read[id] = mt; changed = true }
-            if (c.unread && live && chatsLive && mt > (prev?.mt ?: 0L)) { val p = realById[other] ?: profiles[other]; toast("chat", "New message from " + (p?.name ?: "someone"), 3000) }
+            if (c.unread && live && chatsLive && mt > (prev?.mt ?: 0L)) { val p = realById[other] ?: profiles[other]; if (alerts) { toast("chat", "New message from " + (p?.name ?: "someone"), 3000); if (vibrate) buzz() } }
             realChats[id] = c
             if (!pend && live) flyer?.onFly(d)   // asks for me, and answers to my own ask
             if (cv != null && cv.id == id) chatFromDoc(cv)
@@ -577,7 +640,7 @@ class AppModel(val act: MainActivity) : WorldUi {
 
     /** "last active" for chat headers: written at most every 20 minutes, and only while the app is on screen */
     private fun presence() {
-        if (me == null || !visible) return
+        if (me == null || !visible || !showOnline) return   // ("Show when I'm online" off in Settings: no "last active" time)
         val sp = Store.global(act); val k = "flyntro_seen_$uid"; val t = System.currentTimeMillis()
         if (t - sp.getLong(k, 0L) < PRESENCE_EVERY) return
         sp.edit().putLong(k, t).apply()
@@ -737,7 +800,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     private fun markSeen(cv: ChatView) { if (seenFor != null) return; seenFor = cv; seenJob = scope.launch { delay(2500); flushSeen() } }
     private fun flushSeen() {
         val cv = seenFor ?: return; seenFor = null; seenJob?.cancel(); seenJob = null
-        if (visible) db.collection("chats").document(cv.id).update("seen.$uid", FieldValue.serverTimestamp())
+        if (visible && receipts) db.collection("chats").document(cv.id).update("seen.$uid", FieldValue.serverTimestamp())   // (read receipts off in Settings: no "seen" time)
     }
     private suspend fun sendReal(p: Person, text0: String, extra: Map<String, Any> = emptyMap()): Boolean {
         if (me == null) { toast("user", "Finish your profile first", 2600); return false }
@@ -748,7 +811,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         return try {
             if (d == null) ensureChat(p)   // (normally the chat document exists: FLY wrote it)
             val mref = ref.collection("messages").document(); val st = FieldValue.serverTimestamp()
-            val (upd, only) = ChatDoc.sendUpdate(d, mine, mref.id, text, Clock.now(), st, extra)
+            val (upd, only) = ChatDoc.sendUpdate(d, mine, mref.id, text, Clock.now(), st, extra, receipts)
             scrollToEnd++
             if (only) ref.update(upd).await()
             else { val b = db.batch(); b.set(mref, hashMapOf("from" to mine, "text" to text, "at" to st)); b.update(ref, upd); b.commit().await() }

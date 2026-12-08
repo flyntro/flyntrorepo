@@ -24,7 +24,7 @@
 </script>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261208054458';
+window.APP_VERSION='20261208172343';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -279,6 +279,31 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .seg2 button.on[data-v="f"]{background:#ff6fa833;border-color:var(--pink);color:#fff}
 .seg2 button.on[data-v="m"]{background:#4389ff33;border-color:var(--acc2);color:#fff}
 #stClock button.on{background:#54e1ff22;border-color:var(--acc);color:#fff}
+#settingsPanel{background:radial-gradient(80% 40% at 100% 0%,#173566 0%,#06101d 60%) #06101d}
+#settingsPanel h3{justify-content:flex-start;gap:14px;font:700 24px Manrope,"Space Grotesk",sans-serif;margin-bottom:16px}#settingsPanel h3 .x{margin-left:0;width:42px;height:42px;flex-basis:42px;background:#142134}
+.stp{border-radius:22px;padding:1.5px;background:linear-gradient(135deg,#28d3ff,#3a6df0 50%,#1b2a44);margin-bottom:16px;display:block;width:100%;text-align:left;color:inherit;border:0}
+.stp .in{border-radius:21px;background:#0b1626;padding:16px;display:flex;gap:14px;align-items:center}
+.stp .av{width:68px;height:68px;flex-basis:68px}
+.stp .nm{font:800 20px Manrope,sans-serif;display:flex;align-items:center;gap:2px;min-width:0}.stp .nm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stp .sub{font-size:13px;color:#8aa0b8;margin-top:3px}.stp .bio{font-size:13px;color:#b5c6d8;margin-top:8px;font-style:italic;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.stp .ed{width:38px;height:38px;border-radius:50%;background:#162740;display:grid;place-items:center;align-self:flex-start;color:#28d3ff;flex:none}.stp .ed svg{width:18px;height:18px}
+.stpills{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.stpill{height:36px;border-radius:18px;padding:0 14px;display:flex;align-items:center;gap:8px;font:600 13px "DM Sans",sans-serif;background:#ffffff0d;border:1px solid #ffffff14;color:#9fb3c9}
+.stpill.on{background:#28d3ff22;border-color:#28d3ff88;color:#bff0ff}.stpill i{width:8px;height:8px;border-radius:50%;background:#4d6683}.stpill.on i{background:#2fd37a}
+.stgt{padding:0 6px 8px;font:600 13px "DM Sans",sans-serif;color:#8aa0b8}
+.stg{border-radius:18px;background:#ffffff08;border:1px solid #ffffff10;margin-bottom:18px;overflow:hidden}
+.str{display:flex;align-items:center;gap:12px;padding:13px 16px;font-size:15px;border:0;border-bottom:1px solid #ffffff0a;width:100%;background:none;color:#e8f1fb;text-align:left;min-height:52px}.str:last-child{border-bottom:0}
+.str>svg{width:18px;height:18px;color:#28d3ff;flex:none}.str .t{flex:1;min-width:0}.str .t small{display:block;color:#6f86a0;font-size:12px;margin-top:2px}
+.str .v{color:#8aa0b8;font-size:14px;flex:none;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.str .cv{width:16px;height:16px;color:#4d6683;flex:none}
+.str.danger,.str.danger>svg{color:#ff8a8a}
+.stsw{width:44px;height:26px;border-radius:13px;background:#24364d;position:relative;flex:none;transition:background .2s}
+.stsw:after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#9fb3c9;transition:left .2s}
+.stsw.on{background:linear-gradient(90deg,#28d3ff,#3a6df0)}.stsw.on:after{left:21px;background:#fff}
+.stseg{display:flex;background:#0b1626;border-radius:10px;padding:3px;gap:3px;flex:none}
+.stseg b{font:600 12px "DM Sans",sans-serif;padding:6px 10px;border-radius:8px;color:#8aa0b8;cursor:pointer}.stseg b.on{background:#e8f1fb;color:#06101d}
+.stnote{color:#6f86a0;font-size:12px;margin:-10px 6px 18px}
+.stver{text-align:center;color:#4d6683;font-size:12px;margin:4px 0 10px}
+#bList .item{margin-bottom:6px}#bList .item .bun{margin-left:auto;flex:none;padding:7px 12px;border-radius:10px;border:1px solid var(--line);background:#ffffff0c;color:#e8f1fb;font:600 13px "DM Sans",sans-serif}
 .overlay{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at 50% 40%,#0a2238cc,#020710ee);transition:opacity .4s}
 .overlay.hide{opacity:0;pointer-events:none}
 .overlay.solid{background:radial-gradient(ellipse at 50% 28%,#0b2036,#030810 72%)}   /* opaque for everyone: the globe never shows behind the login or loading screen */
@@ -358,9 +383,8 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active,.tes
   <button class="btn" id="aOut" type="button">Log out</button>
   <button class="btn danger" id="aDel" type="button">Delete account</button>
   <div class="note legal"><a href="terms.html" target="_blank" rel="noopener">Terms of Service</a>·<a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a></div></div></div>
-<div class="panel" id="settingsPanel"><h3>Settings <button class="x" id="closeSettings"><i data-i="x"></i></button></h3>
-  <div class="acct"><span class="plabel">Clock</span><div class="seg2" id="stClock"><button data-v="12" type="button">12-hour</button><button data-v="24" type="button">24-hour</button></div>
-  <div class="note">More settings will come here.</div></div></div>
+<div class="panel" id="settingsPanel"><h3><button class="x" id="closeSettings" aria-label="Back"><i data-i="back"></i></button><span>Settings</span></h3><div id="stBody"></div></div>
+<div class="rmodal" id="bmodal"><div class="rbox"><h3 style="margin:0 0 6px">Blocked people</h3><small class="hint" style="display:block;color:var(--muted);font-size:12px;margin-bottom:10px">People you blocked are never met again. Unblock someone to let FLY connect you two again.</small><div id="bList"></div><div class="row"><button class="btn" id="bClose" type="button">Close</button></div></div></div>
 <div class="panel" id="profile"><h3><span id="pfTitle">Your profile</span> <button class="x" id="pfClose"><i data-i="x"></i></button></h3>
   <div class="pform">
     <button class="btn" id="pfView" type="button"><i data-i="user"></i>View my profile as others see it</button>
@@ -501,6 +525,24 @@ const IC = {
   plane: '<path fill="currentColor" stroke="none" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/>',
   camera: '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
   reset: '<path d="M1 4v6h6"/><path d="M3.5 15a9 9 0 1 0 2.1-9.4L1 10"/>',
+  pen: '<path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/>',
+  bell: '<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4"/>',
+  eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  ban: '<circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/>',
+  share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>',
+  star: '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/>',
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+  key: '<circle cx="8" cy="15" r="4"/><path d="m10.8 12.2 8.2-8.2M17 6l2 2M15 8l2 2"/>',
+  out: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+  map: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/>',
+  ruler: '<path d="M3 17 17 3l4 4L7 21z"/><path d="m7 13 2 2M10 10l2 2M13 7l2 2"/>',
+  full: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+  vib: '<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M3 8v8M21 8v8"/>',
+  doc: '<path d="M14 3H6v18h12V7zM14 3v4h4M9 13h6M9 17h6"/>',
+  shield: '<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/>',
+  ticks: '<path d="m2 13 4 4 8-9M10 15l2 2 8-9"/>',
+  chev: '<path d="m9 6 6 6-6 6"/>',
   sliders: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
   flag: '<path d="M4 22V4"/><path d="M4 4h13l-2.5 4.5L17 13H4"/>',
   chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
@@ -637,9 +679,8 @@ const Auth = {
     $('acctWho').querySelector('b').textContent = SESSION.name; $('acctWho').querySelector('span').textContent = SESSION.email;
     $('btnAcct').onclick = () => $('acctPanel').classList.add('open');
     $('closeAcct').onclick = () => $('acctPanel').classList.remove('open');
-    $('btnSettings').onclick = () => { showClockSetting(); $('acctPanel').classList.remove('open'); $('settingsPanel').classList.add('open'); };
+    $('btnSettings').onclick = () => { $('acctPanel').classList.remove('open'); renderSettings(); $('settingsPanel').classList.add('open'); };
     $('closeSettings').onclick = () => $('settingsPanel').classList.remove('open');
-    document.querySelectorAll('#stClock button').forEach(b => b.onclick = () => { LS.set('flyntro_clock24', b.dataset.v === '24'); showClockSetting(); tickClock(); });
     $('aOut').onclick = async () => { await Auth.logout(); location.reload(); };
     $('aEdit').onclick = () => { if (window.openProfile) window.openProfile(false); };
     $('aDel').onclick = async () => { if (!confirm('Delete your account and all its data on this device? This cannot be undone.')) return; try { await Auth.remove(); location.reload(); } catch (e) { alert(authErr(e)); } };
@@ -1340,7 +1381,7 @@ async function startLocalClock(p) {
   if (clockFor !== p || !clockZone) return;
   tickClock(); clockT = setInterval(tickClock, 5000);
 }
-function showClockSetting() { const on = LS.get('flyntro_clock24', false) ? '24' : '12'; document.querySelectorAll('#stClock button').forEach(b => b.classList.toggle('on', b.dataset.v === on)); }
+
 /* ---------- FLY: pair with people who are searching at the same moment ----------
    Every searcher has one small document queue/{uid}: the public profile, the meeting choices (s2) and a session id (sid).
    Nobody keeps a listener on the queue. When a search starts, the app reads the queue once (a page of 12, more pages only when needed)
@@ -1658,6 +1699,7 @@ function flagImg(country) { const c = ISO[country]; return c ? ' <img class="fla
 // "Online": the freshest of the person's profile (lastSeen), their "seen" time in this chat and their last message
 function isOnline(p) {
   if (p.demo) return true;
+  if (!PREF.online()) return false;   // ("Show when I'm online" off in Settings: you don't see it for others either)
   const c = realChats.get(chatIdOf(p.uid)), d = c && c.d; let t = p.seen || 0;
   if (d) { t = Math.max(t, tms(d.seen && d.seen[p.uid])); if (d.lastFrom === p.uid) t = Math.max(t, msgTime(d)); }
   return nowMs() - t < ONLINE_MS;
@@ -1718,7 +1760,7 @@ $('fReset').onclick = () => { fDraft = JSON.parse(JSON.stringify(DEF_FILTERS)); 
 $('fSave').onclick = () => {
   const a = fDraft.ageMin, b = fDraft.ageMax;
   if (fDraft.mode !== 'all' && !fDraft.countries.length) { $('fErr').textContent = 'Pick at least one country, or choose "All countries".'; return; }
-  fDraft.ageMin = a; fDraft.ageMax = b; save.filters = fDraft; persist(); refreshFilterText(); $('fmodal').classList.remove('open'); restartSearch();   // (a search that is running uses the new choices)
+  fDraft.ageMin = a; fDraft.ageMax = b; save.filters = fDraft; persist(); refreshFilterText(); $('fmodal').classList.remove('open'); restartSearch(); if ($('settingsPanel').classList.contains('open')) renderSettings();   // (a search that is running uses the new choices)
 };
 $('fmodal').addEventListener('click', e => { if (e.target === $('fmodal')) $('fmodal').classList.remove('open'); });
 $('filtBtn2').onclick = openFilters;
@@ -1759,7 +1801,7 @@ async function renderChats() {
     const gone = chatEnded(c.d), has = c.last && c.mt > hidAt(c.d), mine = has && c.lastFrom === SESSION.uid;
     let n = 0;
     if (c.unread) { const arr = Array.isArray((c.d.r || {})[c.other]) ? c.d.r[c.other] : [], after = Math.max(save.read[c.id] || 0, hidAt(c.d)); n = Math.max(1, arr.filter(x => x && +x.a > after).length); }
-    return { p, c, t: c.t, n, mine, seen: mine && c.seenOther >= c.mt, gone, text: gone ? p.name + ' left the chat' : has ? c.last : 'Say hi!', online: !gone && isOnline(p) };
+    return { p, c, t: c.t, n, mine, seen: mine && c.seenOther >= c.mt && PREF.receipts(), gone, text: gone ? p.name + ' left the chat' : has ? c.last : 'Say hi!', online: !gone && isOnline(p) };
   });
   Object.keys(save.chats).filter(id => save.chats[id].length && !save.blocked.includes(id)).reverse().forEach(id => {
     const p = people.find(x => x.id === id && x.demo); if (!p) return;
@@ -1987,9 +2029,9 @@ function updateFlight(dt) {
   // status text
   if (S.phase === 'air') {
     const km = Math.max(0, S.total - S.s) * R_KM;
-    if (toTD < S.descD) setStatus('land', 'Descending to land · ' + Math.round(km * 0.621371).toLocaleString('en-US') + ' mi to go');
-    else if (S.s < S.climbD) setStatus('takeoff', 'Climbing · ' + Math.round(km * 0.621371).toLocaleString('en-US') + ' mi to go');
-    else setStatus('plane', 'Flying · ' + Math.round(km * 0.621371).toLocaleString('en-US') + ' mi to go');
+    if (toTD < S.descD) setStatus('land', 'Descending to land · ' + distTxt(km) + ' to go');
+    else if (S.s < S.climbD) setStatus('takeoff', 'Climbing · ' + distTxt(km) + ' to go');
+    else setStatus('plane', 'Flying · ' + distTxt(km) + ' to go');
   }
 }
 
@@ -2150,7 +2192,7 @@ function updateLabels(dt) {
   const ls = clamp(1.25 - camAlt * 0.3, 0.6, 1);   // city names: smaller when zoomed out
   const pxPerRad = (H / 2) / Math.tan(camera.fov * D / 2);
   for (const L of layers) {
-    if (!L.items().length || S.mode === 'intro') { L.active.forEach(c => { c.el.style.display = 'none'; lblPool[L.cls].push(c.el); c.el = null; }); L.active = []; continue; }
+    if (!L.items().length || S.mode === 'intro' || (L.cls === 'clabel city' && !PREF.cities())) { L.active.forEach(c => { c.el.style.display = 'none'; lblPool[L.cls].push(c.el); c.el = null; }); L.active = []; continue; }
     L.t -= dt; if (L.t <= 0) { L.t = 0.25; refreshLayer(L, camAlt, focus, camDir, horizon); }
     const isC = L.cls === 'clabel';
     for (const c of L.active) {
@@ -2225,6 +2267,106 @@ function enterApp() {
   $('overlay').classList.add('hide'); S.mode = 'idle'; startExplore(); showDock();
   setStatus('globe', 'Drag to spin the globe, then tap FLY');
 }
+/* ---------- Settings (owner chose idea 5 "glass", 2026-12-08): my profile on top, quick switches, then every setting ---------- */
+const PREF = {   // settings kept on this device
+  online: () => !LS.get('flyntro_hideonline', false), receipts: () => !LS.get('flyntro_noreceipts', false),
+  alerts: () => !LS.get('flyntro_noalerts', false), vibrate: () => !LS.get('flyntro_novibrate', false),
+  km: () => LS.get('flyntro_km', false), cities: () => !LS.get('flyntro_nocities', false), clock24: () => LS.get('flyntro_clock24', false),
+};
+const stFlip = (k, on) => { if (on) LS.del(k); else LS.set(k, true); };
+const distTxt = km => (PREF.km() ? Math.round(km) : Math.round(km * 0.621371)).toLocaleString('en-US') + (PREF.km() ? ' km' : ' mi');
+const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.flyntro.app', CONTACT = 'mendurb@gmail.com';
+function stSet(what, on) {
+  if (what === 'online') { stFlip('flyntro_hideonline', on); if (on) { LS.del('flyntro_seen_' + SESSION.uid); presence(); } }
+  else if (what === 'receipts') stFlip('flyntro_noreceipts', on);
+  else if (what === 'alerts') stFlip('flyntro_noalerts', on);
+  else if (what === 'vibrate') { stFlip('flyntro_novibrate', on); if (on) try { navigator.vibrate && navigator.vibrate(40); } catch (e) {} }
+  else if (what === 'cities') stFlip('flyntro_nocities', on);
+  else if (what === 'full') { if (on) { LS.del('flyntro_nofs'); fsEnter(); } else { LS.set('flyntro_nofs', true); fsExit(); } setTimeout(renderSettings, 350); }
+  if (chatView) refreshTicks(chatView);
+  renderSettings();
+}
+function renderSettings() {
+  const B = $('stBody'); if (!B) return;
+  const sw = (what, on) => '<i class="stsw' + (on ? ' on' : '') + '" data-sw="' + what + '"></i>';
+  const seg = (what, opts, cur) => '<span class="stseg" data-seg="' + what + '">' + opts.map(([v, l]) => '<b data-v="' + v + '"' + (v === cur ? ' class="on"' : '') + '>' + l + '</b>').join('') + '</span>';
+  const row = (ic, label, right, act, sub, cls) => '<button class="str' + (cls ? ' ' + cls : '') + '" type="button"' + (act ? ' data-act="' + act + '"' : '') + '>' + icon(ic) + '<span class="t">' + label + (sub ? '<small>' + sub + '</small>' : '') + '</span>' + (right || '') + '</button>';
+  const nav = v => (v ? '<span class="v">' + esc(String(v)) + '</span>' : '') + '<svg class="cv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + IC.chev + '</svg>';
+  const group = (title, rows, note) => '<div class="stgt">' + title + '</div><div class="stg">' + rows.join('') + '</div>' + (note ? '<div class="stnote">' + note + '</div>' : '');
+  const f = save.filters || {}, fsCan = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
+  const prov = fb && fb.auth && fb.auth.currentUser ? (fb.auth.currentUser.providerData || []).map(x => x.providerId) : [];
+  const pwd = !FIREBASE_CONFIG || prov.includes('password');
+  const countries = f.mode === 'only' ? 'Only ' + (f.countries || []).length : f.mode === 'except' ? 'All but ' + (f.countries || []).length : 'All';
+  const nBlocked = save.blocked.length;
+  let h = '<button class="stp" type="button" data-act="profile"><div class="in"><div class="av" id="stAv"></div><div style="flex:1;min-width:0"><div class="nm"><span></span></div><div class="sub"></div><div class="bio" hidden></div></div><span class="ed">' + icon('pen') + '</span></div></button>';
+  h += '<div class="stpills">' + [['online', 'Online visible', PREF.online()], ['receipts', 'Read receipts', PREF.receipts()], ['alerts', 'Alerts', PREF.alerts()]].concat(fsCan ? [['full', 'Full screen', fsOn()]] : [])
+    .map(([w, l, on]) => '<button class="stpill' + (on ? ' on' : '') + '" type="button" data-pill="' + w + '"><i></i>' + l + '</button>').join('') + '</div>';
+  h += group('Account', [row('mail', 'Email', '<span class="v">' + esc(SESSION.email || '') + '</span>'),
+    pwd ? row('key', 'Change password', nav(), 'pw', 'We email you a link to set a new one') : row('google', 'Signed in with Google', ''),
+    row('out', 'Log out', nav(), 'logout')]);
+  h += group('Meeting people', [row('users', 'Who to meet', seg('pref', [['f', 'Women'], ['m', 'Men'], ['all', 'All']], save.pref || 'all')),
+    row('sliders', 'Age range', nav((f.ageMin || 18) + '–' + (f.ageMax || 99)), 'filters'), row('globe', 'Countries', nav(countries), 'filters')]);
+  h += group('Privacy', [row('eye', 'Show when I\'m online', sw('online', PREF.online())), row('ticks', 'Read receipts (✓✓)', sw('receipts', PREF.receipts())),
+    row('ban', 'Blocked people', nav(nBlocked || 'None'), 'blocked')], 'If you turn these off, you also won\'t see them for other people.');
+  h += group('Notifications', [row('bell', 'New message alerts', sw('alerts', PREF.alerts()), '', 'While Flyntro is open'), row('vib', 'Vibrate', sw('vibrate', PREF.vibrate()))]);
+  h += group('Display', [row('clock', 'Clock', seg('clock', [['12', '12h'], ['24', '24h']], PREF.clock24() ? '24' : '12')), row('ruler', 'Distance', seg('km', [['mi', 'mi'], ['km', 'km']], PREF.km() ? 'km' : 'mi')),
+    row('map', 'City names on the map', sw('cities', PREF.cities()))].concat(fsCan ? [row('full', 'Full screen', sw('full', fsOn()))] : []));
+  h += group('Help and info', [row('help', 'Help and contact', nav(), 'help'), row('flag', 'Community rules', nav(), 'rules'), row('star', 'Rate Flyntro on Google Play', nav(), 'rate'),
+    row('share', 'Invite friends', nav(), 'share'), row('doc', 'Terms of Service', nav(), 'terms'), row('shield', 'Privacy Policy', nav(), 'privacy')]);
+  h += '<div class="stg">' + row('trash', 'Delete account', '', 'delete', '', 'danger') + '</div><div class="stver">Flyntro web · ' + esc(String(window.APP_VERSION || '')) + '</div>';
+  B.innerHTML = h;
+  const d = me || {}, p = me ? toPerson(SESSION.uid, me) : { id: 'u_' + SESSION.uid, uid: SESSION.uid, real: true, g: 'm', name: SESSION.name, city: '', country: '', skin: SKIN[1], hair: HAIR[0], pics: [0, 0, 0, 0] };
+  setAv($('stAv'), p);
+  B.querySelector('.nm span').textContent = (d.name || SESSION.name || '') + (d.age ? ', ' + d.age : '');
+  if (p.country && ISO[p.country]) B.querySelector('.nm').insertAdjacentHTML('beforeend', flagImg(p.country));
+  B.querySelector('.sub').textContent = d.city ? d.city + (d.country ? ', ' + d.country : '') : 'Your profile';
+  if (d.bio) { const b = B.querySelector('.bio'); b.hidden = false; b.textContent = '“' + d.bio + '”'; }
+}
+$('stBody').addEventListener('click', async e => {
+  const t = e.target, pill = t.closest('[data-pill]'), sw = t.closest('.str') && t.closest('.str').querySelector('[data-sw]'), sb = t.closest('.stseg b'), act = t.closest('[data-act]');
+  if (pill) { const w = pill.dataset.pill; return stSet(w, !pill.classList.contains('on')); }
+  if (sb) {
+    const what = sb.parentNode.dataset.seg, v = sb.dataset.v;
+    if (what === 'pref') setPref(v);
+    else if (what === 'clock') { LS.set('flyntro_clock24', v === '24'); tickClock(); }
+    else if (what === 'km') LS.set('flyntro_km', v === 'km');
+    return renderSettings();
+  }
+  if (sw) return stSet(sw.dataset.sw, !sw.classList.contains('on'));
+  if (!act) return;
+  const a = act.dataset.act;
+  if (a === 'profile') { if (window.openProfile) window.openProfile(false); }
+  else if (a === 'pw') { try { await Auth.reset(SESSION.email); toast('mail', 'We sent a link to ' + SESSION.email + ' to set a new password.', 4200); } catch (x) { toast('x', 'Could not send the email. Try again later.', 3200); } }
+  else if (a === 'logout') { await Auth.logout(); location.reload(); }
+  else if (a === 'filters') openFilters();
+  else if (a === 'blocked') openBlocked();
+  else if (a === 'help') location.href = 'mailto:' + CONTACT + '?subject=' + encodeURIComponent('Flyntro help');
+  else if (a === 'rules') window.open('terms.html#rules', '_blank', 'noopener');
+  else if (a === 'rate') window.open(PLAY_URL, '_blank', 'noopener');
+  else if (a === 'share') {
+    const data = { title: 'Flyntro', text: 'Fly around the globe and meet people from other countries on Flyntro.', url: 'https://flyntro.com' };
+    try { if (navigator.share) await navigator.share(data); else { await navigator.clipboard.writeText(data.url); toast('share', 'Link copied: flyntro.com', 2600); } } catch (x) {}
+  }
+  else if (a === 'terms') window.open('terms.html', '_blank', 'noopener');
+  else if (a === 'privacy') window.open('privacy.html', '_blank', 'noopener');
+  else if (a === 'delete') $('aDel').click();
+});
+async function openBlocked() {
+  const L = $('bList'); L.innerHTML = save.blocked.length ? '' : '<div class="empty" style="text-align:center;color:var(--muted);padding:14px">You have not blocked anyone.</div>';
+  $('bmodal').classList.add('open');
+  for (const id of save.blocked.slice()) {
+    let p = people.find(x => x.id === id && x.demo);
+    if (!p && id.startsWith('u_')) { const uid = id.slice(2); try { await loadProfile(uid); } catch (e) {} p = realById.get(uid) || profiles.get(uid) || { id, uid, real: true, g: 'm', name: 'Someone', city: '', country: '', skin: SKIN[1], hair: HAIR[0] }; }
+    if (!p) continue;
+    const b = document.createElement('div'); b.className = 'item';
+    b.innerHTML = '<div class="av"></div><div style="min-width:0;flex:1"><strong></strong><small></small></div><button class="bun" type="button">Unblock</button>';
+    setAv(b.querySelector('.av'), p); b.querySelector('strong').textContent = p.name; b.querySelector('small').textContent = p.city ? p.city + (p.country ? ', ' + p.country : '') : '';
+    b.querySelector('.bun').onclick = () => { save.blocked = save.blocked.filter(x => x !== id); persist(); b.remove(); toast('check', p.name + ' was unblocked', 2400); if (!save.blocked.length) L.innerHTML = '<div class="empty" style="text-align:center;color:var(--muted);padding:14px">You have not blocked anyone.</div>'; renderSettings(); };
+    L.appendChild(b);
+  }
+}
+$('bClose').onclick = () => $('bmodal').classList.remove('open');
+$('bmodal').addEventListener('click', e => { if (e.target === $('bmodal')) $('bmodal').classList.remove('open'); });
 /* ---------- full screen: hides the system bars (status bar + navigation bar) of the phone ---------- */
 const fsOn = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
 function fsEnter() { const el = document.documentElement; try { const p = el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : el.webkitRequestFullscreen && el.webkitRequestFullscreen(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
@@ -2395,7 +2537,7 @@ function onChats(snap) {
     c.unread = !isOpen && !!c.lastFrom && c.lastFrom !== SESSION.uid && mt > (save.read[id] || 0) && mt > hidAt(d) && !chatEnded(d) && !save.blocked.includes('u_' + other);
     if (chatEnded(d) && !pend) addUnf(other, tms(d.un.at));   // one of us left: FLY does not pair us again for a day
     if (isOpen && mt > (save.read[id] || 0)) { save.read[id] = mt; changed = true; }
-    if (c.unread && live && chatsLive && mt > (prev ? prev.mt : 0)) { const p = realById.get(other) || profiles.get(other); toast('chat', 'New message from ' + (p ? p.name : 'someone'), 3000); }
+    if (c.unread && live && chatsLive && mt > (prev ? prev.mt : 0)) { const p = realById.get(other) || profiles.get(other); if (PREF.alerts()) { toast('chat', 'New message from ' + (p ? p.name : 'someone'), 3000); if (PREF.vibrate()) try { navigator.vibrate && navigator.vibrate(40); } catch (e) {} } }
     realChats.set(id, c);
     if (!pend) onFly(d, !live);
     if (chatView && chatView.id === id) chatFromDoc(chatView);
@@ -2406,7 +2548,7 @@ function onChats(snap) {
   showUnread();
 }
 function presence() {   // "last active" for chat headers: written at most every 20 minutes, and only while the app is on screen
-  if (!me || !fb || document.hidden) return;
+  if (!me || !fb || document.hidden || !PREF.online()) return;   // (Settings: "Show when I'm online" off = no "last active" time)
   const k = 'flyntro_seen_' + SESSION.uid, t = Date.now(); if (t - LS.get(k, 0) < PRESENCE_EVERY) return; LS.set(k, t);
   fb.updateDoc(fb.doc(fb.db, 'users', SESSION.uid), { lastSeen: fb.serverTimestamp() }).catch(e => console.warn('presence', e));
 }
@@ -2556,7 +2698,7 @@ function refreshTicks(cv) {
   const mine = $('messages').querySelectorAll('.bubble.mine'); let last = null, m = null;
   for (let i = mine.length - 1; i >= 0 && !last; i--) { const mm = cv.msgs.get(mine[i].dataset.id); if (mm && mm.from === SESSION.uid && !mm.pend) { last = mine[i]; m = mm; } }
   if (!last) { tkLine.remove(); return; }
-  const seen = !!so && m.t <= so, near = nearBottom();
+  const seen = !!so && m.t <= so && PREF.receipts(), near = nearBottom();   // (read receipts off in Settings: not shown for others either)
   tkLine.textContent = seen ? '✓✓' : '✓'; tkLine.classList.toggle('seen', seen);
   if (last.nextSibling !== tkLine) { last.after(tkLine); if (near) toBottom(); }
 }
@@ -2566,7 +2708,7 @@ function markSeen(cv) {   // "seen" for the other person: one small write per bu
 }
 function flushSeen(force) {   // (also right away when the chat closes or the app goes to the background: they were seen)
   clearTimeout(seenTimer); seenTimer = 0; const cv = seenFor; seenFor = null;
-  if (!cv || (document.hidden && force !== true)) return;
+  if (!cv || (document.hidden && force !== true) || !PREF.receipts()) return;   // (Settings: read receipts off = no "seen" time)
   fb.updateDoc(fb.doc(fb.db, 'chats', cv.id), { ['seen.' + SESSION.uid]: fb.serverTimestamp() }).catch(() => {});
 }
 async function sendReal(p, text, extra) {
@@ -2579,7 +2721,8 @@ async function sendReal(p, text, extra) {
     if (!d) await ensureChat(p);   // (normally the chat document exists: FLY wrote it)
     const mref = fb.doc(fb.collection(fb.db, 'chats', id, 'messages')), ST = fb.serverTimestamp();
     const mineArr = d && d.r && Array.isArray(d.r[SESSION.uid]) ? d.r[SESSION.uid] : [], item = Object.assign({ i: mref.id, t: text, a: Math.round(nowMs()) }, extra || {});
-    const upd = { lastText: text.slice(0, 100), lastFrom: SESSION.uid, lastId: mref.id, lastAt: ST, updatedAt: ST, ['seen.' + SESSION.uid]: ST };
+    const upd = { lastText: text.slice(0, 100), lastFrom: SESSION.uid, lastId: mref.id, lastAt: ST, updatedAt: ST };
+    if (PREF.receipts()) upd['seen.' + SESSION.uid] = ST;
     // add my message to my list in the chat document; now and then the list is cut back to the newest 100
     upd['r.' + SESSION.uid] = mineArr.length >= R_TRIM ? mineArr.slice(-(R_KEEP - 1)).concat([item]) : fb.arrayUnion(item);
     let only = docOnly(d);

@@ -72,7 +72,7 @@ class Labels {
         fun uiFree(x: Double, y: Double, bw: Double) = y > 165 + top && y < H - bottom && x - bw / 2 > 4 && x + bw / 2 < W - 4
         syncDest(w)
         for (L in layers) {
-            if (w.mode == "intro") { L.active.forEach { it.active = false }; L.active = ArrayList(); continue }
+            if (w.mode == "intro" || (L.city && !w.cities)) { L.active.forEach { it.active = false }; L.active = ArrayList(); continue }
             L.t -= dt
             if (L.t <= 0) { L.t = 0.25; refresh(L, w, camAlt, focus, camDir, horizon, W, H) }
             for (c in L.active) {
