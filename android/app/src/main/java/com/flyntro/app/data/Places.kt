@@ -6,13 +6,16 @@ import android.location.Location
 import android.location.LocationManager
 import com.flyntro.app.gl.angDist
 import com.flyntro.app.gl.ll2v
+import com.google.android.gms.location.CurrentLocationRequest
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -22,10 +25,15 @@ import kotlin.math.roundToInt
 class Place(val city: String, val country: String, val lat: Double, val lng: Double)
 
 object Net {
-    suspend fun get(url: String): String = withContext(Dispatchers.IO) {
-        val c = URL(url).openConnection() as HttpURLConnection
-        c.connectTimeout = 8000; c.readTimeout = 8000; c.setRequestProperty("Accept", "application/json")
-        try { if (c.responseCode !in 200..299) throw Exception("http ${c.responseCode}"); c.inputStream.bufferedReader().use { it.readText() } } finally { c.disconnect() }
+    private val io = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
+    /** a small JSON request that never takes longer than [totalMs] (a slow name lookup or a stalled connection cannot hold the app up) */
+    suspend fun get(url: String, totalMs: Long = 12000): String {
+        val job = io.async {
+            val c = URL(url).openConnection() as HttpURLConnection
+            c.connectTimeout = 8000; c.readTimeout = 8000; c.setRequestProperty("Accept", "application/json")
+            try { if (c.responseCode !in 200..299) throw Exception("http ${c.responseCode}"); c.inputStream.bufferedReader().use { it.readText() } } finally { c.disconnect() }
+        }
+        return try { withTimeout(totalMs) { job.await() } } finally { job.cancel() }
     }
 }
 
@@ -65,22 +73,23 @@ object Places {
 
     /**
      * The device position (approximate location is enough: only the city is used).
-     * 1. a recent known position, 2. a fresh one (balanced, then low power), 3. the Android location service directly,
-     * 4. an older known position (up to 12 h: the city rarely changes). Fails with LocError(2) only when all of them are empty.
+     * 1. a fresh position measured now (balanced power; the phone shows that Flyntro is using the location), then low power,
+     * 2. the Android location service directly, 3. the newest known position (up to 12 h: the city rarely changes).
+     * Fails with LocError(2) only when all of them are empty.
      */
     @SuppressLint("MissingPermission")
-    suspend fun position(ctx: Context, maxAgeMs: Long = 60000): Location {
+    suspend fun position(ctx: Context): Location {
         val fused = LocationServices.getFusedLocationProviderClient(ctx)
         var old: Location? = null
         fun keep(l: Location?) { if (l != null && (old == null || l.time > old!!.time)) old = l }
-        try {
-            val last = fused.lastLocation.await(); keep(last)
-            if (last != null && System.currentTimeMillis() - last.time < maxAgeMs) return last
-        } catch (e: SecurityException) { throw LocError(1) } catch (e: Exception) { }
-        for ((prio, ms) in listOf(Priority.PRIORITY_BALANCED_POWER_ACCURACY to 12000L, Priority.PRIORITY_LOW_POWER to 8000L)) {
+        try { keep(withTimeoutOrNull(4000) { fused.lastLocation.await() }) } catch (e: SecurityException) { throw LocError(1) } catch (e: Exception) { }
+        val asks = listOf(
+            CurrentLocationRequest.Builder().setPriority(Priority.PRIORITY_BALANCED_POWER_ACCURACY).setMaxUpdateAgeMillis(0).setDurationMillis(12000).build() to 12000L,
+            CurrentLocationRequest.Builder().setPriority(Priority.PRIORITY_LOW_POWER).setDurationMillis(8000).build() to 8000L)
+        for ((req, ms) in asks) {
             try {
                 val cts = CancellationTokenSource()
-                val loc = try { withTimeout(ms) { fused.getCurrentLocation(prio, cts.token).await() } } finally { cts.cancel() }
+                val loc = try { withTimeout(ms) { fused.getCurrentLocation(req, cts.token).await() } } finally { cts.cancel() }
                 if (loc != null) return loc
             } catch (e: SecurityException) { throw LocError(1) } catch (e: Exception) { }
         }
@@ -88,9 +97,11 @@ object Places {
         val lm = ctx.getSystemService(Context.LOCATION_SERVICE) as LocationManager
         val providers = try { lm.getProviders(true).filter { it == LocationManager.NETWORK_PROVIDER || it == LocationManager.FUSED_PROVIDER || it == LocationManager.PASSIVE_PROVIDER || it == LocationManager.GPS_PROVIDER } } catch (e: Exception) { emptyList() }
         for (p in providers) try { keep(lm.getLastKnownLocation(p)) } catch (e: Exception) { }
+        val lmEnd = System.currentTimeMillis() + 10000   // at most 10 s for all of them together
         if (android.os.Build.VERSION.SDK_INT >= 30) for (p in providers.filter { it != LocationManager.PASSIVE_PROVIDER }) {
+            val left = lmEnd - System.currentTimeMillis(); if (left < 500) break
             try {
-                val loc = withTimeout(10000) {
+                val loc = withTimeout(left) {
                     kotlinx.coroutines.suspendCancellableCoroutine<Location?> { c ->
                         val sig = android.os.CancellationSignal(); c.invokeOnCancellation { sig.cancel() }
                         lm.getCurrentLocation(p, sig, ctx.mainExecutor) { l -> if (c.isActive) c.resumeWith(Result.success(l)) }

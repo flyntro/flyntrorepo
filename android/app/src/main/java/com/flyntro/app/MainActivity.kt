@@ -22,6 +22,9 @@ import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.exceptions.GetCredentialException
+import androidx.credentials.exceptions.GetCredentialProviderConfigurationException
+import androidx.credentials.exceptions.NoCredentialException
 import com.flyntro.app.data.Countries
 import com.flyntro.app.gl.GlobeView
 import com.flyntro.app.ui.AppScreen
@@ -31,7 +34,7 @@ import androidx.core.view.ViewCompat
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
-import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import kotlinx.coroutines.CompletableDeferred
 
@@ -120,14 +123,24 @@ class MainActivity : ComponentActivity() {
     fun openLocationSettings() = try { startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) } catch (e: Exception) { }
 
     // ---------- Google sign-in (Credential Manager) ----------
-    /** returns the Google ID token, null when the person closed the window */
+    class GoogleSignInError(msg: String) : Exception(msg)
+    /** returns the Google ID token, null when the person closed the window.
+     *  "Sign in with Google" sheet: every Google account on the phone, and a way to add one.
+     *  (It only works when the SHA-1 of the key Google Play signs the app with is in Firebase: Project settings -> Android app.) */
     suspend fun googleIdToken(): String? {
         val cm = CredentialManager.create(this)
-        val opt = GetGoogleIdOption.Builder().setFilterByAuthorizedAccounts(false).setServerClientId(getString(R.string.default_web_client_id)).setAutoSelectEnabled(false).build()
+        val opt = GetSignInWithGoogleOption.Builder(getString(R.string.default_web_client_id)).build()
         return try {
-            val r = cm.getCredential(this, GetCredentialRequest.Builder().addCredentialOption(opt).build())
-            val c = r.credential
-            if (c is CustomCredential && c.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) GoogleIdTokenCredential.createFrom(c.data).idToken else null
+            val c = cm.getCredential(this, GetCredentialRequest.Builder().addCredentialOption(opt).build()).credential
+            if (c is CustomCredential && c.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) GoogleIdTokenCredential.createFrom(c.data).idToken
+            else throw GoogleSignInError("Google sign-in did not work. Try again, or use your email and password.")
         } catch (e: GetCredentialCancellationException) { null }
+        catch (e: NoCredentialException) { throw GoogleSignInError("No Google account was found on this phone. Add one in Settings → Accounts, or use your email and password.") }
+        catch (e: GetCredentialProviderConfigurationException) { throw GoogleSignInError("Google sign-in needs Google Play services. Update them in Google Play, or use your email and password.") }
+        catch (e: GetCredentialException) {
+            android.util.Log.w("flyntro", "google sign-in", e)
+            val code = Regex("\\[(\\d+)]").find(e.message ?: "")?.groupValues?.get(1)
+            throw GoogleSignInError("Google sign-in did not work" + (if (code != null) " (code $code)" else "") + ". Try again, or use your email and password.")
+        }
     }
 }

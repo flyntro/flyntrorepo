@@ -1,0 +1,117 @@
+// End-to-end: the start of the web app when the location is slow. The profile loads at once (it does not wait for the location);
+// FLY tapped early waits ("Searching…" + "Finding your location…") and starts by itself; a location that never answers shows the
+// lock screen with a hint after 12 s, and its button asks again. Usage (repo root, emulators running): node tests/start-e2e.cjs
+const { chromium } = require('playwright');
+const http = require('http'), fs = require('fs'), path = require('path');
+const ROOT = path.join(__dirname, '..'), PORT = 8774;
+function page() {
+  let s = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  s = s.replace(/const APP_CHECK_KEY = [^;]*;/, 'const APP_CHECK_KEY = null;');
+  s = s.replace(/const FIREBASE_CONFIG = \{[^}]*\};/, "const FIREBASE_CONFIG = { apiKey: 'fake-key', authDomain: 'demo-flyntro.firebaseapp.com', projectId: 'demo-flyntro', appId: '1:1:web:1' };");
+  const init = "  fb = Object.assign({ auth: A.getAuth(app), db }, A, F); return fb;";
+  if (!s.includes(init)) throw Error('fbInit() changed: update tests/start-e2e.cjs');
+  s = s.replace(init, "  const auth = A.getAuth(app); A.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); F.connectFirestoreEmulator(db, '127.0.0.1', 8080);\n  fb = Object.assign({ auth, db }, A, F); window.__fb = fb; return fb;");
+  if (!s.includes('\nrealtimeInit();\n')) throw Error('the realtimeInit() call changed: update tests/start-e2e.cjs');
+  return s.replace('\nrealtimeInit();\n', '\nrealtimeInit();\nwindow.__T = { get me() { return me; }, get myLoc() { return myLoc; }, get finding() { return finding; } };\n');
+}
+const HTML = page();
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.bin': 'application/octet-stream', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
+const srv = http.createServer((q, r) => {
+  const u = decodeURIComponent(q.url.split('?')[0]);
+  if (u === '/' || u === '/index.html') { r.writeHead(200, { 'content-type': 'text/html', 'cache-control': 'no-store' }); r.end(HTML); return; }
+  const f = path.join(ROOT, path.normalize(u));
+  if (!f.startsWith(ROOT)) { r.writeHead(404); r.end(); return; }
+  fs.readFile(f, (e, b) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': types[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-store' }); r.end(b); });
+}).listen(PORT, '127.0.0.1');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let fails = 0; const check = (ok, msg) => { console.log((ok ? 'ok   ' : 'FAIL ') + msg); if (!ok) fails++; };
+const SHOT = process.env.SHOTS || null;
+const shot = (p, n) => SHOT ? p.screenshot({ path: path.join(SHOT, n + '.png') }) : null;
+
+// geolocation for the test: localStorage.test_geo = 'slow' (every answer 8 s late) or 'never' (the first request never answers)
+const GEO = `(() => { const g = navigator.geolocation; if (!g) return; const orig = g.getCurrentPosition.bind(g); window.__geoCalls = 0;
+  g.getCurrentPosition = (ok, bad, o) => { const n = ++window.__geoCalls, mode = localStorage.getItem('test_geo') || '';
+    if (mode === 'never' && n === 1) return;
+    setTimeout(() => orig(ok, bad, o), mode === 'slow' ? 8000 : 0); }; })();`;
+
+(async () => {
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ viewport: { width: 420, height: 800 }, geolocation: { latitude: 41.33, longitude: 19.82 }, permissions: ['geolocation'] });
+  await ctx.addInitScript(GEO);
+  const p = await ctx.newPage(); p.errs = [];
+  p.on('pageerror', e => p.errs.push(e.message));
+  p.on('console', m => { if (m.type() === 'error' && !/favicon|404|net::ERR|Failed to load resource|429/.test(m.text())) p.errs.push('console: ' + m.text().slice(0, 200)); });
+  try {
+    // a normal sign-up first (email confirmed through the Auth emulator, profile saved)
+    await p.goto(`http://127.0.0.1:${PORT}/`);
+    await p.click('#tabSignup');
+    await p.fill('#aName', 'Ana'); await p.fill('#aEmail', 'ana' + Date.now() + '@test.dev'); await p.fill('#aPass', 'password123');
+    await p.check('#chkAge'); await p.check('#chkTerms');
+    await Promise.all([p.waitForNavigation({ timeout: 60000 }), p.click('#aSubmit')]);
+    await p.waitForFunction(() => !document.getElementById('mailGate').hidden, null, { timeout: 90000 });
+    const uid = await p.evaluate(() => window.__fb.auth.currentUser.uid);
+    const r = await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:update?key=fake-key', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ localId: uid, emailVerified: true }) });
+    if (!r.ok) throw Error('verify email ' + r.status);
+    await p.click('#mailBtn');
+    await p.waitForSelector('#profile.open', { timeout: 90000 });
+    await p.fill('#pfAge', '30'); await p.click('#pfGender button[data-v="f"]'); await p.check('#pfAge18'); await p.check('#pfTerms');
+    await p.waitForFunction(() => !document.getElementById('pfPlace').hidden, null, { timeout: 30000 });
+    await p.click('#pfSave');
+    await p.waitForFunction(() => window.__T && window.__T.me && document.getElementById('overlay').classList.contains('hide'), null, { timeout: 120000 });
+    check(true, 'signed up with a profile');
+
+    // 1) slow location: the profile is there before the location; FLY waits and then starts by itself
+    await p.evaluate(() => localStorage.setItem('test_geo', 'slow'));
+    await p.reload();
+    await p.waitForFunction(() => window.__T && window.__T.me, null, { timeout: 30000 });
+    check(await p.evaluate(() => !window.__T.myLoc), 'the profile loads while the location is still being found');
+    await p.waitForFunction(() => document.getElementById('overlay').classList.contains('hide'), null, { timeout: 15000 });
+    check(await p.evaluate(() => !window.__T.myLoc), 'the globe opens (after 6 s) although the location is not there yet');
+    await p.click('#flyBtn');
+    await sleep(400);
+    const st = await p.evaluate(() => ({ busy: document.getElementById('flyBtn').classList.contains('busy'), text: document.body.innerText }));
+    check(st.busy, 'FLY tapped early: the button says Searching…');
+    check(/Finding your location/.test(st.text), 'the status line says "Finding your location…"');
+    check(!/still loading/i.test(st.text), 'no "Your profile is still loading" message');
+    await shot(p, 'start-1-waiting');
+    await p.waitForFunction(() => window.__T.myLoc && window.__T.finding && window.__T.finding.fs, null, { timeout: 20000 });
+    check(true, 'the search starts by itself once the location is found');
+    const q = await p.evaluate(async () => { const f = window.__fb; return (await f.getDoc(f.doc(f.db, 'queue', f.auth.currentUser.uid))).exists(); });
+    check(q, 'the queue document is written (live search)');
+    await p.click('#flyBtn'); await sleep(600);
+    check(await p.evaluate(() => !window.__T.finding && !document.getElementById('flyBtn').classList.contains('busy')), 'tapping again stops it');
+
+    // 2) a location request that never answers: lock screen with a hint after 12 s; its button asks again
+    await p.evaluate(() => localStorage.setItem('test_geo', 'never'));
+    await p.reload();
+    await p.waitForFunction(() => document.getElementById('overlay').classList.contains('hide'), null, { timeout: 15000 });
+    await p.click('#flyBtn');
+    await p.waitForFunction(() => !document.getElementById('locGate').hidden, null, { timeout: 15000 });
+    const gm = await p.evaluate(() => document.getElementById('locMsg').textContent);
+    check(/Finding your location/.test(gm) && /tap Allow/.test(gm), 'after 12 s the lock screen explains what to do: ' + JSON.stringify(gm.slice(0, 60)));
+    await shot(p, 'start-2-gate');
+    await p.click('#locBtn');
+    await p.waitForFunction(() => document.getElementById('locGate').hidden && window.__T.myLoc, null, { timeout: 15000 });
+    check(true, 'TRY AGAIN asks once more; the location is found and the lock screen closes');
+    await p.waitForFunction(() => window.__T.finding && window.__T.finding.fs, null, { timeout: 15000 });
+    check(true, 'the FLY tapped before starts by itself');
+    await p.click('#flyBtn'); await sleep(400);
+    check(p.errs.length === 0, 'no page errors' + (p.errs.length ? ': ' + p.errs.join(' | ') : ''));
+
+    // 3) Delete account long after signing in: Firebase would refuse it, so nothing may be removed before; right after a sign-in it works
+    const dialogs = []; p.on('dialog', d => { dialogs.push(d.type() + ': ' + d.message()); d.accept(); });
+    const userDoc = () => p.evaluate(async () => { const f = window.__fb; return (await f.getDoc(f.doc(f.db, 'users', f.auth.currentUser.uid))).exists(); });
+    await p.evaluate(() => { const n = Date.now; Date.now = () => n() + 10 * 60000; });   // 10 minutes later
+    await p.evaluate(() => document.getElementById('aDel').click()); await sleep(1500);
+    check(dialogs.some(d => /^alert: For safety, log out, log in again/.test(d)), 'old sign-in: "log in again" message' + ' ' + JSON.stringify(dialogs));
+    check(await userDoc(), 'old sign-in: the profile was NOT deleted');
+    await p.evaluate(() => { location.reload(); });   // (Date.now back to normal)
+    await p.waitForFunction(() => window.__T && window.__T.me, null, { timeout: 30000 });
+    const uid2 = await p.evaluate(() => window.__fb.auth.currentUser.uid);
+    await Promise.all([p.waitForNavigation({ timeout: 60000 }), p.evaluate(() => document.getElementById('aDel').click())]);
+    const gone = await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:lookup?key=fake-key', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ localId: [uid2] }) }).then(r => r.json());
+    check(!gone.users, 'right after signing in: Delete account removes the account');
+  } catch (e) { check(false, 'error: ' + (e && e.message || e)); await shot(p, 'start-error'); }
+  await browser.close(); srv.close();
+  console.log(fails ? fails + ' FAILED' : 'all passed'); process.exit(fails ? 1 : 0);
+})();

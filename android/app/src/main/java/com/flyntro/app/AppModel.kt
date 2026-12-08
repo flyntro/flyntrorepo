@@ -153,6 +153,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         locEarly = scope.async { requireLocation() }
         scope.launch {
             withTimeoutOrNull(2000) { clockDone.await() }
+            if (locEarly?.isActive == true) loadMsg = "Finding your location…"
             withTimeoutOrNull(6000) { try { locEarly?.await() } catch (e: Exception) { } }
             while (!glReady) delay(30)
             enterApp()
@@ -236,16 +237,38 @@ class AppModel(val act: MainActivity) : WorldUi {
     fun fly(test: Boolean) {
         val mode = world.mode
         if (mode == "searching" || mode == "flying") return
-        if (searching()) { stopSearch(); if (!test) { setStatus("globe", "Drag to spin the globe, then tap FLY"); toast("search", "Search stopped", 1800); return } }
+        if (searching() || flyWaitJob != null) { stopSearch(); stopFlyWait(); if (!test) { setStatus("globe", "Drag to spin the globe, then tap FLY"); toast("search", "Search stopped", 1800); return } }
         if (test) { val t = pickDemo(); if (t == null) { toast("search", "No demo profile fits your filters.", 3200); return }; flyTo(t); return }   // TEST button only: demo profiles
         val f = flyer
-        if (me == null || f == null) { toast("user", "Your profile is still loading. One moment…", 3000); return }   // FLY never falls back to demo profiles
+        if (me == null || f == null || myPlace == null) { flyWhenReady(); return }   // FLY never falls back to demo profiles
         // FLY: wait until someone else who fits is searching at the same time. Tap again to stop.
         flyBusy = true; findT0 = System.currentTimeMillis()
         setStatus("search", "Looking for someone who is searching right now…")
         stillJob?.cancel()
         stillJob = scope.launch { while (isActive) { delay(5000); if (System.currentTimeMillis() - findT0 > 45000) setStatus("search", "Still looking… try wider ages or countries, or try again later") } }
         f.start(visible)
+    }
+    /** FLY tapped while the profile or the location is still loading: the button already says "Searching…", the status line says what we wait for,
+     *  and the search starts by itself when both are there (tap again = stop). A lock screen (location, email, device) explains itself. */
+    private var flyWaitJob: Job? = null
+    private fun stopFlyWait() { flyWaitJob?.let { it.cancel(); flyWaitJob = null; flyBusy = false } }
+    private fun flyWhenReady() {
+        if (rtRetryJob != null) realtimeInit()   // the profile did not load (no connection): try again now
+        flyBusy = true; var said = ""
+        flyWaitJob = scope.launch {
+            while (true) {
+                val why = when {
+                    gateOn || mailGate || devGate -> ""
+                    myPlace == null -> "Finding your location…"
+                    me == null -> if (rtRetryJob != null) "No connection. Trying again…" else "Loading your profile…"
+                    else -> null
+                } ?: break
+                if (why.isNotEmpty() && why != said) { setStatus("search", why); said = why }
+                delay(250)
+            }
+            flyWaitJob = null; flyBusy = false
+            fly(false)
+        }
     }
     /** paired through FLY: fly to them (if a demo flight is already on its way, the chat waits in Chats) */
     private fun paired(o: String, card: Map<*, *>?) {
@@ -416,14 +439,15 @@ class AppModel(val act: MainActivity) : WorldUi {
     private fun realtimeInit() {
         rtRetryJob?.cancel(); rtRetryJob = null
         scope.launch {
-            try { locEarly?.await() } catch (e: CancellationException) { throw e } catch (e: Exception) { }   // the app stays locked until location is allowed
-            requireVerified()   // and until an email/password account has confirmed its email (the database rules require it too)
+            // the profile and the chats load while the location is being found (its lock screen shows when it is needed; FLY waits for both)
+            requireVerified()   // the app stays locked until an email/password account has confirmed its email (the database rules require it too)
             if (claimDevice() == "taken") { devGate = true; return@launch }   // one account per device
             val snap = try { db.collection("users").document(uid!!).get().await() } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
             // never show "create your profile" because of a network error (or an old copy on this phone that says there is none)
             if (snap == null || (!snap.exists() && snap.metadata.isFromCache)) { rtRetry("Your profile could not load. Check your connection."); return@launch }
             rtTry = 0
-            if (snap.exists()) { applyMe(snap.data!!); startRealtime(); syncLocation() } else openProfile(true)
+            if (snap.exists()) { applyMe(snap.data!!); startRealtime(); syncLocation() }   // (syncLocation waits for the location, then keeps the profile city right)
+            else { try { locEarly?.await() } catch (e: CancellationException) { throw e } catch (e: Exception) { }; openProfile(true) }   // a new profile needs the city
         }
     }
     /** try again in 5 s, 10 s, 20 s … (at most 2 minutes), or at once when the app comes back to the screen; the message shows only once */
@@ -885,10 +909,10 @@ class AppModel(val act: MainActivity) : WorldUi {
                 try {
                     if (!act.hasLocationPermission()) { if (!act.askLocationPermission()) throw Places.LocError(1) }
                     if (!Places.gpsOn(act)) throw Places.LocError(4)
-                    val pos = Places.position(act)
+                    val pos = withTimeoutOrNull(35_000) { Places.position(act) } ?: throw Places.LocError(2)   // never wait longer without a word
                     if (Places.isMock(pos)) throw Places.LocError(3)   // fake GPS apps are not allowed
-                    val place = Places.placeFromCoords(pos.latitude, pos.longitude) ?: throw Places.LocError(-1)
-                    myPlace = place; gateOn = false; lastLocCheck = System.currentTimeMillis()
+                    val place = withTimeoutOrNull(30_000) { Places.placeFromCoords(pos.latitude, pos.longitude) } ?: throw Places.LocError(-1)
+                    myPlace = place; myPlaceAt = System.currentTimeMillis(); gateOn = false; lastLocCheck = myPlaceAt
                     w { placeAt(place.lat, place.lng) }
                     if (world.last == null && (world.mode == "intro" || world.mode == "idle")) country("pin", place.city + if (place.country.isNotEmpty()) ", " + place.country else "")
                     return@async place
@@ -912,8 +936,11 @@ class AppModel(val act: MainActivity) : WorldUi {
     }
     fun gateButton() { if (gateDenied && !act.canAskAgain()) act.openAppSettings() else if (!Places.gpsOn(act) && act.hasLocationPermission()) act.openLocationSettings() else pokeGate() }
 
+    private var myPlaceAt = 0L
     suspend fun syncLocation(): Place {
-        val place = requireLocation(); val m = me ?: return place
+        val mp = myPlace
+        val place = if (mp != null && System.currentTimeMillis() - myPlaceAt < 30_000) mp else requireLocation()   // (just found at the start: not asked twice)
+        val m = me ?: return place
         val la = Math.round(place.lat * 100) / 100.0; val lo = Math.round(place.lng * 100) / 100.0
         if (m["city"] != place.city || m["country"] != place.country || num(m["lat"]) != la || num(m["lng"]) != lo) {
             val upd = mapOf("city" to place.city.take(60), "country" to place.country, "lat" to la, "lng" to lo)
@@ -945,6 +972,8 @@ class AppModel(val act: MainActivity) : WorldUi {
     fun logout() { stopSearch(); auth.signOut(); act.restart() }
     suspend fun deleteAccount(): String? {
         val u = auth.currentUser ?: return null
+        // Firebase deletes an account only within 5 minutes of signing in: check that first, so nothing is removed when the account itself cannot be
+        if (Clock.now() - (u.metadata?.lastSignInTimestamp ?: 0L) > 270_000L) return "For safety, log out, log in again, then delete your account."
         return try {
             stopSearch(); Photos.deleteAll()
             for (c in listOf("queue", "users", "priv")) try { db.collection(c).document(u.uid).delete().await() } catch (e: Exception) { }

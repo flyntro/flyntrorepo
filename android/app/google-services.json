@@ -8,18 +8,60 @@
     {
       "client_info": {
         "mobilesdk_app_id": "1:491899364230:android:c44155fc51ac0f429d0207",
-        "android_client_info": { "package_name": "com.flyntro.app" }
+        "android_client_info": {
+          "package_name": "com.flyntro.app"
+        }
       },
       "oauth_client": [
-        { "client_id": "491899364230-h10giut2jsvrv6oim96ig3r2na1ael3f.apps.googleusercontent.com", "client_type": 1,
-          "android_info": { "package_name": "com.flyntro.app", "certificate_hash": "279469f908ad338cfd7fc08944eebe4ca48e79f9" } },
-        { "client_id": "491899364230-i32hgn57eknrq6prolenm5o6qmhku62g.apps.googleusercontent.com", "client_type": 3 }
+        {
+          "client_id": "491899364230-bve692k2rdq6lujn8qtaeisrm4km2d9f.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.flyntro.app",
+            "certificate_hash": "2b37b3d096a235bc820037636a5fd7920fff8ca0"
+          }
+        },
+        {
+          "client_id": "491899364230-gab5l27q1nfmqs2cb3lpfqfk56k85ii3.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.flyntro.app",
+            "certificate_hash": "ac9ec9b514a8ae955b77899d690223938f21b340"
+          }
+        },
+        {
+          "client_id": "491899364230-h10giut2jsvrv6oim96ig3r2na1ael3f.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.flyntro.app",
+            "certificate_hash": "279469f908ad338cfd7fc08944eebe4ca48e79f9"
+          }
+        },
+        {
+          "client_id": "491899364230-rs9pajgnj1ao2qdm1vu4pqqmf4majou2.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.flyntro.app",
+            "certificate_hash": "adc8053e26a957fc1bdd6fb3677046919043c9e0"
+          }
+        },
+        {
+          "client_id": "491899364230-i32hgn57eknrq6prolenm5o6qmhku62g.apps.googleusercontent.com",
+          "client_type": 3
+        }
       ],
-      "api_key": [ { "current_key": "AIzaSyAI5A15gvZjcsazPyHszUaLDZv7mHRys4k" } ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAI5A15gvZjcsazPyHszUaLDZv7mHRys4k"
+        }
+      ],
       "services": {
         "appinvite_service": {
           "other_platform_oauth_client": [
-            { "client_id": "491899364230-i32hgn57eknrq6prolenm5o6qmhku62g.apps.googleusercontent.com", "client_type": 3 }
+            {
+              "client_id": "491899364230-i32hgn57eknrq6prolenm5o6qmhku62g.apps.googleusercontent.com",
+              "client_type": 3
+            }
           ]
         }
       }

@@ -1,6 +1,7 @@
-More control over your chats.
-• Press and hold a chat to delete it. You are asked first.
-• When someone leaves a chat, the other person sees "Name left the chat".
-• Unfriend shows only for people you added as a friend.
-• The back button in Chats is now on the left.
+Fixes and a faster start.
+• Continue with Google works again.
+• FLY works as soon as the app opens: if your location is still being found, it waits and starts by itself.
+• Your location is checked fresh each time you open the app.
+• Clearer messages when the location cannot be found.
+• Delete account asks you to log in again first when needed, so nothing is lost halfway.
 Thanks for flying with Flyntro!

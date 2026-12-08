@@ -248,7 +248,7 @@ fun AuthBox(m: AppModel) {
             err = ""; busy = true
             scope.launch {
                 try { val tok = m.act.googleIdToken(); if (tok != null) { m.google(tok); m.act.restart() } else busy = false }
-                catch (e: Exception) { err = m.authErr(e); busy = false }
+                catch (e: Exception) { errOk = false; err = m.authErr(e); busy = false }
             }
         }.padding(13.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
             Ic("google", 18.dp); Spacer(Modifier.width(9.dp)); Text("Continue with Google", style = Ui.sans(14.sp, 700, Color(0xFF1F1F1F)))
