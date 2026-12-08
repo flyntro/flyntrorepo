@@ -824,13 +824,14 @@ class AppModel(val act: MainActivity) : WorldUi {
     class SnapShow(val bmp: android.graphics.Bitmap, val secs: Int)
     var snapDraft by mutableStateOf<SnapDraft?>(null); var snapSecs by mutableIntStateOf(5); var snapBusy by mutableStateOf(false); var snapErr by mutableStateOf("")
     var snapShow by mutableStateOf<SnapShow?>(null)
+    var lockOpen by mutableStateOf(false)
     val snapSeen: SnapshotStateList<String> = mutableStateListOf()
     private val snapPrefs get() = act.getSharedPreferences("flyntro_snaps", android.content.Context.MODE_PRIVATE)
     private fun loadSnapSeen() { snapSeen.clear(); snapPrefs.getString("seen_$uid", "")?.split(',')?.filter { it.isNotEmpty() }?.let { snapSeen.addAll(it) } }
     private fun markSnap(id: String) { if (id in snapSeen) return; snapSeen.add(id); while (snapSeen.size > 400) snapSeen.removeAt(0); snapPrefs.edit().putString("seen_$uid", snapSeen.joinToString(",")).apply() }
     fun snapButton() {
         val p = active ?: return; if (!p.real) return
-        if (!snapOk) { toast("lock", "Photos unlock after ${Photos.SNAP_NEED} messages from each of you (you ${minOf(snapMine, Photos.SNAP_NEED)}/${Photos.SNAP_NEED}, ${p.name} ${minOf(snapTheirs, Photos.SNAP_NEED)}/${Photos.SNAP_NEED})", 3800); return }
+        if (!snapOk) { lockOpen = true; return }   // (owner chose idea 5, 2026-12-08: a small sheet from below, see LockSheet)
         act.pickImage { uri ->
             if (uri == null) return@pickImage
             scope.launch {

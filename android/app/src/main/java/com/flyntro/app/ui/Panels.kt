@@ -678,6 +678,42 @@ fun SnapSend(m: AppModel) {
     }
 }
 
+/** chat photos are still locked: a small sheet from below with the count of both people as dots (owner chose idea 5, 2026-12-08) */
+@Composable
+fun BoxScope.LockSheet(m: AppModel) {
+    if (m.lockOpen) androidx.activity.compose.BackHandler { m.lockOpen = false }
+    AnimatedVisibility(m.lockOpen, Modifier.matchParentSize(), enter = fadeIn(tween(250)), exit = fadeOut(tween(250))) {
+        Box(Modifier.fillMaxSize().background(Color(0xAA000000)).pointerInput(Unit) { detectTapGestures { m.lockOpen = false } })
+    }
+    AnimatedVisibility(m.lockOpen, Modifier.align(Alignment.BottomCenter), enter = slideInVertically(tween(300)) { it }, exit = slideOutVertically(tween(250)) { it }) {
+        val acc = Color(0xFF28D3FF); val need = com.flyntro.app.data.Photos.SNAP_NEED
+        Column(Modifier.widthIn(max = 480.dp).fillMaxWidth().clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(Color(0xFF0B1626))
+            .border(1.dp, Color(0x5528D3FF), RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).eatTouches().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 22.dp),
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.size(40.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF24364D)))
+            Spacer(Modifier.height(14.dp))
+            Box(Modifier.size(52.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0x3328D3FF), Color(0x333A6DF0)))), contentAlignment = Alignment.Center) { Ic("camera", 26.dp, acc) }
+            Spacer(Modifier.height(10.dp))
+            Text("Photos are locked for now", style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 17.sp, color = Ui.text))
+            Spacer(Modifier.height(4.dp))
+            Text("Get to know each other first: photos unlock after $need messages from each of you.", style = Ui.sans(13.sp, 400, Color(0xFF8AA0B8)).copy(lineHeight = 18.sp), textAlign = TextAlign.Center)
+            Spacer(Modifier.height(14.dp))
+            @Composable fun row(name: String, n: Int) {
+                Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x0AFFFFFF)))
+                Row(Modifier.fillMaxWidth().padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(name, style = Ui.sans(13.5.sp, 400, Ui.text), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) { for (i in 0 until need) Box(Modifier.size(9.dp).clip(CircleShape).background(if (i < n) acc else Color(0xFF24364D))) }
+                }
+            }
+            row("You", minOf(m.snapMine, need)); row(m.active?.name ?: "Them", minOf(m.snapTheirs, need))
+            Spacer(Modifier.height(12.dp))
+            Box(Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(23.dp)).background(Brush.horizontalGradient(listOf(acc, Color(0xFF3A6DF0)))).tap { m.lockOpen = false }, contentAlignment = Alignment.Center) {
+                Text("GOT IT", style = Ui.sans(14.sp, 700, Color(0xFF04121F)).copy(letterSpacing = 1.sp))
+            }
+        }
+    }
+}
+
 /** a chat photo sent to me, shown for its seconds (screenshots are blocked while it is open: FLAG_SECURE, see MainActivity.secure) */
 @Composable
 fun SnapViewer(m: AppModel) {

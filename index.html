@@ -153,6 +153,15 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .x.rep{margin-left:auto;margin-right:8px;color:#ffb3b3}.x.rep+.x{margin-left:0}
 .rmodal{position:fixed;inset:0;z-index:30;display:none;place-items:center;padding:20px;background:#020710d9}
 .rmodal.open{display:grid}
+.lsheet{position:fixed;inset:0;z-index:40;background:#000a;opacity:0;pointer-events:none;transition:opacity .25s}.lsheet.open{opacity:1;pointer-events:auto}
+.lsheet .sh{position:absolute;left:0;right:0;bottom:0;margin:0 auto;max-width:480px;background:#0b1626;border-top:1px solid #28d3ff55;border-radius:24px 24px 0 0;padding:10px 20px calc(22px + env(safe-area-inset-bottom));text-align:center;transform:translateY(100%);transition:transform .3s cubic-bezier(.2,.8,.2,1)}.lsheet.open .sh{transform:none}
+.lsheet .grab{width:40px;height:4px;border-radius:2px;background:#24364d;margin:0 auto 14px}
+.lsheet .ico{width:52px;height:52px;border-radius:50%;margin:0 auto 10px;background:linear-gradient(135deg,#28d3ff33,#3a6df033);display:grid;place-items:center;color:#28d3ff}.lsheet .ico svg{width:26px;height:26px}
+.lsheet h4{font:800 17px Manrope,sans-serif;margin:0 0 4px}.lsheet p{font-size:13px;color:#8aa0b8;margin:0 0 14px;line-height:1.4}
+.lsheet .r{display:flex;justify-content:space-between;align-items:center;padding:9px 0;font-size:13.5px;border-top:1px solid #ffffff0a;gap:10px}.lsheet .r span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ldots{display:flex;gap:5px;flex:none}.ldots i{width:9px;height:9px;border-radius:50%;background:#24364d}.ldots i.on{background:#28d3ff}
+.lsheet .ok{margin-top:12px;width:100%;height:46px;border-radius:23px;border:0;background:linear-gradient(90deg,#28d3ff,#3a6df0);color:#04121f;font:700 14px "DM Sans",sans-serif;letter-spacing:1px}
+
 .rbox{width:100%;max-width:380px;background:#0a1a2c;border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:10px}
 .rbox h3{margin:0;font:700 17px "Space Grotesk"}.rbox p{margin:0;font-size:12.5px;color:#bcd2e4;line-height:1.5}
 .rbox label{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;font-size:14px;cursor:pointer}
@@ -443,6 +452,7 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active,.tes
   <div class="row"><button class="btn" id="fReset" type="button">Reset</button><button class="btn primary" id="fSave" type="button">Save</button></div>
 </div></div>
 <div class="gal" id="gal"><div class="gimg" id="galImg"><div class="gbar" id="galBar"></div><button class="gnav l" id="galPrev" aria-label="Previous photo"></button><button class="gnav r" id="galNext" aria-label="Next photo"></button></div><button class="x gx" id="galClose" title="Close"><i data-i="x"></i></button><div class="ginfo"><strong id="galName"></strong><small id="galLoc"></small><p id="galBio"></p><button class="gunf" id="galUnf" hidden><i data-i="userx"></i>Unfriend</button></div></div>
+<div class="lsheet" id="lockSheet"><div class="sh"><div class="grab"></div><div class="ico"><i data-i="camera"></i></div><h4>Photos are locked for now</h4><p id="lsText"></p><div class="r"><span>You</span><b class="ldots" id="lsMe"></b></div><div class="r"><span id="lsName"></span><b class="ldots" id="lsThem"></b></div><button class="ok" id="lsOk" type="button">GOT IT</button></div></div>
 <div class="rmodal" id="smodal"><div class="rbox">
   <h3>Send a photo</h3>
   <img class="snapprev" id="sPrev" alt="">
@@ -2749,9 +2759,18 @@ function snapBubble(el, m, cv) {
   };
   paint(); if (!mine) el.onclick = () => { if (!snapSeen(m.snap)) openSnap(m, cv.p, paint); };
 }
+// chat photos still locked: a small sheet from below explains why, with dots for both people (owner chose idea 5, 2026-12-08)
+function openLockSheet(c, name) {
+  const dots = n => Array.from({ length: SNAP_NEED }, (_, i) => '<i' + (i < n ? ' class="on"' : '') + '></i>').join('');
+  $('lsText').textContent = 'Get to know each other first: photos unlock after ' + SNAP_NEED + ' messages from each of you.';
+  $('lsMe').innerHTML = dots(Math.min(c.mine, SNAP_NEED)); $('lsThem').innerHTML = dots(Math.min(c.theirs, SNAP_NEED)); $('lsName').textContent = name || 'Them';
+  $('lockSheet').classList.add('open');
+}
+$('lsOk').onclick = () => $('lockSheet').classList.remove('open');
+$('lockSheet').addEventListener('click', e => { if (e.target === $('lockSheet')) $('lockSheet').classList.remove('open'); });
 $('snapBtn').onclick = () => {
   const b = $('snapBtn'), cv = chatView; if (!cv || !active || !active.real) return;
-  if (b.classList.contains('locked')) { const c = b._c || { mine: 0, theirs: 0 }; toast('lock', `Photos unlock after ${SNAP_NEED} messages from each of you (you ${Math.min(c.mine, SNAP_NEED)}/${SNAP_NEED}, ${active.name} ${Math.min(c.theirs, SNAP_NEED)}/${SNAP_NEED})`, 3800); return; }
+  if (b.classList.contains('locked')) { openLockSheet(b._c || { mine: 0, theirs: 0 }, active.name); return; }
   $('snapFile').value = ''; $('snapFile').click();
 };
 let snapBlob = null, snapSecs = 5;

@@ -45,6 +45,7 @@ fun AppScreen(m: AppModel) {
         ChatSheet(m)
         SnapSend(m)
         SnapViewer(m)
+        LockSheet(m)
         // no screenshots or screen recording while a photo is on screen (chat photo or profile photos)
         val act = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
         val secure = m.snapShow != null || m.gallery != null
