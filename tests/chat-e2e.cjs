@@ -98,10 +98,12 @@ async function user(browser, name, gender, lat, lng) {
     await sleep(1500);
     const unreadAfter = await b.textContent('#unread');
     check(unreadAfter === '1', 'still 1 unread after reload: ' + unreadAfter);
-    await b.click('#btnChats'); await b.waitForSelector('#chats.open #chatList .item', { timeout: 15000 });
-    const items = await b.$$eval('#chatList .item', els => els.map(e => e.textContent));
+    await b.click('#btnChats'); await b.waitForSelector('#chats.open #chatList .crow', { timeout: 15000 });
+    const items = await b.$$eval('#chatList .crow', els => els.map(e => e.textContent));
     check(items.length === 1 && /Arta/.test(items[0]), 'chat list: ' + items.join(' | '));
-    await b.click('#chatList .item');
+    check(await b.$eval('#chatList .crow', e => e.classList.contains('new') && e.querySelector('.cbadge') && e.querySelector('.cbadge').textContent === '1'), 'unread row shows the count of new messages (1)');
+    if (process.env.SHOTS) { await sleep(700); await b.screenshot({ path: require('path').join(process.env.SHOTS, 'chats-list.png') }); }
+    await b.click('#chatList .crow');
     await b.waitForSelector('#sheet.open'); await sleep(1500);
     const bubbles = await b.$$eval('#messages .bubble:not(.sys)', els => els.map(e => (e.classList.contains('mine') ? 'me: ' : 'them: ') + e.firstChild.textContent));
     check(bubbles.length === 3 && bubbles[0] === 'them: Hello from Pristina' && bubbles[1] === 'me: Hi Arta, greetings from London' && bubbles[2] === 'them: Are you still there?', 'messages after reload: ' + JSON.stringify(bubbles));

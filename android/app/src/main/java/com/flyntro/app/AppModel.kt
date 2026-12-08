@@ -32,7 +32,8 @@ class ChatItem(val id: String, val text: String, val who: String, at: Long = 0L,
 /** one of my chats, as the chats listener last saw it (d = the chat document, mt = time of the newest message, ok = FLY paired us) */
 class RealChat(val id: String, val other: String, val d: Map<String, Any?>, val pend: Boolean, val mt: Long, val last: String, val lastFrom: String,
                val t: Long, val seenOther: Long, val seenMe: Long, val ok: Boolean) { var unread = false }
-class ChatRow(val p: Person, val title: String, val sub: String, val unread: Boolean, val friend: Boolean, val c: RealChat? = null)
+/** one row of the Chats page: [n] = new messages, [mine] = the last message is mine ([seen] = they saw it), [gone] = one of us left */
+class ChatRow(val p: Person, val text: String, val t: Long, val n: Int, val mine: Boolean, val seen: Boolean, val gone: Boolean, val friend: Boolean, val online: Boolean, val c: RealChat? = null)
 
 /** Everything the web app's script does outside the 3D scene: accounts, profile, location, FLY pairing, chats. */
 class AppModel(val act: MainActivity) : WorldUi {
@@ -332,14 +333,14 @@ class AppModel(val act: MainActivity) : WorldUi {
     private fun theyWrite(p: Person, text: String, delayMs: Long) {
         typingJob?.cancel(); typing = "${p.name} is typing…"
         typingJob = scope.launch {
-            delay(delayMs); typing = ""; chatOf(p).add(Msg("them", text)); store!!.persist()
+            delay(delayMs); typing = ""; chatOf(p).add(Msg("them", text, System.currentTimeMillis())); store!!.persist()
             if (active === p && chatOpen) { messages.add(ChatItem("#d${messages.size}", text, "them", still = false)); scrollToEnd++ } else { unreadDemo++; showUnread() }
         }
     }
     fun send() {
         val v = msgInput.trim(); val p = active ?: return; if (v.isEmpty()) return
         if (p.real) { msgInput = ""; scope.launch { val ok = sendReal(p, v); if (!ok && msgInput.isEmpty()) msgInput = v }; return }
-        chatOf(p).add(Msg("me", v)); store!!.persist(); messages.add(ChatItem("#d${messages.size}", v, "me", still = false)); msgInput = ""; scrollToEnd++
+        chatOf(p).add(Msg("me", v, System.currentTimeMillis())); store!!.persist(); messages.add(ChatItem("#d${messages.size}", v, "me", still = false)); msgInput = ""; scrollToEnd++
         theyWrite(p, Demo.fill(Demo.replies.random(), p), (900 + Math.random() * 1500).toLong())
     }
     fun addFriend() {
@@ -403,24 +404,46 @@ class AppModel(val act: MainActivity) : WorldUi {
         s.friends.remove(p.id); s.persist(); isFriend = false; return true
     }
 
-    fun openChatsList() {
-        scope.launch {
-            val s = store ?: return@launch
-            // real chats with messages, or where FLY paired the two people (an ask that did not work out is not a chat)
-            val real = realChats.values.filter { shown(it) && !s.blocked.contains("u_" + it.other) }.sortedByDescending { it.t }
-            real.forEach { c -> try { loadProfile(c.other, c.d) } catch (e: CancellationException) { throw e } catch (e: Exception) { } }
-            chatRows.clear()
-            real.forEach { c ->
-                val p = realById[c.other] ?: profiles[c.other] ?: Person("u_" + c.other, "m", "Traveler", 0, "", "", 0.0, 0.0, Demo.SKIN[1], Demo.HAIR[0], "", real = true, uid = c.other)
-                chatRows.add(ChatRow(p, p.name + if (p.city.isNotEmpty()) " · " + p.city else "", if (ChatDoc.ended(c.d)) "${p.name} left the chat" else if (c.last.isNotEmpty() && c.mt > ChatDoc.hidAt(c.d, uid)) (if (c.lastFrom == uid) "You: " else "") + c.last else "Say hi!", c.unread, false, c))
+    fun openChatsList() { scope.launch { buildChatRows(); unreadDemo = 0; showUnread(); chatsOpen = true } }
+    var chatSearch by mutableStateOf(""); var chatFilter by mutableStateOf("all")
+    private var chatRowsJob: Job? = null
+    /** the open Chats page follows new messages */
+    private fun chatsLiveUpdate() { if (!chatsOpen) return; chatRowsJob?.cancel(); chatRowsJob = scope.launch { delay(300); buildChatRows() } }
+    private suspend fun buildChatRows() {
+        val s = store ?: return; val mine = uid ?: return
+        // real chats with messages, or where FLY paired the two people (an ask that did not work out is not a chat)
+        val real = realChats.values.filter { shown(it) && !s.blocked.contains("u_" + it.other) }.sortedByDescending { it.t }
+        real.forEach { c -> try { loadProfile(c.other, c.d) } catch (e: CancellationException) { throw e } catch (e: Exception) { } }
+        val rows = ArrayList<ChatRow>()
+        real.forEach { c ->
+            val p = realById[c.other] ?: profiles[c.other] ?: Person("u_" + c.other, "m", "Traveler", 0, "", "", 0.0, 0.0, Demo.SKIN[1], Demo.HAIR[0], "", real = true, uid = c.other)
+            val gone = ChatDoc.ended(c.d); val has = c.last.isNotEmpty() && c.mt > ChatDoc.hidAt(c.d, mine); val my = has && c.lastFrom == mine
+            var n = 0
+            if (c.unread) {
+                val after = maxOf(s.read[c.id] ?: 0L, ChatDoc.hidAt(c.d, mine))
+                val arr = ((c.d["r"] as? Map<*, *>)?.get(c.other) as? List<*>) ?: emptyList<Any?>()
+                n = maxOf(1, arr.count { ((it as? Map<*, *>)?.get("a") as? Number)?.toLong()?.let { a -> a > after } == true })
             }
-            s.chats.keys.toList().reversed().forEach { id ->
-                val l = s.chats[id] ?: return@forEach; if (l.isEmpty()) return@forEach
-                val p = demo.find { it.id == id } ?: return@forEach; if (s.blocked.contains(id)) return@forEach
-                val last = l.last()
-                chatRows.add(ChatRow(p, p.name + " · " + p.city, (if (last.w == "me") "You: " else "") + last.t, false, s.friends.contains(p.id)))
-            }
-            unreadDemo = 0; showUnread(); chatsOpen = true
+            rows.add(ChatRow(p, if (gone) "${p.name} left the chat" else if (has) c.last else "Say hi!", c.t, n, my, my && c.seenOther >= c.mt, gone, s.friends.contains(p.id), !gone && isOnline(p), c))
+        }
+        s.chats.keys.toList().reversed().forEach { id ->
+            val l = s.chats[id] ?: return@forEach; if (l.isEmpty()) return@forEach
+            val p = demo.find { it.id == id } ?: return@forEach; if (s.blocked.contains(id)) return@forEach
+            val last = l.last()
+            rows.add(ChatRow(p, last.t, last.at, 0, last.w == "me", true, false, s.friends.contains(p.id), true))
+        }
+        chatRows.clear(); chatRows.addAll(rows)
+    }
+    /** "4:35 PM" today, "Yesterday", "Mon" this week, else "Dec 3" */
+    fun chatWhen(ms: Long): String {
+        if (ms <= 0) return ""
+        val z = java.time.ZoneId.systemDefault(); val t = java.time.Instant.ofEpochMilli(ms).atZone(z); val today = java.time.Instant.ofEpochMilli(Clock.now()).atZone(z).toLocalDate()
+        val d = t.toLocalDate(); val f = { p: String -> t.format(java.time.format.DateTimeFormatter.ofPattern(p, java.util.Locale.US)) }
+        return when {
+            d == today -> f(if (clock24) "HH:mm" else "h:mm a")
+            d == today.minusDays(1) -> "Yesterday"
+            d.isAfter(today.minusDays(7)) -> f("EEE")
+            else -> f("MMM d")
         }
     }
 
@@ -549,7 +572,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         }
         if (live) chatsLive = true
         if (changed) s.persist()
-        showUnread()
+        showUnread(); chatsLiveUpdate()
     }
 
     /** "last active" for chat headers: written at most every 20 minutes, and only while the app is on screen */

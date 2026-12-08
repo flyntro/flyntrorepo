@@ -36,6 +36,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.flyntro.app.AppModel
 import com.flyntro.app.ChatItem
+import com.flyntro.app.ChatRow
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextStyle
+import coil.compose.AsyncImage
 import com.flyntro.app.data.Filters
 import com.flyntro.app.data.Geo
 import kotlinx.coroutines.launch
@@ -181,32 +188,93 @@ fun Bubble(it: ChatItem, m: AppModel) {
 
 @Composable
 fun BoxScope.ChatsPanel(m: AppModel) {
-    // full screen and opaque, with a back button at the top left; press and hold a chat: Delete chat / Unfriend
+    // full screen and opaque, back button at the top left; search, filter chips (All / Unread / Friends / Online), one row per chat;
+    // press and hold a chat: Delete chat / Unfriend
     AnimatedVisibility(m.chatsOpen, Modifier.fillMaxSize(), enter = slideInVertically(tween(350)) { it }, exit = slideOutVertically(tween(350)) { it }) {
-        Column(Modifier.fillMaxSize().background(Color(0xFF081321)).eatTouches().windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).navigationBarsPadding().padding(start = 14.dp, end = 14.dp, top = 14.dp)) {
-            Row(Modifier.fillMaxWidth().padding(bottom = 12.dp, start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                RoundX("back") { m.chatsOpen = false }
-                Spacer(Modifier.width(12.dp))
-                Text("Chats", style = Ui.grotesk(20.sp), modifier = Modifier.weight(1f))
+        val bg = Color(0xFF06101D); val box = Color(0xFF111D2E)
+        Column(Modifier.fillMaxSize().background(bg).eatTouches().windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).navigationBarsPadding().padding(top = 14.dp)) {
+            Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(42.dp).clip(CircleShape).background(Color(0xFF142134)).tap { m.chatsOpen = false }, contentAlignment = Alignment.Center) { Ic("back", 20.dp, Ui.text) }
+                Spacer(Modifier.width(14.dp))
+                Text("Chats", style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(700), fontSize = 24.sp, color = Ui.text), modifier = Modifier.weight(1f))
             }
-            if (m.chatRows.isNotEmpty()) Text("Press and hold a chat for more options.", style = Ui.sans(11.5.sp, 400, Ui.muted), modifier = Modifier.padding(start = 4.dp, bottom = 10.dp))
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                if (m.chatRows.isEmpty()) Text("No chats yet. Tap FLY to meet someone.", style = Ui.sans(12.sp, 400, Ui.muted), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(16.dp))
-                m.chatRows.forEach { r ->
-                    Row(Modifier.fillMaxWidth().padding(bottom = 6.dp).clip(RoundedCornerShape(12.dp)).background(Color(0x0FFFFFFF)).tapHold({ m.chatMenu = AppModel.ChatMenu(r.p, "") }) { m.chatsOpen = false; m.openChat(r.p, false) }.padding(9.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Avatar(r.p, 40.dp)
-                        Spacer(Modifier.width(10.dp))
-                        Column(Modifier.weight(1f)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(r.title, style = Ui.sans(13.sp, 700), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false))
-                                if (r.unread) Text(" •", style = Ui.sans(13.sp, 800, Ui.pink))
-                                if (r.friend) { Spacer(Modifier.width(5.dp)); Ic("users", 13.dp) }
-                            }
-                            Text(r.sub, style = Ui.sans(11.sp, 400, Ui.muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
+            // search
+            Row(Modifier.padding(horizontal = 18.dp).fillMaxWidth().height(44.dp).clip(RoundedCornerShape(22.dp)).background(box).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Ic("search", 18.dp, Color(0xFF6F86A0)); Spacer(Modifier.width(10.dp))
+                BasicTextField(m.chatSearch, { m.chatSearch = it.take(60) }, Modifier.weight(1f), textStyle = Ui.sans(16.sp, 400, Color(0xFFE8F1FB)), singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search), cursorBrush = SolidColor(Ui.acc),
+                    decorationBox = { inner -> Box { if (m.chatSearch.isEmpty()) Text("Search people or cities", style = Ui.sans(16.sp, 400, Color(0xFF6F86A0))); inner() } })
+                if (m.chatSearch.isNotEmpty()) Box(Modifier.size(28.dp).clip(CircleShape).tap { m.chatSearch = "" }, contentAlignment = Alignment.Center) { Ic("x", 16.dp, Color(0xFF6F86A0)) }
+            }
+            // chips
+            val nUnread = m.chatRows.count { it.n > 0 }
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("all" to "All", "unread" to (if (nUnread > 0) "Unread · $nUnread" else "Unread"), "friends" to "Friends", "online" to "Online").forEach { (k, label) ->
+                    val on = m.chatFilter == k
+                    Box(Modifier.height(32.dp).clip(RoundedCornerShape(16.dp)).background(if (on) Color(0xFFE8F1FB) else box).tap { m.chatFilter = k }.padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
+                        Text(label, style = Ui.sans(13.sp, 600, if (on) bg else Color(0xFF9FB3C9)))
                     }
                 }
             }
+            val q = m.chatSearch.trim().lowercase()
+            val rows = m.chatRows.filter { r ->
+                (m.chatFilter == "all" || (m.chatFilter == "unread" && r.n > 0) || (m.chatFilter == "friends" && r.friend) || (m.chatFilter == "online" && r.online)) &&
+                    (q.isEmpty() || "${r.p.name} ${r.p.city} ${r.p.country}".lowercase().contains(q))
+            }
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                if (rows.isEmpty()) Text(when {
+                    m.chatRows.isEmpty() -> "No chats yet. Tap FLY to meet someone."
+                    q.isNotEmpty() -> "No one found for \u201C${m.chatSearch.trim()}\u201D."
+                    m.chatFilter == "unread" -> "No new messages."
+                    m.chatFilter == "friends" -> "No friends yet. Open a chat and tap Add friend."
+                    else -> "Nobody is online right now."
+                }, style = Ui.sans(14.sp, 400, Ui.muted), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 40.dp))
+                rows.forEachIndexed { i, r -> ChatRowView(r, m.chatWhen(r.t), i == rows.lastIndex, { m.chatMenu = AppModel.ChatMenu(r.p, "") }) { m.chatsOpen = false; m.openChat(r.p, false) } }
+                if (rows.isNotEmpty()) Text("Press and hold a chat for more options.", style = Ui.sans(11.5.sp, 400, Ui.muted), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 10.dp))
+            }
+        }
+    }
+}
+
+@Composable
+fun ChatRowView(r: ChatRow, time: String, last: Boolean, onHold: () -> Unit, onTap: () -> Unit) {
+    val cyan = Color(0xFF28D3FF); val soft = Color(0xFF8AA0B8); val dim = Color(0xFF6F86A0); val new = r.n > 0
+    Row(Modifier.fillMaxWidth().tapHold(onHold, onTap).padding(start = 18.dp, end = 18.dp, top = 12.dp)) {
+        Box(Modifier.size(50.dp)) {
+            Avatar(r.p, 50.dp)
+            Geo.flagUrl(r.p.country)?.let { url ->
+                var ok by remember(url) { mutableStateOf(false) }   // (the dark frame only around a flag that loaded)
+                AsyncImage(url, r.p.country, Modifier.align(Alignment.BottomStart).offset(x = (-3).dp, y = 1.dp).size(23.dp, 17.dp).clip(RoundedCornerShape(4.dp)).background(if (ok) Color(0xFF06101D) else Color.Transparent).padding(1.5.dp).clip(RoundedCornerShape(3.dp)),
+                    contentScale = ContentScale.Crop, onSuccess = { ok = true })
+            }
+            if (r.online && !r.p.demo) Box(Modifier.align(Alignment.BottomEnd).offset(y = (-1).dp).size(13.dp).clip(CircleShape).background(Color(0xFF06101D)).padding(2.5.dp).clip(CircleShape).background(Color(0xFF2FD37A)))
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                    Text(r.p.name, style = Ui.sans(16.sp, 600, Color(0xFFE8F1FB)), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 160.dp))
+                    if (r.p.city.isNotEmpty()) Text(" · " + r.p.city, style = Ui.sans(14.sp, 500, soft), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Spacer(Modifier.width(6.dp))
+                Text(time, style = Ui.sans(12.sp, 500, if (new) cyan else dim))
+            }
+            Spacer(Modifier.height(4.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                    if (r.mine && !r.gone) Text(if (r.seen) "✓✓ " else "✓ ", style = Ui.sans(13.sp, 500, if (r.seen) cyan else dim, (-1).sp))
+                    Text(r.text, style = Ui.sans(14.sp, if (new) 600 else 400, if (r.gone) Color(0xFFFFB0B0) else if (new) Color(0xFFE8F1FB) else soft), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                if (r.friend) { Spacer(Modifier.width(8.dp)); Ic("users", 14.dp, soft) }
+                if (new) {
+                    Spacer(Modifier.width(8.dp))
+                    Box(Modifier.height(22.dp).widthIn(min = 22.dp).clip(RoundedCornerShape(11.dp)).background(Brush.horizontalGradient(listOf(cyan, Color(0xFF3A6DF0)))).padding(horizontal = 7.dp), contentAlignment = Alignment.Center) {
+                        Text(if (r.n > 99) "99+" else r.n.toString(), style = Ui.sans(12.sp, 700, Color(0xFF04101E)))
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            if (!last) Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF13202F)))
         }
     }
 }

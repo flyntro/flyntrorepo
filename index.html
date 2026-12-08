@@ -200,7 +200,31 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .panel.open{transform:none}
 #chats{inset:0;width:100%;max-height:none;height:100%;border-radius:0;border:0;background:#081321;padding-top:calc(16px + env(safe-area-inset-top));z-index:12}
 .panel h3{margin:0 0 10px;font:700 16px "Space Grotesk";display:flex;justify-content:space-between;align-items:center}
-#chats h3{justify-content:flex-start;gap:12px;font-size:20px}#chats .hint{display:block;color:var(--muted);font-size:11.5px;margin:-2px 0 10px}
+#chats h3{justify-content:flex-start;gap:14px;font:700 24px Manrope,"Space Grotesk",sans-serif;margin-bottom:14px}#chats .hint{display:block;color:var(--muted);font-size:11.5px;text-align:center;margin:18px 0 6px}
+#chats{background:#06101d}#chats h3 .x{margin-left:0;width:42px;height:42px;flex-basis:42px;background:#142134}
+.csearch{display:flex;align-items:center;gap:10px;height:44px;border-radius:22px;background:#111d2e;padding:0 16px;color:#6f86a0;margin-bottom:10px}
+.csearch svg{width:18px;height:18px;flex:none}.csearch input{flex:1;min-width:0;background:none;border:0;outline:0;color:#e8f1fb;font:400 16px "DM Sans",sans-serif}.csearch input::placeholder{color:#6f86a0}
+.cchips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 6px;padding:0 16px}.cchips::-webkit-scrollbar{display:none}
+.cchips button{flex:none;height:32px;padding:0 14px;border-radius:16px;background:#111d2e;color:#9fb3c9;font:600 13px "DM Sans",sans-serif;border:0}
+.cchips button.on{background:#e8f1fb;color:#06101d}
+.crow{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:none;border:0;padding:12px 4px 0;color:inherit;border-radius:14px}
+.crow .cav{position:relative;flex:none;width:50px;height:50px;align-self:flex-start}
+.crow .cav .av{width:50px;height:50px;flex-basis:50px}
+.crow .cflag{position:absolute;left:-3px;bottom:-1px;width:20px;height:14px;border-radius:3px;object-fit:cover;box-shadow:0 0 0 1.5px #06101d}
+.crow .con{position:absolute;right:0;bottom:1px;width:13px;height:13px;border-radius:50%;background:#2fd37a;border:2.5px solid #06101d}
+.crow .cmid{flex:1;min-width:0;border-bottom:1px solid #13202f;padding-bottom:12px}
+.crow:last-child .cmid{border-bottom-color:transparent}
+.crow .l1{display:flex;align-items:baseline;gap:6px;font:600 16px "DM Sans",sans-serif;color:#e8f1fb;min-width:0}
+.crow .l1 .nm{flex:none;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crow .l1 .ct{flex:1;min-width:0;color:#8aa0b8;font-weight:500;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crow .l1 .tm{flex:none;font:500 12px "DM Sans",sans-serif;color:#6f86a0}.crow.new .l1 .tm{color:#28d3ff}
+.crow .l2{display:flex;align-items:center;gap:8px;margin-top:4px;font-size:14px;color:#8aa0b8;min-width:0}
+.crow .l2 .tx{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.crow.new .l2 .tx{color:#e8f1fb;font-weight:600}
+.crow .l2 .tk{color:#6f86a0;margin-right:4px;letter-spacing:-2px}.crow .l2 .tk.seen{color:#28d3ff}.crow .l2 .gone{color:#ffb0b0}
+.crow .l2 .fr{width:14px;height:14px;color:#8aa0b8;flex:none}
+.cbadge{flex:none;min-width:22px;height:22px;padding:0 7px;border-radius:11px;background:linear-gradient(90deg,#28d3ff,#3a6df0);font:700 12px "DM Sans",sans-serif;color:#04101e;display:grid;place-items:center}
+.crow.held{background:#ffffff10}
+#chatList .empty{text-align:center;color:var(--muted);font-size:14px;padding:40px 16px}
 .item.held{background:#ffffff16}
 .sheet.left .send{display:none}.bubble.leftmsg{align-self:center;background:#ff8a8a14;border:1px solid #ff8a8a44;color:#ffc9c9;font-size:12.5px;border-radius:12px;padding:8px 12px;margin-top:6px}
 .cmenu .btn{justify-content:center;gap:10px;width:100%}.cmenu .btn svg{width:18px;height:18px}
@@ -325,7 +349,7 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active,.tes
   <div class="note" id="sheetNote">Profiles and chats are demos, not real people.</div>
 </div>
 
-<div class="panel" id="chats"><h3><button class="x" id="closeChats" aria-label="Back"><i data-i="back"></i></button><span>Chats</span></h3><small class="hint">Press and hold a chat for more options.</small><div id="chatList"></div></div>
+<div class="panel" id="chats"><h3><button class="x" id="closeChats" aria-label="Back"><i data-i="back"></i></button><span>Chats</span></h3><label class="csearch"><i data-i="search"></i><input id="chatSearch" type="search" placeholder="Search people or cities" autocomplete="off" enterkeyhint="search"></label><div class="cchips" id="chatChips"><button data-f="all" class="on">All</button><button data-f="unread">Unread</button><button data-f="friends">Friends</button><button data-f="online">Online</button></div><div id="chatList"></div><small class="hint chint">Press and hold a chat for more options.</small></div>
 <div class="panel" id="acctPanel"><h3>Account <button class="x" id="closeAcct"><i data-i="x"></i></button></h3>
   <div class="acct"><div class="who" id="acctWho"></div>
   <button class="btn primary" id="aInstall" type="button" hidden>Install the Flyntro app</button>
@@ -1620,7 +1644,7 @@ function showUnread() { let n = unread; realChats.forEach(c => { if (c.unread) n
 function theyWrite(p, text, delay) {
   clearTimeout(typingT); $('typing').textContent = p.name + ' is typing…';
   typingT = setTimeout(() => {
-    $('typing').textContent = ''; chatOf(p).push({ w: 'them', t: text }); persist();
+    $('typing').textContent = ''; chatOf(p).push({ w: 'them', t: text, at: Date.now() }); persist();
     if (active === p && $('sheet').classList.contains('open')) bubble(text, 'them'); else { unread++; showUnread(); }
   }, delay);
 }
@@ -1658,7 +1682,7 @@ function openChat(p, isNew) {
 function send() {
   const v = $('msg').value.trim(); if (!v || !active) return;
   if (active.real) { $('msg').value = ''; sendReal(active, v).then(ok => { if (ok === false && !$('msg').value) $('msg').value = v; }); return; }
-  const p = active; chatOf(p).push({ w: 'me', t: v }); persist(); bubble(v, 'me'); $('msg').value = '';
+  const p = active; chatOf(p).push({ w: 'me', t: v, at: Date.now() }); persist(); bubble(v, 'me'); $('msg').value = '';
   theyWrite(p, fill(replies[Math.floor(Math.random() * replies.length)], p), 900 + Math.random() * 1500);
 }
 $('msg').addEventListener('focus', () => setTimeout(toBottom, 350));
@@ -1716,36 +1740,71 @@ $('rDo').onclick = () => {
 function closeChatSheet() { S.hideDest = false; stopRealChat(); $('sheet').classList.remove('open'); $('msg').blur(); if (S.mode !== 'flying' && S.mode !== 'searching') showDock(); }
 $('closeSheet').onclick = closeChatSheet;
 $('btnChats').onclick = async () => { await renderChats(); unread = 0; showUnread(); $('chats').classList.add('open'); };
+// Chats page: search, filter chips (All / Unread / Friends / Online), one row per chat (flag, online dot, time, ticks, unread count)
+let chatRows = [], chatFilter = 'all';
+function chatWhen(ms) {
+  if (!ms) return '';
+  const d = new Date(ms), now = new Date(nowMs()), day = 864e5, start = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  if (ms >= start) return d.toLocaleTimeString('en-US', LS.get('flyntro_clock24', false) ? { hour: '2-digit', minute: '2-digit', hour12: false } : { hour: 'numeric', minute: '2-digit' });
+  if (ms >= start - day) return 'Yesterday';
+  if (ms >= start - 6 * day) return d.toLocaleDateString('en-US', { weekday: 'short' });
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
 async function renderChats() {
   // real chats with messages, or where FLY paired the two people (an ask that did not work out is not a chat); not the deleted or unfriended ones
   const real = [...realChats.values()].filter(c => chatShown(c) && !save.blocked.includes('u_' + c.other)).sort((a, b) => b.t - a.t);
   await Promise.all(real.map(c => loadProfile(c.other, c.d).catch(() => null)));
-  const ids = Object.keys(save.chats).filter(id => save.chats[id].length && !save.blocked.includes(id) && people.some(x => x.id === id && x.demo));
-  $('chatList').innerHTML = ids.length || real.length ? '' : '<div class="empty">No chats yet. Tap FLY to meet someone.</div>';
-  real.forEach(c => {
+  const rows = real.map(c => {
     const p = realById.get(c.other) || profiles.get(c.other) || { id: 'u_' + c.other, uid: c.other, real: true, g: 'm', name: 'Traveler', age: '', city: '', country: '', seen: 0, skin: SKIN[1], hair: HAIR[0] };
-    const b = document.createElement('button'); b.className = 'item';
-    b.innerHTML = '<div class="av"></div><div style="min-width:0;flex:1"><strong></strong><small></small></div>';
-    setAv(b.querySelector('.av'), p);
-    b.querySelector('strong').innerHTML = esc(p.name + (p.city ? ' · ' + p.city : '')) + (c.unread ? ' <b style="color:var(--pink)">•</b>' : '');
-    b.querySelector('small').textContent = chatEnded(c.d) ? p.name + ' left the chat' : c.last && c.mt > hidAt(c.d) ? (c.lastFrom === SESSION.uid ? 'You: ' : '') + c.last : 'Say hi!';
-    b.onclick = () => { $('chats').classList.remove('open'); openChat(p, false); };
-    holdMenu(b, () => chatMenu(p, c));
-    $('chatList').appendChild(b);
+    const gone = chatEnded(c.d), has = c.last && c.mt > hidAt(c.d), mine = has && c.lastFrom === SESSION.uid;
+    let n = 0;
+    if (c.unread) { const arr = Array.isArray((c.d.r || {})[c.other]) ? c.d.r[c.other] : [], after = Math.max(save.read[c.id] || 0, hidAt(c.d)); n = Math.max(1, arr.filter(x => x && +x.a > after).length); }
+    return { p, c, t: c.t, n, mine, seen: mine && c.seenOther >= c.mt, gone, text: gone ? p.name + ' left the chat' : has ? c.last : 'Say hi!', online: !gone && isOnline(p) };
   });
-  ids.reverse().forEach(id => {
-    const p = people.find(x => x.id === id && x.demo); if (!p || save.blocked.includes(id)) return;
+  Object.keys(save.chats).filter(id => save.chats[id].length && !save.blocked.includes(id)).reverse().forEach(id => {
+    const p = people.find(x => x.id === id && x.demo); if (!p) return;
     const last = save.chats[id][save.chats[id].length - 1];
-    const b = document.createElement('button'); b.className = 'item';
-    b.innerHTML = '<div class="av"></div><div style="min-width:0;flex:1"><strong></strong><small></small></div>';
+    rows.push({ p, c: null, t: +last.at || 0, n: 0, mine: last.w === 'me', seen: true, gone: false, text: last.t, online: true, demo: true });
+  });
+  chatRows = rows; paintChats();
+}
+function paintChats() {
+  const q = ($('chatSearch').value || '').trim().toLowerCase(), list = $('chatList');
+  const cnt = chatRows.filter(r => r.n).length;
+  $('chatChips').querySelector('[data-f=unread]').textContent = cnt ? 'Unread · ' + cnt : 'Unread';
+  $('chatChips').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.f === chatFilter));
+  const rows = chatRows.filter(r => (chatFilter === 'all' || (chatFilter === 'unread' && r.n) || (chatFilter === 'friends' && save.friends.includes(r.p.id)) || (chatFilter === 'online' && r.online))
+    && (!q || (r.p.name + ' ' + (r.p.city || '') + ' ' + (r.p.country || '')).toLowerCase().includes(q)));
+  list.innerHTML = '';
+  if (!rows.length) {
+    list.innerHTML = '<div class="empty">' + (!chatRows.length ? 'No chats yet. Tap FLY to meet someone.' : q ? 'No one found for “' + esc(q) + '”.' : chatFilter === 'unread' ? 'No new messages.' : chatFilter === 'friends' ? 'No friends yet. Open a chat and tap Add friend.' : 'Nobody is online right now.') + '</div>';
+    $('chats').querySelector('.chint').hidden = true; return;
+  }
+  $('chats').querySelector('.chint').hidden = false;
+  rows.forEach(r => {
+    const p = r.p, b = document.createElement('button'), cc = ISO[p.country];
+    b.className = 'crow' + (r.n ? ' new' : '');
+    b.innerHTML = '<div class="cav"><div class="av"></div>' + (cc ? '<img class="cflag" alt="" loading="lazy" src="https://flagcdn.com/w40/' + cc + '.png" onerror="this.remove()">' : '') + (r.online && !p.demo ? '<i class="con"></i>' : '') + '</div>'
+      + '<div class="cmid"><div class="l1"><span class="nm"></span><span class="ct"></span><span class="tm"></span></div><div class="l2"><span class="tx"></span>'
+      + (save.friends.includes(p.id) ? '<svg class="fr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + IC.users + '</svg>' : '')
+      + (r.n ? '<span class="cbadge">' + (r.n > 99 ? '99+' : r.n) + '</span>' : '') + '</div></div>';
     setAv(b.querySelector('.av'), p);
-    b.querySelector('strong').innerHTML = esc(p.name + ' · ' + p.city) + (save.friends.includes(p.id) ? icon('users') : '');
-    b.querySelector('small').textContent = (last.w === 'me' ? 'You: ' : '') + last.t;
+    b.querySelector('.nm').textContent = p.name;
+    b.querySelector('.ct').textContent = p.city ? '· ' + p.city : '';
+    b.querySelector('.tm').textContent = chatWhen(r.t);
+    const tx = b.querySelector('.tx');
+    if (r.gone) { tx.innerHTML = '<span class="gone"></span>'; tx.firstChild.textContent = r.text; }
+    else if (r.mine) { tx.innerHTML = '<span class="tk' + (r.seen ? ' seen' : '') + '">' + (r.seen ? '✓✓' : '✓') + '</span><span></span>'; tx.lastChild.textContent = r.text; }
+    else tx.textContent = r.text;
     b.onclick = () => { $('chats').classList.remove('open'); openChat(p, false); };
-    holdMenu(b, () => chatMenu(p, null));
-    $('chatList').appendChild(b);
+    holdMenu(b, () => chatMenu(p, r.c));
+    list.appendChild(b);
   });
 }
+$('chatSearch').oninput = paintChats;
+$('chatChips').onclick = e => { const b = e.target.closest('button'); if (!b) return; chatFilter = b.dataset.f; paintChats(); };
+let chatsRepaint = 0;   // the open Chats page follows new messages
+function chatsLiveUpdate() { if (!$('chats').classList.contains('open')) return; clearTimeout(chatsRepaint); chatsRepaint = setTimeout(() => renderChats(), 300); }
 // press and hold a chat (or right-click): Delete chat / Unfriend
 function holdMenu(el, open) {
   let t = 0, x0 = 0, y0 = 0, fired = false;
@@ -2342,6 +2401,7 @@ function onChats(snap) {
     if (chatView && chatView.id === id) chatFromDoc(chatView);
   });
   if (live) chatsLive = true;
+  chatsLiveUpdate();
   if (changed) persist();
   showUnread();
 }
