@@ -41,7 +41,6 @@ fun AppScreen(m: AppModel) {
         }
         AnimatedVisibility(m.dockShown && m.phase == "app", Modifier.align(Alignment.BottomCenter),
             enter = slideInVertically(tween(350)) { it * 14 / 10 } + fadeIn(tween(350)), exit = slideOutVertically(tween(350)) { it * 14 / 10 } + fadeOut(tween(350))) { Dock(m) }
-        ToastView(m)
         PinchHint(m)
         ChatSheet(m)
         SnapSend(m)
@@ -61,6 +60,7 @@ fun AppScreen(m: AppModel) {
         if (m.reportOpen) ReportModal(m)
         ChatMenuModal(m)
         if (m.confirmDelete) ConfirmDelete(m)
+        ToastView(m)   // (above the chat and the full pages, so a message shown while the chat is open is seen)
         StartOverlay(m)
         if (m.gateOn) LocationGate(m)
         if (m.mailGate) MailGate(m)
@@ -142,8 +142,8 @@ fun Modifier.dashedBorder(r: Dp = 15.dp) = this.drawBehind {
 
 @Composable
 fun BoxScope.ToastView(m: AppModel) {
-    val bottom = if (m.dockShown && !m.chatOpen) 306.dp else 26.dp
-    AnimatedVisibility(m.toastOn, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = bottom, start = 16.dp, end = 16.dp),
+    val bottom = if (m.chatOpen) 84.dp else if (m.dockShown) 306.dp else 26.dp
+    AnimatedVisibility(m.toastOn, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().imePadding().padding(bottom = bottom, start = 16.dp, end = 16.dp),
         enter = fadeIn(tween(250)) + slideInVertically(tween(250)) { 20 }, exit = fadeOut(tween(250)) + slideOutVertically(tween(250)) { 20 }) {
         Row(Modifier.widthIn(max = 400.dp).clip(RoundedCornerShape(14.dp)).background(Ui.glass).border(1.dp, Color(0x6654D9FF), RoundedCornerShape(14.dp)).padding(horizontal = 15.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Ic(m.toastIcon, 15.dp, Ui.gold); Spacer(Modifier.width(7.dp))
