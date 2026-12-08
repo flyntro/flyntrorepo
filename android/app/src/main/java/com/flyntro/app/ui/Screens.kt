@@ -169,7 +169,7 @@ fun StartOverlay(m: AppModel) {
                 AuthBox(m)
                 Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                     LinkText("Terms of Service") { m.act.openUrl(AppModel.SITE + "terms.html") }; Text("·", style = Ui.sans(11.sp, 400, Ui.muted))
-                    LinkText("Privacy Policy") { m.act.openUrl(AppModel.SITE + "privacy.html") }; Text(" · 18+ only", style = Ui.sans(11.sp, 400, Ui.muted))
+                    LinkText("Privacy Policy") { m.act.openUrl(AppModel.SITE + "privacy.html") }
                 }
             } else {
                 Loader()
