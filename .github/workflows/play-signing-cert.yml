@@ -1,0 +1,54 @@
+name: Play signing certificate
+
+# Run by hand (Actions -> Play signing certificate -> Run workflow).
+# Prints the SHA-1 and SHA-256 of the key Google Play signs Flyntro with (Play app signing key),
+# read from the newest app bundle on Google Play. These fingerprints are public (every installed copy carries them).
+# Firebase needs this SHA-1 (Project settings -> Android app) or "Sign in with Google" fails in the Play version.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cert:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Download the Play-signed APK and print its certificate
+        env:
+          SA: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          python3 -m pip install --quiet --user google-auth requests
+          python3 - <<'EOF'
+          import json, os, requests
+          from google.oauth2 import service_account
+          from google.auth.transport.requests import Request
+          cr = service_account.Credentials.from_service_account_info(json.loads(os.environ['SA']), scopes=['https://www.googleapis.com/auth/androidpublisher'])
+          cr.refresh(Request())
+          h = {'Authorization': 'Bearer ' + cr.token}
+          api = 'androidpublisher.googleapis.com/androidpublisher/v3/applications/com.flyntro.app'
+          base = 'https://' + api
+          e = requests.post(base + '/edits', headers=h); e.raise_for_status(); eid = e.json()['id']
+          t = requests.get(f'{base}/edits/{eid}/tracks', headers=h); t.raise_for_status()
+          requests.delete(f'{base}/edits/{eid}', headers=h)
+          codes = sorted({int(c) for tr in t.json().get('tracks', []) for r in tr.get('releases', []) for c in r.get('versionCodes', [])})
+          print('version codes on Play:', codes)
+          for vc in reversed(codes):
+              g = requests.get(f'{base}/generatedApks/{vc}', headers=h)
+              if not g.ok:
+                  print(vc, g.status_code, g.text[:300]); continue
+              for a in g.json().get('generatedApks', []):
+                  print('versionCode', vc, 'certificateSha256Hash', a.get('certificateSha256Hash'))
+                  did = (a.get('generatedUniversalApk') or {}).get('downloadId')
+                  if not did:
+                      continue
+                  for url in (f'{base}/generatedApks/{vc}/downloads/{did}:download', f'https://androidpublisher.googleapis.com/download/androidpublisher/v3/applications/com.flyntro.app/generatedApks/{vc}/downloads/{did}:download'):
+                      d = requests.get(url, params={'alt': 'media'}, headers=h)
+                      if d.ok and d.content[:2] == b'PK':
+                          open('play.apk', 'wb').write(d.content); print('downloaded', len(d.content), 'bytes'); raise SystemExit(0)
+                      print('download', d.status_code, d.text[:300])
+          raise SystemExit('no Play-signed APK found')
+          EOF
+          bt=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$bt/apksigner" verify --print-certs play.apk | grep -E 'SHA-1|SHA-256'
