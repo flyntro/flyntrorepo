@@ -471,7 +471,8 @@ fun PLabel(t: String) = Text(t.uppercase(), style = Ui.sans(11.sp, 400, Ui.muted
 @Composable
 fun BoxScope.ProfilePanel(m: AppModel) {
     val d = m.meState.value ?: emptyMap()
-    var name by remember(m.profileOpen) { mutableStateOf((d["name"] as? String) ?: m.sessionName) }
+    // a new profile: only the first name from the sign-in name (Google gives the full name; other people see this field)
+    var name by remember(m.profileOpen) { mutableStateOf((d["name"] as? String) ?: (m.auth.currentUser?.displayName ?: "").trim().split(Regex("\\s+")).first().take(40)) }
     var age by remember(m.profileOpen) { mutableStateOf((d["age"] as? Number)?.toInt()?.toString() ?: "") }
     var gender by remember(m.profileOpen) { mutableStateOf((d["gender"] as? String) ?: "") }
     var bio by remember(m.profileOpen) { mutableStateOf((d["bio"] as? String) ?: "") }

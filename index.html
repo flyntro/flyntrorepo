@@ -24,7 +24,7 @@
 </script>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261208172343';
+window.APP_VERSION='20261208181729';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -648,7 +648,7 @@ const Auth = {
     return { uid, name, email, accepted };
   },
   async login(email, pw) {
-    if (FIREBASE_CONFIG) { const f = await fbInit(); const c = await f.signInWithEmailAndPassword(f.auth, email, pw); return { uid: c.user.uid, name: c.user.displayName || email.split('@')[0], email }; }
+    if (FIREBASE_CONFIG) { const f = await fbInit(); const c = await f.signInWithEmailAndPassword(f.auth, email, pw); return { uid: c.user.uid, name: (c.user.displayName || '').trim().split(/\s+/)[0] || email.split('@')[0], email }; }
     const a = LS.get('flyntro_accounts', {})[email.toLowerCase()];
     if (!a || a.hash !== await hashPw(pw, a.salt)) throw { code: 'auth/invalid-credential' };
     return { uid: a.uid, name: a.name, email: a.email };
@@ -2830,7 +2830,8 @@ document.querySelectorAll('#pfGender button').forEach(b => b.onclick = () => { p
 function openProfile(first) {
   pfFirst = first; const d = me || {};
   $('pfTitle').textContent = first ? 'Create your profile' : 'Your profile';
-  $('pfName').value = d.name || (SESSION && SESSION.name) || '';
+  // a new profile: only the first name from the sign-in name (Google gives the full name; other people see this field)
+  $('pfName').value = d.name || (SESSION && SESSION.name || '').trim().split(/\s+/)[0].slice(0, 40);
   $('pfAge').value = d.age || '';
   pfGender = d.gender || ''; document.querySelectorAll('#pfGender button').forEach(x => x.classList.toggle('on', x.dataset.v === pfGender));
   setPlace(myLoc);
