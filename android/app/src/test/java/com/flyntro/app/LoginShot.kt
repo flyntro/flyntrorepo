@@ -31,7 +31,7 @@ class LoginShot {
         a.getSharedPreferences("flyntro", 0).edit().putString("geo_cc", "XK").commit()
         a.setContent {
             Box(Modifier.fillMaxSize()) {
-                LoginEarth(1000f, Modifier.fillMaxSize())
+                LoginEarth(1000f, Modifier.fillMaxSize(), animate = false)
                 Column(Modifier.fillMaxSize().padding(start = 22.dp, end = 22.dp, top = 54.dp, bottom = 18.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
                     Ticket(30.sp)
                     Spacer(Modifier.weight(1f))
@@ -42,7 +42,8 @@ class LoginShot {
                 }
             }
         }
-        repeat(40) { ShadowLooper.idleMainLooper(100, java.util.concurrent.TimeUnit.MILLISECONDS); Thread.sleep(20) }
+        repeat(6) { ShadowLooper.idleMainLooper(); Thread.sleep(300) }
+        ShadowLooper.idleMainLooper(1500, java.util.concurrent.TimeUnit.MILLISECONDS)
         val v = a.window.decorView
         val bm = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
         v.draw(Canvas(bm))

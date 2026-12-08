@@ -755,7 +755,7 @@ function loginEarth() {
     const f = document.getElementById('authBox').getBoundingClientRect().top, y0 = Math.max(top + 40, f - 70);
     gr = g.createLinearGradient(0, y0, 0, f + 50); gr.addColorStop(0, '#03081000'); gr.addColorStop(1, '#030810e0'); g.fillStyle = gr; g.fillRect(0, y0, W, H - y0);
   };
-  Promise.all([trace, lines]).then(() => { requestAnimationFrame(frame); requestAnimationFrame(() => cv.classList.add('on')); });
+  Promise.all([cc && at(cc) ? null : trace, lines]).then(() => { requestAnimationFrame(frame); requestAnimationFrame(() => cv.classList.add('on')); });
 }
 (function authUI() {
   const $ = id => document.getElementById(id);

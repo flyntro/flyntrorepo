@@ -37,7 +37,7 @@ private class EarthLines(val seg: FloatArray, val lit: FloatArray)
  * [formTop] = where the form starts (px), the Earth gets darker behind it.
  */
 @Composable
-fun LoginEarth(formTop: Float, modifier: Modifier = Modifier) {
+fun LoginEarth(formTop: Float, modifier: Modifier = Modifier, animate: Boolean = true) {
     val ctx = LocalContext.current
     var data by remember { mutableStateOf<EarthLines?>(null) }
     var start by remember { mutableStateOf<Pair<Double, Double>?>(null) }
@@ -55,17 +55,20 @@ fun LoginEarth(formTop: Float, modifier: Modifier = Modifier) {
                 EarthLines(seg, lit)
             } catch (e: Exception) { null }
         }
-        val got = withTimeoutOrNull(2500) {
-            try { Regex("loc=([A-Z]{2})").find(withContext(Dispatchers.IO) { Net.get("https://cloudflare.com/cdn-cgi/trace", 2500) })?.groupValues?.get(1) } catch (e: Exception) { null }
+        // a country saved earlier shows at once (the trace only refreshes it for next time)
+        center(saved)?.let { start = it }
+        val trace = async {
+            withTimeoutOrNull(2500) {
+                try { Regex("loc=([A-Z]{2})").find(withContext(Dispatchers.IO) { Net.get("https://cloudflare.com/cdn-cgi/trace", 2500) })?.groupValues?.get(1) } catch (e: Exception) { null }
+            }?.also { if (center(it) != null) prefs.edit().putString("geo_cc", it).apply() }
         }
-        if (got != null && center(got) != null) prefs.edit().putString("geo_cc", got).apply()
-        start = center(saved) ?: got?.let { center(it) } ?: (50.0 to 15.0)
         data = lines.await()
+        if (start == null) start = trace.await()?.let { center(it) } ?: (50.0 to 15.0)
     }
     val fade by animateFloatAsState(if (start != null && data != null) 1f else 0f, tween(1200), label = "earth")
     var t by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(start, data) {
-        if (start == null || data == null) return@LaunchedEffect
+        if (start == null || data == null || !animate) return@LaunchedEffect
         val t0 = withFrameNanos { it }; var last = 0L
         while (true) withFrameNanos { n -> if (n - last >= 33_000_000L) { last = n; t = (n - t0) / 1e9f } }
     }
