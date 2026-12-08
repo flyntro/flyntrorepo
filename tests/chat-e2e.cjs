@@ -60,7 +60,15 @@ async function user(browser, name, gender, lat, lng) {
     const b = await user(browser, 'Blerim', 'm', 51.5072, -0.1276);   // London
     console.log('both signed in');
     const uidA = await a.evaluate(() => window.__T.me.uid), uidB = await b.evaluate(() => window.__T.me.uid);
-    await a.click('#flyBtn'); await sleep(700); await b.click('#flyBtn');
+    if (process.env.SHOTS) {   // pictures of the bottom bar: idle, Filters open, searching
+      const P = n => require('path').join(process.env.SHOTS, n);
+      await sleep(1500); await a.screenshot({ path: P('dock-idle.png') });
+      await a.click('#btnFilt'); await sleep(600); await a.screenshot({ path: P('dock-filters.png') });
+      await a.click('#btnFilt'); await sleep(500);
+    }
+    await a.click('#flyBtn');
+    if (process.env.SHOTS) { await sleep(1200); await a.screenshot({ path: require('path').join(process.env.SHOTS, 'dock-searching.png') }); }
+    await sleep(700); await b.click('#flyBtn');
     await Promise.all([a, b].map(p => p.waitForFunction(() => window.__T.S.mode === 'flying' || window.__T.S.mode === 'searching', null, { timeout: 30000 })));
     check(true, 'both found each other and are flying');
     const tA = await a.evaluate(() => window.__T.S.target.uid), tB = await b.evaluate(() => window.__T.S.target.uid);

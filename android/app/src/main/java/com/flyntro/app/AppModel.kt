@@ -94,6 +94,8 @@ class AppModel(val act: MainActivity) : WorldUi {
     var clock24 by mutableStateOf(act.getSharedPreferences("flyntro", android.content.Context.MODE_PRIVATE).getBoolean("clock24", false))
     var profileOpen by mutableStateOf(false); var profileFirst by mutableStateOf(false)
     var filtersOpen by mutableStateOf(false)
+    /** the Filters panel above the bottom bar (Interested in + Age and countries) */
+    var filtPanel by mutableStateOf(false)
     var reportOpen by mutableStateOf(false)
     var confirmDelete by mutableStateOf(false)
     var devGate by mutableStateOf(false)

@@ -83,8 +83,25 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 #tlabel{position:fixed;z-index:3;transform:translate(-50%,-125%);display:none;align-items:center;gap:6px;padding:4px 9px 4px 4px;border-radius:20px;background:#ffd34dee;color:#1b1400;font-size:11px;font-weight:800;white-space:nowrap;pointer-events:none}
 #tlabel .av{width:22px;height:22px;flex-basis:22px}
 #tlabel:after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-5px;border:5px solid transparent;border-bottom:0;border-top-color:#ffd34dee}
-.dock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:5;width:min(94vw,420px);padding:12px;display:flex;flex-direction:column;gap:10px;transition:transform .35s,opacity .35s}
-.dock.hide{transform:translate(-50%,140%);opacity:0;pointer-events:none}
+.dock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:5;width:min(94vw,420px);transition:transform .35s,opacity .35s}
+/* bottom bar (owner, idea 10 + round FLY idea 7): Chats left, round FLY raised in the middle, Filters right; Filters slides a panel up */
+.dbar{position:relative;height:70px;border-radius:35px;background:#0b1626ee;border:1px solid #ffffff14;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:space-between;padding:0 26px;z-index:2}
+.dbtn{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:600;color:#cfe0f0;padding:6px 8px;min-width:64px}.dbtn .ic{width:22px;height:22px}
+.dbtn.on{color:var(--acc)}
+.dbtn .dot{position:absolute;top:0;right:12px;min-width:18px;height:18px;border-radius:9px;background:linear-gradient(90deg,#28d3ff,#3a6df0);color:#04121f;font-size:10.5px;font-weight:800;display:none;place-items:center;padding:0 4px}
+.flyw{position:absolute;left:50%;top:-30px;width:88px;height:88px;transform:translateX(-50%)}
+#flyBtn{position:relative;width:88px;height:88px;padding:0 0 0 3px;border-radius:50%;display:grid;place-items:center;font:800 19px Manrope,sans-serif;letter-spacing:3px;background:linear-gradient(135deg,#5ff0ff,#3a6dff);color:#04121f;box-shadow:0 6px 22px #259bff55;animation:none}
+#flyBtn.busy{font-size:16px}
+.flyw .ring{position:absolute;border-radius:50%;pointer-events:none;transition:opacity .35s,transform .35s}.flyw .r1{inset:-10px;border:2px solid #28d3ff66}.flyw .r2{inset:-22px;border:2px solid #28d3ff2a}
+.flyw.busy .ring{opacity:0;transform:scale(1.35)}
+.flyw .wave{position:absolute;inset:0;border-radius:50%;border:2px solid #28d3ff;opacity:0;pointer-events:none}
+.flyw.busy .wave{animation:wave 2.4s ease-out .35s infinite}.flyw.busy .wave:nth-of-type(4){animation-delay:1.15s}.flyw.busy .wave:nth-of-type(5){animation-delay:1.95s}
+@keyframes wave{0%{transform:scale(1);opacity:.7}100%{transform:scale(1.9);opacity:0}}
+.fpanel{position:absolute;left:-6px;right:-6px;bottom:98px;padding:8px 16px 16px;border-radius:26px;background:#0b1626f5;border:1px solid #ffffff14;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);display:flex;flex-direction:column;gap:10px;transform:translateY(calc(100% + 120px));opacity:0;pointer-events:none;transition:transform .38s cubic-bezier(.2,.9,.25,1),opacity .25s}
+.dock.fopen .fpanel{transform:none;opacity:1;pointer-events:auto}
+.fpanel .grab{width:40px;height:4px;border-radius:2px;background:#ffffff30;margin:2px auto 4px;position:relative}.fpanel .grab:before{content:"";position:absolute;inset:-14px -40px}
+.fpanel .label{text-align:left}.fpanel .filt>.ic:last-child{width:16px;height:16px;color:#4d6683}
+.dock.hide{transform:translate(-50%,170%);opacity:0;pointer-events:none}
 .label{font-size:10px;letter-spacing:1.6px;color:var(--muted);text-transform:uppercase;text-align:center}
 .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .seg button{display:flex;align-items:center;justify-content:center;gap:6px;padding:11px 4px;border-radius:12px;background:#ffffff0c;border:1px solid var(--line);font-weight:700;font-size:13px;color:#cfe0ee}
@@ -100,7 +117,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .flyrow .chatb{flex:0 0 64px;position:relative;display:grid;place-items:center;border-radius:15px;background:#ffffff12;border:1px solid var(--line);color:#dcefff}
 .chatb .ic{width:24px;height:24px}
 .chatb .dot{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;border-radius:9px;background:var(--pink);font-size:10px;font-weight:800;display:none;place-items:center;padding:0 4px;color:#fff}
-.testb{position:absolute;right:0;bottom:calc(100% + 10px);padding:8px 16px;border-radius:12px;background:#0b1626cc;border:1px dashed #ffffff55;color:#d8edff;font-weight:800;font-size:12px;letter-spacing:1.4px;backdrop-filter:blur(8px)}
+.testb{position:absolute;right:0;bottom:calc(100% + 34px);padding:8px 16px;border-radius:12px;background:#0b1626cc;border:1px dashed #ffffff55;color:#d8edff;font-weight:800;font-size:12px;letter-spacing:1.4px;backdrop-filter:blur(8px)}
 .fly:disabled{opacity:.55}
 /* avatar */
 .av{width:52px;height:52px;border-radius:50%;flex:0 0 52px;position:relative;overflow:hidden;display:block}
@@ -349,12 +366,12 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .toast .ic{color:var(--gold)}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .toast{z-index:70}body:has(.sheet.open) .toast{bottom:calc(84px + env(safe-area-inset-bottom))}   /* above the chat (it covered the message) and above its input */
-body.docked .toast{bottom:calc(306px + env(safe-area-inset-bottom))}
+body.docked .toast{bottom:calc(140px + env(safe-area-inset-bottom))}
 @media (max-width:899px){.sheet{left:0;width:100%;height:100vh;height:100dvh;border-radius:0;transform:translateY(110%);padding-top:calc(14px + env(safe-area-inset-top));z-index:20}.sheet.open{transform:none}}
 @media (min-width:900px){.sheet{left:auto;right:16px;bottom:16px;transform:translateX(130%);border-radius:22px;height:calc(100vh - 32px);max-height:720px}.sheet.open{transform:none}}
 body.flying .status{opacity:0}   /* no chips while the jet flies: only the globe and the jet (owner) */
 /* visible press on every button (phones show no hover) */
-button,[role=button],.pic,.chatb,.testb{-webkit-tap-highlight-color:transparent;transition:transform .08s,filter .08s}
+button,[role=button],.pic,.chatb,.testb,.dbtn{-webkit-tap-highlight-color:transparent;transition:transform .08s,filter .08s}
 button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active,.testb:active{transform:scale(.96);filter:brightness(.82)}
 </style>
 </head>
@@ -380,16 +397,23 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active,.tes
   <div class="chip small glass" id="statusTxt"></div>
 </div>
 
-<div class="dock glass" id="dock">
+<div class="dock" id="dock">
   <button class="testb" id="testBtn" type="button" title="Fly to a demo profile (for testing)">TEST</button>
-  <div class="label">Who do you want to meet?</div>
-  <div class="seg">
-    <button data-g="f"><i data-i="female"></i>Women</button>
-    <button data-g="m"><i data-i="male"></i>Men</button>
-    <button data-g="all"><i data-i="globe"></i>Everyone</button>
+  <div class="fpanel" id="fpanel">
+    <div class="grab"></div>
+    <div class="label">Interested in</div>
+    <div class="seg">
+      <button data-g="f"><i data-i="female"></i>Women</button>
+      <button data-g="m"><i data-i="male"></i>Men</button>
+      <button data-g="all"><i data-i="globe"></i>Everyone</button>
+    </div>
+    <button class="filt" id="filtBtn2" type="button"><i data-i="sliders"></i><span>Age and countries<small id="filtSum2"></small></span><i data-i="chev"></i></button>
   </div>
-  <button class="filt" id="filtBtn2" type="button"><i data-i="sliders"></i><span>Age and countries<small id="filtSum2"></small></span></button>
-  <div class="flyrow"><button class="fly" id="flyBtn"><i data-i="plane"></i>FLY</button><button class="chatb" id="btnChats" type="button" title="Chats" aria-label="Chats"><i data-i="chat"></i><span class="dot" id="unread"></span></button></div>
+  <div class="dbar">
+    <button class="dbtn" id="btnChats" type="button" aria-label="Chats"><i data-i="chat"></i><span>Chats</span><b class="dot" id="unread"></b></button>
+    <div class="flyw" id="flyW"><i class="ring r1"></i><i class="ring r2"></i><i class="wave"></i><i class="wave"></i><i class="wave"></i><button class="fly" id="flyBtn" type="button">FLY</button></div>
+    <button class="dbtn" id="btnFilt" type="button" aria-label="Filters"><i data-i="sliders"></i><span>Filters</span></button>
+  </div>
 </div>
 
 <div class="sheet" id="sheet">
@@ -1489,7 +1513,8 @@ function addRecent(uid) { const t = Date.now(), l = LS.get(recentKey(), []).filt
 const rid = () => { const a = new Uint8Array(9); crypto.getRandomValues(a); return toHex(a); };
 const tms = v => v && v.toMillis ? v.toMillis() : 0;
 const sleep = ms => new Promise(res => setTimeout(res, ms));
-const resetFlyBtn = () => { $('flyBtn').classList.remove('busy'); $('flyBtn').innerHTML = icon('plane') + 'FLY'; };
+const resetFlyBtn = () => { $('flyBtn').classList.remove('busy'); $('flyW').classList.remove('busy'); $('flyBtn').textContent = 'FLY'; };
+const busyFlyBtn = () => { $('flyBtn').classList.add('busy'); $('flyW').classList.add('busy'); $('flyBtn').textContent = 'STOP'; $('dock').classList.remove('fopen'); $('btnFilt').classList.remove('on'); };   // the rings go away, then waves run out of the button while searching
 const mySearch = () => { const f = save.filters; return { pref: save.pref, ageMin: f.ageMin, ageMax: f.ageMax, mode: f.mode, countries: f.mode === 'all' ? [] : f.countries.slice(0, 250), avoid: recentUids() }; };
 const asPerson = (uid, d) => ({ uid, g: d.gender, age: d.age, country: canon(d.country || '') });
 function okFor(s, p) {   // does person p fit the meeting choices s?
@@ -1693,7 +1718,7 @@ let flyWaitT = 0;
 function stopFlyWait() { if (flyWaitT) { clearTimeout(flyWaitT); flyWaitT = 0; resetFlyBtn(); } }
 function flyWhenReady() {
   if (rtGo) rtGo();   // the profile did not load (no connection): try again now
-  $('flyBtn').classList.add('busy'); $('flyBtn').innerHTML = icon('search') + '<span>Searching…<small>tap to stop</small></span>';
+  busyFlyBtn();
   let said = '';
   const tick = () => {
     const why = gateOpen || !$('mailGate').hidden || !$('devGate').hidden ? '' : !myLoc ? 'Finding your location…' : !(me && fb) ? (rtGo ? 'No connection. Trying again…' : 'Loading your profile…') : null;
@@ -1716,7 +1741,7 @@ function fly(test) {
   if (!me || !fb || !myLoc) { flyWhenReady(); return; }
   // FLY: wait until someone else who fits is searching at the same time. Tap again to stop.
   finding = { fs: null, iv: 0, t0: performance.now() };
-  $('flyBtn').classList.add('busy'); $('flyBtn').innerHTML = icon('search') + '<span>Searching…<small>tap to stop</small></span>';
+  busyFlyBtn();
   setStatus('search', 'Looking for someone who is searching right now…');
   finding.iv = setInterval(() => { if (finding && performance.now() - finding.t0 > 45000) setStatus('search', 'Still looking… try wider ages or countries, or try again later'); }, 5000);
   if (!document.hidden) startSession();
@@ -1852,8 +1877,12 @@ $('fSave').onclick = () => {
 };
 $('fmodal').addEventListener('click', e => { if (e.target === $('fmodal')) $('fmodal').classList.remove('open'); });
 $('filtBtn2').onclick = openFilters;
+// Filters (bottom bar) slides the panel up; it closes with the button, a tap outside, or dragging it down
+const filtPanel = on => { $('dock').classList.toggle('fopen', on); $('btnFilt').classList.toggle('on', on); };
+$('btnFilt').onclick = () => filtPanel(!$('dock').classList.contains('fopen'));
+document.addEventListener('pointerdown', e => { if ($('dock').classList.contains('fopen') && !$('dock').contains(e.target) && !$('fmodal').contains(e.target)) filtPanel(false); }, true);
 refreshFilterText();
-function showDock() { $('dock').classList.remove('hide'); document.body.classList.add('docked'); }
+function showDock() { filtPanel(false); $('dock').classList.remove('hide'); document.body.classList.add('docked'); }
 $('reportBtn').onclick = () => { if (!active) return; $('rTitle').textContent = 'Report and block ' + active.name; document.querySelectorAll('input[name=rr]').forEach(i => i.checked = false); $('rDo').disabled = true; $('rmodal').classList.add('open'); };
 document.querySelectorAll('input[name=rr]').forEach(i => i.onchange = () => { $('rDo').disabled = false; });
 $('rCancel').onclick = () => $('rmodal').classList.remove('open');
@@ -2287,7 +2316,7 @@ const layers = [
 ];
 const lblPool = { clabel: [], 'clabel city': [] };
 const viewFocus = () => S.explore ? camPos.clone().normalize() : S.p;
-const uiFree = (x, y, w, W, H) => y > 165 && y < H - (document.body.classList.contains('docked') ? 285 : 24) && x - w / 2 > 4 && x + w / 2 < W - 4;
+const uiFree = (x, y, w, W, H) => y > 165 && y < H - (document.body.classList.contains('docked') ? 140 : 24) && x - w / 2 > 4 && x + w / 2 < W - 4;
 function refreshLayer(L, camAlt, focus, camDir, horizon) {
   // every item that is on the visible side of the globe and inside the screen, most important first
   const list = [], W = innerWidth, H = innerHeight;
@@ -2890,6 +2919,7 @@ function openLockSheet(c, name) {
 $('lsOk').onclick = () => $('lockSheet').classList.remove('open');
 swipeDown(document.querySelector('#cmodal .sh'), document.querySelector('#cmodal .sh'), () => { $('cmodal').classList.remove('open'); cmFor = null; });
 swipeDown(document.querySelector('#lockSheet .sh'), document.querySelector('#lockSheet .sh'), () => $('lockSheet').classList.remove('open'));
+swipeDown(document.querySelector('#fpanel .grab'), $('fpanel'), () => filtPanel(false));
 $('lockSheet').addEventListener('click', e => { if (e.target === $('lockSheet')) $('lockSheet').classList.remove('open'); });
 $('snapBtn').onclick = () => {
   const b = $('snapBtn'), cv = chatView; if (!cv || !active || !active.real) return;

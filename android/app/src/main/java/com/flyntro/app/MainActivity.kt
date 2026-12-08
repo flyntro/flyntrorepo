@@ -84,7 +84,7 @@ class MainActivity : ComponentActivity() {
      *  so one swipe up leaves the app. "Full screen" in the account panel hides both. */
     private var navInsetDp = 0f; private var dockShown = false
     /** country / city names keep clear of the dock (about 285 dp with its margin) while it is shown */
-    private fun updateLabelBottom() { globe.renderer.bottomDp = navInsetDp + if (dockShown) 285f else 24f }
+    private fun updateLabelBottom() { globe.renderer.bottomDp = navInsetDp + if (dockShown) 140f else 24f }
 
     fun immersive() {
         val c = WindowInsetsControllerCompat(window, window.decorView)

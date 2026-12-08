@@ -22,6 +22,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.ImeAction
@@ -49,6 +51,7 @@ fun AppScreen(m: AppModel) {
             Hud(m)
             AnimatedVisibility(!m.inFlight, enter = fadeIn(tween(350)), exit = fadeOut(tween(350))) { StatusChips(m) }
         }
+        if (m.filtPanel && m.dockShown) Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { m.filtPanel = false } })   // a tap outside closes the Filters panel
         AnimatedVisibility(m.dockShown && m.phase == "app", Modifier.align(Alignment.BottomCenter),
             enter = slideInVertically(tween(350)) { it * 14 / 10 } + fadeIn(tween(350)), exit = slideOutVertically(tween(350)) { it * 14 / 10 } + fadeOut(tween(350))) { Dock(m) }
         PinchHint(m)
@@ -113,37 +116,89 @@ fun Chip(icon: String, text: String, small: Boolean) {
 
 @Composable
 fun Dock(m: AppModel) {
-    Column(Modifier.navigationBarsPadding().padding(bottom = 14.dp).widthIn(max = 420.dp).fillMaxWidth(0.94f), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        // TEST (demo flight, temporary): a small chip just above the dock on the right
-        Box(Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0xCC0B1626)).dashedBorder(12.dp).tap { m.fly(true) }.padding(horizontal = 16.dp, vertical = 8.dp)) {
+    // bottom bar (owner, idea 10 + round FLY idea 7): Chats left, round FLY raised in the middle, Filters right; Filters slides a panel up
+    LaunchedEffect(m.flyBusy) { if (m.flyBusy) m.filtPanel = false }
+    val sw = rememberSwipeDown(m.filtPanel) { m.filtPanel = false }
+    Column(Modifier.navigationBarsPadding().padding(bottom = 14.dp).widthIn(max = 420.dp).fillMaxWidth(0.94f), horizontalAlignment = Alignment.End) {
+        // TEST (demo flight, temporary): a small chip above the bar on the right
+        if (!m.filtPanel) Box(Modifier.padding(bottom = 34.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xCC0B1626)).dashedBorder(12.dp).tap { m.fly(true) }.padding(horizontal = 16.dp, vertical = 8.dp)) {
             Text("TEST", style = Ui.sans(12.sp, 800, Color(0xFFD8EDFF), 1.4.sp))
         }
-        Column(Modifier.fillMaxWidth().eatTouches().glass().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("WHO DO YOU WANT TO MEET?", style = Ui.sans(10.sp, 400, Ui.muted, 1.6.sp), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-            Toggle3(listOf(Triple("f", "Women", "female"), Triple("m", "Men", "male"), Triple("all", "Everyone", "globe")), m.pref,
-                { k -> when (k) { "f" -> Color(0x33FF6FA8) to Ui.pink; "m" -> Color(0x334389FF) to Ui.acc2; else -> Color(0x2254E1FF) to Ui.acc } }) { m.choosePref(it) }
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0x0CFFFFFF)).border(1.dp, Ui.line, RoundedCornerShape(12.dp)).tap { m.filtersOpen = true }.padding(horizontal = 12.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
-                Ic("sliders", 16.dp, Color(0xFFD8EDFF)); Spacer(Modifier.width(8.dp))
-                Column(Modifier.weight(1f)) {
-                    Text("Age and countries", style = Ui.sans(13.sp, 700, Color(0xFFD8EDFF)))
-                    Text(m.filterSummary, style = Ui.sans(11.5.sp, 500, Ui.muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.height(IntrinsicSize.Min)) {
-                if (m.flyBusy) FlyButton("Searching…", "search", Modifier.weight(1f).fillMaxHeight(), small = "tap to stop", pulse = true) { m.fly(false) }
-                else FlyButton("FLY", "plane", Modifier.weight(1f).fillMaxHeight()) { m.fly(false) }
-                // chats: a narrow square next to FLY (moved down from the top bar)
-                Box(Modifier.width(64.dp).fillMaxHeight()) {
-                    Box(Modifier.fillMaxSize().clip(RoundedCornerShape(15.dp)).background(Color(0x12FFFFFF)).border(1.dp, Ui.line, RoundedCornerShape(15.dp)).tap { m.openChatsList() }, contentAlignment = Alignment.Center) {
-                        Ic("chat", 24.dp, Color(0xFFDCEFFF))
+        AnimatedVisibility(m.filtPanel, enter = slideInVertically(tween(380, easing = androidx.compose.animation.core.CubicBezierEasing(.2f, .9f, .25f, 1f))) { it } + fadeIn(tween(250)),
+            exit = slideOutVertically(tween(280)) { it } + fadeOut(tween(200))) {
+            Column(Modifier.padding(bottom = 28.dp).swipeDownMove(sw).fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Color(0xF50B1626)).border(1.dp, Color(0x14FFFFFF), RoundedCornerShape(26.dp)).eatTouches()
+                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(Modifier.fillMaxWidth().height(22.dp).swipeDownGrip(sw), contentAlignment = Alignment.Center) { Box(Modifier.size(40.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x30FFFFFF))) }
+                Text("INTERESTED IN", style = Ui.sans(10.sp, 400, Ui.muted, 1.6.sp))
+                Toggle3(listOf(Triple("f", "Women", "female"), Triple("m", "Men", "male"), Triple("all", "Everyone", "globe")), m.pref,
+                    { k -> when (k) { "f" -> Color(0x33FF6FA8) to Ui.pink; "m" -> Color(0x334389FF) to Ui.acc2; else -> Color(0x2254E1FF) to Ui.acc } }) { m.choosePref(it) }
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0x0CFFFFFF)).border(1.dp, Ui.line, RoundedCornerShape(12.dp)).tap { m.filtersOpen = true }.padding(horizontal = 12.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Ic("sliders", 16.dp, Color(0xFFD8EDFF)); Spacer(Modifier.width(8.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("Age and countries", style = Ui.sans(13.sp, 700, Color(0xFFD8EDFF)))
+                        Text(m.filterSummary, style = Ui.sans(11.5.sp, 500, Ui.muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    if (m.unreadCount > 0) Box(Modifier.align(Alignment.TopEnd).offset(5.dp, (-5).dp).defaultMinSize(18.dp, 18.dp).clip(RoundedCornerShape(9.dp)).background(Ui.pink).padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
-                        Text("${m.unreadCount}", style = Ui.sans(10.sp, 800, Color.White))
-                    }
+                    Ic("chev", 16.dp, Color(0xFF4D6683))
                 }
             }
         }
+        Box(Modifier.fillMaxWidth().height(70.dp)) {
+            Row(Modifier.fillMaxSize().clip(RoundedCornerShape(35.dp)).background(Color(0xEE0B1626)).border(1.dp, Color(0x14FFFFFF), RoundedCornerShape(35.dp)).eatTouches().padding(horizontal = 18.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                DockBtn("chat", "Chats", false, m.unreadCount) { m.openChatsList() }
+                DockBtn("sliders", "Filters", m.filtPanel, 0) { m.filtPanel = !m.filtPanel }
+            }
+            RoundFly(m.flyBusy, Modifier.align(Alignment.TopCenter).offset(y = (-21).dp)) { m.fly(false) }
+        }
     }
+}
+
+@Composable
+internal fun DockBtn(icon: String, label: String, on: Boolean, badge: Int, onClick: () -> Unit) {
+    val c = if (on) Ui.acc else Color(0xFFCFE0F0)
+    Box(Modifier.clip(RoundedCornerShape(14.dp)).tap(onClick = onClick).padding(horizontal = 12.dp, vertical = 6.dp)) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Ic(icon, 22.dp, c); Spacer(Modifier.height(3.dp)); Text(label, style = Ui.sans(11.sp, 600, c))
+        }
+        if (badge > 0) Box(Modifier.align(Alignment.TopEnd).offset(6.dp, (-4).dp).defaultMinSize(18.dp, 18.dp).clip(RoundedCornerShape(9.dp)).background(Ui.accGrad).padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
+            Text("$badge", style = Ui.sans(10.5.sp, 800, Color(0xFF04121F)))
+        }
+    }
+}
+
+/** round FLY (idea 7): two calm rings around it; tapped, the rings fade away and, while searching, waves run out of the button nonstop; the label says STOP */
+@Composable
+fun RoundFly(busy: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val ringA by animateFloatAsState(if (busy) 0f else 1f, tween(350), label = "ra")
+    val acc = Color(0xFF28D3FF)
+    Box(modifier.requiredSize(88.dp)) {
+    if (busy) FlyWaves(acc)
+    Box(Modifier.fillMaxSize().drawBehind {
+        val r = size.minDimension / 2; val c = center
+        if (ringA > 0f) {
+            val s = 1f + (1f - ringA) * .35f
+            drawCircle(acc.copy(alpha = .4f * ringA), (r + 10.dp.toPx()) * s, c, style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
+            drawCircle(acc.copy(alpha = .16f * ringA), (r + 22.dp.toPx()) * s, c, style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
+        }
+    }.shadow(14.dp, CircleShape, ambientColor = Color(0xFF259BFF), spotColor = Color(0xFF259BFF)).clip(CircleShape)
+        .background(Brush.linearGradient(listOf(Color(0xFF5FF0FF), Color(0xFF3A6DFF)))).tap(onClick = onClick), contentAlignment = Alignment.Center) {
+        Text(if (busy) "STOP" else "FLY", style = androidx.compose.ui.text.TextStyle(fontFamily = Fonts.manrope, fontWeight = androidx.compose.ui.text.font.FontWeight(800), fontSize = if (busy) 16.sp else 19.sp, color = Color(0xFF04121F), letterSpacing = 3.sp), modifier = Modifier.padding(start = 3.dp))
+    }
+    }
+}
+
+/** waves that run out of the FLY button while searching (only composed while searching) */
+@Composable
+private fun BoxScope.FlyWaves(acc: Color) {
+    val inf = rememberInfiniteTransition(label = "wv")
+    val ph by inf.animateFloat(0f, 1f, infiniteRepeatable(tween(2400, easing = androidx.compose.animation.core.LinearEasing)), label = "ph")
+    Box(Modifier.matchParentSize().drawBehind {
+        val r = size.minDimension / 2
+        for (k in 0 until 3) {
+            val t = (ph + k / 3f) % 1f; val e = 1f - (1f - t) * (1f - t)   // ease out
+            drawCircle(acc.copy(alpha = .7f * (1f - t)), r * (1f + .9f * e), center, style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
+        }
+    })
 }
 
 fun Modifier.dashedBorder(r: Dp = 15.dp) = this.drawBehind {
@@ -153,7 +208,7 @@ fun Modifier.dashedBorder(r: Dp = 15.dp) = this.drawBehind {
 
 @Composable
 fun BoxScope.ToastView(m: AppModel) {
-    val bottom = if (m.chatOpen) 84.dp else if (m.dockShown) 306.dp else 26.dp
+    val bottom = if (m.chatOpen) 84.dp else if (m.dockShown) 140.dp else 26.dp
     AnimatedVisibility(m.toastOn, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().imePadding().padding(bottom = bottom, start = 16.dp, end = 16.dp),
         enter = fadeIn(tween(250)) + slideInVertically(tween(250)) { 20 }, exit = fadeOut(tween(250)) + slideOutVertically(tween(250)) { 20 }) {
         Row(Modifier.widthIn(max = 400.dp).clip(RoundedCornerShape(14.dp)).background(Ui.glass).border(1.dp, Color(0x6654D9FF), RoundedCornerShape(14.dp)).padding(horizontal = 15.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
