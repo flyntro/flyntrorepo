@@ -24,7 +24,7 @@
 </script>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261208184530';
+window.APP_VERSION='20261208200147';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -238,7 +238,10 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .item.held{background:#ffffff16}
 .sheet.left .send{display:none}.bubble.leftmsg{align-self:center;background:#ff8a8a14;border:1px solid #ff8a8a44;color:#ffc9c9;font-size:12.5px;border-radius:12px;padding:8px 12px;margin-top:6px}
 .cmenu .btn{justify-content:center;gap:10px;width:100%}.cmenu .btn svg{width:18px;height:18px}
-.copts{border-radius:16px;background:#ffffff08;border:1px solid #ffffff10;overflow:hidden;margin-bottom:12px}.copt{display:flex;align-items:center;gap:12px;width:100%;padding:13px 16px;border:0;border-bottom:1px solid #ffffff0a;background:none;color:#e8f1fb;font:500 15px "DM Sans",sans-serif;text-align:left}.copt:last-child{border-bottom:0}.copt svg{width:19px;height:19px;color:#28d3ff;flex:none}.copt.danger,.copt.danger svg{color:#ff8a8a}
+.lsheet .sh.cmenu{text-align:left;max-height:88vh;overflow:auto;padding-bottom:calc(14px + env(safe-area-inset-bottom))}   /* chat menu = sheet from below (owner chose idea 1, 2026-12-08) */
+.cwho{display:flex;gap:12px;align-items:center;padding-bottom:12px;border-bottom:1px solid #ffffff0c}.cwho .av{width:46px;height:46px;flex:none}.cwho h3{margin:0;font:800 16px Manrope,sans-serif}.cwho p{margin:2px 0 0;font-size:12.5px;color:#8aa0b8;line-height:1.4}
+#cConf{margin-top:14px}
+.copts{margin:2px 0 0}.copt{display:flex;align-items:center;gap:13px;width:100%;padding:14px 4px;border:0;border-bottom:1px solid #ffffff0a;background:none;color:#e8f1fb;font:500 15px "DM Sans",sans-serif;text-align:left}.copt:last-child{border-bottom:0}.copt svg{width:19px;height:19px;color:#28d3ff;flex:none}.copt.danger,.copt.danger svg{color:#ff8a8a}
 .crow .pinI,.crow .muI{width:13px;height:13px;color:#6f86a0;flex:none}.cbadge.dot{min-width:10px;width:10px;height:10px;padding:0}
 .gunf{margin-top:14px;align-self:flex-start;background:transparent;border:1px solid #ff7a7a66;color:#ffbcbc;border-radius:12px;padding:9px 14px;font:600 13px "DM Sans";display:flex;align-items:center;gap:8px}.gunf svg{width:16px;height:16px}
 .item{display:flex;align-items:center;gap:10px;padding:9px;border-radius:12px;background:#ffffff08;margin-bottom:6px;width:100%;text-align:left}
@@ -466,11 +469,10 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active,.tes
 </div></div>
 <div class="sview" id="sview"><div class="simg" id="sImg"><div class="sbar"><i id="sBarI"></i></div><div class="swm" id="sWm"></div><div class="shid">The photo is hidden while Flyntro is not on screen.</div>
   <div class="stop"><span id="sLeft"></span><button class="x" id="sClose" title="Close"><i data-i="x"></i></button></div></div></div>
-<div class="rmodal" id="cmodal"><div class="rbox cmenu">
-  <h3 id="cTitle"></h3>
-  <p id="cText"></p>
+<div class="lsheet" id="cmodal"><div class="sh cmenu"><div class="grab"></div>
+  <div class="cwho"><div class="av" id="cAv"></div><div style="min-width:0"><h3 id="cTitle"></h3><p id="cText"></p></div></div>
   <div id="cPick" class="copts"></div>
-  <div class="row"><button class="btn" id="cCancel">Cancel</button><button class="btn danger" id="cDo" hidden>Delete</button></div>
+  <div class="row" id="cConf"><button class="btn" id="cCancel">Cancel</button><button class="btn danger" id="cDo" hidden>Delete</button></div>
 </div></div>
 <div class="rmodal" id="rmodal"><div class="rbox">
   <h3 id="rTitle">Report and block</h3>
@@ -1906,7 +1908,7 @@ function chatMenu(p, c, step, r) {
     $('cPick').innerHTML = o.map(([ic, l, a, cl]) => '<button class="copt' + (cl ? ' ' + cl : '') + '" type="button" data-a="' + a + '">' + icon(ic) + '<span>' + l + '</span></button>').join('');
   }
   $('cTitle').textContent = !step ? p.name : step === 'del' ? (p.real ? 'Leave this chat?' : 'Delete this chat?') : 'Unfriend ' + p.name + '?';
-  $('cPick').hidden = !!step; $('cDo').hidden = !step;
+  $('cPick').hidden = !!step; $('cDo').hidden = !step; $('cConf').hidden = !step; setAv($('cAv'), p);
   const after = gone ? '' : ' ' + p.name + ' will see that you left the chat and can no longer write to you. FLY won\'t connect you two again for 24 hours.';
   $('cText').textContent = !step ? (p.city ? p.city + (p.country ? ', ' + p.country : '') : '')
     : !p.real ? 'The chat with ' + p.name + ' will be deleted.'
@@ -2814,6 +2816,7 @@ function openLockSheet(c, name) {
   $('lockSheet').classList.add('open');
 }
 $('lsOk').onclick = () => $('lockSheet').classList.remove('open');
+swipeDown(document.querySelector('#cmodal .sh'), document.querySelector('#cmodal .sh'), () => { $('cmodal').classList.remove('open'); cmFor = null; });
 swipeDown(document.querySelector('#lockSheet .sh'), document.querySelector('#lockSheet .sh'), () => $('lockSheet').classList.remove('open'));
 $('lockSheet').addEventListener('click', e => { if (e.target === $('lockSheet')) $('lockSheet').classList.remove('open'); });
 $('snapBtn').onclick = () => {

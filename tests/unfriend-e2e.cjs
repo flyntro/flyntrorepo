@@ -79,7 +79,7 @@ const bubbles = p => p.evaluate(() => [...document.querySelectorAll('#messages .
     check(!(await a.evaluate(() => document.getElementById('sheet').classList.contains('open'))), 'holding did not open the chat');
     check(!(await a.isVisible('#cPick [data-a=unf]')) && await a.isVisible('#cPick [data-a=del]'), 'not a friend: Delete chat but no Unfriend in the menu');
     await shot(a, 'menu-notfriend');
-    await a.click('#cCancel');
+    await a.mouse.click(210, 40); await a.waitForTimeout(400);   // (tap outside the sheet closes it)
     // add as friend, then Unfriend shows (menu + profile view in the chat)
     await a.click('#chatList .crow'); await a.waitForSelector('#sheet.open'); await sleep(600);
     await a.click('#addFriend'); await sleep(300);

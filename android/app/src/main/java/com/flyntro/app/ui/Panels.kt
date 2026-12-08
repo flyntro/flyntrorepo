@@ -659,49 +659,67 @@ fun Gallery(m: AppModel) {
 }
 
 /** press and hold a chat: Delete chat / Unfriend, then a short confirmation */
+/** press and hold a chat: a sheet from below (owner chose idea 1, 2026-12-08) with the person on top and the options; drag down to close */
 @Composable
-fun ChatMenuModal(m: AppModel) {
-    val cm = m.chatMenu ?: return; val p = cm.p
-    androidx.activity.compose.BackHandler { m.chatMenu = null }
-    val after = if (m.chatGone(p)) "" else " ${p.name} will see that you left the chat and can no longer write to you. FLY won't connect you two again for 24 hours."
-    Modal({ m.chatMenu = null }) {
-        Text(when (cm.step) { "" -> p.name; "del" -> if (p.real) "Leave this chat?" else "Delete this chat?"; else -> "Unfriend ${p.name}?" }, style = Ui.grotesk(17.sp))
-        Text(when {
-            cm.step.isEmpty() -> if (p.city.isNotEmpty()) p.city + (if (p.country.isNotEmpty()) ", " + p.country else "") else ""
-            !p.real -> "The chat with ${p.name} will be deleted."
-            cm.step == "del" -> "The chat with ${p.name} will be deleted for you.$after"
-            else -> "${p.name} will be removed from your friends and you leave the chat.$after"
-        }, style = Ui.sans(12.5.sp, 400, Ui.soft).copy(lineHeight = 19.sp))
-        if (cm.step.isEmpty()) {
-            val r = cm.r; val fr = m.isFriendOf(p); val gone = m.chatGone(p); val s = m.store
-            val opts = ArrayList<Triple<String, String, String>>()   // icon, label, action
-            opts.add(Triple("user", "View profile", "view"))
-            opts.add(Triple("tack", if (r?.pin == true) "Unpin" else "Pin to top", "pin"))
-            opts.add(if (r?.new == true) Triple("check", "Mark as read", "read") else Triple("chat", "Mark as unread", "unread"))
-            if (p.real) opts.add(if (s?.muted?.contains(p.id) == true) Triple("bell", "Turn on alerts", "mute") else Triple("bellx", "Mute alerts", "mute"))
-            if (!fr && !gone) opts.add(Triple("plus", "Add friend", "friend"))
-            opts.add(Triple("flag", "Report and block", "report"))
-            opts.add(Triple("trash", "Delete chat", "del"))
-            if (fr) opts.add(Triple("userx", "Unfriend", "unf"))   // only people added with "Add friend"
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0x08FFFFFF)).border(1.dp, Color(0x10FFFFFF), RoundedCornerShape(16.dp))) {
+fun BoxScope.ChatMenuModal(m: AppModel) {
+    val open = m.chatMenu != null
+    var last by remember { mutableStateOf<AppModel.ChatMenu?>(null) }
+    if (m.chatMenu != null) last = m.chatMenu
+    val sw = rememberSwipeDown(open) { m.chatMenu = null }
+    if (open) androidx.activity.compose.BackHandler { m.chatMenu = null }
+    AnimatedVisibility(open, Modifier.matchParentSize(), enter = fadeIn(tween(250)), exit = fadeOut(tween(250))) {
+        Box(Modifier.fillMaxSize().background(Color(0xAA000000)).pointerInput(Unit) { detectTapGestures { m.chatMenu = null } })
+    }
+    AnimatedVisibility(open, Modifier.align(Alignment.BottomCenter), enter = slideInVertically(tween(300)) { it }, exit = slideOutVertically(tween(250)) { it }) {
+        val cm = last ?: return@AnimatedVisibility; val p = cm.p
+        val after = if (m.chatGone(p)) "" else " ${p.name} will see that you left the chat and can no longer write to you. FLY won't connect you two again for 24 hours."
+        val shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+        Column(Modifier.widthIn(max = 480.dp).fillMaxWidth().swipeDownMove(sw).swipeDownGrip(sw).clip(shape).background(Color(0xFF0B1626))
+            .border(1.dp, Color(0x5528D3FF), shape).eatTouches().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 14.dp)) {
+            Box(Modifier.align(Alignment.CenterHorizontally).size(40.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF24364D)))
+            Spacer(Modifier.height(12.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Avatar(p, 46.dp); Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(when (cm.step) { "" -> p.name; "del" -> if (p.real) "Leave this chat?" else "Delete this chat?"; else -> "Unfriend ${p.name}?" },
+                        style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 16.sp, color = Ui.text), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    val sub = when {
+                        cm.step.isEmpty() -> if (p.city.isNotEmpty()) p.city + (if (p.country.isNotEmpty()) ", " + p.country else "") else ""
+                        !p.real -> "The chat with ${p.name} will be deleted."
+                        cm.step == "del" -> "The chat with ${p.name} will be deleted for you.$after"
+                        else -> "${p.name} will be removed from your friends and you leave the chat.$after"
+                    }
+                    if (sub.isNotEmpty()) Text(sub, style = Ui.sans(12.5.sp, 400, Color(0xFF8AA0B8)).copy(lineHeight = 17.sp), modifier = Modifier.padding(top = 2.dp))
+                }
+            }
+            Spacer(Modifier.height(12.dp)); Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x0CFFFFFF)))
+            if (cm.step.isEmpty()) {
+                val r = cm.r; val fr = m.isFriendOf(p); val gone = m.chatGone(p); val s = m.store
+                val opts = ArrayList<Triple<String, String, String>>()   // icon, label, action
+                opts.add(Triple("user", "View profile", "view"))
+                opts.add(Triple("tack", if (r?.pin == true) "Unpin" else "Pin to top", "pin"))
+                opts.add(if (r?.new == true) Triple("check", "Mark as read", "read") else Triple("chat", "Mark as unread", "unread"))
+                if (p.real) opts.add(if (s?.muted?.contains(p.id) == true) Triple("bell", "Turn on alerts", "mute") else Triple("bellx", "Mute alerts", "mute"))
+                if (!fr && !gone) opts.add(Triple("plus", "Add friend", "friend"))
+                opts.add(Triple("flag", "Report and block", "report"))
+                opts.add(Triple("trash", "Delete chat", "del"))
+                if (fr) opts.add(Triple("userx", "Unfriend", "unf"))   // only people added with "Add friend"
                 opts.forEachIndexed { i, (ic, label, a) ->
                     val danger = a == "report" || a == "del" || a == "unf"; val col = if (danger) Color(0xFFFF8A8A) else Ui.text
-                    Row(Modifier.fillMaxWidth().tap { if (a == "del" || a == "unf") m.chatMenu = AppModel.ChatMenu(p, a, r) else m.chatMenuOpt(a) }.padding(horizontal = 16.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Ic(ic, 19.dp, if (danger) col else Color(0xFF28D3FF)); Spacer(Modifier.width(12.dp))
+                    Row(Modifier.fillMaxWidth().tap { if (a == "del" || a == "unf") m.chatMenu = AppModel.ChatMenu(p, a, r) else m.chatMenuOpt(a) }.padding(horizontal = 4.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Ic(ic, 19.dp, if (danger) col else Color(0xFF28D3FF)); Spacer(Modifier.width(13.dp))
                         Text(label, style = Ui.sans(15.sp, 500, col))
                     }
                     if (i < opts.lastIndex) Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x0AFFFFFF)))
                 }
+            } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 14.dp)) {
+                Btn("No", Modifier.weight(1f)) { m.chatMenu = null }
+                Btn("Yes", Modifier.weight(1f), danger = true) { m.chatMenuDo() }
             }
-            Btn("Cancel", Modifier.fillMaxWidth()) { m.chatMenu = null }
-        } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
-            Btn("No", Modifier.weight(1f)) { m.chatMenu = null }
-            Btn("Yes", Modifier.weight(1f), danger = true) { m.chatMenuDo() }
         }
     }
 }
 
-/** before sending a chat photo: preview, how many seconds it stays on their screen, send */
 @Composable
 fun SnapSend(m: AppModel) {
     val d = m.snapDraft ?: return
