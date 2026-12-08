@@ -373,7 +373,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     /** "Online": the freshest of the person's profile (lastSeen), their "seen" time in this chat and their last message */
     fun isOnline(p: Person): Boolean {
         if (p.demo) return true
-        if (!showOnline) return false   // ("Show when I'm online" off: you don't see it for others either)
+        if (!showOnline) return false   // ("Online status" off: you don't see it for others either)
         var t = p.seen; val d = if (uid != null) realChats[chatIdOf(p.uid)]?.d else null
         if (d != null) { t = maxOf(t, ChatDoc.tms((d["seen"] as? Map<*, *>)?.get(p.uid))); if (d["lastFrom"] == p.uid) t = maxOf(t, ChatDoc.msgTime(d)) }
         return Clock.now() - t < ONLINE_MS
@@ -640,7 +640,7 @@ class AppModel(val act: MainActivity) : WorldUi {
 
     /** "last active" for chat headers: written at most every 20 minutes, and only while the app is on screen */
     private fun presence() {
-        if (me == null || !visible || !showOnline) return   // ("Show when I'm online" off in Settings: no "last active" time)
+        if (me == null || !visible || !showOnline) return   // ("Online status" off in Settings: no "last active" time)
         val sp = Store.global(act); val k = "flyntro_seen_$uid"; val t = System.currentTimeMillis()
         if (t - sp.getLong(k, 0L) < PRESENCE_EVERY) return
         sp.edit().putLong(k, t).apply()

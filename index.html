@@ -1696,7 +1696,7 @@ function flagImg(country) { const c = ISO[country]; return c ? ' <img class="fla
 // "Online": the freshest of the person's profile (lastSeen), their "seen" time in this chat and their last message
 function isOnline(p) {
   if (p.demo) return true;
-  if (!PREF.online()) return false;   // ("Show when I'm online" off in Settings: you don't see it for others either)
+  if (!PREF.online()) return false;   // ("Online status" off in Settings: you don't see it for others either)
   const c = realChats.get(chatIdOf(p.uid)), d = c && c.d; let t = p.seen || 0;
   if (d) { t = Math.max(t, tms(d.seen && d.seen[p.uid])); if (d.lastFrom === p.uid) t = Math.max(t, msgTime(d)); }
   return nowMs() - t < ONLINE_MS;
@@ -2299,9 +2299,9 @@ function renderSettings() {
   h += group('Account', [row('mail', 'Email', '<span class="v">' + esc(SESSION.email || '') + '</span>'),
     pwd ? row('key', 'Change password', nav(), 'pw', 'We email you a link to set a new one') : row('google', 'Signed in with Google', ''),
     row('out', 'Log out', nav(), 'logout')]);
-  h += group('Meeting people', [row('users', 'Who to meet', seg('pref', [['f', 'Women'], ['m', 'Men'], ['all', 'All']], save.pref || 'all')),
+  h += group('Meeting people', [row('users', 'Interested in', seg('pref', [['f', 'Women'], ['m', 'Men'], ['all', 'All']], save.pref || 'all')),
     row('sliders', 'Age range', nav((f.ageMin || 18) + '–' + (f.ageMax || 99)), 'filters'), row('globe', 'Countries', nav(countries), 'filters')]);
-  h += group('Privacy', [row('eye', 'Show when I\'m online', sw('online', PREF.online())), row('ticks', 'Read receipts', sw('receipts', PREF.receipts())),
+  h += group('Privacy', [row('eye', 'Online status', sw('online', PREF.online())), row('ticks', 'Read receipts', sw('receipts', PREF.receipts())),
     row('ban', 'Blocked people', nav(nBlocked || 'None'), 'blocked')], 'If you turn these off, you also won\'t see them for other people.');
   h += group('Notifications', [row('bell', 'New message alerts', sw('alerts', PREF.alerts()), '', 'While Flyntro is open'), row('vib', 'Vibrate', sw('vibrate', PREF.vibrate()))]);
   h += group('Display', [row('clock', 'Clock', seg('clock', [['12', '12h'], ['24', '24h']], PREF.clock24() ? '24' : '12')), row('ruler', 'Distance', seg('km', [['mi', 'mi'], ['km', 'km']], PREF.km() ? 'km' : 'mi')),
@@ -2543,7 +2543,7 @@ function onChats(snap) {
   showUnread();
 }
 function presence() {   // "last active" for chat headers: written at most every 20 minutes, and only while the app is on screen
-  if (!me || !fb || document.hidden || !PREF.online()) return;   // (Settings: "Show when I'm online" off = no "last active" time)
+  if (!me || !fb || document.hidden || !PREF.online()) return;   // (Settings: "Online status" off = no "last active" time)
   const k = 'flyntro_seen_' + SESSION.uid, t = Date.now(); if (t - LS.get(k, 0) < PRESENCE_EVERY) return; LS.set(k, t);
   fb.updateDoc(fb.doc(fb.db, 'users', SESSION.uid), { lastSeen: fb.serverTimestamp() }).catch(e => console.warn('presence', e));
 }

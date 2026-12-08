@@ -338,12 +338,12 @@ private fun SettingsBody(m: AppModel) {
         SRow("out", "Log out") { m.logout() }
     }
     SGroup("Meeting people") {
-        SRow("users", "Who to meet", right = { SSeg(listOf("f" to "Women", "m" to "Men", "all" to "All"), m.pref) { m.choosePref(it) } })
+        SRow("users", "Interested in", right = { SSeg(listOf("f" to "Women", "m" to "Men", "all" to "All"), m.pref) { m.choosePref(it) } })
         SRow("sliders", "Age range", value = "${f.ageMin}\u2013${f.ageMax}") { m.filtersOpen = true }
         SRow("globe", "Countries", value = when (f.mode) { "only" -> "Only ${f.countries.size}"; "except" -> "All but ${f.countries.size}"; else -> "All" }) { m.filtersOpen = true }
     }
     SGroup("Privacy", note = "If you turn these off, you also won't see them for other people.") {
-        SRow("eye", "Show when I'm online", right = { SSwitch(m.showOnline) }) { m.setting("online", !m.showOnline) }
+        SRow("eye", "Online status", right = { SSwitch(m.showOnline) }) { m.setting("online", !m.showOnline) }
         SRow("ticks", "Read receipts", right = { SSwitch(m.receipts) }) { m.setting("receipts", !m.receipts) }
         val nb = remember(m.blockedOpen) { m.store?.blocked?.size ?: 0 }
         SRow("ban", "Blocked people", value = if (nb > 0) nb.toString() else "None") { m.openBlocked() }
