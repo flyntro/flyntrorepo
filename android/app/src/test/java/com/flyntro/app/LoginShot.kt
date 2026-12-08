@@ -27,7 +27,7 @@ import java.io.File
 class LoginShot {
     @Test fun shot() {
         val a = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
-        Fonts.init(a.assets)
+        Fonts.init(a.assets); println("LS start")
         a.getSharedPreferences("flyntro", 0).edit().putString("geo_cc", "XK").commit()
         a.setContent {
             Box(Modifier.fillMaxSize()) {
@@ -44,7 +44,7 @@ class LoginShot {
         }
         repeat(6) { ShadowLooper.idleMainLooper(); Thread.sleep(300) }
         ShadowLooper.idleMainLooper(1500, java.util.concurrent.TimeUnit.MILLISECONDS)
-        val v = a.window.decorView
+        println("LS idle done"); val v = a.window.decorView
         val bm = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
         v.draw(Canvas(bm))
         File("build/login.png").outputStream().use { bm.compress(Bitmap.CompressFormat.PNG, 100, it) }
