@@ -322,6 +322,20 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .overlay.hide{opacity:0;pointer-events:none}
 .overlay.solid{background:radial-gradient(ellipse at 50% 28%,#0b2036,#030810 72%)}   /* opaque for everyone: the globe never shows behind the login or loading screen */
 .intro{max-width:400px;width:100%;text-align:center;display:flex;flex-direction:column;gap:12px}
+.overlay #loginEarth{display:none}
+.overlay.login{display:block;padding:0;overflow:auto;background:#030810}
+.overlay.login #loginEarth{display:block;position:fixed;inset:0;width:100%;height:100%;opacity:0;transition:opacity 1.2s}.overlay.login #loginEarth.on{opacity:1}
+.overlay.login .intro{position:relative;margin:0 auto;min-height:100%;max-width:440px;padding:calc(54px + env(safe-area-inset-top)) 22px calc(18px + env(safe-area-inset-bottom));gap:0}
+.overlay.login .intro .wm svg{width:200px;height:59px}
+.overlay.login #introP{margin-top:6px;color:#b5c6d8;font-size:14px;text-shadow:0 1px 6px #000}
+.overlay.login .auth{margin-top:auto;padding-top:min(30vh,240px);gap:12px}
+.overlay.login .legal{margin-top:14px}
+.uf{display:flex;align-items:center;gap:11px;border-bottom:1px solid #2c4566;transition:border-color .2s;cursor:text}.uf:focus-within{border-color:var(--acc)}
+.uf .ic{width:18px;height:18px;color:#5d7590;flex:none}.uf:focus-within .ic{color:var(--acc)}
+.auth .uf input{flex:1;min-width:0;background:none!important;border:0!important;border-radius:0!important;padding:13px 0!important;font-size:16px;color:#e8f1fb}
+.auth .fgt{text-align:right;text-decoration:none;margin-top:-4px}
+.auth .fly{margin-top:4px}.overlay.login .auth .fly.dim{opacity:1;filter:saturate(.7) brightness(.8)}
+.aswitch{text-align:center;font-size:13.5px;color:#8aa0b8}.aswitch button{color:#9fd8ff;font-weight:700;font-size:13.5px;padding:4px 2px}
 .intro .mark{width:60px;height:60px;border-radius:18px;margin:0 auto}.intro .mark .ic{width:32px;height:32px}
 .wm{display:flex;align-items:center;justify-content:center;margin:0 auto!important}.wm svg{display:block;width:240px;height:71px;flex:0 0 auto}
 .wm-s{height:42px;box-sizing:border-box;padding:0 4px;margin:0!important}.wm-s svg{width:100px;height:30px;overflow:visible;filter:drop-shadow(0 0 3px #000d) drop-shadow(0 1px 8px #000b)}
@@ -486,22 +500,22 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active,.tes
 </div></div>
 
 <div class="overlay solid" id="overlay">
+  <canvas id="loginEarth" aria-hidden="true"></canvas>
   <div class="intro">
     <h1 class="wm" role="img" aria-label="Flyntro"><svg viewBox="60 -1470 6602 1950" aria-hidden="true"><use href="#wmP"/></svg></h1>
-    <p id="introP">Fly around the globe and meet people from other countries. Chat, make friends, practice languages and share cultures. Tap FLY and your private jet takes you to someone new.</p>
+    <p id="introP">Meet the world from your window seat.</p>
     <div class="loader" id="loaderBox" hidden><div class="bar"><i></i></div></div>
     <div class="auth" id="authBox" hidden>
-      <div class="tabs"><button id="tabLogin" class="on" type="button">Log in</button><button id="tabSignup" type="button">Create account</button></div>
-      <input type="text" id="aName" placeholder="First name" maxlength="30" autocomplete="given-name" hidden>
-      <input type="email" id="aEmail" placeholder="Email" autocomplete="email" inputmode="email">
-      <input type="password" id="aPass" placeholder="Password (8+ characters)" autocomplete="current-password">
+      <label class="uf" id="aNameRow" hidden><i data-i="user"></i><input type="text" id="aName" placeholder="First name" maxlength="30" autocomplete="given-name"></label>
+      <label class="uf"><i data-i="mail"></i><input type="email" id="aEmail" placeholder="Email" autocomplete="email" inputmode="email"></label>
+      <label class="uf"><i data-i="lock"></i><input type="password" id="aPass" placeholder="Password" autocomplete="current-password"></label>
+      <button class="linkbtn fgt" id="aForgot" type="button">Forgot password?</button>
       <label class="chk" id="chkAgeRow" hidden><input type="checkbox" id="chkAge"><span>I confirm that I am <b>18 years old or older</b>.</span></label>
       <label class="chk" id="chkTermsRow" hidden><input type="checkbox" id="chkTerms"><span>I have read and agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of Service</a> and the <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>
       <div class="err" id="aErr" role="alert"></div>
       <button class="fly" id="aSubmit" type="button">LOG IN</button>
-      <button class="linkbtn" id="aForgot" type="button">Forgot password?</button>
-      <div class="or"><span>or</span></div>
       <button class="gbtn" id="aGoogle" type="button"><i data-i="google"></i>Continue with Google</button>
+      <div class="aswitch"><span id="swLogin">No account? <button id="tabSignup" type="button">Create one</button></span><span id="swSignup" hidden>Have an account? <button id="tabLogin" type="button">Log in</button></span></div>
     </div>
     <div id="loadmsg">Loading the 3D Earth…</div>
     <div class="legal" id="introLegal"><a href="terms.html" target="_blank" rel="noopener">Terms of Service</a>·<a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a></div>
@@ -687,6 +701,62 @@ const Auth = {
     LS.del('worldfly_v05_' + SESSION.uid); LS.del('flyntro_session');
   }
 };
+/* login page background: the Earth at night with country borders, turning very slowly; it starts over the visitor's own
+   country (from the Cloudflare trace of this connection, remembered on the device), Europe when there is no internet.
+   Lines: icons/earth-lines.bin (Int16: segment count, light count, then lon/lat x100), the same file as the Android asset. */
+const GEO_CENTERS = 'AF33.8,66;AL41.1,20.1;DZ28.2,2.6;AS-14.3,-170.7;AD42.5,1.6;AO-12.3,17.6;AI18.2,-63.1;AR-35.2,-65.2;AM40.3,44.9;AW12.5,-70;AU-25.6,134.4;AT47.6,14.1;AZ40.3,47.7;BS26.4,-77.3;BH26,50.5;BD23.9,90.2;BB13.2,-59.6;BY53.5,28;BE50.6,4.6;BZ17.2,-88.7;BJ9.6,2.3;BM32.3,-64.8;BT27.4,90.4;BO-16.7,-64.7;BA44.2,17.8;BW-22.2,23.8;BR-10.8,-53.1;BN4.5,114.6;BG42.8,25.2;BF12.3,-1.8;BI-3.4,29.9;KH12.7,104.9;CM5.7,12.7;CA57.9,-102.4;CF6.6,20.5;TD15.3,18.6;CL-35.7,-71.3;CN36.6,103.8;CO3.9,-73.1;KM-12.2,44.4;CG-0.8,15.2;CD-2.9,23.6;CR10,-84.2;CI7.6,-5.6;HR45.2,16.4;CU21.6,-78.9;CW12.2,-69;CY34.9,33;CZ49.7,15.3;DK56.2,9.4;DJ11.7,42.6;DM15.4,-61.4;DO18.9,-70.5;EC-1.4,-78.4;EG26.5,29.9;SV13.7,-88.9;GQ1.6,10.5;ER15.4,38.8;EE58.7,25.8;SZ-26.6,31.5;ET8.6,39.6;FK-51.7,-60.1;FJ-16.6,179.3;FI64.5,26.3;FR46.6,2.5;GA-0.6,11.8;GM13.5,-15.4;GE42.2,43.5;DE51.1,10.4;GH8,-1.2;GR39.5,22.6;GL74.7,-41.4;GD12.1,-61.7;GU13.4,144.8;GT15.7,-90.4;GG49.5,-2.6;GN10.4,-10.9;GW12.1,-14.9;GY4.8,-59;HT18.9,-72.7;HN14.8,-86.6;HK22.4,114.1;HU47.2,19.4;IS65,-18.6;IN22.9,79.6;ID-0.2,114;IR32.6,54.3;IQ33,43.7;IE53.2,-8.1;IM54.2,-4.5;IL31.5,35;IT43.5,12.1;JM18.2,-77.3;JP36.7,138;JE49.2,-2.1;JO31.2,36.8;KZ48.2,67.3;KE0.6,37.8;KI-2.8,-171.7;XK42.6,20.9;KW29.3,47.6;KG41.5,74.5;LA18.5,103.7;LV56.9,24.9;LB33.9,35.9;LS-29.6,28.2;LR6.5,-9.3;LY27,18;LI47.1,9.5;LT55.3,23.9;LU49.8,6.1;MG-19.4,46.7;MW-13.2,34.3;MY3.6,114.7;MV4.2,73.5;ML17.3,-3.5;MT35.9,14.4;MR20.3,-10.3;MU-20.3,57.6;MX23.9,-102.5;FM7.4,151.6;MD47.2,28.5;MC43.8,7.4;MN46.8,103.1;ME42.8,19.2;MS16.7,-62.2;MA29.8,-8.5;MZ-17.3,35.5;MM21.2,96.5;NA-22.1,17.2;NR-0.5,166.9;NP28.2,83.9;NL52.3,5.6;NC-21.3,165.5;NZ-44,170.5;NI12.8,-85;NE17.4,9.4;NG9.6,8.1;NU-19,-169.9;KP40.2,127.2;MK41.6,21.7;NO64.2,13.9;OM20.6,56.1;PK30,69.3;PW7.5,134.6;PS31.9,35.2;PA8.5,-80.1;PG-6.6,144.2;PY-23.2,-58.4;PE-9.2,-74.4;PH16,121.4;PL52.1,19.4;PT39.7,-8;PR18.2,-66.5;QA25.3,51.2;RO45.9,25;RU61,77.7;RW-2,29.9;SH-7.9,-14.4;LC13.9,-61;WS-13.9,-171.8;SM43.9,12.5;SA24.1,44.5;SN14.4,-14.5;RS44.2,20.8;SC-4.7,55.5;SL8.6,-11.8;SG1.4,103.8;SX18.1,-63.1;SK48.7,19.5;SI46.1,14.8;SB-8,159.2;SO4.8,45.7;ZA-29,25.2;KR36.5,127.9;SS7.3,30.2;ES40.4,-3.6;LK7.6,80.7;SD16,29.9;SR4.1,-55.9;SE62.8,16.7;CH46.8,8.2;SY35,38.5;TW23.8,121;TJ38.5,71;TZ-6.3,34.8;TH15.1,101;TL-8.8,125.9;TG8.5,1;TO-21.2,-175.2;TT10.4,-61.3;TN34.1,9.5;TR39,35.4;TM39.1,59.4;UG1.3,32.4;UA49.2,31.3;AE23.9,54.3;GB53.9,-2.5;US39.5,-99.1;UY-32.8,-56;UZ41.8,63.1;VU-15.2,166.8;VE7.1,-66.2;VN16.7,106.3;EH24.2,-12.2;YE15.9,47.5;ZM-13.5,27.8;ZW-19,29.9;AX60.2,20;AG17.1,-61.8;VG18.4,-64.6;CV16,-24;KY19.3,-81.3;CK-21.2,-159.8;FO62,-6.9;GF4,-53;PF-17.6,-149.4;GI36.1,-5.4;GP16.2,-61.6;MO22.2,113.5;MH7.1,171.2;MQ14.6,-61;YT-12.8,45.2;MP15.2,145.7;RE-21.1,55.5;BL17.9,-62.8;KN17.3,-62.7;MF18.1,-63.1;PM46.9,-56.3;VC13.2,-61.2;ST0.3,6.7;TK-9.2,-171.8;TC21.7,-71.8;TV-8.5,179.2;VA41.9,12.5;VI18.3,-64.9;WF-13.3,-176.2';
+function loginEarth() {
+  const cv = document.getElementById('loginEarth'); if (!cv || cv._on) return; cv._on = 1;
+  const g = cv.getContext('2d'); const D = Math.PI / 180;
+  let lon0 = 15, lat0 = 50, seg = null, lit = null, W = 0, H = 0, dpr = 1, stars = [];
+  const at = cc => { const m = GEO_CENTERS.match(new RegExp('(?:^|;)' + cc + '(-?[\\d.]+),(-?[\\d.]+)')); return m ? [+m[1], +m[2]] : null; };
+  let cc = ''; try { cc = localStorage.getItem('flyntro_cc') || ''; } catch (e) {}
+  const set = c => { const p = at(c); if (p) { lat0 = p[0]; lon0 = p[1]; } };
+  set(cc);
+  const trace = Promise.race([fetch('https://cloudflare.com/cdn-cgi/trace', { cache: 'no-store' }).then(r => r.text()).then(t => { const m = t.match(/loc=([A-Z]{2})/); if (m && at(m[1])) { if (!cc) set(m[1]); try { localStorage.setItem('flyntro_cc', m[1]); } catch (e) {} } }).catch(() => {}), new Promise(r => setTimeout(r, 2500))]);
+  const lines = fetch('icons/earth-lines.bin').then(r => r.arrayBuffer()).then(b => {
+    const a = new Int16Array(b), ns = a[0], nl = a[1];
+    const xyz = (lo, la) => [Math.cos(la * D) * Math.sin(lo * D), Math.sin(la * D), Math.cos(la * D) * Math.cos(lo * D)];
+    seg = new Float32Array(ns * 6); for (let i = 0; i < ns; i++) { const k = 2 + i * 4; seg.set(xyz(a[k] / 100, a[k + 1] / 100), i * 6); seg.set(xyz(a[k + 2] / 100, a[k + 3] / 100), i * 6 + 3); }
+    lit = new Float32Array(nl * 3); for (let i = 0; i < nl; i++) { const k = 2 + ns * 4 + i * 2; lit.set(xyz(a[k] / 100, a[k + 1] / 100), i * 3); }
+  }).catch(() => {});
+  const size = () => {
+    dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr;
+    let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    stars = Array.from({ length: 90 }, () => [rnd() * W, rnd() * H * .34, rnd()]);
+  };
+  size(); addEventListener('resize', size);
+  const t0 = performance.now(); let last = 0;
+  const frame = t => {
+    if (!cv.isConnected || document.getElementById('overlay').classList.contains('hide')) return;
+    requestAnimationFrame(frame);
+    if (document.hidden || t - last < 33) return; last = t;
+    const R = Math.max(W * 1.25, 440), cx = W / 2, top = Math.min(H * .3, 250), cy = top + R;
+    const T = Math.max(-85, Math.min(30, lat0 - 58)) * D, cT = Math.cos(T), sT = Math.sin(T);
+    const rot = (-lon0 + (t - t0) / 1000 * 1.2) * D, cR = Math.cos(rot), sR = Math.sin(rot);   // ~1.2 deg/s: a full turn in 5 minutes
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#030810'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#fff'; for (const [x, y, a] of stars) { g.globalAlpha = .2 + a * .45; g.fillRect(x, y, 1.2, 1.2); } g.globalAlpha = 1;
+    let gr = g.createRadialGradient(cx, cy, R * .97, cx, cy, R * 1.07); gr.addColorStop(0, '#28d3ff50'); gr.addColorStop(.35, '#2a7fd030'); gr.addColorStop(1, '#28d3ff00');
+    g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, R * 1.07, 0, 7); g.fill();
+    gr = g.createRadialGradient(cx, top, 10, cx, top + R * .6, R * 1.1); gr.addColorStop(0, '#123c6a'); gr.addColorStop(.5, '#081a30'); gr.addColorStop(1, '#040b16');
+    g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fill();
+    // turn around the Earth's axis, then tilt around the screen's x axis
+    const P = (a, i, o) => { const x = a[i], y = a[i + 1], z = a[i + 2], x1 = x * cR + z * sR, z1 = -x * sR + z * cR; o[0] = cx + x1 * R; o[1] = cy - (y * cT - z1 * sT) * R; o[2] = y * sT + z1 * cT; };
+    const p = [0, 0, 0], q = [0, 0, 0];
+    if (seg) {
+      g.strokeStyle = '#7fd8ff'; g.globalAlpha = .4; g.lineWidth = .75; g.beginPath();
+      for (let i = 0; i < seg.length; i += 6) { P(seg, i, p); if (p[2] < .02 || p[1] > H) continue; P(seg, i + 3, q); if (q[2] < .02) continue; g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); }
+      g.stroke(); g.fillStyle = '#ffd27a';
+      for (let i = 0, k = 0; i < lit.length; i += 3, k++) { P(lit, i, p); if (p[2] > .05 && p[1] < H) { g.globalAlpha = .2 + .5 * ((k * 7919) % 10) / 10; g.fillRect(p[0], p[1], 1.3, 1.3); } }
+      g.globalAlpha = 1;
+    }
+    g.strokeStyle = '#6ad8ff'; g.lineWidth = 1.5; g.globalAlpha = .7; g.beginPath(); g.arc(cx, cy, R, Math.PI * 1.08, Math.PI * 1.92); g.stroke(); g.globalAlpha = 1;
+    // darker behind the form, so the fields and the text stay easy to read
+    const f = document.getElementById('authBox').getBoundingClientRect().top, y0 = Math.max(top + 40, f - 70);
+    gr = g.createLinearGradient(0, y0, 0, f + 50); gr.addColorStop(0, '#03081000'); gr.addColorStop(1, '#030810e0'); g.fillStyle = gr; g.fillRect(0, y0, W, H - y0);
+  };
+  Promise.all([trace, lines]).then(() => { requestAnimationFrame(frame); requestAnimationFrame(() => cv.classList.add('on')); });
+}
 (function authUI() {
   const $ = id => document.getElementById(id);
   if (SESSION) {
@@ -701,7 +771,7 @@ const Auth = {
     $('aDel').onclick = async () => { if (!confirm('Delete your account and all its data on this device? This cannot be undone.')) return; try { await Auth.remove(); location.reload(); } catch (e) { alert(authErr(e)); } };
     return;
   }
-  $('btnAcct').hidden = true; $('btnSettings').hidden = true; $('loadmsg').hidden = true;   // signed out: just the login, no loading text behind it
+  $('btnAcct').hidden = true; $('btnSettings').hidden = true; $('loadmsg').hidden = true; $('loginEarth').hidden = false;   // signed out: just the login, no loading text behind it
   $('authBox').hidden = false;
   let mode = 'login';
   const ok = () => {
@@ -723,9 +793,10 @@ const Auth = {
   };
   const setMode = m => {
     mode = m; $('aErr').textContent = '';
-    $('tabLogin').classList.toggle('on', m === 'login'); $('tabSignup').classList.toggle('on', m === 'signup');
-    for (const id of ['aName', 'chkAgeRow', 'chkTermsRow']) $(id).hidden = m !== 'signup';
+    $('swLogin').hidden = m !== 'login'; $('swSignup').hidden = m !== 'signup';
+    for (const id of ['aNameRow', 'chkAgeRow', 'chkTermsRow']) $(id).hidden = m !== 'signup';
     $('aForgot').hidden = m !== 'login'; $('aPass').autocomplete = m === 'signup' ? 'new-password' : 'current-password';
+    $('aPass').placeholder = m === 'signup' ? 'Password (8+ characters)' : 'Password';
     $('aSubmit').textContent = m === 'signup' ? 'CREATE ACCOUNT' : 'LOG IN'; refresh();
   };
   $('tabLogin').onclick = () => setMode('login'); $('tabSignup').onclick = () => setMode('signup');
@@ -740,7 +811,8 @@ const Auth = {
   };
   $('aSubmit').onclick = go;
   for (const id of ['aEmail', 'aPass']) $(id).addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
-  $('aGoogle').hidden = !FIREBASE_CONFIG; $('aGoogle').previousElementSibling.hidden = !FIREBASE_CONFIG;
+  $('aGoogle').hidden = !FIREBASE_CONFIG;
+  $('overlay').classList.add('login'); loginEarth();
   $('aGoogle').onclick = async () => {
     $('aErr').style.color = ''; $('aErr').textContent = '';
     // Google refuses sign-in inside the built-in browsers of other apps (Instagram, Facebook, TikTok…): say so instead of a Google error page
