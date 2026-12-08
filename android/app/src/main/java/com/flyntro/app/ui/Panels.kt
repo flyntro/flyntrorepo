@@ -6,6 +6,12 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -280,27 +286,6 @@ fun ChatRowView(r: ChatRow, time: String, last: Boolean, onHold: () -> Unit, onT
 }
 
 @Composable
-fun BoxScope.AccountPanel(m: AppModel) {
-    Panel(m.acctOpen, "Account", { m.acctOpen = false }) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Column {
-                Text("Signed in as", style = Ui.sans(14.sp, 400, Ui.soft))
-                Text(m.sessionName, style = Ui.sans(16.sp, 700, Color.White))
-                Text(m.sessionEmail, style = Ui.sans(12.5.sp, 400, Ui.soft))
-            }
-            Btn("Edit profile", Modifier.fillMaxWidth()) { m.openProfile(false) }
-            Btn("Log out", Modifier.fillMaxWidth()) { m.logout() }
-            Btn("Delete account", Modifier.fillMaxWidth(), danger = true) { m.confirmDelete = true }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                LinkText("Terms of Service") { m.act.openUrl(AppModel.SITE + "terms.html") }; Text("·", style = Ui.sans(11.sp, 400, Ui.muted))
-                LinkText("Privacy Policy") { m.act.openUrl(AppModel.SITE + "privacy.html") }
-            }
-            Text("Flyntro for Android " + com.flyntro.app.BuildConfig.VERSION_NAME, style = Ui.sans(10.sp, 400, Color(0xFF7890A5)), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-        }
-    }
-}
-
-@Composable
 fun BoxScope.SettingsPanel(m: AppModel) {
     // owner chose idea 5 "glass" (2026-12-08): my profile on top (tap = Edit profile), quick switches, then every setting in groups
     AnimatedVisibility(m.settingsOpen, Modifier.fillMaxSize(), enter = fadeIn(tween(220)), exit = fadeOut(tween(220))) {
@@ -326,8 +311,7 @@ fun BoxScope.SettingsPanel(m: AppModel) {
 private fun SettingsBody(m: AppModel) {
     val acc = Color(0xFF28D3FF); val soft = Color(0xFF8AA0B8)
     val me = m.meState.value; val p = remember(me) { m.mePerson() }
-    // profile card with a gradient frame
-    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Brush.linearGradient(listOf(acc, Color(0xFF3A6DF0), Color(0xFF1B2A44)))).padding(1.5.dp)) {
+    LedFrame {
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(21.dp)).background(Color(0xFF0B1626)).tap { m.openProfile(false) }.padding(16.dp)) {
             if (p != null) Avatar(p, 68.dp) else Box(Modifier.size(68.dp).clip(CircleShape).background(Color(0xFF162740)), contentAlignment = Alignment.Center) { Ic("user", 30.dp, soft) }
             Spacer(Modifier.width(14.dp))
@@ -346,17 +330,6 @@ private fun SettingsBody(m: AppModel) {
         }
     }
     Spacer(Modifier.height(16.dp))
-    // quick switches
-    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf(Triple("online", "Online visible", m.showOnline), Triple("receipts", "Read receipts", m.receipts), Triple("alerts", "Alerts", m.alerts), Triple("full", "Full screen", m.fullscreen)).forEach { (k, l, on) ->
-            Row(Modifier.height(36.dp).clip(RoundedCornerShape(18.dp)).background(if (on) Color(0x2228D3FF) else Color(0x0DFFFFFF)).border(1.dp, if (on) Color(0x8828D3FF) else Color(0x14FFFFFF), RoundedCornerShape(18.dp)).tap { m.setting(k, !on) }.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(8.dp).clip(CircleShape).background(if (on) Color(0xFF2FD37A) else Color(0xFF4D6683)))
-                Spacer(Modifier.width(8.dp)); Text(l, style = Ui.sans(13.sp, 600, if (on) Color(0xFFBFF0FF) else Color(0xFF9FB3C9)))
-            }
-        }
-    }
-    Spacer(Modifier.height(18.dp))
     val f = remember(m.filtersOpen) { m.store?.filters?.copy() ?: Filters() }   // (read again when the filters window closes)
     SGroup("Account") {
         SRow("mail", "Email", value = m.sessionEmail, chevron = false)
@@ -371,7 +344,7 @@ private fun SettingsBody(m: AppModel) {
     }
     SGroup("Privacy", note = "If you turn these off, you also won't see them for other people.") {
         SRow("eye", "Show when I'm online", right = { SSwitch(m.showOnline) }) { m.setting("online", !m.showOnline) }
-        SRow("ticks", "Read receipts (\u2713\u2713)", right = { SSwitch(m.receipts) }) { m.setting("receipts", !m.receipts) }
+        SRow("ticks", "Read receipts", right = { SSwitch(m.receipts) }) { m.setting("receipts", !m.receipts) }
         val nb = remember(m.blockedOpen) { m.store?.blocked?.size ?: 0 }
         SRow("ban", "Blocked people", value = if (nb > 0) nb.toString() else "None") { m.openBlocked() }
     }
@@ -394,7 +367,29 @@ private fun SettingsBody(m: AppModel) {
         SRow("shield", "Privacy Policy") { m.act.openUrl(AppModel.SITE + "privacy.html") }
     }
     SGroup(null) { SRow("trash", "Delete account", chevron = false, danger = true) { m.confirmDelete = true } }
-    Text("Flyntro for Android " + com.flyntro.app.BuildConfig.VERSION_NAME, style = Ui.sans(12.sp, 400, Color(0xFF4D6683)), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 16.dp))
+    MadeIn(com.flyntro.app.BuildConfig.VERSION_NAME)
+}
+
+/** my profile card's frame: like an LED strip, two lights run around it (owner, 2026-12-08) */
+@Composable
+internal fun LedFrame(content: @Composable BoxScope.() -> Unit) {
+    val acc = Color(0xFF28D3FF); val dim = Color(0xFF1B2A44); val blue = Color(0xFF3A6DF0)
+    val spin by rememberInfiniteTransition(label = "led").animateFloat(0f, 360f, infiniteRepeatable(tween(3600, easing = LinearEasing)), label = "ledA")
+    val led = remember { Brush.sweepGradient(listOf(dim, dim, blue, acc, Color.White, acc, dim, dim, blue, acc, Color.White, acc, dim)) }
+    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(dim).drawBehind {
+        rotate(spin) { drawCircle(led, radius = kotlin.math.hypot(size.width, size.height), center = center) }
+    }.padding(2.dp), content = content)
+}
+
+/** bottom of Settings: "Made with (heart) in Kosovo" and the version under it, smaller */
+@Composable
+internal fun MadeIn(version: String) {
+    Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+        Text("Made with ", style = Ui.sans(14.sp, 500, Color(0xFF8AA0B8)))
+        Ic("heart", 15.dp, Color(0xFFFF4D6D))
+        Text(" in Kosovo", style = Ui.sans(14.sp, 500, Color(0xFF8AA0B8)))
+    }
+    Text("Flyntro for Android $version", style = Ui.sans(11.sp, 400, Color(0xFF4D6683)), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 18.dp))
 }
 
 @Composable
@@ -481,7 +476,6 @@ fun BoxScope.ProfilePanel(m: AppModel) {
     val scope = rememberCoroutineScope()
     Panel(m.profileOpen, if (m.profileFirst) "Create your profile" else "Your profile", if (m.profileFirst) null else ({ m.profileOpen = false }), 0.88f, full = true) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Btn("View my profile as others see it", Modifier.fillMaxWidth(), "user") { m.previewMe() }
             PLabel("Photos (up to 4, optional)")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val mainSlot = m.myPics.indexOfFirst { it > 0 }

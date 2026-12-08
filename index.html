@@ -24,7 +24,7 @@
 </script>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261208181729';
+window.APP_VERSION='20261208184530';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -265,7 +265,6 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 #profile,#settingsPanel{inset:0;width:100%;max-height:none;height:100%;border-radius:0;border:0;background:#081321;padding:calc(16px + env(safe-area-inset-top)) max(16px,calc(50% - 260px)) calc(20px + env(safe-area-inset-bottom));transform:none;opacity:0;visibility:hidden;transition:opacity .22s,visibility 0s .22s;z-index:12}
 #profile.open,#settingsPanel.open{opacity:1;visibility:visible;transition:opacity .22s}
 #profile h3,#settingsPanel h3{font-size:20px;margin-bottom:14px}
-#pfView{width:100%;margin-bottom:12px}
 .pform{display:flex;flex-direction:column;gap:10px}
 .pform label,.plabel{display:flex;flex-direction:column;gap:5px;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
 .pform input:not([type=checkbox]),.pform select,.pform textarea{font:inherit;font-size:16px;text-transform:none;letter-spacing:0;color:#fff;background:#ffffff0d;border:1px solid var(--line);border-radius:11px;padding:11px;outline:0;user-select:text;-webkit-user-select:text;resize:none;width:100%}
@@ -281,15 +280,14 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 #stClock button.on{background:#54e1ff22;border-color:var(--acc);color:#fff}
 #settingsPanel{background:radial-gradient(80% 40% at 100% 0%,#173566 0%,#06101d 60%) #06101d}
 #settingsPanel h3{justify-content:flex-start;gap:14px;font:700 24px Manrope,"Space Grotesk",sans-serif;margin-bottom:16px}#settingsPanel h3 .x{margin-left:0;width:42px;height:42px;flex-basis:42px;background:#142134}
-.stp{border-radius:22px;padding:1.5px;background:linear-gradient(135deg,#28d3ff,#3a6df0 50%,#1b2a44);margin-bottom:16px;display:block;width:100%;text-align:left;color:inherit;border:0}
+.stp{border-radius:22px;padding:2px;background:#1b2a44;margin-bottom:18px;display:block;width:100%;text-align:left;color:inherit;border:0;position:relative;overflow:hidden;isolation:isolate}
+.stp:before{content:"";position:absolute;left:50%;top:50%;width:150%;aspect-ratio:1;z-index:-1;background:conic-gradient(#1b2a44 0 8%,#3a6df0 22%,#28d3ff 30%,#fff 33%,#28d3ff 36%,#1b2a44 48% 58%,#3a6df0 72%,#28d3ff 80%,#fff 83%,#28d3ff 86%,#1b2a44 98%);transform:translate(-50%,-50%);animation:led 3.6s linear infinite}   /* LED light running around my profile card (owner, 2026-12-08) */
+@keyframes led{to{transform:translate(-50%,-50%) rotate(360deg)}}@media (prefers-reduced-motion:reduce){.stp:before{animation-duration:12s}}
 .stp .in{border-radius:21px;background:#0b1626;padding:16px;display:flex;gap:14px;align-items:center}
 .stp .av{width:68px;height:68px;flex-basis:68px}
 .stp .nm{font:800 20px Manrope,sans-serif;display:flex;align-items:center;gap:2px;min-width:0}.stp .nm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .stp .sub{font-size:13px;color:#8aa0b8;margin-top:3px}.stp .bio{font-size:13px;color:#b5c6d8;margin-top:8px;font-style:italic;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .stp .ed{width:38px;height:38px;border-radius:50%;background:#162740;display:grid;place-items:center;align-self:flex-start;color:#28d3ff;flex:none}.stp .ed svg{width:18px;height:18px}
-.stpills{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
-.stpill{height:36px;border-radius:18px;padding:0 14px;display:flex;align-items:center;gap:8px;font:600 13px "DM Sans",sans-serif;background:#ffffff0d;border:1px solid #ffffff14;color:#9fb3c9}
-.stpill.on{background:#28d3ff22;border-color:#28d3ff88;color:#bff0ff}.stpill i{width:8px;height:8px;border-radius:50%;background:#4d6683}.stpill.on i{background:#2fd37a}
 .stgt{padding:0 6px 8px;font:600 13px "DM Sans",sans-serif;color:#8aa0b8}
 .stg{border-radius:18px;background:#ffffff08;border:1px solid #ffffff10;margin-bottom:18px;overflow:hidden}
 .str{display:flex;align-items:center;gap:12px;padding:13px 16px;font-size:15px;border:0;border-bottom:1px solid #ffffff0a;width:100%;background:none;color:#e8f1fb;text-align:left;min-height:52px}.str:last-child{border-bottom:0}
@@ -302,7 +300,8 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .stseg{display:flex;background:#0b1626;border-radius:10px;padding:3px;gap:3px;flex:none}
 .stseg b{font:600 12px "DM Sans",sans-serif;padding:6px 10px;border-radius:8px;color:#8aa0b8;cursor:pointer}.stseg b.on{background:#e8f1fb;color:#06101d}
 .stnote{color:#6f86a0;font-size:12px;margin:-10px 6px 18px}
-.stver{text-align:center;color:#4d6683;font-size:12px;margin:4px 0 10px}
+.stmade{display:flex;justify-content:center;align-items:center;gap:5px;color:#8aa0b8;font:500 14px "DM Sans",sans-serif;margin:6px 0 0}.stmade svg{width:15px;height:15px;color:#ff4d6d}
+.stver{text-align:center;color:#4d6683;font-size:11px;margin:6px 0 14px}
 #bList .item{margin-bottom:6px}#bList .item .bun{margin-left:auto;flex:none;padding:7px 12px;border-radius:10px;border:1px solid var(--line);background:#ffffff0c;color:#e8f1fb;font:600 13px "DM Sans",sans-serif}
 .overlay{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at 50% 40%,#0a2238cc,#020710ee);transition:opacity .4s}
 .overlay.hide{opacity:0;pointer-events:none}
@@ -342,7 +341,7 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active,.tes
   </div>
   <div class="tools">
     <button class="tool glass" id="btnSettings" title="Settings"><i data-i="gear"></i></button>
-    <button class="tool glass" id="btnAcct" title="Account"><i data-i="user"></i></button>
+    <button class="tool glass" id="btnAcct" title="My profile"><i data-i="user"></i></button>
   </div>
 </div>
 
@@ -387,7 +386,6 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active,.tes
 <div class="rmodal" id="bmodal"><div class="rbox"><h3 style="margin:0 0 6px">Blocked people</h3><small class="hint" style="display:block;color:var(--muted);font-size:12px;margin-bottom:10px">People you blocked are never met again. Unblock someone to let FLY connect you two again.</small><div id="bList"></div><div class="row"><button class="btn" id="bClose" type="button">Close</button></div></div></div>
 <div class="panel" id="profile"><h3><span id="pfTitle">Your profile</span> <button class="x" id="pfClose"><i data-i="x"></i></button></h3>
   <div class="pform">
-    <button class="btn" id="pfView" type="button"><i data-i="user"></i>View my profile as others see it</button>
     <span class="plabel">Photos (up to 4, optional)</span>
     <div class="pics" id="pfPics"></div>
     <input type="file" id="snapFile" accept="image/*" hidden><input type="file" id="pfFile" accept="image/*" hidden>
@@ -677,7 +675,6 @@ const Auth = {
     $('overlay').classList.add('solid'); $('loaderBox').hidden = false; $('introP').hidden = true; $('introLegal').hidden = true; $('loadmsg').textContent = 'Loading the 3D Earth…';
     $('acctWho').innerHTML = 'Signed in as<br><b></b><br><span style="font-size:12.5px"></span>';
     $('acctWho').querySelector('b').textContent = SESSION.name; $('acctWho').querySelector('span').textContent = SESSION.email;
-    $('btnAcct').onclick = () => $('acctPanel').classList.add('open');
     $('closeAcct').onclick = () => $('acctPanel').classList.remove('open');
     $('btnSettings').onclick = () => { $('acctPanel').classList.remove('open'); renderSettings(); $('settingsPanel').classList.add('open'); };
     $('closeSettings').onclick = () => $('settingsPanel').classList.remove('open');
@@ -2299,21 +2296,19 @@ function renderSettings() {
   const countries = f.mode === 'only' ? 'Only ' + (f.countries || []).length : f.mode === 'except' ? 'All but ' + (f.countries || []).length : 'All';
   const nBlocked = save.blocked.length;
   let h = '<button class="stp" type="button" data-act="profile"><div class="in"><div class="av" id="stAv"></div><div style="flex:1;min-width:0"><div class="nm"><span></span></div><div class="sub"></div><div class="bio" hidden></div></div><span class="ed">' + icon('pen') + '</span></div></button>';
-  h += '<div class="stpills">' + [['online', 'Online visible', PREF.online()], ['receipts', 'Read receipts', PREF.receipts()], ['alerts', 'Alerts', PREF.alerts()]].concat(fsCan ? [['full', 'Full screen', fsOn()]] : [])
-    .map(([w, l, on]) => '<button class="stpill' + (on ? ' on' : '') + '" type="button" data-pill="' + w + '"><i></i>' + l + '</button>').join('') + '</div>';
   h += group('Account', [row('mail', 'Email', '<span class="v">' + esc(SESSION.email || '') + '</span>'),
     pwd ? row('key', 'Change password', nav(), 'pw', 'We email you a link to set a new one') : row('google', 'Signed in with Google', ''),
     row('out', 'Log out', nav(), 'logout')]);
   h += group('Meeting people', [row('users', 'Who to meet', seg('pref', [['f', 'Women'], ['m', 'Men'], ['all', 'All']], save.pref || 'all')),
     row('sliders', 'Age range', nav((f.ageMin || 18) + '–' + (f.ageMax || 99)), 'filters'), row('globe', 'Countries', nav(countries), 'filters')]);
-  h += group('Privacy', [row('eye', 'Show when I\'m online', sw('online', PREF.online())), row('ticks', 'Read receipts (✓✓)', sw('receipts', PREF.receipts())),
+  h += group('Privacy', [row('eye', 'Show when I\'m online', sw('online', PREF.online())), row('ticks', 'Read receipts', sw('receipts', PREF.receipts())),
     row('ban', 'Blocked people', nav(nBlocked || 'None'), 'blocked')], 'If you turn these off, you also won\'t see them for other people.');
   h += group('Notifications', [row('bell', 'New message alerts', sw('alerts', PREF.alerts()), '', 'While Flyntro is open'), row('vib', 'Vibrate', sw('vibrate', PREF.vibrate()))]);
   h += group('Display', [row('clock', 'Clock', seg('clock', [['12', '12h'], ['24', '24h']], PREF.clock24() ? '24' : '12')), row('ruler', 'Distance', seg('km', [['mi', 'mi'], ['km', 'km']], PREF.km() ? 'km' : 'mi')),
     row('map', 'City names on the map', sw('cities', PREF.cities()))].concat(fsCan ? [row('full', 'Full screen', sw('full', fsOn()))] : []));
-  h += group('Help and info', [row('help', 'Help and contact', nav(), 'help'), row('flag', 'Community rules', nav(), 'rules'), row('star', 'Rate Flyntro on Google Play', nav(), 'rate'),
-    row('share', 'Invite friends', nav(), 'share'), row('doc', 'Terms of Service', nav(), 'terms'), row('shield', 'Privacy Policy', nav(), 'privacy')]);
-  h += '<div class="stg">' + row('trash', 'Delete account', '', 'delete', '', 'danger') + '</div><div class="stver">Flyntro web · ' + esc(String(window.APP_VERSION || '')) + '</div>';
+  h += group('Help and info', (installEvt ? [row('plane', 'Install the Flyntro app', nav(), 'install')] : []).concat([row('help', 'Help and contact', nav(), 'help'), row('flag', 'Community rules', nav(), 'rules'), row('star', 'Rate Flyntro on Google Play', nav(), 'rate'),
+    row('share', 'Invite friends', nav(), 'share'), row('doc', 'Terms of Service', nav(), 'terms'), row('shield', 'Privacy Policy', nav(), 'privacy')]));
+  h += '<div class="stg">' + row('trash', 'Delete account', '', 'delete', '', 'danger') + '</div><div class="stmade">Made with <svg viewBox="0 0 24 24" fill="currentColor" aria-label="heart" role="img"><path d="M12 21s-7.5-4.6-9.6-9.4C.9 8 3.1 4 6.9 4c2.2 0 3.9 1.2 5.1 3 1.2-1.8 2.9-3 5.1-3 3.8 0 6 4 4.5 7.6C19.5 16.4 12 21 12 21z"/></svg> in Kosovo</div><div class="stver">Flyntro web · ' + esc(String(window.APP_VERSION || '')) + '</div>';
   B.innerHTML = h;
   const d = me || {}, p = me ? toPerson(SESSION.uid, me) : { id: 'u_' + SESSION.uid, uid: SESSION.uid, real: true, g: 'm', name: SESSION.name, city: '', country: '', skin: SKIN[1], hair: HAIR[0], pics: [0, 0, 0, 0] };
   setAv($('stAv'), p);
@@ -2323,8 +2318,7 @@ function renderSettings() {
   if (d.bio) { const b = B.querySelector('.bio'); b.hidden = false; b.textContent = '“' + d.bio + '”'; }
 }
 $('stBody').addEventListener('click', async e => {
-  const t = e.target, pill = t.closest('[data-pill]'), sw = t.closest('.str') && t.closest('.str').querySelector('[data-sw]'), sb = t.closest('.stseg b'), act = t.closest('[data-act]');
-  if (pill) { const w = pill.dataset.pill; return stSet(w, !pill.classList.contains('on')); }
+  const t = e.target, sw = t.closest('.str') && t.closest('.str').querySelector('[data-sw]'), sb = t.closest('.stseg b'), act = t.closest('[data-act]');
   if (sb) {
     const what = sb.parentNode.dataset.seg, v = sb.dataset.v;
     if (what === 'pref') setPref(v);
@@ -2350,6 +2344,7 @@ $('stBody').addEventListener('click', async e => {
   else if (a === 'terms') window.open('terms.html', '_blank', 'noopener');
   else if (a === 'privacy') window.open('privacy.html', '_blank', 'noopener');
   else if (a === 'delete') $('aDel').click();
+  else if (a === 'install') { $('aInstall').click(); setTimeout(renderSettings, 1500); }
 });
 async function openBlocked() {
   const L = $('bList'); L.innerHTML = save.blocked.length ? '' : '<div class="empty" style="text-align:center;color:var(--muted);padding:14px">You have not blocked anyone.</div>';
@@ -2846,7 +2841,8 @@ window.openProfile = openProfile;
 $('pfClose').onclick = () => $('profile').classList.remove('open');
 $('pAvatar').onclick = $('pName').onclick = $('viewBtn').onclick = () => openGallery(hdrP);
 // my own profile, the way other people see it (with the photos as they are in the form right now)
-$('pfView').onclick = () => { if (!me || !me.name) { toast('user', 'Save your profile first', 2400); return; } openGallery(toPerson(SESSION.uid, Object.assign({}, me, { pics: pfPics.slice() }))); };
+// the account button (top right) shows my own profile the way other people see it (owner, 2026-12-08)
+$('btnAcct').onclick = () => { if (!me || !me.name) { toast('user', 'Save your profile first', 2400); return; } openGallery(toPerson(SESSION.uid, me)); };
 // profile form: up to 4 photos, each uploaded at once (the list of photo versions is saved in the profile as "pics")
 let pfPics = [0, 0, 0, 0], pfSlot = -1;
 function paintPfPics() {

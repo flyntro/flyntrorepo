@@ -54,7 +54,6 @@ fun AppScreen(m: AppModel) {
             onDispose { }
         }
         ChatsPanel(m)
-        AccountPanel(m)
         SettingsPanel(m)
         ProfilePanel(m)
         Gallery(m)   // (above the profile page: "View my profile")
@@ -75,7 +74,7 @@ fun Hud(m: AppModel) {
         Ticket(19.sp, small = true)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             ToolBtn("gear") { m.settingsOpen = true }
-            ToolBtn("user") { m.acctOpen = true }
+            ToolBtn("user") { m.previewMe() }   // (owner, 2026-12-08: my profile as others see it)
         }
     }
 }
