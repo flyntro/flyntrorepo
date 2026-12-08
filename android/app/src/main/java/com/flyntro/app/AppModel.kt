@@ -170,7 +170,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     private fun enterApp() {
         if (entered || uid == null) return; entered = true
         phase = "app"; w { enter() }; showDock()
-        setStatus("globe", "Drag to spin the globe, then tap FLY")
+        setStatus("globe", "Tap FLY to meet someone new")
     }
 
     fun screenFree() = phase == "app" && !gateOn
@@ -217,7 +217,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         Fly(db, u, scope, card = { myCard() }, search = { mySearch() }, blocked = { store?.blocked?.contains("u_$it") == true },
             onPaired = { o, c -> paired(o, c) },
             onStopped = { flyBusy = false; stillJob?.cancel(); stillJob = null },
-            onFailed = { msg -> setStatus("globe", "Drag to spin the globe, then tap FLY"); toast("x", msg, 5000) })
+            onFailed = { msg -> setStatus("globe", "Tap FLY to meet someone new"); toast("x", msg, 5000) })
     }
     private fun searching() = flyer?.on == true
     private fun stopSearch() { flyer?.stop() }
@@ -240,7 +240,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     fun fly(test: Boolean) {
         val mode = world.mode
         if (mode == "searching" || mode == "flying") return
-        if (searching() || flyWaitJob != null) { stopSearch(); stopFlyWait(); if (!test) { setStatus("globe", "Drag to spin the globe, then tap FLY"); toast("search", "Search stopped", 1800); return } }
+        if (searching() || flyWaitJob != null) { stopSearch(); stopFlyWait(); if (!test) { setStatus("globe", "Tap FLY to meet someone new"); toast("search", "Search stopped", 1800); return } }
         if (test) { val t = pickDemo(); if (t == null) { toast("search", "No demo profile fits your filters.", 3200); return }; flyTo(t); return }   // TEST button only: demo profiles
         val f = flyer
         if (me == null || f == null || myPlace == null) { flyWhenReady(); return }   // FLY never falls back to demo profiles

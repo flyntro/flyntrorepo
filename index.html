@@ -1530,7 +1530,7 @@ async function runSearch(fs) {
   try { await joinQueue(fs); }
   catch (e) {
     console.warn('queue', e);
-    if (finding && finding.fs === fs) { stopSearch(); setStatus('globe', 'Drag to spin the globe, then tap FLY'); toast('x', e && e.code === 'permission-denied' ? 'Search is not ready yet: the database rules need an update.' : 'Search could not start. Check your connection and try again.', 5000); }
+    if (finding && finding.fs === fs) { stopSearch(); setStatus('globe', 'Tap FLY to meet someone new'); toast('x', e && e.code === 'permission-denied' ? 'Search is not ready yet: the database rules need an update.' : 'Search could not start. Check your connection and try again.', 5000); }
     return;
   }
   if (!fs.alive) { if (!fs.pair) leaveQueue(); return; }   // stopped while joining
@@ -1616,7 +1616,7 @@ function flyWhenReady() {
 function fly(test) {
   if (S.mode === 'searching' || S.mode === 'flying') return;
   test = test === true;
-  if (finding || flyWaitT) { stopSearch(); stopFlyWait(); if (!test) { setStatus('globe', 'Drag to spin the globe, then tap FLY'); toast('search', 'Search stopped', 1800); return; } }
+  if (finding || flyWaitT) { stopSearch(); stopFlyWait(); if (!test) { setStatus('globe', 'Tap FLY to meet someone new'); toast('search', 'Search stopped', 1800); return; } }
   if (test) {   // TEST button only: demo profiles
     const t = pickPerson(true);
     if (!t) { toast('search', 'No demo profile fits your filters.', 3200); return; }
@@ -2262,7 +2262,7 @@ let entered = false;
 function enterApp() {
   if (entered || !SESSION) return; entered = true;
   $('overlay').classList.add('hide'); S.mode = 'idle'; startExplore(); showDock();
-  setStatus('globe', 'Drag to spin the globe, then tap FLY');
+  setStatus('globe', 'Tap FLY to meet someone new');
 }
 /* ---------- Settings (owner chose idea 5 "glass", 2026-12-08): my profile on top, quick switches, then every setting ---------- */
 const PREF = {   // settings kept on this device
