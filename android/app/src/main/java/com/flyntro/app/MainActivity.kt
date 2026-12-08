@@ -110,13 +110,24 @@ class MainActivity : ComponentActivity() {
     fun openUrl(url: String) { try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (e: Exception) { } }
 
     // ---------- location permission ----------
-    // only the approximate location: the app needs nothing more than the city
+    // GPS (precise) first, the network location (approximate) when there is no GPS fix; only the city is ever kept.
+    // The person may give only the approximate location: that is enough.
     fun hasLocationPermission() = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+    fun hasPrecise() = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+    private val locPerms = arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
     suspend fun askLocationPermission(): Boolean {
         if (hasLocationPermission()) return true
         val d = CompletableDeferred<Boolean>(); permWait = d; askedOnce = true
-        permLauncher.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION))
+        permLauncher.launch(locPerms)
         return d.await()
+    }
+    /** people who allowed only the approximate location before GPS was used: asked once whether GPS may be used too (never again after that) */
+    suspend fun askPreciseOnce() {
+        val sp = getSharedPreferences("flyntro", MODE_PRIVATE)
+        if (!hasLocationPermission() || hasPrecise() || sp.getBoolean("fine_asked", false)) return
+        sp.edit().putBoolean("fine_asked", true).apply()
+        val d = CompletableDeferred<Boolean>(); permWait = d
+        try { permLauncher.launch(locPerms); d.await() } catch (e: Exception) { }
     }
     fun canAskAgain() = !askedOnce || shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_COARSE_LOCATION)
     fun openAppSettings() = try { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))) } catch (e: Exception) { }

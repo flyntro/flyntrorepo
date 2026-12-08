@@ -1,7 +1,4 @@
-Fixes and a faster start.
-• Continue with Google works again.
-• FLY works as soon as the app opens: if your location is still being found, it waits and starts by itself.
-• Your location is checked fresh each time you open the app.
-• Clearer messages when the location cannot be found.
-• Delete account asks you to log in again first when needed, so nothing is lost halfway.
+Better location.
+• Flyntro now uses your phone's GPS first, and the network location (Wi-Fi / mobile) when there is no GPS signal, so your city is found faster and more reliably.
+• Your exact position never leaves your phone: only your city is used.
 Thanks for flying with Flyntro!

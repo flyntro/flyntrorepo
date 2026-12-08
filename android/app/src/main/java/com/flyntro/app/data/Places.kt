@@ -72,8 +72,9 @@ object Places {
     fun isMock(l: Location): Boolean = if (android.os.Build.VERSION.SDK_INT >= 31) l.isMock else l.isFromMockProvider
 
     /**
-     * The device position (approximate location is enough: only the city is used).
-     * 1. a fresh position measured now (balanced power; the phone shows that Flyntro is using the location), then low power,
+     * The device position (only the city is used).
+     * 0. GPS first (high accuracy, up to 10 s) when the person allowed the precise location,
+     * 1. a fresh position from the network (Wi-Fi / mobile cells, balanced power), then low power,
      * 2. the Android location service directly, 3. the newest known position (up to 12 h: the city rarely changes).
      * Fails with LocError(2) only when all of them are empty.
      */
@@ -83,7 +84,9 @@ object Places {
         var old: Location? = null
         fun keep(l: Location?) { if (l != null && (old == null || l.time > old!!.time)) old = l }
         try { keep(withTimeoutOrNull(4000) { fused.lastLocation.await() }) } catch (e: SecurityException) { throw LocError(1) } catch (e: Exception) { }
-        val asks = listOf(
+        val precise = androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        val asks = listOfNotNull(
+            if (precise) CurrentLocationRequest.Builder().setPriority(Priority.PRIORITY_HIGH_ACCURACY).setMaxUpdateAgeMillis(0).setDurationMillis(10000).build() to 10000L else null,
             CurrentLocationRequest.Builder().setPriority(Priority.PRIORITY_BALANCED_POWER_ACCURACY).setMaxUpdateAgeMillis(0).setDurationMillis(12000).build() to 12000L,
             CurrentLocationRequest.Builder().setPriority(Priority.PRIORITY_LOW_POWER).setDurationMillis(8000).build() to 8000L)
         for ((req, ms) in asks) {
@@ -126,11 +129,14 @@ object Places {
         return out
     }
 
+    /** a point on a 0.02° grid (about 2 km): the exact GPS position never leaves the phone */
+    fun blur(x: Double) = (x * 50).roundToInt() / 50.0
+
     /** city, country and the city's centre (never the exact position) */
     suspend fun placeFromCoords(la: Double, lo: Double): Place? {
         val here = ll2v(la, lo); var place: Place? = null
         try {
-            val j = JSONObject(Net.get("https://api.bigdatacloud.net/data/reverse-geocode-client?localityLanguage=en&latitude=$la&longitude=$lo"))
+            val j = JSONObject(Net.get("https://api.bigdatacloud.net/data/reverse-geocode-client?localityLanguage=en&latitude=${blur(la)}&longitude=${blur(lo)}"))
             val name = j.optString("city").ifEmpty { j.optString("locality") }; val cc = j.optString("countryCode").lowercase()
             if (name.isNotEmpty()) {
                 val country = Geo.ISO_NAME[cc] ?: ""

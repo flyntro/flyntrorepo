@@ -54,7 +54,7 @@ Tablet screenshots (7"/10") are optional; add them if you want the app promoted 
 * **Target audience:** 18 and over only (not for children). **Ads:** No ads. **App access:** login required → give the reviewers a test account (see "App access" below).
 * **Content rating (IARC questionnaire):** category *Social / Communication*. Answer **No** to violence, sexual content, profanity, drugs, gambling. Answer **Yes** to "users can interact or exchange content" and "shares the user's location with other users" (city only). Expected result: Teen / 12+ or Mature 17+ depending on region; this is normal for chat apps.
 * **Financial / health / government / news / COVID apps:** none of them. **Data deletion:** account deletion in the app (Account → Delete account) and at https://flyntro.com/delete-account.html
-* **Permissions explained:** location (precise and approximate) – only used to find your city, foreground only, exact position is never stored; internet and network state – to talk to the servers. (The Play build has no "install packages" permission and no self-updater.)
+* **Permissions explained:** location (precise and approximate) – GPS first, the network location when there is no GPS fix; only used to find your city, foreground only, the exact position never leaves the phone (rounded to about 2 km) and is never stored; internet and network state – to talk to the servers. (The Play build has no "install packages" permission and no self-updater.)
 
 ### App access (for the reviewers)
 Create one test account in the app (e.g. `play.review@…`, any password), age 30, and put the email + password in Play Console → App content → App access. Explain: "Log in, allow location. Tap TEST (bottom right) to fly to a demo person and open a chat without needing a second user."
@@ -68,7 +68,7 @@ Data is encrypted in transit: **Yes**. Users can request data deletion: **Yes** 
 | User IDs | Yes | Account management | Required |
 | Other info: age, gender | Yes | App functionality (who you can meet), shown to others | Required |
 | Approximate location (city and its rounded coordinates) | Yes | App functionality | Required |
-| Precise location | **Not used.** The app has only the approximate location permission (do not tick) | – | – |
+| Precise location | **No.** The app reads GPS (precise) on the phone, but the position is rounded on the device to about 2 km before it is sent anywhere and never stored, so precise location is not collected (do not tick) | – | – |
 | Photos (up to 4 profile photos the user adds; view-once photos sent in chats, deleted when opened or after 7 days; profile picture from Google sign-in) | Yes, optional | App functionality, Account management | Optional |
 | Messages (in-app chat) | Yes | App functionality | Required for chat |
 | Other user-generated content (bio, reports) | Yes | App functionality, safety | Optional |

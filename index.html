@@ -449,14 +449,20 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active,.tes
 <script>try{if(localStorage.getItem('flyntro_session')){var o=document.getElementById('overlay');o.classList.add('solid');document.getElementById('loaderBox').hidden=false;document.getElementById('introP').hidden=true;document.getElementById('introLegal').hidden=true}}catch(e){}</script>
 <script>
 /* ask for location right away (before the big scripts load) so the prompt or the lock screen shows up early */
+/* GPS first (high accuracy, up to 10 s); when it gives nothing, the network location (Wi-Fi / mobile cells) */
+window.__geo2 = function (res, rej, maxAge) {
+  var g = navigator.geolocation;
+  g.getCurrentPosition(res, function (e) { if (e && e.code === 1) return rej(e); g.getCurrentPosition(res, rej, { enableHighAccuracy: false, timeout: 15000, maximumAge: maxAge }); },
+    { enableHighAccuracy: true, timeout: 10000, maximumAge: maxAge });
+};
 (function () {
   try {
     if (!localStorage.getItem('flyntro_session') || !navigator.geolocation) return;
     window.__geoEarly = new Promise(function (res, rej) {
-      navigator.geolocation.getCurrentPosition(res, function (e) {
+      window.__geo2(res, function (e) {
         var g = document.getElementById('locGate'); if (g) { g.hidden = false; var m = document.getElementById('locMsg'); if (m) m.textContent = e && e.code === 1 ? 'Location is blocked for Flyntro. Allow Location for this site in Chrome (Site settings), then tap the button.' : 'We could not find your location. Turn on your phone\'s location (GPS) and try again.'; }
         rej(e);
-      }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 });
+      }, 60000);
     });
     window.__geoEarly.catch(function () {});
   } catch (e) {}
@@ -532,7 +538,7 @@ const FIREBASE_CONFIG = {
 };
 // Firebase App Check (blocks bots and copies of the app from using your quota): reCAPTCHA Enterprise (Fraud Defense) site key, registered in Firebase console -> App Check -> Flyntro Web. Not enforced yet.
 const APP_CHECK_KEY = '6LdCqD8uAAAAAFA8dBlt1eydkOmPnFguIDNkuKg2';
-const LEGAL_VERSION = '2026-12-05';   // change this date every time terms.html or privacy.html change
+const LEGAL_VERSION = '2026-12-08';   // change this date every time terms.html or privacy.html change
 // throwaway email services are not allowed (the same list is in firestore.rules and android Accounts.kt)
 const TEMP_MAIL = /@([a-z0-9-]+\.)*(mailinator\.com|guerrillamail\.com|guerrillamail\.net|guerrillamail\.org|guerrillamailblock\.com|sharklasers\.com|grr\.la|10minutemail\.com|10minutemail\.net|temp-mail\.org|temp-mail\.io|tempmail\.com|tempmail\.net|tempmail\.dev|tempmailo\.com|tmpmail\.org|tmpmail\.net|throwawaymail\.com|yopmail\.com|yopmail\.net|yopmail\.fr|getnada\.com|nada\.email|trashmail\.com|trashmail\.de|dispostable\.com|maildrop\.cc|mailnesia\.com|mohmal\.com|emailondeck\.com|fakeinbox\.com|tempail\.com|mintemail\.com|mailcatch\.com|spamgourmet\.com|1secmail\.com|1secmail\.org|1secmail\.net|minuteinbox\.com|burnermail\.io|moakt\.com|tempr\.email|discard\.email|mail\.tm|inboxkitten\.com|emailfake\.com|crazymailing\.com|mytemp\.email|dropmail\.me|tempinbox\.com|spambox\.us|getairmail\.com|mailpoof\.com|tempmailaddress\.com|fakemail\.net|emailtemporanea\.com|luxusmail\.org|internxt\.com|byom\.de|mail7\.io|33mail\.com|anonaddy\.me|mailsac\.com)$/i;
 const LS = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
@@ -2671,7 +2677,7 @@ $('pfFile').onchange = async () => {
 /* ---------- location: required, found from the device (GPS), shown as a city only ---------- */
 let myLoc = null, myLocAt = 0, gateResolve = null, gateOpen = false, locBusy = null, lastLocCheck = 0;
 const geoPos = (maxAge = 60000) => { if (window.__geoEarly) { const p = window.__geoEarly; window.__geoEarly = null; return p; } return geoNow(maxAge); };
-const geoNow = (maxAge) => new Promise((res, rej) => { if (!navigator.geolocation) return rej({ code: 0 }); navigator.geolocation.getCurrentPosition(res, rej, { enableHighAccuracy: false, timeout: 15000, maximumAge: maxAge }); });
+const geoNow = (maxAge) => new Promise((res, rej) => { if (!navigator.geolocation) return rej({ code: 0 }); window.__geo2(res, rej, maxAge); });
 // a request that gives up after ms (a stalled connection must not hold the app up)
 const fetchT = (url, ms = 9000) => { const c = typeof AbortController === 'function' ? new AbortController() : null, t = c && setTimeout(() => c.abort(), ms); return fetch(url, c ? { signal: c.signal } : {}).finally(() => t && clearTimeout(t)); };
 async function searchCities(q) {
@@ -2683,7 +2689,8 @@ async function searchCities(q) {
 async function placeFromCoords(la, lo) {   // city, country and the city's centre (never the exact position)
   const here = ll2v(la, lo); let place = null;
   try {
-    const r = await fetchT('https://api.bigdatacloud.net/data/reverse-geocode-client?localityLanguage=en&latitude=' + la + '&longitude=' + lo);
+    const blur = x => Math.round(x * 50) / 50;   // a 0.02° grid (about 2 km): the exact GPS position never leaves the phone
+    const r = await fetchT('https://api.bigdatacloud.net/data/reverse-geocode-client?localityLanguage=en&latitude=' + blur(la) + '&longitude=' + blur(lo));
     const j = await r.json(), name = j.city || j.locality || '', cc = (j.countryCode || '').toLowerCase();
     if (name) {
       const country = ISO_NAME[cc] || '';

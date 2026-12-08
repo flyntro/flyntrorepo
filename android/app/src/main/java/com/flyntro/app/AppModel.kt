@@ -37,7 +37,7 @@ class ChatRow(val p: Person, val title: String, val sub: String, val unread: Boo
 /** Everything the web app's script does outside the 3D scene: accounts, profile, location, FLY pairing, chats. */
 class AppModel(val act: MainActivity) : WorldUi {
     companion object {
-        const val LEGAL_VERSION = "2026-12-05"
+        const val LEGAL_VERSION = "2026-12-08"
         const val SITE = "https://flyntro.com/"
         /** "Online" = active in the last 25 minutes (the profile's lastSeen is written at most every 20 minutes while the app is open) */
         const val ONLINE_MS = 25 * 60 * 1000L; const val PRESENCE_EVERY = 20 * 60 * 1000L
@@ -907,7 +907,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         val d = scope.async {
             while (true) {
                 try {
-                    if (!act.hasLocationPermission()) { if (!act.askLocationPermission()) throw Places.LocError(1) }
+                    if (!act.hasLocationPermission()) { if (!act.askLocationPermission()) throw Places.LocError(1) } else act.askPreciseOnce()
                     if (!Places.gpsOn(act)) throw Places.LocError(4)
                     val pos = withTimeoutOrNull(35_000) { Places.position(act) } ?: throw Places.LocError(2)   // never wait longer without a word
                     if (Places.isMock(pos)) throw Places.LocError(3)   // fake GPS apps are not allowed
