@@ -1,0 +1,43 @@
+name: Play crashes and ANRs
+
+# Run by hand (Actions -> Play crashes and ANRs -> Run workflow).
+# Prints the crashes and "app not responding" reports that Google Play collected from testers' phones (Android vitals),
+# newest first, with the stack trace. Needs the Play Developer Reporting API and "View app quality information" for the
+# service account in PLAY_SERVICE_ACCOUNT_JSON; the run says so when one of them is missing.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  vitals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Crash and ANR reports
+        env:
+          SA: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          python3 -m pip install --quiet --user google-auth requests
+          python3 - <<'EOF'
+          import json, os, requests
+          from google.oauth2 import service_account
+          from google.auth.transport.requests import Request
+          cr = service_account.Credentials.from_service_account_info(json.loads(os.environ['SA']), scopes=['https://www.googleapis.com/auth/playdeveloperreporting'])
+          cr.refresh(Request())
+          h = {'Authorization': 'Bearer ' + cr.token}
+          base = 'https://playdeveloperreporting.googleapis.com/v1beta1/apps/com.flyntro.app'
+          r = requests.get(base + '/errorIssues:search', headers=h, params={'pageSize': 50})
+          print('issues:', r.status_code)
+          if not r.ok: print(r.text[:1500]); raise SystemExit(0)
+          for i in r.json().get('errorIssues', []):
+              print('-', i.get('type'), '|', i.get('cause'), '|', i.get('location'), '| reports', i.get('errorReportCount'), '| users', i.get('distinctUsers'), '| versions', i.get('firstAppVersion', {}).get('versionCode'), '-', i.get('lastAppVersion', {}).get('versionCode'), '| last', i.get('lastErrorReportTime'))
+          r = requests.get(base + '/errorReports:search', headers=h, params={'pageSize': 40})
+          print('reports:', r.status_code)
+          if not r.ok: print(r.text[:1500]); raise SystemExit(0)
+          for e in r.json().get('errorReports', []):
+              print('=' * 80)
+              print(e.get('type'), '| time', e.get('eventTime'), '| app', (e.get('appVersion') or {}).get('versionCode'), '| android', (e.get('osVersion') or {}).get('apiLevel'), '|', (e.get('deviceModel') or {}).get('marketingName'))
+              print('\n'.join((e.get('reportText') or '').splitlines()[:45]))
+          EOF
