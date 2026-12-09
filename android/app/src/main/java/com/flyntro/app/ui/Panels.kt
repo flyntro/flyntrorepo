@@ -14,6 +14,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -178,8 +179,9 @@ fun BoxScope.ChatSheet(m: AppModel) {
                 RoundX("flag", Color(0xFFFF8A8A), 40.dp, Color(0xFF142134)) { m.reportOpen = true }
             }
             LocalStrip(m, p)
-            LazyColumn(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0x25000000)), state = list,
-                contentPadding = PaddingValues(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            LazyColumn(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0xFF071120))
+                .drawBehind { drawRect(Brush.radialGradient(listOf(Color(0xFF1D4D8F), Color(0xFF0D2547), Color(0x00071120)), center = Offset(size.width * 0.7f, size.height * 1.18f), radius = size.height * 0.62f)) }, state = list,
+                contentPadding = PaddingValues(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 val lastMine = m.messages.indexOfLast { it.who == "me" && !it.id.startsWith("#") && !it.pending }   // ticks are shown once, under the last message I sent
                 m.messages.forEachIndexed { i, it ->
                     item(key = it.id) { Bubble(it, m) }
@@ -226,9 +228,9 @@ fun Bubble(it: ChatItem, m: AppModel) {
         it.snap != null -> {   // a chat photo: view once
             val mine = it.who == "me"; val gone = !mine && it.snap in m.snapSeen
             BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = if (mine) Alignment.CenterEnd else Alignment.CenterStart) {
-                val shape = if (mine) RoundedCornerShape(14.dp, 14.dp, 4.dp, 14.dp) else RoundedCornerShape(14.dp, 14.dp, 14.dp, 4.dp)
+                val shape = RoundedCornerShape(18.dp)
                 var mod = Modifier.widthIn(max = maxWidth * 0.82f).alpha(if (it.pending || gone) 0.6f else 1f).clip(shape)
-                mod = if (mine) mod.background(Color(0xFF2678D8)) else if (gone) mod.background(Color(0x14FFFFFF))
+                mod = if (mine) mod.background(Color(0x2228D3FF)).border(1.dp, Color(0x885FE3FF), shape) else if (gone) mod.background(Color(0x14FFFFFF))
                     else mod.background(Brush.linearGradient(listOf(Color(0x3333D6FF), Color(0x334C8DFF)))).border(1.dp, Color(0x6666C8FF), shape).tap { m.openSnap(it) }
                 Row(mod.padding(horizontal = 11.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Ic("camera", 17.dp, Color.White); Spacer(Modifier.width(8.dp))
@@ -239,9 +241,10 @@ fun Bubble(it: ChatItem, m: AppModel) {
         else -> {
             val mine = it.who == "me"
             BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = if (mine) Alignment.CenterEnd else Alignment.CenterStart) {
-                val shape = if (mine) RoundedCornerShape(14.dp, 14.dp, 4.dp, 14.dp) else RoundedCornerShape(14.dp, 14.dp, 14.dp, 4.dp)
-                Row(Modifier.widthIn(max = maxWidth * 0.82f).alpha(if (it.pending) 0.6f else 1f).clip(shape).background(if (mine) Color(0xFF2678D8) else Color(0x14FFFFFF)).padding(horizontal = 11.dp, vertical = 8.dp), verticalAlignment = Alignment.Bottom) {
-                    Text(it.text, style = Ui.sans(13.sp, 400), modifier = Modifier.weight(1f, false))
+                val shape = RoundedCornerShape(18.dp)   // idea 10 "Frosted glass" (owner, 2026-12-09): see-through, mine with a cyan edge
+                Row(Modifier.widthIn(max = maxWidth * 0.82f).alpha(if (it.pending) 0.6f else 1f).clip(shape).background(if (mine) Color(0x2228D3FF) else Color(0x10FFFFFF))
+                    .border(1.dp, if (mine) Color(0x885FE3FF) else Color(0x22FFFFFF), shape).padding(horizontal = 13.dp, vertical = 9.dp), verticalAlignment = Alignment.Bottom) {
+                    Text(it.text, style = Ui.sans(14.sp, 400, if (mine) Color(0xFFE6FBFF) else Ui.text).copy(lineHeight = 19.sp), modifier = Modifier.weight(1f, false))
                 }
             }
         }
