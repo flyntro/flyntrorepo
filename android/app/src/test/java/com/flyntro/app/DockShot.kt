@@ -23,7 +23,7 @@ import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowLooper
 import java.io.File
 
-/** picture of the bottom bar (build/dock.png): Chats, the round FLY with its two rings, Filters (idle state) */
+/** picture of the bottom bar (build/dock.png): one capsule: Chats | FLY pill | Filters (idle state) */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w420dp-h300dp-xhdpi")
@@ -33,13 +33,7 @@ class DockShot {
         Fonts.init(a.assets)
         a.setContent {
             Box(Modifier.fillMaxSize().background(Color(0xFF0C1D3A)), contentAlignment = Alignment.BottomCenter) {
-                Box(Modifier.padding(bottom = 24.dp).fillMaxWidth(0.94f).height(70.dp)) {
-                    Row(Modifier.fillMaxSize().clip(RoundedCornerShape(35.dp)).background(Color(0xEE0B1626)).border(1.dp, Color(0x14FFFFFF), RoundedCornerShape(35.dp)).padding(horizontal = 18.dp),
-                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                        DockBtn("chat", "Chats", false, 3) {}; DockBtn("sliders", "Filters", true, 0) {}
-                    }
-                    RoundFly(false, Modifier.align(Alignment.TopCenter).offset(y = (-18).dp)) {}
-                }
+                Box(Modifier.padding(bottom = 24.dp).fillMaxWidth(0.94f)) { DockBar(3, false, false, {}, {}) {} }
             }
         }
         repeat(4) { ShadowLooper.idleMainLooper(); Thread.sleep(200) }

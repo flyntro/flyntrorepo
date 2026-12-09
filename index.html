@@ -24,7 +24,7 @@
 </script>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261209055941';
+window.APP_VERSION='20261209164140';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -84,20 +84,18 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 #tlabel .av{width:22px;height:22px;flex-basis:22px}
 #tlabel:after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-5px;border:5px solid transparent;border-bottom:0;border-top-color:#ffd34dee}
 .dock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:5;width:min(94vw,420px);transition:transform .35s,opacity .35s}
-/* bottom bar (owner, idea 10 + round FLY idea 7): Chats left, round FLY raised in the middle, Filters right; Filters slides a panel up */
-.dbar{position:relative;height:70px;border-radius:35px;background:#0b1626ee;border:1px solid #ffffff14;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:space-between;padding:0 26px;z-index:2}
-.dbtn{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:600;color:#cfe0f0;padding:6px 8px;min-width:64px}.dbtn .ic{width:22px;height:22px}
+/* bottom bar (owner, 2026-12-09, idea 2 "One capsule"): one glass capsule split in three: Chats | FLY pill | Filters; Filters slides a panel up */
+.dbar{position:relative;height:60px;border-radius:30px;background:#0b1626ee;border:1px solid #ffffff1a;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);display:flex;align-items:center;padding:5px;z-index:2}
+.dbtn{position:relative;flex:0 0 72px;height:50px;display:grid;place-items:center;color:#e8f1fb;border-radius:25px}.dbtn .ic{width:23px;height:23px}.dbtn span{display:none}
 .dbtn.on{color:var(--acc)}
-.dbtn .dot{position:absolute;top:0;right:12px;min-width:18px;height:18px;border-radius:9px;background:linear-gradient(90deg,#28d3ff,#3a6df0);color:#04121f;font-size:10.5px;font-weight:800;display:none;place-items:center;padding:0 4px}
-.flyw{position:absolute;left:50%;top:-18px;width:64px;height:64px;transform:translateX(-50%)}
-#flyBtn{position:relative;width:64px;height:64px;padding:0 0 0 2px;border-radius:50%;display:grid;place-items:center;font:800 15px Manrope,sans-serif;letter-spacing:2px;background:linear-gradient(135deg,#5ff0ff,#3a6dff);color:#04121f;box-shadow:0 6px 22px #259bff55;animation:none}
-#flyBtn.busy{font-size:12.5px;letter-spacing:1.5px}
-.flyw .ring{position:absolute;border-radius:50%;pointer-events:none;transition:opacity .35s,transform .35s}.flyw .r1{inset:-7px;border:1.5px solid #28d3ff66}.flyw .r2{inset:-15px;border:1.5px solid #28d3ff2a}
-.flyw.busy .ring{opacity:0;transform:scale(1.35)}
-.flyw .wave{position:absolute;inset:0;border-radius:50%;border:1.5px solid #28d3ff;opacity:0;pointer-events:none}
-.flyw.busy .wave{animation:wave 2.4s ease-out .35s infinite}.flyw.busy .wave:nth-of-type(4){animation-delay:1.15s}.flyw.busy .wave:nth-of-type(5){animation-delay:1.95s}
-@keyframes wave{0%{transform:scale(1);opacity:.7}100%{transform:scale(1.8);opacity:0}}
-.fpanel{position:absolute;left:-6px;right:-6px;bottom:86px;padding:8px 16px 16px;border-radius:26px;background:#0b1626f5;border:1px solid #ffffff14;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);display:flex;flex-direction:column;gap:10px;transform:translateY(calc(100% + 120px));opacity:0;pointer-events:none;transition:transform .38s cubic-bezier(.2,.9,.25,1),opacity .25s}
+.dbtn .dot{position:absolute;top:5px;right:13px;min-width:18px;height:18px;border-radius:9px;background:linear-gradient(90deg,#28d3ff,#3a6df0);color:#04121f;font-size:10.5px;font-weight:800;display:none;place-items:center;padding:0 4px;border:2px solid #0b1626}
+.flyw{position:relative;flex:1;height:50px}
+#flyBtn{position:relative;width:100%;height:50px;padding:0 0 0 3px;border-radius:25px;display:grid;place-items:center;font:800 16px Manrope,sans-serif;letter-spacing:3px;background:linear-gradient(90deg,#5ff0ff,#3a6dff);color:#04121f;box-shadow:0 2px 14px #259bff40;animation:none}
+#flyBtn.busy{letter-spacing:2.5px}
+.flyw .wave{position:absolute;inset:0;border-radius:25px;border:1.5px solid #28d3ff;opacity:0;pointer-events:none}
+.flyw.busy .wave{animation:wave 2.4s ease-out infinite}.flyw.busy .wave:nth-of-type(2){animation-delay:.8s}.flyw.busy .wave:nth-of-type(3){animation-delay:1.6s}
+@keyframes wave{0%{transform:scale(1);opacity:.75}100%{transform:scale(1.08,1.7);opacity:0}}
+.fpanel{position:absolute;left:-6px;right:-6px;bottom:72px;padding:8px 16px 16px;border-radius:26px;background:#0b1626f5;border:1px solid #ffffff14;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);display:flex;flex-direction:column;gap:10px;transform:translateY(calc(100% + 120px));opacity:0;pointer-events:none;transition:transform .38s cubic-bezier(.2,.9,.25,1),opacity .25s}
 .dock.fopen .fpanel{transform:none;opacity:1;pointer-events:auto}
 .fpanel .grab{width:40px;height:4px;border-radius:2px;background:#ffffff30;margin:2px auto 4px;position:relative}.fpanel .grab:before{content:"";position:absolute;inset:-14px -40px}
 .fpanel .label{text-align:left}.fpanel .filt>.ic:last-child{width:16px;height:16px;color:#4d6683}
@@ -117,7 +115,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .flyrow .chatb{flex:0 0 64px;position:relative;display:grid;place-items:center;border-radius:15px;background:#ffffff12;border:1px solid var(--line);color:#dcefff}
 .chatb .ic{width:24px;height:24px}
 .chatb .dot{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;border-radius:9px;background:var(--pink);font-size:10px;font-weight:800;display:none;place-items:center;padding:0 4px;color:#fff}
-.testb{position:absolute;right:0;bottom:calc(100% + 34px);padding:8px 16px;border-radius:12px;background:#0b1626cc;border:1px dashed #ffffff55;color:#d8edff;font-weight:800;font-size:12px;letter-spacing:1.4px;backdrop-filter:blur(8px)}
+.testb{position:absolute;right:0;bottom:calc(100% + 14px);padding:8px 16px;border-radius:12px;background:#0b1626cc;border:1px dashed #ffffff55;color:#d8edff;font-weight:800;font-size:12px;letter-spacing:1.4px;backdrop-filter:blur(8px)}
 .fly:disabled{opacity:.55}
 /* avatar */
 .av{width:52px;height:52px;border-radius:50%;flex:0 0 52px;position:relative;overflow:hidden;display:block}
@@ -411,7 +409,7 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active,.tes
   </div>
   <div class="dbar">
     <button class="dbtn" id="btnChats" type="button" aria-label="Chats"><i data-i="chat"></i><span>Chats</span><b class="dot" id="unread"></b></button>
-    <div class="flyw" id="flyW"><i class="ring r1"></i><i class="ring r2"></i><i class="wave"></i><i class="wave"></i><i class="wave"></i><button class="fly" id="flyBtn" type="button">FLY</button></div>
+    <div class="flyw" id="flyW"><i class="wave"></i><i class="wave"></i><i class="wave"></i><button class="fly" id="flyBtn" type="button">FLY</button></div>
     <button class="dbtn" id="btnFilt" type="button" aria-label="Filters"><i data-i="sliders"></i><span>Filters</span></button>
   </div>
 </div>
