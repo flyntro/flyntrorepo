@@ -118,12 +118,16 @@ fun StatusChips(m: AppModel) {
 fun PlaceSign(text: String) {
     val i = text.lastIndexOf(", ")
     val big = (if (i > 0) text.substring(0, i) else text).uppercase(); val small = if (i > 0) text.substring(i + 2).uppercase() else ""
-    val sh = androidx.compose.ui.graphics.Shadow(Color.Black, androidx.compose.ui.geometry.Offset(0f, 2f), 18f)
+    val shape = RoundedCornerShape(18.dp)
     val fs = if (big.length > 14) 19.sp else if (big.length > 10) 22.sp else 26.sp
-    Column(Modifier.padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(big, style = androidx.compose.ui.text.TextStyle(fontFamily = Fonts.manrope, fontWeight = androidx.compose.ui.text.font.FontWeight(800), fontSize = fs, letterSpacing = 6.sp, color = Color(0xFFE8F1FB), shadow = sh),
+    // glass box with a thin cyan-blue edge and a soft glow (owner chose shadow idea 9, 2026-12-09)
+    Column(Modifier.padding(horizontal = 16.dp).drawBehind {
+            val r = 18.dp.toPx()
+            for (k in 1..5) { val g = k * 3.dp.toPx(); drawRoundRect(Color(0xFF28D3FF).copy(alpha = .045f * (6 - k)), androidx.compose.ui.geometry.Offset(-g, -g), androidx.compose.ui.geometry.Size(size.width + 2 * g, size.height + 2 * g), androidx.compose.ui.geometry.CornerRadius(r + g)) }
+        }.clip(shape).background(Color(0xC80B1626)).border(1.5.dp, Color(0x883A8DFF), shape).padding(start = 22.dp, end = 22.dp, top = 8.dp, bottom = 9.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(big, style = androidx.compose.ui.text.TextStyle(fontFamily = Fonts.manrope, fontWeight = androidx.compose.ui.text.font.FontWeight(800), fontSize = fs, letterSpacing = 6.sp, color = Color(0xFFE8F1FB)),
             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 6.dp))
-        if (small.isNotEmpty()) Text(small, style = Ui.sans(10.5.sp, 500, Color(0xFF9FC3E0), 4.sp).copy(shadow = sh), maxLines = 1, modifier = Modifier.padding(start = 4.dp).offset(y = (-3).dp))
+        if (small.isNotEmpty()) Text(small, style = Ui.sans(10.5.sp, 500, Color(0xFF9FC3E0), 4.sp), maxLines = 1, modifier = Modifier.padding(start = 4.dp).offset(y = (-3).dp))
     }
 }
 
