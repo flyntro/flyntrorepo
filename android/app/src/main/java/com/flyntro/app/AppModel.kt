@@ -751,7 +751,8 @@ class AppModel(val act: MainActivity) : WorldUi {
             if (arr.size >= ChatDoc.R_KEEP) (arr[0] as? Map<*, *>)?.let { horizon = maxOf(horizon, (it["a"] as? Number)?.toLong() ?: 0L) }   // older messages of this person are no longer in the document
             for (x0 in arr) {
                 val x = x0 as? Map<*, *> ?: continue; val i = x["i"] as? String ?: continue; if (i.isEmpty()) continue
-                val m = cv.msgs.getOrPut(i) { CMsg(i, u, (x["t"] ?: "").toString(), (x["a"] as? Number)?.toLong() ?: 0L).also { c -> (x["s"] as? String)?.let { s -> c.snap = s; c.secs = (x["d"] as? Number)?.toInt() ?: 5 } } }
+                val m = cv.msgs.getOrPut(i) { CMsg(i, u, (x["t"] ?: "").toString(), (x["a"] as? Number)?.toLong() ?: 0L) }
+                if (m.snap == null) (x["s"] as? String)?.let { s -> m.snap = s; m.secs = (x["d"] as? Number)?.toInt() ?: 5 }   // (a chat photo: also when the same message came from the messages collection first)
                 if (u == mine) { now.add(i); if (!pend) cv.okIds.add(i); m.pend = pend && i !in cv.okIds }
             }
         }
@@ -810,6 +811,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         out.add(messages.firstOrNull()?.takeIf { it.id == "sys" && it.text == sysText } ?: ChatItem("sys", sysText, "sys"))
         for (m in list) {
             var it = cv.items[m.id]
+            if (it != null && it.snap != m.snap) { cv.items.remove(m.id); it = null }   // (became a chat photo)
             if (it == null) { it = ChatItem(m.id, m.text, if (m.from == uid) "me" else "them", m.t, m.pend, still = !cv.painted, snap = m.snap, secs = m.secs); cv.items[m.id] = it; added = true }
             else { if (it.pending != m.pend) it.pending = m.pend; if (it.at != m.t) it.at = m.t }
             out.add(it)
@@ -818,8 +820,11 @@ class AppModel(val act: MainActivity) : WorldUi {
         if (out.size != messages.size || out.indices.any { out[it] !== messages[it] }) { messages.clear(); messages.addAll(out) }
         if (!keep && (added || !cv.painted)) scrollToEnd++
         cv.painted = true
-        var mineN = 0; var theirsN = 0; cv.msgs.values.forEach { if (!it.pend && it.t > cv.hid) { if (it.from == uid) mineN++ else if (it.from == cv.p.uid) theirsN++ } }
-        snapMine = mineN; snapTheirs = theirsN; snapOk = mineN >= Photos.SNAP_NEED && theirsN >= Photos.SNAP_NEED && ChatDoc.docOnly(realChats[cv.id]?.d ?: cv.d0)
+        // counted like the photos server does it: each person's messages kept in the chat document (r.<uid>); every message from this version goes
+        // there, also in older chats that keep a messages collection, so photos unlock in those chats too (they stayed locked before, 2026-12-09)
+        val rmap = (realChats[cv.id]?.d ?: cv.d0)?.get("r") as? Map<*, *>
+        val mineN = (rmap?.get(uid) as? List<*>)?.size ?: 0; val theirsN = (rmap?.get(cv.p.uid) as? List<*>)?.size ?: 0
+        snapMine = mineN; snapTheirs = theirsN; snapOk = mineN >= Photos.SNAP_NEED && theirsN >= Photos.SNAP_NEED
         refreshTicks(cv)
     }
     /** one tick = sent, two ticks = the other person has seen it (their "seen" time is in the chat document, so it costs no extra reads) */

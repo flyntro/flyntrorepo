@@ -394,7 +394,7 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active,.tes
   </div>
   <div class="tools">
     <button class="tool glass" id="btnSettings" title="Settings"><i data-i="gear"></i></button>
-    <button class="tool glass" id="btnAcct" title="My profile"><i data-i="user"></i></button>
+    <button class="tool glass" id="btnAcct" title="My profile" hidden><i data-i="user"></i></button>
   </div>
 </div>
 
@@ -2494,7 +2494,7 @@ function renderSettings() {
   const pwd = !FIREBASE_CONFIG || prov.includes('password');
   const countries = f.mode === 'only' ? 'Only ' + (f.countries || []).length : f.mode === 'except' ? 'All but ' + (f.countries || []).length : 'All';
   const nBlocked = save.blocked.length;
-  let h = '<button class="stp" type="button" data-act="profile"><div class="in"><div class="av" id="stAv"></div><div style="flex:1;min-width:0"><div class="nm"><span></span></div><div class="sub"></div><div class="bio" hidden></div></div><span class="ed">' + icon('pen') + '</span></div></button>';
+  let h = '<button class="stp" type="button" data-act="viewme" title="See your profile as others see it"><div class="in"><div class="av" id="stAv"></div><div style="flex:1;min-width:0"><div class="nm"><span></span></div><div class="sub"></div><div class="bio" hidden></div></div><span class="ed" data-act="profile" title="Edit profile">' + icon('pen') + '</span></div></button>';
   h += group('Account', [row('mail', 'Email', '<span class="v">' + esc(SESSION.email || '') + '</span>'),
     pwd ? row('key', 'Change password', nav(), 'pw', 'We email you a link to set a new one') : row('google', 'Signed in with Google', ''),
     row('out', 'Log out', nav(), 'logout')]);
@@ -2528,7 +2528,8 @@ $('stBody').addEventListener('click', async e => {
   if (sw) return stSet(sw.dataset.sw, !sw.classList.contains('on'));
   if (!act) return;
   const a = act.dataset.act;
-  if (a === 'profile') { if (window.openProfile) window.openProfile(false); }
+  if (a === 'profile') { if (window.openProfile) window.openProfile(false); }   // the pencil: edit my profile
+  else if (a === 'viewme') { if (!me || !me.name) { toast('user', 'Save your profile first', 2400); return; } openGallery(toPerson(SESSION.uid, me)); }   // the rest of the card: my profile as others see it (owner, 2026-12-09)
   else if (a === 'pw') { try { await Auth.reset(SESSION.email); toast('mail', 'We sent a link to ' + SESSION.email + ' to set a new password.', 4200); } catch (x) { toast('x', 'Could not send the email. Try again later.', 3200); } }
   else if (a === 'logout') { await Auth.logout(); location.reload(); }
   else if (a === 'filters') openFilters();
@@ -2803,7 +2804,8 @@ function chatFromDoc(cv) {
     for (const x of arr) {
       if (!x || !x.i) continue;
       let m = cv.msgs.get(x.i);
-      if (!m) { m = { id: x.i, from: uid, text: String(x.t || ''), t: +x.a || 0 }; if (typeof x.s === 'string') { m.snap = x.s; m.secs = +x.d || 5; } cv.msgs.set(x.i, m); }
+      if (!m) { m = { id: x.i, from: uid, text: String(x.t || ''), t: +x.a || 0 }; cv.msgs.set(x.i, m); }
+      if (typeof x.s === 'string' && !m.snap) { m.snap = x.s; m.secs = +x.d || 5; }   // (a chat photo: also when the same message came from the messages collection first)
       if (uid === mine) { now.add(x.i); if (!pend) cv.okIds.add(x.i); m.pend = pend && !cv.okIds.has(x.i); }
     }
   }
@@ -2869,7 +2871,7 @@ function paintChat(cv, keep) {
       el.textContent = m.text; el.dataset.id = m.id; if (m.from === SESSION.uid && cv.painted) newMine = true;
       cv.els.set(m.id, el);
       if (m.snap) snapBubble(el, m, cv);
-    }
+    } else if (m.snap && !el.classList.contains('snap')) snapBubble(el, m, cv);
     el.classList.toggle('pending', !!m.pend);
     if (prev.nextSibling !== el) box.insertBefore(el, prev.nextSibling);
     prev = el;
@@ -2931,10 +2933,12 @@ async function sendReal(p, text, extra) {
 const SNAP_NEED = 5;
 const snapSeen = id => (save.snapSeen || []).includes(id);
 function snapMark(id) { const a = save.snapSeen || (save.snapSeen = []); if (!a.includes(id)) { a.push(id); if (a.length > 400) a.splice(0, a.length - 400); persist(); } }
-function snapCounts(cv) { let mine = 0, theirs = 0; cv.msgs.forEach(m => { if (m.pend || m.t <= (cv.hid || 0)) return; if (m.from === SESSION.uid) mine++; else if (m.from === cv.p.uid) theirs++; }); return { mine, theirs }; }
+// counted like the photos server does it: the messages of each person kept in the chat document (r.<uid>). Every message from this app version
+// goes there, also in older chats that keep a messages collection, so photos unlock in those chats too (they were locked forever before, 2026-12-09)
+function snapCounts(cv) { const d = (realChats.get(cv.id) || {}).d || cv.d0 || {}, r = d.r || {}, n = u => Array.isArray(r[u]) ? r[u].length : 0; return { mine: n(SESSION.uid), theirs: n(cv.p.uid) }; }
 function snapLock(cv) {
   const b = $('snapBtn'); if (chatView !== cv) return;
-  const d = (realChats.get(cv.id) || {}).d || cv.d0, c = snapCounts(cv), open = c.mine >= SNAP_NEED && c.theirs >= SNAP_NEED && docOnly(d);
+  const d = (realChats.get(cv.id) || {}).d || cv.d0, c = snapCounts(cv), open = c.mine >= SNAP_NEED && c.theirs >= SNAP_NEED;
   b.hidden = false; b.classList.toggle('locked', !open); b._c = c;
   b.innerHTML = icon('camera');
 }

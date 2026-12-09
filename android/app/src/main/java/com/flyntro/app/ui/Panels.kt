@@ -407,7 +407,7 @@ private fun SettingsBody(m: AppModel) {
     val acc = Color(0xFF28D3FF); val soft = Color(0xFF8AA0B8)
     val me = m.meState.value; val p = remember(me) { m.mePerson() }
     LedFrame {
-        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(21.dp)).background(Color(0xFF0B1626)).tap { m.openProfile(false) }.padding(16.dp)) {
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(21.dp)).background(Color(0xFF0B1626)).tap { m.previewMe() }.padding(16.dp)) {   // the card: my profile as others see it; the pencil: edit (owner, 2026-12-09)
             if (p != null) Avatar(p, 68.dp) else Box(Modifier.size(68.dp).clip(CircleShape).background(Color(0xFF162740)), contentAlignment = Alignment.Center) { Ic("user", 30.dp, soft) }
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
@@ -421,7 +421,7 @@ private fun SettingsBody(m: AppModel) {
                 val bio = me?.get("bio") as? String ?: ""
                 if (bio.isNotEmpty()) Text("\u201C$bio\u201D", style = Ui.sans(13.sp, 400, Color(0xFFB5C6D8)).copy(fontStyle = androidx.compose.ui.text.font.FontStyle.Italic), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
             }
-            Box(Modifier.size(38.dp).clip(CircleShape).background(Color(0xFF162740)), contentAlignment = Alignment.Center) { Ic("pen", 18.dp, acc) }
+            Box(Modifier.size(38.dp).clip(CircleShape).background(Color(0xFF162740)).tap { m.openProfile(false) }, contentAlignment = Alignment.Center) { Ic("pen", 18.dp, acc) }
         }
     }
     Spacer(Modifier.height(16.dp))

@@ -92,7 +92,7 @@ fun Hud(m: AppModel) {
         Ticket(19.sp, small = true)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             ToolBtn("gear") { m.settingsOpen = true }
-            ToolBtn("user") { m.previewMe() }   // (owner, 2026-12-08: my profile as others see it)
+            // (the person button is gone, owner 2026-12-09: my profile as others see it = tap the profile card in Settings)
         }
     }
 }
