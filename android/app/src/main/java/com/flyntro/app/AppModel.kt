@@ -420,6 +420,10 @@ class AppModel(val act: MainActivity) : WorldUi {
         val p = active ?: return; val s = store ?: return; if (s.friends.contains(p.id)) return
         s.friends.add(p.id); s.persist(); isFriend = true; toast("users", "${p.name} was added to your friends")
     }
+    /** the back arrow in the chat: always back to the Chats page (it is opened at once under the chat if it was not open) */
+    var chatsInstant by mutableStateOf(false)
+    fun backToChats() { if (!chatsOpen) { chatsInstant = true; buildChatRowsNow(); chatsOpen = true }; closeChat() }
+    private fun buildChatRowsNow() { scope.launch { buildChatRows(); unreadDemo = 0; showUnread() } }
     fun closeChat(dock: Boolean = true) {
         w { hideDest = false }   // the city you flew to now shows on the map
         stopRealChat(); chatOpen = false; act.hideKeyboard()
@@ -459,7 +463,7 @@ class AppModel(val act: MainActivity) : WorldUi {
             "unread" -> { flip(s.munread, true); showUnread() }
             "mute" -> { val on = !s.muted.contains(p.id); flip(s.muted, on); toast(if (on) "bellx" else "bell", if (on) "No alerts from ${p.name}" else "Alerts from ${p.name} are on", 2200) }
             "friend" -> if (!s.friends.contains(p.id)) { s.friends.add(p.id); s.persist(); if (active?.id == p.id) isFriend = true; toast("users", "${p.name} was added to your friends", 2200) }
-            "report" -> { chatsOpen = false; openChat(p, false); reportOpen = true; return }
+            "report" -> { openChat(p, false); reportOpen = true; return }
         }
         scope.launch { buildChatRows() }
     }

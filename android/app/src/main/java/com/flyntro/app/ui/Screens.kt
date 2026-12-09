@@ -59,6 +59,7 @@ fun AppScreen(m: AppModel) {
         AnimatedVisibility(m.dockShown && m.phase == "app", Modifier.align(Alignment.BottomCenter),
             enter = slideInVertically(tween(350)) { it * 14 / 10 } + fadeIn(tween(350)), exit = slideOutVertically(tween(350)) { it * 14 / 10 } + fadeOut(tween(350))) { Dock(m) }
         PinchHint(m)
+        ChatsPanel(m)   // (under the chat: a chat opened from the list slides in over it, and back slides it out again)
         ChatSheet(m)
         SnapSend(m)
         SnapViewer(m)
@@ -70,7 +71,6 @@ fun AppScreen(m: AppModel) {
             if (secure) act?.window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE) else act?.window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
             onDispose { }
         }
-        ChatsPanel(m)
         SettingsPanel(m)
         ProfilePanel(m)
         Gallery(m)   // (above the profile page: "View my profile")

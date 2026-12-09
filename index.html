@@ -24,7 +24,7 @@
 </script>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261209210927';
+window.APP_VERSION='20261209211910';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -233,7 +233,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 #chats{inset:0;width:100%;max-height:none;height:100%;border-radius:0;border:0;background:#081321;padding-top:calc(16px + env(safe-area-inset-top));z-index:12}
 .panel h3{margin:0 0 10px;font:700 16px "Space Grotesk";display:flex;justify-content:space-between;align-items:center}
 #chats h3{justify-content:flex-start;gap:14px;font:700 24px Manrope,"Space Grotesk",sans-serif;margin-bottom:14px}#chats .hint{display:block;color:var(--muted);font-size:11.5px;text-align:center;margin:18px 0 6px}
-#chats{background:#06101d;transform:none;visibility:hidden;clip-path:circle(0 at var(--ox,15%) var(--oy,calc(100% - 44px)));transition:clip-path .45s cubic-bezier(.4,0,.2,1),visibility 0s .45s}#chats.open{visibility:visible;clip-path:circle(150vmax at var(--ox,15%) var(--oy,calc(100% - 44px)));transition:clip-path .5s cubic-bezier(.4,0,.2,1)}#chats h3 .x{margin-left:0;width:42px;height:42px;flex-basis:42px;background:#142134}
+#chats{background:#06101d;transform:none;visibility:hidden;clip-path:circle(0 at var(--ox,15%) var(--oy,calc(100% - 44px)));transition:clip-path .45s cubic-bezier(.4,0,.2,1),visibility 0s .45s,transform .36s cubic-bezier(.3,.8,.25,1),filter .36s}#chats.open{visibility:visible;clip-path:circle(150vmax at var(--ox,15%) var(--oy,calc(100% - 44px)));transition:clip-path .5s cubic-bezier(.4,0,.2,1),transform .36s cubic-bezier(.3,.8,.25,1),filter .36s}#chats.under{transform:translateX(-25%);filter:brightness(.5)}#chats.noanim{transition:none}#chats h3 .x{margin-left:0;width:42px;height:42px;flex-basis:42px;background:#142134}
 .csearch{display:flex;align-items:center;gap:10px;height:44px;border-radius:22px;background:#111d2e;padding:0 16px;color:#6f86a0;margin-bottom:10px}
 .csearch svg{width:18px;height:18px;flex:none}.csearch input{flex:1;min-width:0;background:none;border:0;outline:0;color:#e8f1fb;font:400 16px "DM Sans",sans-serif}.csearch input::placeholder{color:#6f86a0}
 .cchips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 6px;padding:0 16px}.cchips::-webkit-scrollbar{display:none}
@@ -372,7 +372,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .toast{z-index:70}body:has(.sheet.open) .toast{bottom:calc(84px + env(safe-area-inset-bottom))}   /* above the chat (it covered the message) and above its input */
 body.docked .toast{bottom:calc(140px + env(safe-area-inset-bottom))}
-@media (max-width:899px){.sheet{left:0;width:100%;height:100vh;height:100dvh;border-radius:0;transform:translateY(110%);padding-top:calc(14px + env(safe-area-inset-top));z-index:20}.sheet.open{transform:none}}
+@media (max-width:899px){.sheet{left:0;width:100%;height:100vh;height:100dvh;border-radius:0;border:0;transform:translateX(100%);visibility:hidden;box-shadow:-12px 0 40px #0009;transition:transform .36s cubic-bezier(.3,.8,.25,1),visibility 0s .36s;padding-top:calc(14px + env(safe-area-inset-top));z-index:20}.sheet.open{transform:none;visibility:visible;transition:transform .36s cubic-bezier(.3,.8,.25,1)}}   /* the chat slides in from the right over the Chats page and back out (owner, 2026-12-09) */
 @media (min-width:900px){.sheet{left:auto;right:16px;bottom:16px;transform:translateX(130%);border-radius:22px;height:calc(100vh - 32px);max-height:720px}.sheet.open{transform:none}}
 #statusTxt{display:none!important}   /* the line under the city sign is gone (owner, 2026-12-09): the text is still kept (tests), never shown */
 body.flying .status{opacity:0}   /* no chips while the jet flies: only the globe and the jet (owner) */
@@ -423,7 +423,7 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active,.tes
 </div>
 
 <div class="sheet" id="sheet">
-  <div class="person"><button class="x" id="closeSheet" title="Close"><i data-i="x"></i></button><div class="online"><div class="av" id="pAvatar"></div></div><div class="pnm"><strong id="pName">—</strong><small id="pLoc">—</small></div><button class="x" id="addFriend" title="Add friend"></button><button class="x rep" id="reportBtn" title="Report and block"><i data-i="flag"></i></button></div>
+  <div class="person"><button class="x" id="closeSheet" title="Back to chats" aria-label="Back"><i data-i="back"></i></button><div class="online"><div class="av" id="pAvatar"></div></div><div class="pnm"><strong id="pName">—</strong><small id="pLoc">—</small></div><button class="x" id="addFriend" title="Add friend"></button><button class="x rep" id="reportBtn" title="Report and block"><i data-i="flag"></i></button></div>
   <div class="lstrip" id="pStrip"></div>
   <div class="messages" id="messages"></div>
   <div class="send"><button id="snapBtn" class="snapb" title="Send a photo" type="button" hidden><i data-i="camera"></i></button><input id="msg" placeholder="Write a message…" maxlength="300" enterkeyhint="send"><button id="send" title="Send"><i data-i="send"></i></button></div>
@@ -1937,8 +1937,14 @@ function swipeDown(grip, sheet, close, ok, sink) {   // sink: the sheet sinks in
   };
   grip.addEventListener('pointerup', end); grip.addEventListener('pointercancel', end);
 }
-function closeChatSheet() { S.hideDest = false; stopRealChat(); $('sheet').classList.remove('open'); $('msg').blur(); if (S.mode !== 'flying' && S.mode !== 'searching') showDock(); }
-$('closeSheet').onclick = closeChatSheet;
+function closeChatSheet() { S.hideDest = false; stopRealChat(); $('sheet').classList.remove('open'); $('chats').classList.remove('under'); $('msg').blur(); if (S.mode !== 'flying' && S.mode !== 'searching') showDock(); }
+// back arrow in the chat: always goes back to the Chats page (it slides back in from the left), never straight to the globe
+function backToChats() {
+  const c = $('chats');
+  if (!c.classList.contains('open')) { c.classList.add('noanim', 'under', 'open'); renderChats(); void c.offsetWidth; c.classList.remove('noanim'); }
+  closeChatSheet();
+}
+$('closeSheet').onclick = backToChats;
 $('btnChats').onclick = async () => { const r = $('btnChats').getBoundingClientRect(), c = $('chats').style; c.setProperty('--ox', (r.left + r.width / 2) + 'px'); c.setProperty('--oy', (r.top + r.height / 2) + 'px'); await renderChats(); unread = 0; showUnread(); $('chats').classList.add('open'); };   // opens as a circle growing out of the Chats button
 // Chats page: search, filter chips (All / Unread / Friends / Online), one row per chat (flag, online dot, time, ticks, unread count)
 let chatRows = [], chatFilter = 'all';
@@ -1999,7 +2005,7 @@ function paintChats() {
     if (r.gone) { tx.innerHTML = '<span class="gone"></span>'; tx.firstChild.textContent = r.text; }
     else if (r.mine) { tx.innerHTML = '<span class="tk' + (r.seen ? ' seen' : '') + '">' + (r.seen ? '✓✓' : '✓') + '</span><span></span>'; tx.lastChild.textContent = r.text; }
     else tx.textContent = r.text;
-    b.onclick = () => { $('chats').classList.remove('open'); openChat(p, false); };
+    b.onclick = () => { $('chats').classList.add('under'); openChat(p, false); };   // the chat slides in over the list (the list stays under it)
     holdMenu(b, () => chatMenu(p, r.c, '', r));
     list.appendChild(b);
   });
@@ -2056,7 +2062,7 @@ $('cPick').onclick = e => {
   else if (a === 'unread') { flip('munread', true); showUnread(); }
   else if (a === 'mute') { const on = !save.muted.includes(p.id); flip('muted', on); toast(on ? 'bellx' : 'bell', on ? 'No alerts from ' + p.name : 'Alerts from ' + p.name + ' are on', 2200); }
   else if (a === 'friend') { if (!save.friends.includes(p.id)) { save.friends.push(p.id); persist(); refreshStats(); if (active && active.id === p.id) friendBtn(p); toast('users', p.name + ' was added to your friends', 2200); } }
-  else if (a === 'report') { $('chats').classList.remove('open'); openChat(p, false); setTimeout(() => $('reportBtn').click(), 450); return; }
+  else if (a === 'report') { $('chats').classList.add('under'); openChat(p, false); setTimeout(() => $('reportBtn').click(), 450); return; }
   renderChats();
 };
 $('cCancel').onclick = () => { $('cmodal').classList.remove('open'); cmFor = null; };
@@ -2083,7 +2089,7 @@ async function unfriend(p) {
   if (!(await deleteChat(p))) return false;
   save.friends = save.friends.filter(id => id !== p.id); persist(); refreshStats(); return true;
 }
-$('closeChats').onclick = () => $('chats').classList.remove('open');
+$('closeChats').onclick = () => $('chats').classList.remove('open', 'under');
 
 
 /* ---------- start ---------- */

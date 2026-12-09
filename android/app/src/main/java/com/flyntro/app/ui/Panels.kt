@@ -14,6 +14,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import kotlinx.coroutines.launch
@@ -150,8 +151,9 @@ fun LocalStrip(m: AppModel, p: Person) {
 
 @Composable
 fun BoxScope.ChatSheet(m: AppModel) {
-    AnimatedVisibility(m.chatOpen && m.active != null, Modifier.fillMaxSize(), enter = slideInVertically(tween(400)) { it * 11 / 10 }, exit = slideOutVertically(tween(400)) { it * 11 / 10 }) {
+    AnimatedVisibility(m.chatOpen && m.active != null, Modifier.fillMaxSize(), enter = slideInHorizontally(tween(360, easing = androidx.compose.animation.core.FastOutSlowInEasing)) { it }, exit = slideOutHorizontally(tween(360, easing = androidx.compose.animation.core.FastOutSlowInEasing)) { it }) {
         val p = m.active ?: return@AnimatedVisibility
+        androidx.activity.compose.BackHandler { m.backToChats() }
         val list = rememberLazyListState()
         val online = m.headerOnline; m.headerTick   // (read here so the header is drawn again when the profile or "Online" changes)
         LaunchedEffect(m.typing) {
@@ -167,7 +169,7 @@ fun BoxScope.ChatSheet(m: AppModel) {
         }
         Column(Modifier.fillMaxSize().background(Color(0xFF081321)).eatTouches().windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).imePadding().navigationBarsPadding().padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {   // no handle: the chat closes only with X
-                RoundX(size = 40.dp, bg = Color(0xFF142134)) { m.closeChat() }
+                RoundX("back", size = 40.dp, bg = Color(0xFF142134)) { m.backToChats() }   // back to the Chats page (not straight to the globe)
                 Box(Modifier.tap { m.gallery = p }) { Avatar(p, 44.dp, online) }
                 Column(Modifier.weight(1f).tap { m.gallery = p }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -278,9 +280,14 @@ fun BoxScope.ChatsPanel(m: AppModel) {
     // full screen and opaque, back button at the top left; search, filter chips (All / Unread / Friends / Online), one row per chat;
     // press and hold a chat: Delete chat / Unfriend
     // opens as a circle growing out of the Chats button (bottom left of the capsule) and closes back into it
-    val rev by animateFloatAsState(if (m.chatsOpen) 1f else 0f, tween(if (m.chatsOpen) 500 else 420, easing = androidx.compose.animation.core.FastOutSlowInEasing), label = "rev")
+    val rev by animateFloatAsState(if (m.chatsOpen) 1f else 0f, if (m.chatsInstant) androidx.compose.animation.core.snap() else tween(if (m.chatsOpen) 500 else 420, easing = androidx.compose.animation.core.FastOutSlowInEasing), label = "rev")
+    LaunchedEffect(m.chatsOpen) { if (m.chatsOpen) { kotlinx.coroutines.delay(60); m.chatsInstant = false } }
+    // while a chat is open over the list, the list moves a little to the left and gets darker (like going one page deeper)
+    val under by animateFloatAsState(if (m.chatOpen && m.chatsOpen) 1f else 0f, tween(360, easing = androidx.compose.animation.core.FastOutSlowInEasing), label = "under")
+    if (m.chatsOpen && !m.chatOpen) androidx.activity.compose.BackHandler { m.chatsOpen = false }
     val navB = WindowInsets.navigationBars.getBottom(LocalDensity.current)
-    if (rev > 0f) Box(Modifier.fillMaxSize().clip(RevealShape(rev, navB))) {
+    if (rev > 0f) Box(Modifier.fillMaxSize().graphicsLayer { translationX = -0.25f * size.width * under }.clip(RevealShape(rev, navB))
+        .drawWithContent { drawContent(); if (under > 0f) drawRect(Color.Black.copy(alpha = 0.5f * under)) }) {
         val bg = Color(0xFF06101D); val box = Color(0xFF111D2E)
         Column(Modifier.fillMaxSize().background(bg).eatTouches().windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).navigationBarsPadding().padding(top = 14.dp)) {
             Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -319,7 +326,7 @@ fun BoxScope.ChatsPanel(m: AppModel) {
                     m.chatFilter == "friends" -> "No friends yet. Open a chat and tap Add friend."
                     else -> "Nobody is online right now."
                 }, style = Ui.sans(14.sp, 400, Ui.muted), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 40.dp))
-                rows.forEachIndexed { i, r -> ChatRowView(r, m.chatWhen(r.t), i == rows.lastIndex, { m.chatMenu = AppModel.ChatMenu(r.p, "", r) }) { m.chatsOpen = false; m.openChat(r.p, false) } }
+                rows.forEachIndexed { i, r -> ChatRowView(r, m.chatWhen(r.t), i == rows.lastIndex, { m.chatMenu = AppModel.ChatMenu(r.p, "", r) }) { m.openChat(r.p, false) } }
                 if (rows.isNotEmpty()) Text("Press and hold a chat for more options.", style = Ui.sans(11.5.sp, 400, Ui.muted), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 10.dp))
             }
         }
