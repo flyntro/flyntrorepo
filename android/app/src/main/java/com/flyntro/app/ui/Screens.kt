@@ -109,7 +109,7 @@ fun StatusChips(m: AppModel) {
     Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).padding(top = 98.dp)
         .onGloballyPositioned { m.chipsBottomDp = with(dens) { it.boundsInRoot().bottom.toDp().value } }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         PlaceSign(m.countryText)
-        if (m.statusText.isNotEmpty()) Chip(m.statusIcon, m.statusText, true)
+        // (the status line under the city sign is gone, owner 2026-12-09: statusText is kept but never shown)
     }
 }
 
