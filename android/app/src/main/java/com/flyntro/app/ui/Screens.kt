@@ -118,7 +118,7 @@ fun Chip(icon: String, text: String, small: Boolean) {
 
 @Composable
 fun Dock(m: AppModel) {
-    // bottom bar (owner, 2026-12-09, idea 2 "One capsule"): Chats | FLY pill | Filters; Filters slides a panel up
+    // bottom bar (owner, 2026-12-09, idea 2 "One capsule"): Chats | FLY pill | Filters; the Filters panel grows up out of the capsule
     LaunchedEffect(m.flyBusy) { if (m.flyBusy) m.filtPanel = false }
     val sw = rememberSwipeDown(m.filtPanel) { m.filtPanel = false }
     Column(Modifier.navigationBarsPadding().padding(bottom = 14.dp).widthIn(max = 420.dp).fillMaxWidth(0.94f), horizontalAlignment = Alignment.End) {
@@ -126,32 +126,36 @@ fun Dock(m: AppModel) {
         if (!m.filtPanel) Box(Modifier.padding(bottom = 14.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xCC0B1626)).dashedBorder(12.dp).tap { m.fly(true) }.padding(horizontal = 16.dp, vertical = 8.dp)) {
             Text("TEST", style = Ui.sans(12.sp, 800, Color(0xFFD8EDFF), 1.4.sp))
         }
-        AnimatedVisibility(m.filtPanel, enter = slideInVertically(tween(380, easing = androidx.compose.animation.core.CubicBezierEasing(.2f, .9f, .25f, 1f))) { it } + fadeIn(tween(250)),
-            exit = slideOutVertically(tween(280)) { it } + fadeOut(tween(200))) {
-            Column(Modifier.padding(bottom = 12.dp).swipeDownMove(sw).fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Color(0xF50B1626)).border(1.dp, Color(0x14FFFFFF), RoundedCornerShape(26.dp)).eatTouches()
-                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box(Modifier.fillMaxWidth().height(22.dp).swipeDownGrip(sw), contentAlignment = Alignment.Center) { Box(Modifier.size(40.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x30FFFFFF))) }
-                Text("INTERESTED IN", style = Ui.sans(10.sp, 400, Ui.muted, 1.6.sp))
-                Toggle3(listOf(Triple("f", "Women", "female"), Triple("m", "Men", "male"), Triple("all", "Everyone", "globe")), m.pref,
-                    { k -> when (k) { "f" -> Color(0x33FF6FA8) to Ui.pink; "m" -> Color(0x334389FF) to Ui.acc2; else -> Color(0x2254E1FF) to Ui.acc } }) { m.choosePref(it) }
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0x0CFFFFFF)).border(1.dp, Ui.line, RoundedCornerShape(12.dp)).tap { m.filtersOpen = true }.padding(horizontal = 12.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Ic("sliders", 16.dp, Color(0xFFD8EDFF)); Spacer(Modifier.width(8.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text("Age and countries", style = Ui.sans(13.sp, 700, Color(0xFFD8EDFF)))
-                        Text(m.filterSummary, style = Ui.sans(11.5.sp, 500, Ui.muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // the Filters panel grows up out of the capsule (attached behind it)
+        Box(Modifier.fillMaxWidth()) {
+        androidx.compose.animation.AnimatedVisibility(visible = m.filtPanel, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 30.dp),
+            enter = expandVertically(tween(420, easing = androidx.compose.animation.core.CubicBezierEasing(.2f, .9f, .25f, 1f)), expandFrom = Alignment.Bottom) + fadeIn(tween(200)),
+            exit = shrinkVertically(tween(300), shrinkTowards = Alignment.Bottom) + fadeOut(tween(250))) {
+                Column(Modifier.swipeDownMove(sw).fillMaxWidth().clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)).background(Color(0xF70B1626)).border(1.dp, Color(0x1AFFFFFF), RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)).eatTouches()
+                    .padding(start = 16.dp, end = 16.dp, bottom = 46.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Box(Modifier.fillMaxWidth().height(22.dp).swipeDownGrip(sw), contentAlignment = Alignment.Center) { Box(Modifier.size(40.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x30FFFFFF))) }
+                    Text("INTERESTED IN", style = Ui.sans(10.sp, 400, Ui.muted, 1.6.sp))
+                    Toggle3(listOf(Triple("f", "Women", "female"), Triple("m", "Men", "male"), Triple("all", "Everyone", "globe")), m.pref,
+                        { k -> when (k) { "f" -> Color(0x33FF6FA8) to Ui.pink; "m" -> Color(0x334389FF) to Ui.acc2; else -> Color(0x2254E1FF) to Ui.acc } }) { m.choosePref(it) }
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0x0CFFFFFF)).border(1.dp, Ui.line, RoundedCornerShape(12.dp)).tap { m.filtersOpen = true }.padding(horizontal = 12.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Ic("sliders", 16.dp, Color(0xFFD8EDFF)); Spacer(Modifier.width(8.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("Age and countries", style = Ui.sans(13.sp, 700, Color(0xFFD8EDFF)))
+                            Text(m.filterSummary, style = Ui.sans(11.5.sp, 500, Ui.muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        Ic("chev", 16.dp, Color(0xFF4D6683))
                     }
-                    Ic("chev", 16.dp, Color(0xFF4D6683))
                 }
-            }
         }
-        DockBar(m.unreadCount, m.filtPanel, m.flyBusy, { m.openChatsList() }, { m.fly(false) }) { m.filtPanel = !m.filtPanel }
+        DockBar(m.unreadCount, m.filtPanel, m.flyBusy, { m.openChatsList() }, { m.fly(false) }, Modifier.align(Alignment.BottomCenter)) { m.filtPanel = !m.filtPanel }
+        }
     }
 }
 
 /** idea 2 "One capsule" (owner, 2026-12-09): one glass capsule split in three: Chats | FLY pill | Filters */
 @Composable
-fun DockBar(unread: Int, filtOn: Boolean, busy: Boolean, onChats: () -> Unit, onFly: () -> Unit, onFilt: () -> Unit) {
-    Row(Modifier.fillMaxWidth().height(60.dp).clip(RoundedCornerShape(30.dp)).background(Color(0xEE0B1626)).border(1.dp, Color(0x1AFFFFFF), RoundedCornerShape(30.dp)).eatTouches().padding(5.dp),
+fun DockBar(unread: Int, filtOn: Boolean, busy: Boolean, onChats: () -> Unit, onFly: () -> Unit, modifier: Modifier = Modifier, onFilt: () -> Unit) {
+    Row(modifier.fillMaxWidth().height(60.dp).clip(RoundedCornerShape(30.dp)).background(Color(0xEE0B1626)).border(1.dp, Color(0x1AFFFFFF), RoundedCornerShape(30.dp)).eatTouches().padding(5.dp),
         verticalAlignment = Alignment.CenterVertically) {
         DockBtn("chat", "Chats", false, unread, onChats)
         FlyPill(busy, Modifier.weight(1f), onFly)
@@ -171,31 +175,26 @@ internal fun DockBtn(icon: String, label: String, on: Boolean, badge: Int, onCli
     }
 }
 
-/** the FLY pill in the middle of the capsule; tapped, the label says STOP and, while searching, waves run out of it nonstop */
+/** the FLY pill in the middle of the capsule; tapped, the label says STOP and, while searching, its colors flow nonstop */
 @Composable
 fun FlyPill(busy: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Box(modifier.height(50.dp)) {
-        if (busy) FlyWaves(Color(0xFF28D3FF))
-        Box(Modifier.fillMaxSize().shadow(8.dp, RoundedCornerShape(25.dp), ambientColor = Color(0xFF259BFF), spotColor = Color(0xFF259BFF)).clip(RoundedCornerShape(25.dp))
-            .background(Brush.horizontalGradient(listOf(Color(0xFF5FF0FF), Color(0xFF3A6DFF)))).tap(onClick = onClick), contentAlignment = Alignment.Center) {
-            Text(if (busy) "STOP" else "FLY", style = androidx.compose.ui.text.TextStyle(fontFamily = Fonts.manrope, fontWeight = androidx.compose.ui.text.font.FontWeight(800), fontSize = 16.sp, color = Color(0xFF04121F), letterSpacing = if (busy) 2.5.sp else 3.sp), modifier = Modifier.padding(start = 3.dp))
-        }
+    val shape = RoundedCornerShape(25.dp)
+    Box(modifier.height(50.dp).shadow(8.dp, shape, ambientColor = Color(0xFF259BFF), spotColor = Color(0xFF259BFF)).clip(shape)
+        .background(Brush.horizontalGradient(listOf(Color(0xFF5FF0FF), Color(0xFF3A6DFF)))).then(if (busy) Modifier.flowColors() else Modifier).tap(onClick = onClick), contentAlignment = Alignment.Center) {
+        Text(if (busy) "STOP" else "FLY", style = androidx.compose.ui.text.TextStyle(fontFamily = Fonts.manrope, fontWeight = androidx.compose.ui.text.font.FontWeight(800), fontSize = 16.sp, color = Color(0xFF04121F), letterSpacing = if (busy) 2.5.sp else 3.sp), modifier = Modifier.padding(start = 3.dp))
     }
 }
 
-/** pill-shaped waves that run out of the FLY button while searching (only composed while searching) */
+/** colors that run along the FLY pill while searching (only used while searching) */
 @Composable
-private fun BoxScope.FlyWaves(acc: Color) {
-    val inf = rememberInfiniteTransition(label = "wv")
-    val ph by inf.animateFloat(0f, 1f, infiniteRepeatable(tween(2400, easing = androidx.compose.animation.core.LinearEasing)), label = "ph")
-    Box(Modifier.matchParentSize().drawBehind {
-        for (k in 0 until 3) {
-            val t = (ph + k / 3f) % 1f; val e = 1f - (1f - t) * (1f - t)   // ease out
-            val w = size.width * (1f + .08f * e); val h = size.height * (1f + .7f * e)
-            drawRoundRect(acc.copy(alpha = .75f * (1f - t)), androidx.compose.ui.geometry.Offset((size.width - w) / 2, (size.height - h) / 2), androidx.compose.ui.geometry.Size(w, h),
-                androidx.compose.ui.geometry.CornerRadius(h / 2), style = androidx.compose.ui.graphics.drawscope.Stroke(1.5f.dp.toPx()))
-        }
-    })
+private fun Modifier.flowColors(): Modifier {
+    val inf = rememberInfiniteTransition(label = "flow")
+    val ph by inf.animateFloat(0f, 1f, infiniteRepeatable(tween(2200, easing = androidx.compose.animation.core.LinearEasing)), label = "ph")
+    val cols = listOf(Color(0xFF5FF0FF), Color(0xFF3A6DFF), Color(0xFF7B5CFF), Color(0xFF3A6DFF), Color(0xFF5FF0FF))
+    return this.drawBehind {
+        val w = size.width * 2f; val off = -ph * w
+        drawRect(Brush.horizontalGradient(cols, startX = off, endX = off + w, tileMode = androidx.compose.ui.graphics.TileMode.Repeated))
+    }
 }
 
 fun Modifier.dashedBorder(r: Dp = 15.dp) = this.drawBehind {

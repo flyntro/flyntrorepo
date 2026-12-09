@@ -11,6 +11,8 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
 import kotlinx.coroutines.launch
@@ -225,7 +227,10 @@ fun Bubble(it: ChatItem, m: AppModel) {
 fun BoxScope.ChatsPanel(m: AppModel) {
     // full screen and opaque, back button at the top left; search, filter chips (All / Unread / Friends / Online), one row per chat;
     // press and hold a chat: Delete chat / Unfriend
-    AnimatedVisibility(m.chatsOpen, Modifier.fillMaxSize(), enter = slideInVertically(tween(350)) { it }, exit = slideOutVertically(tween(350)) { it }) {
+    // opens as a circle growing out of the Chats button (bottom left of the capsule) and closes back into it
+    val rev by animateFloatAsState(if (m.chatsOpen) 1f else 0f, tween(if (m.chatsOpen) 500 else 420, easing = androidx.compose.animation.core.FastOutSlowInEasing), label = "rev")
+    val navB = WindowInsets.navigationBars.getBottom(LocalDensity.current)
+    if (rev > 0f) Box(Modifier.fillMaxSize().clip(RevealShape(rev, navB))) {
         val bg = Color(0xFF06101D); val box = Color(0xFF111D2E)
         Column(Modifier.fillMaxSize().background(bg).eatTouches().windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).navigationBarsPadding().padding(top = 14.dp)) {
             Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -803,5 +808,17 @@ fun SnapViewer(m: AppModel) {
                 RoundX("x") { m.closeSnap() }
             }
         }
+    }
+}
+
+/** a circle around the Chats button of the bottom capsule, radius p × the farthest screen corner */
+private class RevealShape(val p: Float, val navBottom: Int) : androidx.compose.ui.graphics.Shape {
+    override fun createOutline(size: androidx.compose.ui.geometry.Size, layoutDirection: androidx.compose.ui.unit.LayoutDirection, density: androidx.compose.ui.unit.Density): androidx.compose.ui.graphics.Outline {
+        val dockW = minOf(with(density) { 420.dp.toPx() }, size.width * .94f)
+        val cx = (size.width - dockW) / 2 + with(density) { 41.dp.toPx() }
+        val cy = size.height - navBottom - with(density) { 44.dp.toPx() }
+        val far = kotlin.math.hypot(maxOf(cx, size.width - cx), maxOf(cy, size.height - cy))
+        val r = p * far
+        return androidx.compose.ui.graphics.Outline.Generic(androidx.compose.ui.graphics.Path().apply { addOval(androidx.compose.ui.geometry.Rect(cx - r, cy - r, cx + r, cy + r)) })
     }
 }
