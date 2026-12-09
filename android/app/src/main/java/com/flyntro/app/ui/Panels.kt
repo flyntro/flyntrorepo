@@ -115,9 +115,9 @@ fun Modifier.swipeDownMove(s: SwipeDown): Modifier = graphicsLayer { translation
 /** like swipeDownMove, but the sheet sinks into the bar under it: the part that moves below its start is cut off (Filters panel over the capsule) */
 fun Modifier.swipeDownSink(s: SwipeDown, r: androidx.compose.ui.unit.Dp): Modifier = graphicsLayer {
     val o = s.off.value; translationY = o; clip = true
-    shape = androidx.compose.ui.graphics.GenericShape { sz, _ ->
+    shape = androidx.compose.foundation.shape.GenericShape { sz, _ ->
         val rr = r.toPx(); val h = (sz.height - o).coerceAtLeast(0f)
-        addRoundRect(androidx.compose.ui.geometry.RoundRect(0f, 0f, sz.width, h, topLeft = androidx.compose.ui.geometry.CornerRadius(rr), topRight = androidx.compose.ui.geometry.CornerRadius(rr)))
+        addRoundRect(androidx.compose.ui.geometry.RoundRect(0f, 0f, sz.width, h, topLeftCornerRadius = androidx.compose.ui.geometry.CornerRadius(rr), topRightCornerRadius = androidx.compose.ui.geometry.CornerRadius(rr)))
     }
 }
 
