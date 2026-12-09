@@ -182,7 +182,8 @@ fun BoxScope.ChatSheet(m: AppModel) {
                         Text(if (online) "Online" else "Offline", style = Ui.sans(12.sp, 400, if (online) Color(0xFF7EE8A6) else Ui.muted), maxLines = 1)
                     }
                 }
-                RoundX(if (m.isFriend) "check" else "plus", if (m.isFriend) Color(0xFF7EE8A6) else Ui.text, 40.dp, Color(0xFF142134), enabled = !m.isFriend) { m.addFriend() }
+                // Add friend (owner chose idea 1, 2026-12-09): person + plus; a friend = person + check (same color); tapping it then asks "Unfriend …?"
+                RoundX(if (m.isFriend) "ucheck" else "uplus", Ui.text, 40.dp, Color(0xFF142134)) { if (m.isFriend) m.chatMenu = AppModel.ChatMenu(p, "unf") else m.addFriend() }
                 RoundX("flag", Color(0xFFFF8A8A), 40.dp, Color(0xFF142134)) { m.reportOpen = true }
             }
             LocalStrip(m, p)
