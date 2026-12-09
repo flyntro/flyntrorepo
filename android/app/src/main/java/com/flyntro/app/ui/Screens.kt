@@ -126,7 +126,7 @@ fun Dock(m: AppModel) {
         }
         AnimatedVisibility(m.filtPanel, enter = slideInVertically(tween(380, easing = androidx.compose.animation.core.CubicBezierEasing(.2f, .9f, .25f, 1f))) { it } + fadeIn(tween(250)),
             exit = slideOutVertically(tween(280)) { it } + fadeOut(tween(200))) {
-            Column(Modifier.padding(bottom = 28.dp).swipeDownMove(sw).fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Color(0xF50B1626)).border(1.dp, Color(0x14FFFFFF), RoundedCornerShape(26.dp)).eatTouches()
+            Column(Modifier.padding(bottom = 16.dp).swipeDownMove(sw).fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Color(0xF50B1626)).border(1.dp, Color(0x14FFFFFF), RoundedCornerShape(26.dp)).eatTouches()
                 .padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.fillMaxWidth().height(22.dp).swipeDownGrip(sw), contentAlignment = Alignment.Center) { Box(Modifier.size(40.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x30FFFFFF))) }
                 Text("INTERESTED IN", style = Ui.sans(10.sp, 400, Ui.muted, 1.6.sp))
@@ -148,7 +148,7 @@ fun Dock(m: AppModel) {
                 DockBtn("chat", "Chats", false, m.unreadCount) { m.openChatsList() }
                 DockBtn("sliders", "Filters", m.filtPanel, 0) { m.filtPanel = !m.filtPanel }
             }
-            RoundFly(m.flyBusy, Modifier.align(Alignment.TopCenter).offset(y = (-21).dp)) { m.fly(false) }
+            RoundFly(m.flyBusy, Modifier.align(Alignment.TopCenter).offset(y = (-18).dp)) { m.fly(false) }
         }
     }
 }
@@ -166,23 +166,23 @@ internal fun DockBtn(icon: String, label: String, on: Boolean, badge: Int, onCli
     }
 }
 
-/** round FLY (idea 7): two calm rings around it; tapped, the rings fade away and, while searching, waves run out of the button nonstop; the label says STOP */
+/** round FLY (idea 7, 64 dp): two calm rings around it; tapped, the rings fade away and, while searching, waves run out of the button nonstop; the label says STOP */
 @Composable
 fun RoundFly(busy: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val ringA by animateFloatAsState(if (busy) 0f else 1f, tween(350), label = "ra")
     val acc = Color(0xFF28D3FF)
-    Box(modifier.requiredSize(88.dp)) {
+    Box(modifier.requiredSize(64.dp)) {
     if (busy) FlyWaves(acc)
     Box(Modifier.fillMaxSize().drawBehind {
         val r = size.minDimension / 2; val c = center
         if (ringA > 0f) {
             val s = 1f + (1f - ringA) * .35f
-            drawCircle(acc.copy(alpha = .4f * ringA), (r + 10.dp.toPx()) * s, c, style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
-            drawCircle(acc.copy(alpha = .16f * ringA), (r + 22.dp.toPx()) * s, c, style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
+            drawCircle(acc.copy(alpha = .4f * ringA), (r + 7.dp.toPx()) * s, c, style = androidx.compose.ui.graphics.drawscope.Stroke(1.5f.dp.toPx()))
+            drawCircle(acc.copy(alpha = .16f * ringA), (r + 15.dp.toPx()) * s, c, style = androidx.compose.ui.graphics.drawscope.Stroke(1.5f.dp.toPx()))
         }
     }.shadow(14.dp, CircleShape, ambientColor = Color(0xFF259BFF), spotColor = Color(0xFF259BFF)).clip(CircleShape)
         .background(Brush.linearGradient(listOf(Color(0xFF5FF0FF), Color(0xFF3A6DFF)))).tap(onClick = onClick), contentAlignment = Alignment.Center) {
-        Text(if (busy) "STOP" else "FLY", style = androidx.compose.ui.text.TextStyle(fontFamily = Fonts.manrope, fontWeight = androidx.compose.ui.text.font.FontWeight(800), fontSize = if (busy) 16.sp else 19.sp, color = Color(0xFF04121F), letterSpacing = 3.sp), modifier = Modifier.padding(start = 3.dp))
+        Text(if (busy) "STOP" else "FLY", style = androidx.compose.ui.text.TextStyle(fontFamily = Fonts.manrope, fontWeight = androidx.compose.ui.text.font.FontWeight(800), fontSize = if (busy) 12.5.sp else 15.sp, color = Color(0xFF04121F), letterSpacing = if (busy) 1.5.sp else 2.sp), modifier = Modifier.padding(start = 2.dp))
     }
     }
 }
@@ -196,7 +196,7 @@ private fun BoxScope.FlyWaves(acc: Color) {
         val r = size.minDimension / 2
         for (k in 0 until 3) {
             val t = (ph + k / 3f) % 1f; val e = 1f - (1f - t) * (1f - t)   // ease out
-            drawCircle(acc.copy(alpha = .7f * (1f - t)), r * (1f + .9f * e), center, style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
+            drawCircle(acc.copy(alpha = .7f * (1f - t)), r * (1f + .8f * e), center, style = androidx.compose.ui.graphics.drawscope.Stroke(1.5f.dp.toPx()))
         }
     })
 }

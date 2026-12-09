@@ -38,7 +38,7 @@ class DockShot {
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                         DockBtn("chat", "Chats", false, 3) {}; DockBtn("sliders", "Filters", true, 0) {}
                     }
-                    RoundFly(false, Modifier.align(Alignment.TopCenter).offset(y = (-21).dp)) {}
+                    RoundFly(false, Modifier.align(Alignment.TopCenter).offset(y = (-18).dp)) {}
                 }
             }
         }
