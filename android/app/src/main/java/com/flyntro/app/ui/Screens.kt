@@ -19,6 +19,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -175,25 +176,51 @@ internal fun DockBtn(icon: String, label: String, on: Boolean, badge: Int, onCli
     }
 }
 
-/** the FLY pill in the middle of the capsule; tapped, the label says STOP and, while searching, its colors flow nonstop */
+/** the FLY pill in the middle of the capsule; while searching it says SEARCHING + "tap to stop" and breathes (gets brighter and darker, with a soft glow; owner 2026-12-09) */
 @Composable
 fun FlyPill(busy: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val shape = RoundedCornerShape(25.dp)
-    Box(modifier.height(50.dp).shadow(8.dp, shape, ambientColor = Color(0xFF259BFF), spotColor = Color(0xFF259BFF)).clip(shape)
-        .background(Brush.horizontalGradient(listOf(Color(0xFF5FF0FF), Color(0xFF3A6DFF)))).then(if (busy) Modifier.flowColors() else Modifier).tap(onClick = onClick), contentAlignment = Alignment.Center) {
-        Text(if (busy) "STOP" else "FLY", style = androidx.compose.ui.text.TextStyle(fontFamily = Fonts.manrope, fontWeight = androidx.compose.ui.text.font.FontWeight(800), fontSize = 16.sp, color = Color(0xFF04121F), letterSpacing = if (busy) 2.5.sp else 3.sp), modifier = Modifier.padding(start = 3.dp))
+    val ink = Color(0xFF04121F)
+    Box(modifier.height(50.dp).then(if (busy) Modifier.breathe() else Modifier.shadow(8.dp, shape, ambientColor = Color(0xFF259BFF), spotColor = Color(0xFF259BFF)))) {
+        Box(Modifier.fillMaxSize().clip(shape).background(Brush.horizontalGradient(listOf(Color(0xFF5FF0FF), Color(0xFF3A6DFF)))).then(if (busy) Modifier.breatheLight() else Modifier).tap(onClick = onClick), contentAlignment = Alignment.Center) {
+            if (busy) Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("SEARCHING", style = androidx.compose.ui.text.TextStyle(fontFamily = Fonts.manrope, fontWeight = androidx.compose.ui.text.font.FontWeight(800), fontSize = 14.sp, color = ink, letterSpacing = 2.5.sp), modifier = Modifier.padding(start = 3.dp))
+                Text("tap to stop", style = Ui.sans(10.5.sp, 600, ink.copy(alpha = .75f), .4.sp), modifier = Modifier.padding(top = 1.dp))
+            } else Text("FLY", style = androidx.compose.ui.text.TextStyle(fontFamily = Fonts.manrope, fontWeight = androidx.compose.ui.text.font.FontWeight(800), fontSize = 16.sp, color = ink, letterSpacing = 3.sp), modifier = Modifier.padding(start = 3.dp))
+        }
     }
 }
 
-/** colors that run along the FLY pill while searching (only used while searching) */
+/** 0 → 1 → 0 every 2 s while searching (only composed while searching) */
 @Composable
-private fun Modifier.flowColors(): Modifier {
-    val inf = rememberInfiniteTransition(label = "flow")
-    val ph by inf.animateFloat(0f, 1f, infiniteRepeatable(tween(2200, easing = androidx.compose.animation.core.LinearEasing)), label = "ph")
-    val cols = listOf(Color(0xFF5FF0FF), Color(0xFF3A6DFF), Color(0xFF7B5CFF), Color(0xFF3A6DFF), Color(0xFF5FF0FF))
+private fun breath(): Float {
+    val inf = rememberInfiniteTransition(label = "br")
+    val v by inf.animateFloat(0f, 1f, infiniteRepeatable(tween(1000, easing = androidx.compose.animation.core.FastOutSlowInEasing), androidx.compose.animation.core.RepeatMode.Reverse), label = "b")
+    return v
+}
+
+/** the soft glow around the pill that comes and goes */
+@Composable
+private fun Modifier.breathe(): Modifier {
+    val b = breath()
     return this.drawBehind {
-        val w = size.width * 2f; val off = -ph * w
-        drawRect(Brush.horizontalGradient(cols, startX = off, endX = off + w, tileMode = androidx.compose.ui.graphics.TileMode.Repeated))
+        val acc = Color(0xFF28D3FF)
+        for (k in 1..6) {
+            val g = k * 3.dp.toPx()
+            drawRoundRect(acc.copy(alpha = .10f * b * (1f - k / 7f)), androidx.compose.ui.geometry.Offset(-g, -g), androidx.compose.ui.geometry.Size(size.width + 2 * g, size.height + 2 * g),
+                androidx.compose.ui.geometry.CornerRadius(size.height / 2 + g))
+        }
+    }
+}
+
+/** the pill gets darker and brighter (like brightness .9 → 1.15 on the web) */
+@Composable
+private fun Modifier.breatheLight(): Modifier {
+    val b = breath()
+    return this.drawWithContent {
+        drawContent()
+        val k = b * 1.25f - .5f   // -0.5 … 0.75
+        if (k < 0) drawRect(Color.Black.copy(alpha = -k * .2f)) else drawRect(Color.White.copy(alpha = k * .2f))
     }
 }
 
