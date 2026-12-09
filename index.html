@@ -24,7 +24,7 @@
 </script>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261209204556';
+window.APP_VERSION='20261209205014';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -208,7 +208,9 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .bubble{max-width:82%;padding:9px 13px;border-radius:18px;background:#ffffff10;border:1px solid #ffffff22;font-size:14px;line-height:1.35;overflow-wrap:anywhere;animation:pop .25s;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}   /* idea 10 "Frosted glass" (owner, 2026-12-09) */
 .mine{align-self:flex-end;background:#28d3ff22;border-color:#5fe3ff88;color:#e6fbff}
 .sys{align-self:center;background:none;border:0;backdrop-filter:none;color:var(--muted);font-size:11px;text-align:center}
-.typing{color:var(--muted);font-size:11px;padding-left:4px;min-height:14px}
+.tyrow{display:flex;align-items:flex-end;gap:7px;align-self:flex-start;animation:pop .25s}.tyrow .av{width:26px;height:26px;flex:0 0 26px;border-radius:50%;overflow:hidden}.tyrow .av img,.tyrow .av svg{width:100%;height:100%;object-fit:cover;display:block}
+.tyb{display:flex;gap:5px;padding:13px 15px;border-radius:18px;background:#ffffff10;border:1px solid #ffffff22;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}.tyb i{width:7px;height:7px;border-radius:50%;background:#cfe3f5;animation:tyj 1.2s infinite}.tyb i:nth-child(2){animation-delay:.15s}.tyb i:nth-child(3){animation-delay:.3s}
+@keyframes tyj{0%,60%,100%{transform:none;opacity:.4}30%{transform:translateY(-5px);opacity:1}}   /* "is typing": idea 2 (owner, 2026-12-09) = her small photo + three jumping dots in a glass bubble at the end of the chat */
 @keyframes pop{from{transform:scale(.9);opacity:0}}
 .send{display:flex;gap:6px}.send input{flex:1;min-width:0;background:#ffffff0d;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:16px;outline:0;user-select:text;-webkit-user-select:text}
 .send button{width:46px;height:46px;flex:none;align-self:center;border-radius:50%;background:linear-gradient(135deg,#5ff0ff,#3a6dff);color:#04121f;display:grid;place-items:center}.send input{border-radius:23px!important;padding:12px 16px!important}
@@ -423,7 +425,6 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active,.tes
   <div class="person"><button class="x" id="closeSheet" title="Close"><i data-i="x"></i></button><div class="online"><div class="av" id="pAvatar"></div></div><div class="pnm"><strong id="pName">—</strong><small id="pLoc">—</small></div><button class="x" id="addFriend" title="Add friend"></button><button class="x rep" id="reportBtn" title="Report and block"><i data-i="flag"></i></button></div>
   <div class="lstrip" id="pStrip"></div>
   <div class="messages" id="messages"></div>
-  <div class="typing" id="typing"></div>
   <div class="send"><button id="snapBtn" class="snapb" title="Send a photo" type="button" hidden><i data-i="camera"></i></button><input id="msg" placeholder="Write a message…" maxlength="300" enterkeyhint="send"><button id="send" title="Send"><i data-i="send"></i></button></div>
   <div class="note" id="sheetNote">Profiles and chats are demos, not real people.</div>
 </div>
@@ -1793,15 +1794,23 @@ function bubble(text, who, id, still, before) {   // keeps your place if you scr
   const m = $('messages'), stick = !before && (who === 'me' || nearBottom());
   const b = document.createElement('div'); b.className = 'bubble' + (who === 'me' ? ' mine' : who === 'sys' ? ' sys' : '') + (still ? ' still' : '');
   b.textContent = text; if (id) b.dataset.id = id;
+  const ty = $('tyRow'); before = before || (ty && ty.parentNode === m ? ty : null);   // (the "typing" bubble stays last)
   if (before) m.insertBefore(b, before); else m.appendChild(b);
   if (stick) toBottom(); return b;
+}
+function typingOn(p) {   // their small photo + three jumping dots at the end of the chat
+  const m = $('messages'); let r = $('tyRow');
+  if (!p) { if (r) r.remove(); return; }
+  if (!r) { r = document.createElement('div'); r.id = 'tyRow'; r.className = 'tyrow'; r.innerHTML = '<div class="av"></div><div class="tyb"><i></i><i></i><i></i></div>'; }
+  setAv(r.firstChild, p); r.firstChild.classList.add('av');
+  const stick = nearBottom(); m.appendChild(r); if (stick) toBottom();
 }
 function renderChat(p) { $('messages').innerHTML = ''; bubble('You met in ' + p.city, 'sys'); chatOf(p).forEach(m => bubble(m.t, m.w, null, true)); toBottom(); }
 function showUnread() { let n = unread; realChats.forEach(c => { if (c.unread || save.munread.includes('u_' + c.other)) n++; }); const d = $('unread'); d.textContent = n; d.style.display = n ? 'grid' : 'none'; }
 function theyWrite(p, text, delay) {
-  clearTimeout(typingT); $('typing').textContent = p.name + ' is typing…';
+  clearTimeout(typingT); if (active === p && $('sheet').classList.contains('open')) typingOn(p);
   typingT = setTimeout(() => {
-    $('typing').textContent = ''; chatOf(p).push({ w: 'them', t: text, at: Date.now() }); persist();
+    typingOn(null); chatOf(p).push({ w: 'them', t: text, at: Date.now() }); persist();
     if (active === p && $('sheet').classList.contains('open')) bubble(text, 'them'); else { unread++; showUnread(); }
   }, delay);
 }
@@ -1844,7 +1853,7 @@ function stripFor(p) {
 }
 function openChat(p, isNew) {
   if (save.munread.includes(p.id)) { save.munread = save.munread.filter(x => x !== p.id); persist(); }
-  active = p; chatHeader(p); friendBtn(p); $('typing').textContent = '';
+  active = p; chatHeader(p); friendBtn(p); typingOn(null);
   $('sheetNote').textContent = p.demo ? 'This is a demo profile, not a real person.' : 'Be kind. Never send money, passwords or codes to anyone you meet here.';
   $('sheet').classList.add('open'); $('dock').classList.add('hide'); document.body.classList.remove('docked');
   $('snapBtn').hidden = true; sheetEl.classList.remove('left');
