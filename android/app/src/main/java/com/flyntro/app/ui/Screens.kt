@@ -132,7 +132,7 @@ fun Dock(m: AppModel) {
         androidx.compose.animation.AnimatedVisibility(visible = m.filtPanel, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 30.dp),
             enter = expandVertically(tween(420, easing = androidx.compose.animation.core.CubicBezierEasing(.2f, .9f, .25f, 1f)), expandFrom = Alignment.Bottom) + fadeIn(tween(200)),
             exit = shrinkVertically(tween(300), shrinkTowards = Alignment.Bottom) + fadeOut(tween(250))) {
-                Column(Modifier.swipeDownMove(sw).fillMaxWidth().clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)).background(Color(0xF70B1626)).border(1.dp, Color(0x1AFFFFFF), RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)).eatTouches()
+                Column(Modifier.swipeDownSink(sw, 30.dp).fillMaxWidth().clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)).background(Color(0xF70B1626)).border(1.dp, Color(0x1AFFFFFF), RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)).eatTouches()
                     .padding(start = 16.dp, end = 16.dp, bottom = 46.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Box(Modifier.fillMaxWidth().height(22.dp).swipeDownGrip(sw), contentAlignment = Alignment.Center) { Box(Modifier.size(40.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x30FFFFFF))) }
                     Text("INTERESTED IN", style = Ui.sans(10.sp, 400, Ui.muted, 1.6.sp))
@@ -156,7 +156,7 @@ fun Dock(m: AppModel) {
 /** idea 2 "One capsule" (owner, 2026-12-09): one glass capsule split in three: Chats | FLY pill | Filters */
 @Composable
 fun DockBar(unread: Int, filtOn: Boolean, busy: Boolean, onChats: () -> Unit, onFly: () -> Unit, modifier: Modifier = Modifier, onFilt: () -> Unit) {
-    Row(modifier.fillMaxWidth().height(60.dp).clip(RoundedCornerShape(30.dp)).background(Color(0xEE0B1626)).border(1.dp, Color(0x1AFFFFFF), RoundedCornerShape(30.dp)).eatTouches().padding(5.dp),
+    Row(modifier.fillMaxWidth().height(60.dp).clip(RoundedCornerShape(30.dp)).background(if (filtOn) Color(0xFF0B1626) else Color(0xEE0B1626)).border(1.dp, Color(0x1AFFFFFF), RoundedCornerShape(30.dp)).eatTouches().padding(5.dp),
         verticalAlignment = Alignment.CenterVertically) {
         DockBtn("chat", "Chats", false, unread, onChats)
         FlyPill(busy, Modifier.weight(1f), onFly)

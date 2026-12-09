@@ -24,7 +24,7 @@
 </script>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261209175909';
+window.APP_VERSION='20261209180048';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -98,7 +98,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .fpanel>*{transform:translateY(24px);opacity:0;transition:transform .42s cubic-bezier(.2,.9,.25,1),opacity .3s}
 .dock.fopen .fpanel{clip-path:inset(-2px -2px 0 -2px round 30px 30px 0 0);opacity:1;pointer-events:auto}
 .dock.fopen .fpanel>*{transform:none;opacity:1}.dock.fopen .fpanel>:nth-child(3){transition-delay:.04s}.dock.fopen .fpanel>:nth-child(4){transition-delay:.08s}
-.dock.fopen .dbar{border-top-color:#ffffff10}
+.dock.fopen .dbar{border-top-color:#ffffff10;background:#0b1626}
 .fpanel .grab{width:40px;height:4px;border-radius:2px;background:#ffffff30;margin:2px auto 4px;position:relative}.fpanel .grab:before{content:"";position:absolute;inset:-14px -40px}
 .fpanel .label{text-align:left}.fpanel .filt>.ic:last-child{width:16px;height:16px;color:#4d6683}
 .dock.hide{transform:translate(-50%,170%);opacity:0;pointer-events:none}
@@ -1897,15 +1897,15 @@ $('rDo').onclick = () => {
   toast('flag', p.name + ' was reported and blocked');
 };
 // drag a sheet down by its handle to close it (owner, 2026-12-08): follows the finger, closes past 110 px or on a quick flick, else springs back
-function swipeDown(grip, sheet, close, ok) {
+function swipeDown(grip, sheet, close, ok, sink) {   // sink: the sheet sinks into the bar under it (its part below where it started is cut off)
   let y0 = 0, t0 = 0, dy = 0, on = false;
   grip.addEventListener('pointerdown', e => { if (ok && !ok()) return; on = true; y0 = e.clientY; t0 = performance.now(); dy = 0; sheet.style.transition = 'none'; });
-  grip.addEventListener('pointermove', e => { if (!on) return; dy = Math.max(0, e.clientY - y0); if (dy > 6 && !grip.hasPointerCapture(e.pointerId)) try { grip.setPointerCapture(e.pointerId); } catch (x) {} sheet.style.transform = 'translateY(' + dy + 'px)'; });
+  grip.addEventListener('pointermove', e => { if (!on) return; dy = Math.max(0, e.clientY - y0); if (dy > 6 && !grip.hasPointerCapture(e.pointerId)) try { grip.setPointerCapture(e.pointerId); } catch (x) {} sheet.style.transform = 'translateY(' + dy + 'px)'; if (sink) sheet.style.clipPath = 'inset(0 -2px ' + dy + 'px -2px round 30px 30px 0 0)'; });
   const end = () => {
     if (!on) return; on = false; sheet.style.transition = '';
     const fast = dy > 30 && dy / Math.max(1, performance.now() - t0) > 0.6;
-    if (dy > 110 || fast) { close(); requestAnimationFrame(() => { sheet.style.transform = ''; }); }
-    else sheet.style.transform = '';
+    if (dy > 110 || fast) { close(); requestAnimationFrame(() => { sheet.style.transform = ''; sheet.style.clipPath = ''; }); }
+    else { sheet.style.transform = ''; sheet.style.clipPath = ''; }
   };
   grip.addEventListener('pointerup', end); grip.addEventListener('pointercancel', end);
 }
@@ -2919,7 +2919,7 @@ function openLockSheet(c, name) {
 $('lsOk').onclick = () => $('lockSheet').classList.remove('open');
 swipeDown(document.querySelector('#cmodal .sh'), document.querySelector('#cmodal .sh'), () => { $('cmodal').classList.remove('open'); cmFor = null; });
 swipeDown(document.querySelector('#lockSheet .sh'), document.querySelector('#lockSheet .sh'), () => $('lockSheet').classList.remove('open'));
-swipeDown(document.querySelector('#fpanel .grab'), $('fpanel'), () => filtPanel(false));
+swipeDown(document.querySelector('#fpanel .grab'), $('fpanel'), () => filtPanel(false), null, true);
 $('lockSheet').addEventListener('click', e => { if (e.target === $('lockSheet')) $('lockSheet').classList.remove('open'); });
 $('snapBtn').onclick = () => {
   const b = $('snapBtn'), cv = chatView; if (!cv || !active || !active.real) return;
