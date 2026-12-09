@@ -77,6 +77,7 @@ class MainActivity : ComponentActivity() {
         }
         setContentView(root)
         lifecycleScope.launch { snapshotFlow { model.dockShown }.collect { dockShown = it; updateLabelBottom() } }
+        lifecycleScope.launch { snapshotFlow { model.chipsBottomDp }.collect { globe.renderer.chipsDp = it } }
         model.start()
     }
 

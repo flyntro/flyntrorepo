@@ -54,7 +54,7 @@ class Labels {
     private var topDp = 0.0
 
     /** W, H: screen size in dp; top: status bar / cutout inset; bottom: space taken at the bottom (the dock when it is shown) */
-    fun update(w: World, dt: Double, W: Double, H: Double, top: Double = 0.0, bottom: Double = 24.0): LabelFrame {
+    fun update(w: World, dt: Double, W: Double, H: Double, top: Double = 0.0, bottom: Double = 24.0, chips: Double = 0.0): LabelFrame {
         topDp = top
         ensure()
         val out = ArrayList<LabelDraw>()
@@ -69,7 +69,7 @@ class Labels {
         }
         val ls = clamp(1.25 - camAlt * 0.3, 0.6, 1.0)   // city names: smaller when zoomed out
         val pxPerRad = (H / 2) / tan(World.FOV * D / 2)
-        fun uiFree(x: Double, y: Double, bw: Double) = y > 165 + top && y < H - bottom && x - bw / 2 > 4 && x + bw / 2 < W - 4
+        fun uiFree(x: Double, y: Double, bw: Double) = y > max(165 + top, chips + 12) && y < H - bottom && x - bw / 2 > 4 && x + bw / 2 < W - 4
         syncDest(w)
         for (L in layers) {
             if (w.mode == "intro" || (L.city && !w.cities)) { L.active.forEach { it.active = false }; L.active = ArrayList(); continue }

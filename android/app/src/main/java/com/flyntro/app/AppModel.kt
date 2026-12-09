@@ -59,7 +59,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     // ---------- screen state ----------
     var phase by mutableStateOf(if (uid == null) "auth" else "loading")   // auth | loading | app
     var loadMsg by mutableStateOf("Loading the 3D Earth…")
-    var statusIcon by mutableStateOf("globe"); var statusText by mutableStateOf("Choose who you want to meet and tap FLY")
+    var statusIcon by mutableStateOf("globe"); var statusText by mutableStateOf("")
     var countryIcon by mutableStateOf("pin"); var countryText by mutableStateOf("Pristina, Kosovo")
     var dockShown by mutableStateOf(false)
     var flyBusy by mutableStateOf(false)
@@ -114,7 +114,11 @@ class AppModel(val act: MainActivity) : WorldUi {
         toastJob?.let { main.removeCallbacks(it) }; toastJob = Runnable { toastOn = false }.also { main.postDelayed(it, ms) }
     }
     private var lastStatus = ""
-    override fun status(icon: String, text: String) { val k = "$icon|$text"; if (k == lastStatus) return; lastStatus = k; ui { statusIcon = icon; statusText = text } }
+    override fun status(icon: String, text: String) { val t = if (quietStatus(text)) "" else text; val k = "$icon|$t"; if (k == lastStatus) return; lastStatus = k; ui { statusIcon = icon; statusText = t } }
+    /** the top shows only the big city name (owner chose idea 20, 2026-12-09): no hint and no "searching" line (the FLY button says SEARCHING) */
+    private fun quietStatus(t: String) = t == "Tap FLY to meet someone new" || t == "Choose who you want to meet and tap FLY" || t == "Looking for someone who is searching right now…" || (t.startsWith("Searching for ") && t.endsWith(" online…"))
+    /** bottom of the top city name / chips in dp from the screen top (country names stay below it) */
+    var chipsBottomDp by mutableStateOf(0f)
     override fun country(icon: String, text: String) = ui { countryIcon = icon; countryText = text }
     fun setStatus(icon: String, text: String) = status(icon, text)
 

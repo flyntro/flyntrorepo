@@ -35,6 +35,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -103,9 +104,26 @@ fun ToolBtn(icon: String, onClick: () -> Unit) {
 
 @Composable
 fun StatusChips(m: AppModel) {
-    Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).padding(top = 104.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Chip(m.countryIcon, m.countryText, false)
+    val dens = androidx.compose.ui.platform.LocalDensity.current
+    DisposableEffect(Unit) { onDispose { m.chipsBottomDp = 0f } }
+    Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).padding(top = 98.dp)
+        .onGloballyPositioned { m.chipsBottomDp = with(dens) { it.boundsInRoot().bottom.toDp().value } }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        PlaceSign(m.countryText)
         if (m.statusText.isNotEmpty()) Chip(m.statusIcon, m.statusText, true)
+    }
+}
+
+/** the place at the top as a big calm sign, no box (owner chose idea 20, 2026-12-09): GJILAN, and KOSOVO small under it */
+@Composable
+fun PlaceSign(text: String) {
+    val i = text.lastIndexOf(", ")
+    val big = (if (i > 0) text.substring(0, i) else text).uppercase(); val small = if (i > 0) text.substring(i + 2).uppercase() else ""
+    val sh = androidx.compose.ui.graphics.Shadow(Color.Black, androidx.compose.ui.geometry.Offset(0f, 2f), 18f)
+    val fs = if (big.length > 14) 19.sp else if (big.length > 10) 22.sp else 26.sp
+    Column(Modifier.padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(big, style = androidx.compose.ui.text.TextStyle(fontFamily = Fonts.manrope, fontWeight = androidx.compose.ui.text.font.FontWeight(800), fontSize = fs, letterSpacing = 6.sp, color = Color(0xFFE8F1FB), shadow = sh),
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 6.dp))
+        if (small.isNotEmpty()) Text(small, style = Ui.sans(10.5.sp, 500, Color(0xFF9FC3E0), 4.sp).copy(shadow = sh), maxLines = 1, modifier = Modifier.padding(start = 4.dp).offset(y = (-3).dp))
     }
 }
 

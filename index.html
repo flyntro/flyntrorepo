@@ -24,7 +24,7 @@
 </script>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261209180048';
+window.APP_VERSION='20261209194956';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -71,9 +71,9 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .tool{width:42px;height:42px;display:grid;place-items:center;position:relative;color:#dcefff}
 .tool .ic{width:20px;height:20px}
 .tool .dot{position:absolute;top:-4px;right:-4px;min-width:17px;height:17px;border-radius:9px;background:var(--pink);font-size:10px;font-weight:800;display:none;place-items:center;padding:0 4px;color:#fff}
-.status{transition:opacity .35s;position:fixed;top:calc(104px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:4;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;width:min(94vw,420px)}
+.status{transition:opacity .35s;position:fixed;top:calc(98px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:4;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;width:min(94vw,420px)}
 .chip{display:flex;align-items:center;gap:6px;padding:6px 13px;font:700 13px "Space Grotesk";white-space:nowrap;max-width:100%;overflow:hidden}
-#country.chip{gap:8px;padding:9px 18px;font-size:19px}#country.chip svg{width:22px;height:22px}
+.sign{display:flex;flex-direction:column;align-items:center;max-width:100%;text-shadow:0 2px 14px #000,0 0 24px #000a}.sign b{font:800 26px Manrope,sans-serif;letter-spacing:6px;padding-left:6px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.sign.l b{font-size:22px}.sign.xl b{font-size:19px;letter-spacing:4px}.sign small{font:500 10.5px "DM Sans",sans-serif;letter-spacing:4px;padding-left:4px;color:#9fc3e0;text-transform:uppercase;margin-top:-3px}
 .chip span{overflow:hidden;text-overflow:ellipsis}
 .chip .ic{color:var(--acc)}
 .chip.small{font:500 11.5px "DM Sans";color:#d6e8f6}
@@ -393,7 +393,7 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active,.tes
 </div>
 
 <div class="status">
-  <div class="chip glass" id="country"></div>
+  <div class="sign" id="country"></div>
   <div class="chip small glass" id="statusTxt"></div>
 </div>
 
@@ -627,12 +627,14 @@ const IC = {
 const icon = n => '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (IC[n] || '') + '</svg>';
 document.querySelectorAll('i[data-i]').forEach(el => el.outerHTML = icon(el.dataset.i));
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const setIT = (el, ic, text) => { const k = ic + '|' + text; if (el._k === k) return; el._k = k; el.innerHTML = icon(ic) + '<span>' + esc(text) + '</span>'; };
+const setIT = (el, ic, text) => { const k = ic + '|' + text; if (el._k === k) return; el._k = k;
+  if (el.id === 'country') { const i = text.lastIndexOf(', '), big = i > 0 ? text.slice(0, i) : text; el.className = 'sign' + (big.length > 14 ? ' xl' : big.length > 10 ? ' l' : ''); el.innerHTML = '<b>' + esc(big) + '</b>' + (i > 0 ? '<small>' + esc(text.slice(i + 2)) + '</small>' : ''); return; }   // the place = a big calm sign (owner chose idea 20, 2026-12-09)
+  el.innerHTML = icon(ic) + '<span>' + esc(text) + '</span>'; };
 
 const toastEl = $('toast'); let toastT;
 function toast(ic, m, ms = 2400) { setIT(toastEl, ic, m); toastEl.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), ms); }
 setIT($('country'), 'pin', 'Pristina, Kosovo');
-setIT($('statusTxt'), 'globe', 'Choose who you want to meet and tap FLY');
+$('statusTxt').style.display = 'none';   // (no hint at the start: the top shows only the city)
 
 // start downloading the map right away, in parallel with the 3D library
 const mapFetch = fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json').then(r => { if (!r.ok) throw Error('map'); return r.json(); }).catch(() => fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json').then(r => r.json()));
@@ -1458,7 +1460,8 @@ function pickPerson(test) {
   const list = fresh.length ? fresh : pool;
   return list[Math.floor(Math.random() * list.length)];
 }
-const setStatus = (ic, t) => { const el = $('statusTxt'); el.style.display = t ? '' : 'none'; setIT(el, ic, t); };   // (no text = no chip)
+const QUIET = /^(Tap FLY to meet someone new|Choose who you want to meet and tap FLY|Looking for someone who is searching right now…|Searching for (women|men|someone) online…)$/;   // the top shows only the city: no hint, no "searching" line (the FLY button says SEARCHING)
+const setStatus = (ic, t) => { if (QUIET.test(t)) t = ''; const el = $('statusTxt'); el.style.display = t ? '' : 'none'; setIT(el, ic, t); };   // (no text = no chip)
 /* ---------- local time of the city you landed in ----------
    The time zone of the city comes from Open-Meteo (only the rounded city coordinates are sent, once per city; the answer is kept on the device),
    the time itself is the synced real time (clockOffset) shown in that zone with Intl, so summer / winter time is always right. */
@@ -2316,7 +2319,9 @@ const layers = [
 ];
 const lblPool = { clabel: [], 'clabel city': [] };
 const viewFocus = () => S.explore ? camPos.clone().normalize() : S.p;
-const uiFree = (x, y, w, W, H) => y > 165 && y < H - (document.body.classList.contains('docked') ? 140 : 24) && x - w / 2 > 4 && x + w / 2 < W - 4;
+let uiTopY = 165;   // names stay below the city sign / chips at the top
+setInterval(() => { const r = document.querySelector('.status').getBoundingClientRect(); uiTopY = document.body.classList.contains('flying') ? 165 : Math.max(165, r.bottom + 12); }, 400);
+const uiFree = (x, y, w, W, H) => y > uiTopY && y < H - (document.body.classList.contains('docked') ? 140 : 24) && x - w / 2 > 4 && x + w / 2 < W - 4;
 function refreshLayer(L, camAlt, focus, camDir, horizon) {
   // every item that is on the visible side of the globe and inside the screen, most important first
   const list = [], W = innerWidth, H = innerHeight;
