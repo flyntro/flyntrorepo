@@ -24,7 +24,7 @@
 </script>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261209195958';
+window.APP_VERSION='20261209204039';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -190,8 +190,11 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .fsearch{width:100%;box-sizing:border-box;margin:6px 0;font:inherit;font-size:16px;color:#fff;background:#ffffff0d;border:1px solid var(--line);border-radius:10px;padding:9px 12px}.fsearch[hidden],.clist label[hidden]{display:none}
 .flag{height:.8em;width:auto;border-radius:3px;margin-left:6px;vertical-align:-.04em;box-shadow:0 0 0 1px #ffffff33}
 .grab{width:40px;height:4px;border-radius:2px;background:#ffffff30;margin:0 auto -2px}
-.person{display:flex;align-items:center;gap:12px}
-.person strong{display:block;font:700 17px "Space Grotesk"}.person small{display:flex;align-items:center;gap:4px;color:var(--muted);font-size:12px}
+.person{display:flex;align-items:center;gap:10px;margin:-2px -2px 0}
+.person strong{display:block;font:700 17px "Space Grotesk";white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.person small{display:flex;align-items:center;gap:5px;color:var(--muted);font-size:12px}
+.person .pnm{min-width:0;flex:1;cursor:pointer}.person .pnm small i{width:8px;height:8px;border-radius:50%;background:#5c6f84;flex:none}.person .pnm small.on{color:#7ee8a6}.person .pnm small.on i{background:#3ddc84;box-shadow:0 0 6px #3ddc84aa}
+.person .x{margin:0;width:40px;height:40px;flex:0 0 40px;background:#142134}.person .x.rep{color:#ff8a8a}.person .x:disabled{opacity:1;color:#7ee8a6}
+.lstrip{display:flex;align-items:center;justify-content:center;gap:6px;margin:0 -14px;padding:7px 10px;font-size:12px;color:#9fe6ff;background:#28d3ff12;border-top:1px solid #ffffff0d;border-bottom:1px solid #ffffff0d;white-space:nowrap;overflow:hidden}.lstrip svg{width:13px;height:13px;flex:none}.lstrip span{opacity:.4}.lstrip b{font-weight:500;overflow:hidden;text-overflow:ellipsis}
 .x{margin-left:auto;width:36px;height:36px;border-radius:50%;background:#ffffff10;flex:0 0 36px;display:grid;place-items:center}
 .bio{font-size:12.5px;color:#cfe0ee;line-height:1.5;margin:0}
 .row{display:flex;gap:8px}
@@ -208,8 +211,8 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .typing{color:var(--muted);font-size:11px;padding-left:4px;min-height:14px}
 @keyframes pop{from{transform:scale(.9);opacity:0}}
 .send{display:flex;gap:6px}.send input{flex:1;min-width:0;background:#ffffff0d;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:16px;outline:0;user-select:text;-webkit-user-select:text}
-.send button{width:48px;border-radius:12px;background:#4c9cff;color:#06111e;display:grid;place-items:center}
-.send button.snapb{width:44px;background:#ffffff12;color:#dcefff;border:1px solid var(--line);position:relative}.send button.snapb.locked{color:#7f93a8}
+.send button{width:46px;height:46px;flex:none;align-self:center;border-radius:50%;background:linear-gradient(135deg,#5ff0ff,#3a6dff);color:#04121f;display:grid;place-items:center}.send input{border-radius:23px!important;padding:12px 16px!important}
+.send button.snapb{width:44px;height:44px;background:#ffffff12;color:#dcefff;border:1px solid var(--line);position:relative}.send button.snapb.locked{color:#7f93a8}
 .send button.snapb .lk{position:absolute;right:3px;bottom:3px;width:15px;height:15px;border-radius:50%;background:#0a1a2c;display:grid;place-items:center}.send button.snapb .lk svg{width:10px;height:10px}
 .bubble.snap{display:flex;align-items:center;gap:8px;font-weight:600}.bubble.snap svg{width:17px;height:17px;flex:none}
 .bubble.snap.view{cursor:pointer;background:linear-gradient(90deg,#33d6ff33,#4c8dff33);border:1px solid #66c8ff66}.bubble.snap.gone{opacity:.6;font-weight:400}
@@ -417,10 +420,8 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active,.tes
 </div>
 
 <div class="sheet" id="sheet">
-  <div class="grab"></div>
-  <div class="person"><div class="online"><div class="av" id="pAvatar"></div></div><div style="min-width:0"><strong id="pName">—</strong><small id="pLoc">—</small></div><button class="x" id="viewBtn" title="View profile"><i data-i="user"></i></button><button class="x rep" id="reportBtn" title="Report and block"><i data-i="flag"></i></button><button class="x" id="closeSheet" title="Close"><i data-i="x"></i></button></div>
-  <p class="bio" id="pBio"></p>
-  <div class="row"><button class="btn" id="addFriend"></button><button class="btn primary" id="again"><i data-i="plane"></i>Fly to someone new</button></div>
+  <div class="person"><button class="x" id="closeSheet" title="Close"><i data-i="x"></i></button><div class="online"><div class="av" id="pAvatar"></div></div><div class="pnm"><strong id="pName">—</strong><small id="pLoc">—</small></div><button class="x" id="addFriend" title="Add friend"></button><button class="x rep" id="reportBtn" title="Report and block"><i data-i="flag"></i></button></div>
+  <div class="lstrip" id="pStrip"></div>
   <div class="messages" id="messages"></div>
   <div class="typing" id="typing"></div>
   <div class="send"><button id="snapBtn" class="snapb" title="Send a photo" type="button" hidden><i data-i="camera"></i></button><input id="msg" placeholder="Write a message…" maxlength="300" enterkeyhint="send"><button id="send" title="Send"><i data-i="send"></i></button></div>
@@ -1781,7 +1782,7 @@ function startFlight() {
   toast('users', 'Found someone! Taking off…');   // who it is stays a surprise until the chat opens
   setTimeout(showPinchHint, 2400);
 }
-$('flyBtn').onclick = () => fly(false); $('testBtn').onclick = () => fly(true); $('again').onclick = () => { if (active && active.demo) fly(true); else { $('closeSheet').click(); if (!finding) fly(false); } };   // (a search that is already running goes on)
+$('flyBtn').onclick = () => fly(false); $('testBtn').onclick = () => fly(true);   // (a search that is already running goes on)
 
 /* ---------- chat ---------- */
 let active = null, typingT = null, unread = 0;
@@ -1804,7 +1805,7 @@ function theyWrite(p, text, delay) {
     if (active === p && $('sheet').classList.contains('open')) bubble(text, 'them'); else { unread++; showUnread(); }
   }, delay);
 }
-function friendBtn(p) { const fr = save.friends.includes(p.id); $('addFriend').disabled = fr; $('addFriend').innerHTML = icon(fr ? 'check' : 'plus') + (fr ? 'Friends' : 'Add friend'); }
+function friendBtn(p) { const fr = save.friends.includes(p.id); $('addFriend').disabled = fr; $('addFriend').innerHTML = icon(fr ? 'check' : 'plus'); $('addFriend').title = fr ? 'Friends' : 'Add friend'; }
 const COUNTRY_LIST = 'AF Afghanistan;AX Åland Islands;AL Albania;DZ Algeria;AS American Samoa;AD Andorra;AO Angola;AI Anguilla;AG Antigua and Barbuda;AR Argentina;AM Armenia;AW Aruba;AU Australia;AT Austria;AZ Azerbaijan;BS Bahamas;BH Bahrain;BD Bangladesh;BB Barbados;BY Belarus;BE Belgium;BZ Belize;BJ Benin;BM Bermuda;BT Bhutan;BO Bolivia;BA Bosnia and Herzegovina;BW Botswana;BR Brazil;VG British Virgin Islands;BN Brunei;BG Bulgaria;BF Burkina Faso;BI Burundi;KH Cambodia;CM Cameroon;CA Canada;CV Cape Verde;KY Cayman Islands;CF Central African Republic;TD Chad;CL Chile;CN China;CO Colombia;KM Comoros;CG Republic of the Congo;CD DR Congo;CK Cook Islands;CR Costa Rica;CI Ivory Coast;HR Croatia;CU Cuba;CW Curaçao;CY Cyprus;CZ Czechia;DK Denmark;DJ Djibouti;DM Dominica;DO Dominican Republic;EC Ecuador;EG Egypt;SV El Salvador;GQ Equatorial Guinea;ER Eritrea;EE Estonia;SZ Eswatini;ET Ethiopia;FK Falkland Islands;FO Faroe Islands;FJ Fiji;FI Finland;FR France;GF French Guiana;PF French Polynesia;GA Gabon;GM Gambia;GE Georgia;DE Germany;GH Ghana;GI Gibraltar;GR Greece;GL Greenland;GD Grenada;GP Guadeloupe;GU Guam;GT Guatemala;GG Guernsey;GN Guinea;GW Guinea-Bissau;GY Guyana;HT Haiti;HN Honduras;HK Hong Kong;HU Hungary;IS Iceland;IN India;ID Indonesia;IR Iran;IQ Iraq;IE Ireland;IM Isle of Man;IL Israel;IT Italy;JM Jamaica;JP Japan;JE Jersey;JO Jordan;KZ Kazakhstan;KE Kenya;KI Kiribati;XK Kosovo;KW Kuwait;KG Kyrgyzstan;LA Laos;LV Latvia;LB Lebanon;LS Lesotho;LR Liberia;LY Libya;LI Liechtenstein;LT Lithuania;LU Luxembourg;MO Macau;MG Madagascar;MW Malawi;MY Malaysia;MV Maldives;ML Mali;MT Malta;MH Marshall Islands;MQ Martinique;MR Mauritania;MU Mauritius;YT Mayotte;MX Mexico;FM Micronesia;MD Moldova;MC Monaco;MN Mongolia;ME Montenegro;MS Montserrat;MA Morocco;MZ Mozambique;MM Myanmar;NA Namibia;NR Nauru;NP Nepal;NL Netherlands;NC New Caledonia;NZ New Zealand;NI Nicaragua;NE Niger;NG Nigeria;NU Niue;KP North Korea;MK North Macedonia;MP Northern Mariana Islands;NO Norway;OM Oman;PK Pakistan;PW Palau;PS Palestine;PA Panama;PG Papua New Guinea;PY Paraguay;PE Peru;PH Philippines;PL Poland;PT Portugal;PR Puerto Rico;QA Qatar;RE Réunion;RO Romania;RU Russia;RW Rwanda;BL Saint Barthélemy;SH Saint Helena;KN Saint Kitts and Nevis;LC Saint Lucia;MF Saint Martin;PM Saint Pierre and Miquelon;VC Saint Vincent and the Grenadines;WS Samoa;SM San Marino;ST São Tomé and Príncipe;SA Saudi Arabia;SN Senegal;RS Serbia;SC Seychelles;SL Sierra Leone;SG Singapore;SX Sint Maarten;SK Slovakia;SI Slovenia;SB Solomon Islands;SO Somalia;ZA South Africa;KR South Korea;SS South Sudan;ES Spain;LK Sri Lanka;SD Sudan;SR Suriname;SE Sweden;CH Switzerland;SY Syria;TW Taiwan;TJ Tajikistan;TZ Tanzania;TH Thailand;TL Timor-Leste;TG Togo;TK Tokelau;TO Tonga;TT Trinidad and Tobago;TN Tunisia;TR Turkey;TM Turkmenistan;TC Turks and Caicos Islands;TV Tuvalu;UG Uganda;UA Ukraine;AE United Arab Emirates;GB United Kingdom;US United States;UY Uruguay;UZ Uzbekistan;VU Vanuatu;VA Vatican City;VE Venezuela;VN Vietnam;VI U.S. Virgin Islands;WF Wallis and Futuna;EH Western Sahara;YE Yemen;ZM Zambia;ZW Zimbabwe';
 const ISO = {}, ISO_NAME = {};
 COUNTRY_LIST.split(';').forEach(r => { const i = r.indexOf(' '), c = r.slice(0, i).toLowerCase(), n = r.slice(i + 1); ISO[n] = c; ISO_NAME[c] = n; });
@@ -1823,16 +1824,30 @@ let hdrP = null;
 function chatHeader(p) {
   hdrP = p; const on = isOnline(p); setAv($('pAvatar'), p);
   $('pName').innerHTML = esc(p.name + ', ' + p.age) + flagImg(p.country);
-  $('pLoc').innerHTML = icon('pin') + esc(p.city + (p.country ? ', ' + p.country : '')) + (on ? ' · Online' : ' · Offline');
+  $('pLoc').innerHTML = '<i></i>' + (on ? 'Online' : 'Offline'); $('pLoc').classList.toggle('on', on);
   $('pAvatar').parentElement.classList.toggle('online', on);
-  $('pBio').textContent = p.bio || '';
+  stripFor(p);
+}
+// the strip under the chat header: their city · their local time · how far away they are (like a travel card)
+let stripT = 0, stripP = null, stripZone = '';
+function paintStrip() {
+  const p = stripP; if (!p) return;
+  const here = myLoc || (me && me.lat != null ? me : null), sep = '<span>·</span>';
+  let h = icon('pin') + '<b>' + esc(p.city + (p.country ? ', ' + p.country : '')) + '</b>';
+  if (stripZone) { try { h += sep + icon('clock') + esc(localTime(stripZone).replace(/^\w+ /, '')); } catch (e) {} }
+  if (here && p.lat != null) h += sep + icon('plane') + esc(distTxt(angDist(ll2v(here.lat, here.lng), ll2v(p.lat, p.lng)) * 6371));
+  $('pStrip').innerHTML = h;
+}
+function stripFor(p) {
+  if (stripP !== p) { stripP = p; stripZone = ''; if (p.lat != null) zoneOf(p.lat, p.lng).then(z => { if (stripP === p && z) { stripZone = z; paintStrip(); } }); }
+  paintStrip(); clearInterval(stripT); stripT = setInterval(() => { if ($('sheet').classList.contains('open')) paintStrip(); else { clearInterval(stripT); stripP = null; } }, 15000);
 }
 function openChat(p, isNew) {
   if (save.munread.includes(p.id)) { save.munread = save.munread.filter(x => x !== p.id); persist(); }
   active = p; chatHeader(p); friendBtn(p); $('typing').textContent = '';
   $('sheetNote').textContent = p.demo ? 'This is a demo profile, not a real person.' : 'Be kind. Never send money, passwords or codes to anyone you meet here.';
   $('sheet').classList.add('open'); $('dock').classList.add('hide'); document.body.classList.remove('docked');
-  $('snapBtn').hidden = true; $('viewBtn').hidden = !p.real; sheetEl.classList.remove('left');
+  $('snapBtn').hidden = true; sheetEl.classList.remove('left');
   if (p.real) { openRealChat(p, isNew); return; }
   stopRealChat(); renderChat(p);
   if (isNew && !chatOf(p).length) theyWrite(p, fill(openers[Math.floor(Math.random() * openers.length)], p), 1200);
@@ -1914,7 +1929,6 @@ function swipeDown(grip, sheet, close, ok, sink) {   // sink: the sheet sinks in
 }
 function closeChatSheet() { S.hideDest = false; stopRealChat(); $('sheet').classList.remove('open'); $('msg').blur(); if (S.mode !== 'flying' && S.mode !== 'searching') showDock(); }
 $('closeSheet').onclick = closeChatSheet;
-swipeDown(document.querySelector('#sheet .grab'), $('sheet'), closeChatSheet, () => innerWidth < 900);
 $('btnChats').onclick = async () => { const r = $('btnChats').getBoundingClientRect(), c = $('chats').style; c.setProperty('--ox', (r.left + r.width / 2) + 'px'); c.setProperty('--oy', (r.top + r.height / 2) + 'px'); await renderChats(); unread = 0; showUnread(); $('chats').classList.add('open'); };   // opens as a circle growing out of the Chats button
 // Chats page: search, filter chips (All / Unread / Friends / Online), one row per chat (flag, online dot, time, ticks, unread count)
 let chatRows = [], chatFilter = 'all';
@@ -3017,7 +3031,7 @@ function openProfile(first) {
 }
 window.openProfile = openProfile;
 $('pfClose').onclick = () => $('profile').classList.remove('open');
-$('pAvatar').onclick = $('pName').onclick = $('viewBtn').onclick = () => openGallery(hdrP);
+$('pAvatar').onclick = document.querySelector('#sheet .pnm').onclick = () => openGallery(hdrP);
 // my own profile, the way other people see it (with the photos as they are in the form right now)
 // the account button (top right) shows my own profile the way other people see it (owner, 2026-12-08)
 $('btnAcct').onclick = () => { if (!me || !me.name) { toast('user', 'Save your profile first', 2400); return; } openGallery(toPerson(SESSION.uid, me)); };

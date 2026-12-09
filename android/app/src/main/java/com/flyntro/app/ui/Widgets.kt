@@ -141,8 +141,8 @@ fun Btn(text: String, modifier: Modifier = Modifier, icon: String? = null, prima
 }
 
 @Composable
-fun RoundX(icon: String = "x", tint: Color = Ui.text, onClick: () -> Unit) {
-    Box(Modifier.size(36.dp).clip(CircleShape).background(Color(0x10FFFFFF)).tap(onClick = onClick), contentAlignment = Alignment.Center) { Ic(icon, 18.dp, tint) }
+fun RoundX(icon: String = "x", tint: Color = Ui.text, size: Dp = 36.dp, bg: Color = Color(0x10FFFFFF), enabled: Boolean = true, onClick: () -> Unit) {
+    Box(Modifier.size(size).clip(CircleShape).background(bg).tap(enabled, onClick = onClick), contentAlignment = Alignment.Center) { Ic(icon, 18.dp, tint) }
 }
 
 @Composable

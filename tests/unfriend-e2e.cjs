@@ -83,7 +83,7 @@ const bubbles = p => p.evaluate(() => [...document.querySelectorAll('#messages .
     // add as friend, then Unfriend shows (menu + profile view in the chat)
     await a.click('#chatList .crow'); await a.waitForSelector('#sheet.open'); await sleep(600);
     await a.click('#addFriend'); await sleep(300);
-    await a.click('#viewBtn'); await a.waitForSelector('#gal.open');
+    await a.click('#pAvatar'); await a.waitForSelector('#gal.open');
     check(await a.isVisible('#galUnf'), 'friend: Unfriend shows in the profile view');
     await a.click('#galClose'); await a.click('#closeSheet'); await sleep(400); await a.click('#btnChats'); await sleep(700);
     await hold(a, '#chatList .crow'); await a.waitForSelector('#cmodal.open', { timeout: 3000 });

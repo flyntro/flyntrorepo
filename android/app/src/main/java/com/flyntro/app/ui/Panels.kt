@@ -57,6 +57,10 @@ import coil.compose.AsyncImage
 import com.flyntro.app.data.Filters
 import com.flyntro.app.data.Geo
 import kotlin.math.roundToInt
+import kotlin.math.roundToLong
+import androidx.compose.ui.layout.layout
+import com.flyntro.app.data.Tz
+import com.flyntro.app.data.Person
 
 /** bottom panel like the web app's .panel */
 @Composable
@@ -121,9 +125,30 @@ fun Modifier.swipeDownSink(s: SwipeDown, r: androidx.compose.ui.unit.Dp): Modifi
     }
 }
 
+/** the strip under the chat header: their city · their local time · how far away they are (like a travel card) */
+@Composable
+fun LocalStrip(m: AppModel, p: Person) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val zone by produceState("", p.id) { value = if (p.lat != 0.0 || p.lng != 0.0) Tz.zoneOf(ctx, p.lat, p.lng) else "" }
+    var now by remember { mutableLongStateOf(com.flyntro.app.gl.Clock.now()) }
+    LaunchedEffect(p.id) { while (true) { kotlinx.coroutines.delay(15_000); now = com.flyntro.app.gl.Clock.now() } }
+    val tint = Color(0xFF9FE6FF)
+    Row(Modifier.layout { me, c -> val ex = 28.dp.roundToPx(); val pl = me.measure(c.copy(minWidth = c.maxWidth + ex, maxWidth = c.maxWidth + ex)); layout(c.maxWidth, pl.height) { pl.place(-ex / 2, 0) } }
+        .background(Color(0x1228D3FF)).padding(horizontal = 10.dp, vertical = 7.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+        val st = Ui.sans(12.sp, 500, tint); val dot = @Composable { Text("  ·  ", style = Ui.sans(12.sp, 400, tint.copy(alpha = 0.4f))) }
+        Ic("pin", 13.dp, tint); Spacer(Modifier.width(5.dp))
+        Text(p.city + (if (p.country.isNotEmpty()) ", " + p.country else ""), style = st, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false))
+        if (zone.isNotEmpty()) runCatching { Tz.localTime(zone, now, m.clock24).substringAfter(' ') }.getOrNull()?.let { t -> dot(); Ic("clock", 13.dp, tint); Spacer(Modifier.width(5.dp)); Text(t, style = st, maxLines = 1) }
+        m.myPlace?.let { me ->
+            val km = com.flyntro.app.gl.ll2v(me.lat, me.lng, 1.0).let { a -> val b = com.flyntro.app.gl.ll2v(p.lat, p.lng, 1.0); kotlin.math.acos((a.x * b.x + a.y * b.y + a.z * b.z).coerceIn(-1.0, 1.0)) * 6371.0 }
+            dot(); Ic("plane", 13.dp, tint); Spacer(Modifier.width(5.dp))
+            Text(String.format(java.util.Locale.US, "%,d", (if (m.km) km else km * 0.621371).roundToLong()) + if (m.km) " km" else " mi", style = st, maxLines = 1)
+        }
+    }
+}
+
 @Composable
 fun BoxScope.ChatSheet(m: AppModel) {
-    val sw = rememberSwipeDown(m.chatOpen) { m.closeChat() }
     AnimatedVisibility(m.chatOpen && m.active != null, Modifier.fillMaxSize(), enter = slideInVertically(tween(400)) { it * 11 / 10 }, exit = slideOutVertically(tween(400)) { it * 11 / 10 }) {
         val p = m.active ?: return@AnimatedVisibility
         val list = rememberLazyListState()
@@ -134,33 +159,25 @@ fun BoxScope.ChatSheet(m: AppModel) {
             val lastVis = list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
             if (m.messages.last().who == "me" || lastVis >= last - 3 || list.layoutInfo.totalItemsCount <= 1) list.scrollToItem(last)
         }
-        Column(Modifier.fillMaxSize().swipeDownMove(sw).background(Color(0xFF081321)).eatTouches().windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).imePadding().navigationBarsPadding().padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(Modifier.fillMaxWidth().height(26.dp).padding(top = 0.dp).swipeDownGrip(sw).padding(bottom = 4.dp), contentAlignment = Alignment.TopCenter) {   // the handle: drag down to close
-                Box(Modifier.size(40.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x30FFFFFF)))
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.tap { if (p.real) m.gallery = p }) { Avatar(p, 52.dp, online) }
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f).tap { if (p.real) m.gallery = p }) {
+        Column(Modifier.fillMaxSize().background(Color(0xFF081321)).eatTouches().windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).imePadding().navigationBarsPadding().padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {   // no handle: the chat closes only with X
+                RoundX(size = 40.dp, bg = Color(0xFF142134)) { m.closeChat() }
+                Box(Modifier.tap { m.gallery = p }) { Avatar(p, 44.dp, online) }
+                Column(Modifier.weight(1f).tap { m.gallery = p }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("${p.name}, ${p.age}", style = Ui.grotesk(17.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false))
                         if (Geo.flagUrl(p.country) != null) { Spacer(Modifier.width(6.dp)); Flag(p.country, 13.dp) }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Ic("pin", 12.dp, Ui.muted); Spacer(Modifier.width(4.dp))
-                        Text(p.city + (if (p.country.isNotEmpty()) ", " + p.country else "") + if (online) " · Online" else " · Offline", style = Ui.sans(12.sp, 400, Ui.muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Box(Modifier.size(8.dp).clip(CircleShape).background(if (online) Color(0xFF3DDC84) else Color(0xFF5C6F84)))
+                        Spacer(Modifier.width(5.dp))
+                        Text(if (online) "Online" else "Offline", style = Ui.sans(12.sp, 400, if (online) Color(0xFF7EE8A6) else Ui.muted), maxLines = 1)
                     }
                 }
-                if (p.real) { RoundX("user") { m.gallery = p }; Spacer(Modifier.width(8.dp)) }
-                RoundX("flag", Color(0xFFFFB3B3)) { m.reportOpen = true }
-                Spacer(Modifier.width(8.dp))
-                RoundX { m.closeChat() }
+                RoundX(if (m.isFriend) "check" else "plus", if (m.isFriend) Color(0xFF7EE8A6) else Ui.text, 40.dp, Color(0xFF142134), enabled = !m.isFriend) { m.addFriend() }
+                RoundX("flag", Color(0xFFFF8A8A), 40.dp, Color(0xFF142134)) { m.reportOpen = true }
             }
-            if (p.bio.isNotEmpty()) Text(p.bio, style = Ui.sans(12.5.sp, 400, Color(0xFFCFE0EE)).copy(lineHeight = 19.sp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Btn(if (m.isFriend) "Friends" else "Add friend", Modifier.weight(1f), if (m.isFriend) "check" else "plus", enabled = !m.isFriend) { m.addFriend() }
-                Btn("Fly to someone new", Modifier.weight(1f), "plane", primary = true) { m.flyAgain() }
-            }
+            LocalStrip(m, p)
             LazyColumn(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0x25000000)), state = list,
                 contentPadding = PaddingValues(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 val lastMine = m.messages.indexOfLast { it.who == "me" && !it.id.startsWith("#") && !it.pending }   // ticks are shown once, under the last message I sent
@@ -194,8 +211,8 @@ fun BoxScope.ChatSheet(m: AppModel) {
                 if (p.real) Box(Modifier.width(44.dp).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(Color(0x12FFFFFF)).border(1.dp, Ui.line, RoundedCornerShape(12.dp)).tap { m.snapButton() }, contentAlignment = Alignment.Center) {
                     Ic("camera", 20.dp, if (m.snapOk) Color(0xFFDCEFFF) else Color(0xFF7F93A8))
                 }
-                Field(m.msgInput, { m.msgInput = it }, "Write a message…", Modifier.weight(1f), maxLen = 300, onDone = { m.send() })
-                Box(Modifier.width(48.dp).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(Color(0xFF4C9CFF)).tap { m.send() }, contentAlignment = Alignment.Center) { Ic("send", 18.dp, Color(0xFF06111E)) }
+                Field(m.msgInput, { m.msgInput = it }, "Write a message…", Modifier.weight(1f), maxLen = 300, onDone = { m.send() }, radius = 23.dp)
+                Box(Modifier.size(46.dp).align(Alignment.CenterVertically).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0xFF5FF0FF), Color(0xFF3A6DFF)))).tap { m.send() }, contentAlignment = Alignment.Center) { Ic("send", 18.dp, Color(0xFF04121F)) }
             }
             Text(if (p.demo) "This is a demo profile, not a real person." else "Be kind. Never send money, passwords or codes to anyone you meet here.", style = Ui.sans(10.sp, 400, Color(0xFF7890A5)), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         }
