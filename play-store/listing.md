@@ -46,7 +46,7 @@ Questions or feedback: mendurb@gmail.com
 |---|---|
 | App icon 512×512 | `icon-512.png` |
 | Feature graphic 1024×500 | `feature-graphic-1024x500.png` |
-| Phone screenshots (1080×1920, 8) | `phone-1-home.png` … `phone-8-settings.png` |
+| Phone screenshots (1080×1920, 8) | `phone-1-login.png` … `phone-8-settings.png` (new logo, 2026-12-10; made with Playwright against the emulators, profile photos from Unsplash) |
 Tablet screenshots (7"/10") are optional; add them if you want the app promoted on tablets.
 
 ## App content
