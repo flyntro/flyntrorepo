@@ -232,25 +232,44 @@ fun Flag(country: String, h: Dp = 11.dp) {
     AsyncImage(url, country, Modifier.height(h).width(h * 1.5f).clip(RoundedCornerShape(3.dp)).border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(3.dp)), contentScale = ContentScale.Crop)
 }
 
-/** logo: the word "flyntro" (Manrope ExtraBold outlines), cyan to blue gradient, no box; `small` = the chip at the top left */
-private const val WORD = "M230 0V-1076Q230 -1117 232.0 -1169.0Q234 -1221 248.5 -1274.0Q263 -1327 302 -1370Q352 -1426 410.5 -1446.5Q469 -1467 524.0 -1468.5Q579 -1470 618 -1470H752V-1250H628Q564 -1250 533.0 -1217.5Q502 -1185 502 -1140V0ZM60 -870V-1080H752V-870ZM932 0V-1470H1204V0ZM1642 480 1850 -92 1854 76 1384 -1080H1666L1982 -262H1918L2232 -1080H2504L1894 480ZM3380 0V-510Q3380 -547 3376.0 -604.5Q3372 -662 3351.0 -720.0Q3330 -778 3282.5 -817.0Q3235 -856 3148 -856Q3113 -856 3073.0 -845.0Q3033 -834 2998.0 -802.5Q2963 -771 2940.5 -710.0Q2918 -649 2918 -548L2762 -622Q2762 -750 2814.0 -862.0Q2866 -974 2970.5 -1043.0Q3075 -1112 3234 -1112Q3361 -1112 3441.0 -1069.0Q3521 -1026 3565.5 -960.0Q3610 -894 3629.0 -822.5Q3648 -751 3652.0 -692.0Q3656 -633 3656 -606V0ZM2642 0V-1080H2884V-722H2918V0ZM4564 0Q4452 21 4344.5 18.5Q4237 16 4152.5 -19.5Q4068 -55 4024 -134Q3984 -208 3982.0 -284.5Q3980 -361 3980 -458V-1380H4252V-474Q4252 -411 4253.5 -360.5Q4255 -310 4274 -280Q4310 -223 4389.0 -218.0Q4468 -213 4564 -226ZM3796 -870V-1080H4564V-870ZM4804 0V-1080H5044V-816L5018 -850Q5039 -906 5074.0 -952.0Q5109 -998 5160 -1028Q5199 -1052 5245.0 -1065.5Q5291 -1079 5340.0 -1082.5Q5389 -1086 5438 -1080V-826Q5393 -840 5333.5 -835.5Q5274 -831 5226 -808Q5178 -786 5145.0 -749.5Q5112 -713 5095.0 -663.5Q5078 -614 5078 -552V0ZM6114 30Q5951 30 5828.0 -43.0Q5705 -116 5636.5 -244.5Q5568 -373 5568 -540Q5568 -709 5638.0 -837.5Q5708 -966 5831.0 -1038.0Q5954 -1110 6114 -1110Q6277 -1110 6400.5 -1037.0Q6524 -964 6593.0 -835.5Q6662 -707 6662 -540Q6662 -372 6592.5 -243.5Q6523 -115 6399.5 -42.5Q6276 30 6114 30ZM6114 -224Q6245 -224 6309.5 -312.5Q6374 -401 6374 -540Q6374 -684 6308.5 -770.0Q6243 -856 6114 -856Q6025 -856 5968.0 -816.0Q5911 -776 5883.5 -705.0Q5856 -634 5856 -540Q5856 -395 5921.5 -309.5Q5987 -224 6114 -224Z"
+/** logo "Crescent Earth": the night Earth with a cyan-to-violet lit edge, the jet and a short trail inside the globe, then FLYNTRO
+ *  (Manrope ExtraBold outlines, wide tracking) in white; same drawing as the web `#wmP`. `small` = the chip at the top left */
+private const val WORD = "M140 0V-1440H1020V-1168H412V-856H900V-584H412V0ZM1520 0V-1440H1792V-254H2412V0ZM3234 0V-586L2742 -1440H3060L3372 -898L3684 -1440H4002L3510 -586V0ZM4442 0V-1440H4718L5344 -480V-1440H5620V0H5344L4718 -960V0ZM6534 0V-1186H6080V-1440H7260V-1186H6806V0ZM7720 0V-1440H8328Q8349 -1440 8384.5 -1438.5Q8420 -1437 8448 -1432Q8577 -1412 8659.5 -1347Q8742 -1282 8781 -1183.5Q8820 -1085 8820 -964Q8820 -783 8730 -654.5Q8640 -526 8448 -496L8328 -488H7992V0ZM8532 0 8248 -586 8528 -640 8840 0ZM7992 -742H8316Q8337 -742 8362 -744Q8387 -746 8408 -752Q8463 -767 8493 -802.5Q8523 -838 8534.5 -881.5Q8546 -925 8546 -964Q8546 -1003 8534.5 -1046.5Q8523 -1090 8493 -1125.5Q8463 -1161 8408 -1176Q8387 -1182 8362 -1184Q8337 -1186 8316 -1186H7992ZM9978 30Q9762 30 9605.5 -64Q9449 -158 9364.5 -327Q9280 -496 9280 -720Q9280 -944 9364.5 -1113Q9449 -1282 9605.5 -1376Q9762 -1470 9978 -1470Q10194 -1470 10350.5 -1376Q10507 -1282 10591.5 -1113Q10676 -944 10676 -720Q10676 -496 10591.5 -327Q10507 -158 10350.5 -64Q10194 30 9978 30ZM9978 -226Q10115 -224 10206 -285Q10297 -346 10342.5 -458Q10388 -570 10388 -720Q10388 -870 10342.5 -980Q10297 -1090 10206 -1151Q10115 -1212 9978 -1214Q9841 -1216 9750 -1155Q9659 -1094 9613.5 -982Q9568 -870 9568 -720Q9568 -570 9613.5 -460Q9659 -350 9750 -289Q9841 -228 9978 -226Z"
+private const val CRES = "M50 20A30 30 0 0 1 50 80A22 30 0 0 0 50 20Z"
+private const val TRAIL = "M28 62Q44 54 61 41"
+private const val JET = "M71.60 33.22C71.97 33.76 71.25 34.56 70.17 35.28L67.80 36.88L68.20 43.05L67.12 43.77L65.43 38.48L62.63 40.37L62.50 42.50L61.63 43.08L60.72 40.56L58.73 38.77L59.59 38.19L61.61 38.86L64.41 36.97L60.14 33.43L61.22 32.70L66.78 35.37L69.16 33.77C70.23 33.05 71.24 32.68 71.60 33.22Z"
 @Composable
 fun Ticket(fontSize: TextUnit = 34.sp, small: Boolean = false) {
-    val path = remember { Icons.path(WORD).asComposePath() }
-    val wDp = if (small) 100.dp else 240.dp
-    val hDp = wDp * (1950f / 6602f)
+    val word = remember { Icons.path(WORD).asComposePath() }
+    val cres = remember { Icons.path(CRES).asComposePath() }
+    val trail = remember { Icons.path(TRAIL).asComposePath() }
+    val jet = remember { Icons.path(JET).asComposePath() }
+    val wDp = if (small) 118.dp else 240.dp
+    val hDp = wDp * (3024f / 14280f)
     val m = if (small) Modifier.height(42.dp).padding(horizontal = 4.dp) else Modifier
     Box(m, contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(wDp, hDp)) {
-            val k = this.size.width / 6602f
+            val k = this.size.width / 14280f
             scale(k, k, Offset.Zero) {
-                translate(-60f, 1470f) {
-                    // soft dark shadow around the word (no box, no hard outline) so it stays readable on bright land or sea
-                    if (small) {
-                        for ((wd, al) in listOf(620f to 0.10f, 460f to 0.14f, 320f to 0.2f, 200f to 0.28f))
-                            drawPath(path, Color(0xFF020812).copy(alpha = al), style = Stroke(width = wd, join = StrokeJoin.Round))
+                translate(0f, 2232f) {
+                    translate(-588f, -2820f) {
+                        scale(42f, 42f, Offset.Zero) {
+                            drawCircle(Brush.radialGradient(0.7f to Color(0x733A8BFF), 1f to Color(0x003A8BFF), center = Offset(56f, 50f), radius = 38f), 38f, Offset(56f, 50f))
+                            drawCircle(Color(0xFF0A1A38), 30f, Offset(50f, 50f))
+                            drawPath(cres, Brush.linearGradient(0f to Color(0xFF5FF0FF), 0.5f to Color(0xFF3A8BFF), 1f to Color(0xFF5B4BFF), start = Offset(20f, 20f), end = Offset(80f, 80f)))
+                            drawCircle(Color(0x545FF0FF), 30f, Offset(50f, 50f), style = Stroke(1f))
+                            drawPath(trail, Color(0x8CFFFFFF), style = Stroke(1.6f, cap = StrokeCap.Round))
+                            drawPath(jet, Color.White)
+                        }
                     }
-                    drawPath(path, Brush.linearGradient(listOf(Color(0xFF22D3EE), Color(0xFF2563EB)), Offset(60f, -1470f), Offset(6662f, 480f)), style = Fill)
+                    translate(3544f, 0f) {
+                        // soft dark shadow around the word (no box) so it stays readable on bright land or sea
+                        if (small) {
+                            for ((wd, al) in listOf(620f to 0.10f, 460f to 0.14f, 320f to 0.2f, 200f to 0.28f))
+                                drawPath(word, Color(0xFF020812).copy(alpha = al), style = Stroke(width = wd, join = StrokeJoin.Round))
+                        }
+                        drawPath(word, Color.White)
+                    }
                 }
             }
         }

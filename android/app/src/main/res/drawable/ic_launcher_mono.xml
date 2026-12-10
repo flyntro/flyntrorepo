@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- themed icon (Android 13+): the same logo in one color, the system tints it -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:translateX="6.5" android:translateY="6.5" android:scaleX="0.95" android:scaleY="0.95">
+        <path android:pathData="M20,50a30,30 0 1,0 60,0a30,30 0 1,0 -60,0" android:strokeColor="#FFFFFFFF" android:strokeWidth="2.2"/><path android:pathData="M50 20A30 30 0 0 1 50 80A22 30 0 0 0 50 20Z" android:fillColor="#FFFFFFFF"/><path android:pathData="M28 62Q44 54 61 41" android:strokeColor="#FFFFFFFF" android:strokeWidth="2.4" android:strokeLineCap="round"/><path android:pathData="M71.60 33.22C71.97 33.76 71.25 34.56 70.17 35.28L67.80 36.88L68.20 43.05L67.12 43.77L65.43 38.48L62.63 40.37L62.50 42.50L61.63 43.08L60.72 40.56L58.73 38.77L59.59 38.19L61.61 38.86L64.41 36.97L60.14 33.43L61.22 32.70L66.78 35.37L69.16 33.77C70.23 33.05 71.24 32.68 71.60 33.22Z" android:fillColor="#FFFFFFFF"/>
+    </group>
+</vector>
