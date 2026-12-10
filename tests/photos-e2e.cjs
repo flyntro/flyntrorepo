@@ -107,12 +107,11 @@ async function photoRoute(ctx) {
     await b.waitForFunction(() => document.querySelector('#pAvatar img'), null, { timeout: 20000 });
     check(true, 'B sees A\'s main photo in the chat header');
     await b.click('#pAvatar');
-    await b.waitForFunction(() => document.querySelector('#gal.open #galImg img') && document.querySelectorAll('#galBar i').length === 2, null, { timeout: 20000 });
+    await b.waitForFunction(() => document.querySelector('#gal.open #galImg img') && document.getElementById('galCnt').textContent.trim() === '1 of 2', null, { timeout: 20000 });
     check(true, 'gallery opens with 2 photos');
     await sleep(600); await b.screenshot({ path: process.argv[3] || path.join(os.tmpdir(), 'gal.png') });
     await b.click('#galNext'); await sleep(500);
-    check(await b.evaluate(() => document.querySelectorAll('#galBar i')[1].classList.contains('on')), 'next photo');
-    check(await b.evaluate(() => document.getElementById('galCnt').textContent.trim() === '2 of 2'), 'counter says 2 of 2');
+    check(await b.evaluate(() => document.getElementById('galCnt').textContent.trim() === '2 of 2'), 'next photo');
     check(await b.isVisible('#galAdd') && await b.isVisible('#galRep'), 'Add friend + Report in the profile of the open chat');
     await b.mouse.click(210, 330);   // a tap in the middle: the photo grows to full screen
     await b.waitForFunction(() => document.querySelector('#gview.open #gvImg img'), null, { timeout: 10000 });

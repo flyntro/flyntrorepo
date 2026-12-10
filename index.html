@@ -24,7 +24,7 @@
 </script>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261210052033';
+window.APP_VERSION='20261210053114';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -287,9 +287,6 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .gal .gimg{position:absolute;inset:0;overflow:hidden;touch-action:pan-y;cursor:zoom-in}
 .gal .gimg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:saturate(.85);pointer-events:none;-webkit-user-drag:none;user-select:none}
 .gal .gshade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(#020710b0,#02071000 30%,#02071000 46%,#020710e6 72%,#020710 88%)}
-.gal .gbar{display:flex;gap:4px;padding:calc(10px + env(safe-area-inset-top)) 66px 0 14px;position:absolute;top:0;left:0;right:0;z-index:2;pointer-events:none}
-.gal .gbar i{flex:1;height:3px;border-radius:2px;background:#ffffff4d}
-.gal .gbar i.on{background:#fff}
 .gal .gx{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;z-index:3}
 .gal .gnav{position:absolute;top:0;bottom:0;width:16%;z-index:1;background:none;border:0}
 .gal .gnav.l{left:0}.gal .gnav.r{right:0}
@@ -564,7 +561,7 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active,.tes
   <div class="err" id="fErr" style="color:#ff9d9d;font-size:12.5px;min-height:16px;text-align:center"></div>
   <div class="row"><button class="btn" id="fReset" type="button">Reset</button><button class="btn primary" id="fSave" type="button">Save</button></div>
 </div></div>
-<div class="gal" id="gal"><div class="gimg" id="galImg"><button class="gnav l" id="galPrev" aria-label="Previous photo"></button><button class="gnav r" id="galNext" aria-label="Next photo"></button></div><div class="gshade"></div><div class="gbar" id="galBar"></div><button class="x gx" id="galClose" title="Close"><i data-i="x"></i></button><div class="gname" id="galName"></div><div class="gbot"><div class="gcnt" id="galCnt" hidden></div><p class="gbio" id="galBio"></p><div id="galLines"></div><div class="gacts" id="galActs" hidden><button class="gadd" id="galAdd" type="button"></button><button class="grep" id="galRep" type="button" title="Report and block"><i data-i="flag"></i></button></div><button class="gunf" id="galUnf" hidden>Unfriend</button></div></div>
+<div class="gal" id="gal"><div class="gimg" id="galImg"><button class="gnav l" id="galPrev" aria-label="Previous photo"></button><button class="gnav r" id="galNext" aria-label="Next photo"></button></div><div class="gshade"></div><button class="x gx" id="galClose" title="Close"><i data-i="x"></i></button><div class="gname" id="galName"></div><div class="gbot"><div class="gcnt" id="galCnt" hidden></div><p class="gbio" id="galBio"></p><div id="galLines"></div><div class="gacts" id="galActs" hidden><button class="gadd" id="galAdd" type="button"></button><button class="grep" id="galRep" type="button" title="Report and block"><i data-i="flag"></i></button></div><button class="gunf" id="galUnf" hidden>Unfriend</button></div></div>
 <div class="gview" id="gview"><div class="gvimg" id="gvImg"></div><div class="gvtop"><span class="gvcnt" id="gvCnt"></span></div><button class="x" id="gvClose" title="Close"><i data-i="x"></i></button><div class="gvdots" id="gvDots"></div></div>
 <div class="lsheet" id="lockSheet"><div class="sh"><div class="grab"></div><div class="ico"><i data-i="camera"></i></div><h4>Photos are locked for now</h4><p id="lsText"></p><div class="r"><span>You</span><b class="ldots" id="lsMe"></b></div><div class="r"><span id="lsName"></span><b class="ldots" id="lsThem"></b></div><button class="ok" id="lsOk" type="button">GOT IT</button></div></div>
 <div class="rmodal" id="smodal"><div class="rbox">
@@ -1061,7 +1058,6 @@ function galPaintActs() {
 function galShow() {
   const box = $('galImg'); box.querySelectorAll('img,svg.big').forEach(x => x.remove());
   const n = galList.length;
-  $('galBar').innerHTML = n > 1 ? galList.map((_, i) => '<i' + (i === galI ? ' class="on"' : '') + '></i>').join('') : '';
   $('galCnt').hidden = n < 2; if (n > 1) $('galCnt').innerHTML = icon('camera') + (galI + 1) + ' of ' + n;
   if (!n) { box.insertAdjacentHTML('afterbegin', avatarSVG(galP).replace('<svg', '<svg class="big" style="position:absolute;inset:18% 10% 30%;width:80%;height:52%"')); return; }
   const k = galList[galI], p = galP, idx = galI;

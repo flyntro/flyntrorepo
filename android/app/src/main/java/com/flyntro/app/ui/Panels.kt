@@ -718,10 +718,7 @@ fun Gallery(m: AppModel) {
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0xB0020710), 0.30f to Color(0x00020710), 0.46f to Color(0x00020710), 0.72f to Color(0xE6020710), 0.88f to Color(0xFF020710))))
         Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars)) {
             Row(Modifier.fillMaxWidth().height(58.dp).padding(start = 14.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Row(Modifier.weight(1f).align(Alignment.Top).padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    if (list.size > 1) list.indices.forEach { i -> Box(Modifier.weight(1f).height(3.dp).clip(RoundedCornerShape(2.dp)).background(if (i == idx) Color.White else Color(0x4DFFFFFF))) }
-                }
-                Spacer(Modifier.width(12.dp)); RoundX("x") { m.gallery = null }
+                Spacer(Modifier.weight(1f)); RoundX("x") { m.gallery = null }
             }
             val n = p.name.trim(); val fs = (330f / (n.length.coerceAtLeast(1) * 0.66f)).coerceIn(38f, 76f)
             Text(n.uppercase(), modifier = Modifier.padding(horizontal = 18.dp),
