@@ -9,4 +9,5 @@ Up to 4 profile photos per user, served on `https://photos.flyntro.com`. Only si
 - Moderation (Cloudflare dashboard → Storage & Databases → D1 → `flyntro-photos` → Console):
   - hide: `UPDATE photos SET hidden = 1 WHERE uid = '<uid>';`
   - delete: `DELETE FROM photos WHERE uid = '<uid>';`
-- Test: `cd photos-worker && npm i --no-save miniflare@3 && node test.mjs` (20 checks: only signed-in confirmed users, forged/expired tokens, max 4 slots, size/type limits, delete, moderation, CORS, daily limit).
+  - easier: the app's **Admin page** (Settings → Administrator, only for the owner's uid `ADMIN` in `worker.js` = `isAdmin()` in `firestore.rules`): `GET /v1/admin/{uid}` (list, also hidden), `GET /v1/p/{uid}/{slot}?all=1` (see a hidden photo), `PUT /v1/admin/{uid}/hide|show`, `DELETE /v1/admin/{uid}` (photos + chat photos). Closed/paused accounts (`mod/{uid}` in Firestore, read with their own token) cannot upload.
+- Test: `cd photos-worker && npm i --no-save miniflare@3 && node test.mjs` (only signed-in confirmed users, forged/expired tokens, max 4 slots, size/type limits, delete, moderation, admin endpoints, closed accounts cannot upload, CORS, daily limit).

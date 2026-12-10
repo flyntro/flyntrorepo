@@ -41,7 +41,7 @@ class ChatRow(val p: Person, val text: String, val t: Long, val n: Int, val mine
 /** Everything the web app's script does outside the 3D scene: accounts, profile, location, FLY pairing, chats. */
 class AppModel(val act: MainActivity) : WorldUi {
     companion object {
-        const val LEGAL_VERSION = "2026-12-08"
+        const val LEGAL_VERSION = "2026-12-09"
         const val SITE = "https://flyntro.com/"
         /** "Online" = active in the last 25 minutes (the profile's lastSeen is written at most every 20 minutes while the app is open) */
         const val ONLINE_MS = 25 * 60 * 1000L; const val PRESENCE_EVERY = 20 * 60 * 1000L
@@ -55,6 +55,8 @@ class AppModel(val act: MainActivity) : WorldUi {
     val uid: String? = auth.currentUser?.uid
     val store: Store? = uid?.let { Store(act, it) }
     val world = World(this)
+    /** warnings and closed accounts for everyone, and the Admin page for the administrator */
+    val admin = Admin(this)
 
     // ---------- screen state ----------
     var phase by mutableStateOf(if (uid == null) "auth" else "loading")   // auth | loading | app
@@ -229,7 +231,7 @@ class AppModel(val act: MainActivity) : WorldUi {
             onFailed = { msg -> setStatus("globe", "Tap FLY to meet someone new"); toast("x", msg, 5000) })
     }
     private fun searching() = flyer?.on == true
-    private fun stopSearch() { flyer?.stop() }
+    fun stopSearch() { flyer?.stop() }
     private fun num(x: Any?): Double = (x as? Number)?.toDouble() ?: 0.0
     private fun chatIdOf(other: String) = listOf(uid!!, other).sorted().joinToString("_")
 
@@ -263,7 +265,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     /** FLY tapped while the profile or the location is still loading: the button already says "Searching…", the status line says what we wait for,
      *  and the search starts by itself when both are there (tap again = stop). A lock screen (location, email, device) explains itself. */
     private var flyWaitJob: Job? = null
-    private fun stopFlyWait() { flyWaitJob?.let { it.cancel(); flyWaitJob = null; flyBusy = false } }
+    fun stopFlyWait() { flyWaitJob?.let { it.cancel(); flyWaitJob = null; flyBusy = false } }
     private fun flyWhenReady() {
         if (rtRetryJob != null) realtimeInit()   // the profile did not load (no connection): try again now
         flyBusy = true; var said = ""
@@ -558,6 +560,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         scope.launch {
             // the profile and the chats load while the location is being found (its lock screen shows when it is needed; FLY waits for both)
             requireVerified()   // the app stays locked until an email/password account has confirmed its email (the database rules require it too)
+            if (admin.watch()) return@launch   // closed or paused by the administrator: only the lock screen (BanGate)
             if (claimDevice() == "taken") { devGate = true; return@launch }   // one account per device
             val snap = try { db.collection("users").document(uid!!).get().await() } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
             // never show "create your profile" because of a network error (or an old copy on this phone that says there is none)
@@ -582,7 +585,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         if (world.last == null && (world.mode == "intro" || world.mode == "idle")) country("pin", city + if (co.isNotEmpty()) ", $co" else "")
     }
 
-    private fun toPerson(u: String, d: Map<String, Any?>): Person {
+    fun toPerson(u: String, d: Map<String, Any?>): Person {
         val p = Person("u_$u", d["gender"] as? String ?: "m", d["name"] as? String ?: "Traveler", num(d["age"]).toInt(), d["city"] as? String ?: "", Geo.canon(d["country"] as? String ?: ""),
             num(d["lat"]), num(d["lng"]), Demo.SKIN[u[0].code % Demo.SKIN.size], Demo.HAIR[u.getOrElse(1) { 'a' }.code % Demo.HAIR.size], d["bio"] as? String ?: "", real = true, uid = u,
             photo = d["photo"] as? String ?: "", pics = Photos.picsOf(d["pics"]), seen = ChatDoc.tms(d["lastSeen"]).takeIf { it > 0 } ?: Clock.now())   // (no lastSeen: the copy came from a live search, so they are online now)
@@ -1113,5 +1116,5 @@ class AppModel(val act: MainActivity) : WorldUi {
     }
     fun resetView() { store?.let { it.view = null; it.persist() }; toast("camera", "Camera reset", 1600) }
 
-    fun dispose() { flyer?.dispose(); unsubChats?.remove(); unsubChats = null; stopRealChat(); scope.cancel() }
+    fun dispose() { flyer?.dispose(); unsubChats?.remove(); unsubChats = null; admin.dispose(); stopRealChat(); scope.cancel() }
 }

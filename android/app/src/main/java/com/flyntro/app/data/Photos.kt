@@ -70,6 +70,19 @@ object Photos {
     }
     suspend fun delete(slot: Int) { val (code, _) = call("DELETE", "/p/$slot"); if (code !in 200..299) throw Exception("delete failed") }
     suspend fun deleteAll() { try { call("DELETE", "/me") } catch (e: Exception) { } }
+    // ---------- administrator only (the server checks the uid): see, hide, show or delete the photos of one person ----------
+    class AdminPic(val slot: Int, val ver: Long, val hidden: Boolean)
+    /** a photo even when it is hidden (administrator only) */
+    fun adminUrl(uid: String, slot: Int, ver: Long) = "$BASE/p/${Uri.encode(uid)}/$slot?all=1&v=$ver"
+    suspend fun adminList(uid: String): List<AdminPic> = try {
+        val (code, txt) = call("GET", "/admin/${Uri.encode(uid)}")
+        if (code !in 200..299) emptyList() else JSONObject(txt).optJSONArray("photos")?.let { a -> List(a.length()) { i -> a.getJSONObject(i).let { AdminPic(it.optInt("slot"), it.optLong("ver"), it.optInt("hidden") == 1) } } } ?: emptyList()
+    } catch (e: Exception) { emptyList() }
+    /** what = hide | show | delete */
+    suspend fun admin(uid: String, what: String) {
+        val (code, _) = if (what == "delete") call("DELETE", "/admin/${Uri.encode(uid)}") else call("PUT", "/admin/${Uri.encode(uid)}/$what")
+        if (code !in 200..299) throw Exception("photos $code")
+    }
     private suspend fun appCheck(): String? = try { com.google.firebase.appcheck.FirebaseAppCheck.getInstance().getAppCheckToken(false).await().token.takeIf { it.isNotEmpty() } } catch (e: Exception) { null }
 
     /* ----- chat photos: view once, shown for a few seconds, then gone from the server. Unlock after 5 messages from each person. ----- */

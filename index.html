@@ -24,7 +24,7 @@
 </script>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261209224918';
+window.APP_VERSION='20261210043046';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -339,6 +339,34 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .stnote{color:#6f86a0;font-size:12px;margin:-10px 6px 18px}
 .stmade{display:flex;justify-content:center;align-items:center;gap:5px;color:#8aa0b8;font:500 14px "DM Sans",sans-serif;margin:6px 0 0}.stmade svg{width:15px;height:15px;color:#ff4d6d}
 .stver{text-align:center;color:#4d6683;font-size:11px;margin:6px 0 14px}
+/* Admin page (only the administrator, owner 2026-12-09) */
+#adminPanel,#admUser{inset:0;width:100%;max-height:none;height:100%;border-radius:0;border:0;padding:calc(16px + env(safe-area-inset-top)) max(16px,calc(50% - 260px)) calc(20px + env(safe-area-inset-bottom));transform:none;opacity:0;visibility:hidden;transition:opacity .22s,visibility 0s .22s;background:radial-gradient(80% 40% at 0% 0%,#3a1630 0%,#06101d 60%) #06101d;z-index:13}
+#admUser{z-index:14}#adminPanel.open,#admUser.open{opacity:1;visibility:visible;transition:opacity .22s}
+#adminPanel h3,#admUser h3{justify-content:flex-start;gap:12px;font:700 24px Manrope,"Space Grotesk",sans-serif;margin-bottom:16px}#adminPanel h3 .x,#admUser h3 .x{margin-left:0;width:42px;height:42px;flex-basis:42px;background:#142134}
+.adbadge{font:700 10px "DM Sans",sans-serif;letter-spacing:1.5px;padding:4px 9px;border-radius:99px;background:#ff4d6d22;color:#ff8aa0;border:1px solid #ff4d6d55}
+.adstats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.adstats div{border-radius:14px;background:#ffffff08;border:1px solid #ffffff10;padding:10px 4px;text-align:center;min-width:0}.adstats b{display:block;font:800 19px Manrope,sans-serif}.adstats small{font-size:10.5px;color:#8aa0b8}
+.adtabs{display:flex;gap:6px;overflow-x:auto;margin:0 -2px 12px;padding:0 2px;scrollbar-width:none}.adtabs::-webkit-scrollbar{display:none}
+.adtabs button{flex:none;padding:8px 13px;border-radius:99px;border:1px solid #ffffff14;background:#ffffff08;color:#b5c6d8;font:600 13px "DM Sans",sans-serif}.adtabs button.on{background:#e8f1fb;color:#06101d;border-color:#e8f1fb}
+.adrow{display:flex;gap:12px;align-items:center;padding:12px 14px;border:0;border-bottom:1px solid #ffffff0a;width:100%;background:none;color:#e8f1fb;text-align:left}.adrow:last-child{border-bottom:0}
+.adrow .av{width:44px;height:44px;flex:0 0 44px}.adrow>svg{width:20px;height:20px;flex:none;color:#28d3ff}
+.adrow .t{flex:1;min-width:0}.adrow .t b{font-size:15px;display:flex;align-items:center;gap:2px;overflow:hidden;white-space:nowrap}.adrow .t small{display:block;color:#8aa0b8;font-size:12px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.adrow .t small.w{white-space:normal}
+.adrow .n{flex:none;min-width:26px;height:26px;border-radius:13px;background:#ff4d6d;color:#fff;font:700 12px "DM Sans",sans-serif;display:grid;place-items:center;padding:0 7px}.adrow .n.g{background:#24364d;color:#b5c6d8}
+.adrow .tm{flex:none;color:#6f86a0;font-size:11.5px;align-self:flex-start;margin-top:3px}
+.adtag{display:inline-block;font:600 10.5px "DM Sans",sans-serif;padding:2px 7px;border-radius:99px;background:#ffffff10;color:#b5c6d8;margin:4px 4px 0 0;white-space:nowrap}
+.adtag.red{background:#ff4d6d22;color:#ff8aa0}.adtag.ylw{background:#ffc94d22;color:#ffd47a}.adtag.grn{background:#2ecc7122;color:#7be0a5}.adtag.blu{background:#28d3ff22;color:#7fe6ff}
+.adin{width:100%;font:inherit;font-size:15px;color:#fff;background:#ffffff0d;border:1px solid var(--line);border-radius:12px;padding:11px 13px;outline:0;margin-bottom:12px;user-select:text;-webkit-user-select:text}
+.adempty{text-align:center;color:#6f86a0;padding:22px 10px;font-size:13px}
+.admore{width:100%;padding:12px;border:0;background:none;color:#28d3ff;font:600 13px "DM Sans",sans-serif}
+.adtgl{display:flex;justify-content:flex-end;margin:-4px 2px 8px;font-size:12.5px;color:#8aa0b8;gap:8px;align-items:center}
+.adhead{display:flex;gap:14px;align-items:center;margin-bottom:14px}.adhead .av{width:72px;height:72px;flex:0 0 72px}.adhead b{font:800 20px Manrope,sans-serif;display:flex;align-items:center;gap:2px}.adhead small{display:block;color:#8aa0b8;font-size:13px;margin-top:2px}
+.adbio{font-size:13.5px;color:#b5c6d8;font-style:italic;margin:-4px 2px 14px;line-height:1.45}
+.adpics{display:flex;gap:8px;margin:0 0 16px;overflow-x:auto}.adpics button{position:relative;width:78px;height:104px;border-radius:12px;background:#ffffff08 center/cover no-repeat;flex:none;border:1px solid #ffffff14;padding:0}
+.adpics button.hid:after{content:"HIDDEN";position:absolute;inset:auto 0 0;font:700 9px "DM Sans",sans-serif;letter-spacing:1px;text-align:center;background:#ff4d6dcc;color:#fff;border-radius:0 0 11px 11px;padding:3px 0}
+#admAsk .sh{text-align:left}#admAsk h4,#admAsk p{text-align:center}
+.adch{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;justify-content:center}.adch button{padding:8px 12px;border-radius:99px;border:1px solid #ffffff1a;background:#ffffff0a;color:#cfe0ee;font:600 12.5px "DM Sans",sans-serif}.adch button.on{background:#e8f1fb;color:#06101d}
+.adta{width:100%;font:inherit;font-size:15px;color:#fff;background:#ffffff0d;border:1px solid var(--line);border-radius:12px;padding:11px;outline:0;resize:none;user-select:text;-webkit-user-select:text}
+.adbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.adbtns button{height:46px;border-radius:23px;border:1px solid #ffffff1a;background:#ffffff0a;color:#e8f1fb;font:700 14px "DM Sans",sans-serif}.adbtns button.go{border:0;background:linear-gradient(90deg,#28d3ff,#3a6df0);color:#04121f}.adbtns button.go.red{background:#ff4d6d;color:#fff}
 #bList .item{margin-bottom:6px}#bList .item .bun{margin-left:auto;flex:none;padding:7px 12px;border-radius:10px;border:1px solid var(--line);background:#ffffff0c;color:#e8f1fb;font:600 13px "DM Sans",sans-serif}
 .overlay{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at 50% 40%,#0a2238cc,#020710ee);transition:opacity .4s}
 .overlay.hide{opacity:0;pointer-events:none}
@@ -439,6 +467,10 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active,.tes
   <button class="btn" id="aOut" type="button">Log out</button>
   <button class="btn danger" id="aDel" type="button">Delete account</button>
   <div class="note legal"><a href="terms.html" target="_blank" rel="noopener">Terms of Service</a>·<a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a></div></div></div>
+<div class="panel" id="adminPanel"><h3><button class="x" id="closeAdmin" aria-label="Back"><i data-i="back"></i></button><span>Admin</span><span class="adbadge">ONLY YOU</span></h3><div id="adBody"></div></div>
+<div class="panel" id="admUser"><h3><button class="x" id="closeAdmUser" aria-label="Back"><i data-i="back"></i></button><span>Person</span></h3><div id="auBody"></div></div>
+<div class="lsheet" id="admAsk"><div class="sh"><div class="grab"></div><h4 id="aaT"></h4><p id="aaP"></p><div class="adch" id="aaC"></div><textarea id="aaI" class="adta" maxlength="300" rows="3"></textarea><div class="adbtns"><button type="button" id="aaNo">Cancel</button><button type="button" class="go" id="aaOk">OK</button></div></div></div>
+<div class="lsheet" id="warnSheet"><div class="sh"><div class="ico" style="background:#ffc94d22;color:#ffd47a"><i data-i="flag"></i></div><h4>A warning from Flyntro</h4><p id="warnT" style="color:#e8f1fb;font-size:14.5px"></p><p id="warnN"></p><button class="ok" id="warnOk" type="button">I UNDERSTAND</button></div></div>
 <div class="panel" id="settingsPanel"><h3><button class="x" id="closeSettings" aria-label="Back"><i data-i="back"></i></button><span>Settings</span></h3><div id="stBody"></div></div>
 <div class="rmodal" id="bmodal"><div class="rbox"><h3 style="margin:0 0 6px">Blocked people</h3><small class="hint" style="display:block;color:var(--muted);font-size:12px;margin-bottom:10px">People you blocked are never met again. Unblock someone to let FLY connect you two again.</small><div id="bList"></div><div class="row"><button class="btn" id="bClose" type="button">Close</button></div></div></div>
 <div class="panel" id="profile"><h3><span id="pfTitle">Your profile</span> <button class="x" id="pfClose"><i data-i="x"></i></button></h3>
@@ -483,6 +515,14 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active,.tes
   <h1>ONE ACCOUNT PER DEVICE</h1>
   <p>This device already has a Flyntro account. To keep Flyntro free of fake profiles, each person can have only one account. Log in with your account, or log in to the other one and delete it first.</p>
   <button class="fly" id="devOut" type="button"><i data-i="user"></i>LOG IN WITH ANOTHER ACCOUNT</button>
+</div></div>
+<div class="overlay solid" id="banGate" hidden style="z-index:32"><div class="intro">
+  <div class="mark"><i data-i="ban"></i></div>
+  <h1 id="banT">ACCOUNT CLOSED</h1>
+  <p id="banP"></p>
+  <p id="banWhy" style="color:#ffb3b3"></p>
+  <button class="fly" id="banHelp" type="button"><i data-i="mail"></i>CONTACT US</button>
+  <div class="legal"><a href="terms.html#rules" target="_blank" rel="noopener">Community rules</a> · <a href="#" id="banOut">Log out</a></div>
 </div></div>
 <div class="toast glass" id="toast"></div>
 <div class="toast glass" id="pinchHint"></div>
@@ -665,7 +705,7 @@ const FIREBASE_CONFIG = {
 };
 // Firebase App Check (blocks bots and copies of the app from using your quota): reCAPTCHA Enterprise (Fraud Defense) site key, registered in Firebase console -> App Check -> Flyntro Web. Not enforced yet.
 const APP_CHECK_KEY = '6LdCqD8uAAAAAFA8dBlt1eydkOmPnFguIDNkuKg2';
-const LEGAL_VERSION = '2026-12-08';   // change this date every time terms.html or privacy.html change
+const LEGAL_VERSION = '2026-12-09';   // change this date every time terms.html or privacy.html change
 // throwaway email services are not allowed (the same list is in firestore.rules and android Accounts.kt)
 const TEMP_MAIL = /@([a-z0-9-]+\.)*(mailinator\.com|guerrillamail\.com|guerrillamail\.net|guerrillamail\.org|guerrillamailblock\.com|sharklasers\.com|grr\.la|10minutemail\.com|10minutemail\.net|temp-mail\.org|temp-mail\.io|tempmail\.com|tempmail\.net|tempmail\.dev|tempmailo\.com|tmpmail\.org|tmpmail\.net|throwawaymail\.com|yopmail\.com|yopmail\.net|yopmail\.fr|getnada\.com|nada\.email|trashmail\.com|trashmail\.de|dispostable\.com|maildrop\.cc|mailnesia\.com|mohmal\.com|emailondeck\.com|fakeinbox\.com|tempail\.com|mintemail\.com|mailcatch\.com|spamgourmet\.com|1secmail\.com|1secmail\.org|1secmail\.net|minuteinbox\.com|burnermail\.io|moakt\.com|tempr\.email|discard\.email|mail\.tm|inboxkitten\.com|emailfake\.com|crazymailing\.com|mytemp\.email|dropmail\.me|tempinbox\.com|spambox\.us|getairmail\.com|mailpoof\.com|tempmailaddress\.com|fakemail\.net|emailtemporanea\.com|luxusmail\.org|internxt\.com|byom\.de|mail7\.io|33mail\.com|anonaddy\.me|mailsac\.com)$/i;
 const LS = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
@@ -2495,6 +2535,7 @@ function renderSettings() {
   const countries = f.mode === 'only' ? 'Only ' + (f.countries || []).length : f.mode === 'except' ? 'All but ' + (f.countries || []).length : 'All';
   const nBlocked = save.blocked.length;
   let h = '<button class="stp" type="button" data-act="viewme" title="See your profile as others see it"><div class="in"><div class="av" id="stAv"></div><div style="flex:1;min-width:0"><div class="nm"><span></span></div><div class="sub"></div><div class="bio" hidden></div></div><span class="ed" data-act="profile" title="Edit profile">' + icon('pen') + '</span></div></button>';
+  if (isAdminMe()) h += group('Administrator', [row('shield', 'Admin panel', nav(), 'admin', 'Reports, warnings, closed accounts')]);
   h += group('Account', [row('mail', 'Email', '<span class="v">' + esc(SESSION.email || '') + '</span>'),
     pwd ? row('key', 'Change password', nav(), 'pw', 'We email you a link to set a new one') : row('google', 'Signed in with Google', ''),
     row('out', 'Log out', nav(), 'logout')]);
@@ -2532,6 +2573,7 @@ $('stBody').addEventListener('click', async e => {
   else if (a === 'viewme') { if (!me || !me.name) { toast('user', 'Save your profile first', 2400); return; } openGallery(toPerson(SESSION.uid, me)); }   // the rest of the card: my profile as others see it (owner, 2026-12-09)
   else if (a === 'pw') { try { await Auth.reset(SESSION.email); toast('mail', 'We sent a link to ' + SESSION.email + ' to set a new password.', 4200); } catch (x) { toast('x', 'Could not send the email. Try again later.', 3200); } }
   else if (a === 'logout') { await Auth.logout(); location.reload(); }
+  else if (a === 'admin') openAdmin();
   else if (a === 'filters') openFilters();
   else if (a === 'blocked') openBlocked();
   else if (a === 'help') location.href = 'mailto:' + CONTACT + '?subject=' + encodeURIComponent('Flyntro help');
@@ -2594,6 +2636,7 @@ async function realtimeInit() {
   if (!user || user.uid !== SESSION.uid) { await Auth.logout(); location.reload(); return; }   // old device-only account or expired sign-in
   // the profile and the chats load while the location is being found (its lock screen shows when it is needed; FLY waits for both)
   await requireVerified(f);   // the app stays locked until an email/password account has confirmed its email (the database rules require it too)
+  if (!unsubMod) { if (await watchMod(f)) return; } else if (banActive(modDoc)) return;   // closed or paused by the administrator: only the lock screen
   if (await claimDevice(f) === 'taken') { $('devGate').hidden = false; return; }   // one account per device
   let snap;
   try { snap = await f.getDoc(f.doc(f.db, 'users', user.uid)); }
@@ -3033,6 +3076,323 @@ function reportReal(p, reason) {
   if (!me || !p.real) return;
   fb.addDoc(fb.collection(fb.db, 'reports'), { from: SESSION.uid, about: p.uid, reason, at: fb.serverTimestamp() }).catch(e => console.warn('report', e));
 }
+
+/* ---------- moderation: warnings and closed accounts (mod/{uid}), written only by the administrator ---------- */
+const ADMIN_UID = 'YfAjaQigwqR7ME1eQBSKUQdfmGQ2';   // the owner (mendurb@gmail.com); the same uid is in firestore.rules, AppModel.kt and photos-worker/worker.js
+const isAdminMe = () => !!(SESSION && SESSION.uid === ADMIN_UID);
+let modDoc = null, unsubMod = null, banTimer = 0, warnShown = 0;
+const tsMs = t => t && t.toMillis ? t.toMillis() : (typeof t === 'number' ? t : 0);
+const banActive = d => !!(d && d.ban === true && (!d.until || tsMs(d.until) > nowMs()));
+const fmtWhen = ms => new Date(ms).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: !LS.get('flyntro_clock24', false) });
+function watchMod(f) {   // my own moderation document, live; resolves after the first answer (true = my account is closed or paused)
+  return new Promise(res => {
+    let first = true;
+    unsubMod = f.onSnapshot(f.doc(f.db, 'mod', SESSION.uid), s => {
+      modDoc = s.exists() ? s.data() : null;
+      const banned = banActive(modDoc);
+      showBan(banned ? modDoc : null);
+      if (!banned) showWarn(modDoc);
+      if (first) { first = false; res(banned); }
+    }, e => { console.warn('mod', e); if (first) { first = false; res(false); } });
+  });
+}
+function showBan(d) {
+  clearTimeout(banTimer);
+  const g = $('banGate');
+  if (!d) { if (!g.hidden) { g.hidden = true; location.reload(); } return; }   // reopened: start again
+  const until = tsMs(d.until);
+  $('banT').textContent = until ? 'ACCOUNT PAUSED' : 'ACCOUNT CLOSED';
+  $('banP').textContent = until ? 'Your account is paused until ' + fmtWhen(until) + ' because it broke the Flyntro community rules. After that you can use Flyntro again.'
+    : 'Your account was closed because it broke the Flyntro community rules. If you think this is a mistake, write to us.';
+  $('banWhy').textContent = d.why ? 'Reason: ' + d.why : '';
+  g.hidden = false; $('warnSheet').classList.remove('open');
+  try { stopSearch(); stopFlyWait(); } catch (e) {}
+  if (rtStarted) leaveQueue();
+  if (until) banTimer = setTimeout(() => location.reload(), Math.min(2147000000, Math.max(1000, until - nowMs() + 1500)));
+}
+function showWarn(d) {
+  const w = d && d.warn; if (!w || !w.t) return;
+  const at = tsMs(w.at); if (!at || tsMs(d.ack) >= at || warnShown === at) return;
+  warnShown = at;
+  $('warnT').textContent = w.t;
+  $('warnN').textContent = (w.n > 1 ? 'This is warning ' + w.n + '. ' : '') + 'If it happens again, your account can be paused or closed.';
+  $('warnSheet').classList.add('open');
+}
+$('warnOk').onclick = () => { $('warnSheet').classList.remove('open'); if (fb && SESSION) fb.updateDoc(fb.doc(fb.db, 'mod', SESSION.uid), { ack: fb.serverTimestamp() }).catch(e => console.warn('ack', e)); };
+$('banOut').onclick = async e => { e.preventDefault(); await Auth.logout(); location.reload(); };
+$('banHelp').onclick = () => { location.href = 'mailto:' + CONTACT + '?subject=' + encodeURIComponent('My Flyntro account'); };
+
+/* ---------- Admin page: only the administrator sees it (Settings -> Administrator); the database rules allow these reads and writes only for ADMIN_UID ---------- */
+const REASONS = { spam: 'Spam', inappropriate: 'Inappropriate', harassment: 'Harassment', underage: 'Under 18', other: 'Other' };
+const WARN_PRESETS = [
+  ['Be respectful', 'Please be respectful to other people on Flyntro. Insults, threats and harassment are not allowed.'],
+  ['No spam', 'Please do not send spam, ads or links to other apps or websites on Flyntro.'],
+  ['Inappropriate', 'Please do not send sexual or offensive messages or photos on Flyntro.'],
+  ['Fake profile', 'Your profile must show the real you: your own first name, age and photos.'],
+  ['Photos', 'One of your profile photos breaks our community rules. Please use photos that show you and nothing offensive.'],
+  ['Under 18', 'Flyntro is only for people who are 18 or older.']
+];
+const PAUSES = [['1', '24 hours', 864e5], ['7', '7 days', 7 * 864e5], ['30', '30 days', 30 * 864e5]];
+const ACTS = { warn: ['flag', 'Warning sent'], pause: ['clock', 'Account paused'], close: ['ban', 'Account closed'], reopen: ['check', 'Account reopened'], hide: ['eye', 'Photos hidden'], show: ['eye', 'Photos shown again'],
+  delpics: ['trash', 'Photos deleted'], bio: ['pen', 'Bio cleared'], unqueue: ['x', 'Removed from search'], done: ['check', 'Reports handled'], delprof: ['trash', 'Profile deleted'] };
+const adm = { tab: 'reports', reps: [], repEnd: null, repMore: true, showDone: false, prof: new Map(), uid: null, u: null };
+async function admProfile(uid, fresh) {   // {d: users doc or null, p: person for avatars}
+  if (!fresh && adm.prof.has(uid)) return adm.prof.get(uid);
+  let d = null; try { const s = await fb.getDoc(fb.doc(fb.db, 'users', uid)); if (s.exists()) d = s.data(); } catch (e) {}
+  const p = d && d.gender ? toPerson(uid, d) : { id: 'u_' + uid, uid, real: true, g: 'm', name: d && d.name || 'No profile', city: d && d.city || '', country: '', skin: SKIN[1], hair: HAIR[0], pics: [0, 0, 0, 0] };
+  const r = { d, p }; adm.prof.set(uid, r); return r;
+}
+function admRow(uid, sub, right, cls) {   // a person row; the name, photo and city fill in when the profile has loaded
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'adrow' + (cls ? ' ' + cls : '');
+  b.innerHTML = '<div class="av"></div><div class="t"><b><span>…</span></b><small></small>' + (sub || '') + '</div>' + (right || '');
+  b.onclick = () => openAdmUser(uid);
+  admProfile(uid).then(({ p, d }) => {
+    setAv(b.querySelector('.av'), p);
+    b.querySelector('b span').textContent = p.name + (d && d.age ? ', ' + d.age : '');
+    if (p.country && ISO[p.country]) b.querySelector('b').insertAdjacentHTML('beforeend', flagImg(p.country));
+    b.querySelector('small').textContent = d ? [p.city, p.country].filter(Boolean).join(', ') || '—' : uid;
+  });
+  return b;
+}
+const admEmpty = t => '<div class="adempty">' + esc(t) + '</div>';
+async function openAdmin() {
+  if (!isAdminMe() || !fb) return;
+  $('adminPanel').classList.add('open');
+  const B = $('adBody');
+  B.innerHTML = '<div class="adstats"><div><b id="asU">…</b><small>People</small></div><div><b id="asQ">…</b><small>Searching</small></div><div><b id="asR">…</b><small>Open reports</small></div><div><b id="asB">…</b><small>Closed</small></div></div>'
+    + '<div class="adtabs" id="adTabs">' + [['reports', 'Reports'], ['people', 'People'], ['warned', 'Warned'], ['closed', 'Closed'], ['log', 'History']].map(([k, l]) => '<button type="button" data-t="' + k + '"' + (k === adm.tab ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div><div id="adList"></div>';
+  B.querySelectorAll('#adTabs button').forEach(b => b.onclick = () => { adm.tab = b.dataset.t; B.querySelectorAll('#adTabs button').forEach(x => x.classList.toggle('on', x === b)); admTab(); });
+  admStats(); adm.reps = []; adm.repEnd = null; adm.repMore = true; adm.prof.clear();
+  admTab();
+}
+async function admStats() {
+  const f = fb, cnt = q => f.getCountFromServer(q).then(s => s.data().count).catch(e => { console.warn('count', e); return '–'; });
+  const [u, q, b] = await Promise.all([cnt(f.collection(f.db, 'users')), cnt(f.query(f.collection(f.db, 'queue'), f.where('at', '>=', f.Timestamp.fromMillis(nowMs() - 130000)))), cnt(f.query(f.collection(f.db, 'mod'), f.where('ban', '==', true)))]);
+  if ($('asU')) { $('asU').textContent = u; $('asQ').textContent = q; $('asB').textContent = b; }
+}
+async function admLoadReports() {
+  const f = fb, base = [f.collection(f.db, 'reports'), f.orderBy('at', 'desc')];
+  const s = await f.getDocs(adm.repEnd ? f.query(...base, f.startAfter(adm.repEnd), f.limit(100)) : f.query(...base, f.limit(100)));
+  s.forEach(d => adm.reps.push(Object.assign({ id: d.id }, d.data())));
+  adm.repEnd = s.docs[s.docs.length - 1] || adm.repEnd; adm.repMore = s.size === 100;
+}
+async function admTab() {
+  const L = $('adList'); if (!L) return; const tab = adm.tab; L.innerHTML = admEmpty('Loading…');
+  const f = fb, g = document.createElement('div'); g.className = 'stg';
+  const done = () => { if (adm.tab !== tab) return false; L.innerHTML = ''; return true; };
+  try {
+    if (tab === 'reports') {
+      if (!adm.reps.length && adm.repMore) await admLoadReports();
+      const by = new Map();
+      for (const r of adm.reps) {
+        if (!r.about) continue;
+        let x = by.get(r.about); if (!x) by.set(r.about, x = { uid: r.about, open: 0, all: 0, last: 0, why: {} });
+        x.all++; if (!r.done) { x.open++; x.why[r.reason] = (x.why[r.reason] || 0) + 1; } x.last = Math.max(x.last, tsMs(r.at));
+      }
+      $('asR').textContent = [...by.values()].reduce((a, x) => a + x.open, 0) + (adm.repMore ? '+' : '');
+      const list = [...by.values()].filter(x => adm.showDone || x.open).sort((a, b) => b.open - a.open || b.last - a.last);
+      if (!done()) return;
+      L.insertAdjacentHTML('beforeend', '<div class="adtgl">Show handled <i class="stsw' + (adm.showDone ? ' on' : '') + '" id="adDone"></i></div>');
+      $('adDone').onclick = () => { adm.showDone = !adm.showDone; admTab(); };
+      for (const x of list) {
+        const tags = Object.entries(x.why).map(([k, n]) => '<span class="adtag red">' + esc(REASONS[k] || k) + (n > 1 ? ' ×' + n : '') + '</span>').join('') || '<span class="adtag grn">Handled</span>';
+        g.appendChild(admRow(x.uid, '<div>' + tags + '</div>', '<span class="tm">' + esc(chatWhen(x.last)) + '</span><span class="n' + (x.open ? '' : ' g') + '">' + (x.open || x.all) + '</span>'));
+      }
+      L.appendChild(list.length ? g : Object.assign(document.createElement('div'), { innerHTML: admEmpty(adm.showDone ? 'No reports yet.' : 'No open reports. All good!') }));
+      if (adm.repMore) { const m = document.createElement('button'); m.className = 'admore'; m.textContent = 'Load older reports'; m.onclick = async () => { m.textContent = 'Loading…'; await admLoadReports(); admTab(); }; L.appendChild(m); }
+    } else if (tab === 'people') {
+      if (!done()) return;
+      L.innerHTML = '<input class="adin" id="adQ" type="search" placeholder="Search a first name or paste a user ID" autocomplete="off"><div id="adRes"></div>';
+      const run = async () => {
+        const q = $('adQ').value.trim(), R = $('adRes'); R.innerHTML = admEmpty('Loading…');
+        const out = new Map(), gg = document.createElement('div'); gg.className = 'stg';
+        if (!q) { const s = await f.getDocs(f.query(f.collection(f.db, 'users'), f.orderBy('lastSeen', 'desc'), f.limit(30))); s.forEach(d => out.set(d.id, d.data())); }
+        else {
+          if (/^[A-Za-z0-9]{20,40}$/.test(q)) { const s = await f.getDoc(f.doc(f.db, 'users', q)); if (s.exists()) out.set(s.id, s.data()); else out.set(q, null); }
+          for (const v of new Set([q, q[0].toUpperCase() + q.slice(1)])) {
+            const s = await f.getDocs(f.query(f.collection(f.db, 'users'), f.where('name', '>=', v), f.where('name', '<=', v + ''), f.limit(20)));
+            s.forEach(d => out.set(d.id, d.data()));
+          }
+        }
+        if ($('adQ').value.trim() !== q) return;
+        R.innerHTML = q ? '' : '<div class="stgt">Recently active</div>';
+        for (const [uid, d] of out) { if (d) adm.prof.set(uid, { d, p: toPerson(uid, d) }); gg.appendChild(admRow(uid, d && d.lastSeen ? '<small>Last seen ' + esc(chatWhen(tsMs(d.lastSeen))) + '</small>' : '')); }
+        R.appendChild(out.size ? gg : Object.assign(document.createElement('div'), { innerHTML: admEmpty('Nobody found. Names start with a capital letter.') }));
+      };
+      let t = 0; $('adQ').oninput = () => { clearTimeout(t); t = setTimeout(() => run().catch(e => { $('adRes').innerHTML = admEmpty('Could not search: ' + (e.code || e.message)); }), 450); };
+      run().catch(e => { $('adRes').innerHTML = admEmpty('Could not load: ' + (e.code || e.message)); });
+    } else if (tab === 'closed' || tab === 'warned') {
+      const s = await f.getDocs(tab === 'closed' ? f.query(f.collection(f.db, 'mod'), f.where('ban', '==', true), f.limit(100)) : f.query(f.collection(f.db, 'mod'), f.orderBy('warn.at', 'desc'), f.limit(60)));
+      if (!done()) return;
+      const rows = s.docs.map(d => [d.id, d.data()]).filter(([, d]) => tab === 'warned' || banActive(d));
+      for (const [uid, d] of rows) {
+        const tag = tab === 'closed' ? (d.until ? '<span class="adtag ylw">Paused until ' + esc(fmtWhen(tsMs(d.until))) + '</span>' : '<span class="adtag red">Closed</span>') + (d.why ? '<small class="w">' + esc(d.why) + '</small>' : '')
+          : '<span class="adtag ylw">' + (d.warn.n || 1) + (d.warn.n > 1 ? ' warnings' : ' warning') + '</span>' + (tsMs(d.ack) >= tsMs(d.warn.at) ? '<span class="adtag grn">Read</span>' : '<span class="adtag">Not read yet</span>') + '<small class="w">' + esc(d.warn.t) + '</small>';
+        g.appendChild(admRow(uid, '<div>' + tag + '</div>', '<span class="tm">' + esc(chatWhen(tsMs(tab === 'closed' ? d.bat : d.warn.at))) + '</span>'));
+      }
+      L.appendChild(rows.length ? g : Object.assign(document.createElement('div'), { innerHTML: admEmpty(tab === 'closed' ? 'No closed or paused accounts.' : 'Nobody was warned yet.') }));
+    } else if (tab === 'log') {
+      const s = await f.getDocs(f.query(f.collection(f.db, 'modlog'), f.orderBy('at', 'desc'), f.limit(60)));
+      if (!done()) return;
+      s.forEach(x => {
+        const d = x.data(), a = ACTS[d.act] || ['shield', d.act];
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'adrow';
+        b.innerHTML = icon(a[0]) + '<div class="t"><b><span></span></b><small class="w"></small></div><span class="tm">' + esc(chatWhen(tsMs(d.at))) + '</span>';
+        b.querySelector('b span').textContent = a[1] + ' · ' + (d.name || d.uid);
+        b.querySelector('small').textContent = d.note || '';
+        b.onclick = () => openAdmUser(d.uid); g.appendChild(b);
+      });
+      L.appendChild(s.size ? g : Object.assign(document.createElement('div'), { innerHTML: admEmpty('Nothing done yet.') }));
+    }
+  } catch (e) { console.warn('admin', e); if (adm.tab === tab) L.innerHTML = admEmpty('Could not load: ' + (e.code || e.message) + '. Are the database rules published?'); }
+}
+// a small sheet from below: a question, optional quick choices and an optional text
+function admAsk({ title, text, choices, input, value, ok, red, need }) {
+  return new Promise(res => {
+    const S = $('admAsk'), C = $('aaC'), I = $('aaI'); let pick = null;
+    $('aaT').textContent = title; $('aaP').textContent = text || ''; $('aaP').hidden = !text;
+    C.innerHTML = ''; C.hidden = !choices;
+    (choices || []).forEach(([v, l, t]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = l; b.onclick = () => { pick = v; C.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); if (t != null) I.value = t; }; C.appendChild(b); });
+    I.hidden = !input; I.placeholder = input || ''; I.value = value || '';
+    $('aaOk').textContent = ok || 'OK'; $('aaOk').classList.toggle('red', !!red);
+    const end = v => { S.classList.remove('open'); S.onclick = $('aaNo').onclick = $('aaOk').onclick = null; res(v); };
+    $('aaNo').onclick = () => end(null);
+    S.onclick = e => { if (e.target === S) end(null); };
+    $('aaOk').onclick = () => {
+      if (choices && pick == null) { toast('x', 'Choose one first', 1800); return; }
+      if (need && !I.value.trim()) { toast('x', 'Write a text first', 1800); return; }
+      end({ pick, text: I.value.trim() });
+    };
+    S.classList.add('open');
+  });
+}
+const modRef = uid => fb.doc(fb.db, 'mod', uid);
+async function admLog(uid, act, note) {
+  const x = adm.prof.get(uid);
+  try { await fb.addDoc(fb.collection(fb.db, 'modlog'), { by: SESSION.uid, uid, act, note: note || '', name: (x && x.d && x.d.name) || '', at: fb.serverTimestamp() }); } catch (e) { console.warn('modlog', e); }
+}
+async function admPhotos(uid, what) {   // hide | show | delete, on the photos server
+  const t = await picToken(); if (!t) throw new Error('signed out');
+  const r = await fetch(`${PHOTOS}/admin/${encodeURIComponent(uid)}` + (what === 'delete' ? '' : '/' + what), { method: what === 'delete' ? 'DELETE' : 'PUT', headers: { authorization: 'Bearer ' + t } });
+  if (!r.ok) throw new Error('photos ' + r.status);
+}
+async function admDevice(uid, ban) {   // ban or unban the phone or browser of this account (one account per device)
+  try {
+    const p = await fb.getDoc(fb.doc(fb.db, 'priv', uid)); const dev = p.exists() && p.data().dev; if (!dev) return;
+    await fb.updateDoc(fb.doc(fb.db, 'devices', dev), { banned: ban ? true : fb.deleteField() });
+  } catch (e) { console.warn('device ban', e); }
+}
+async function openAdmUser(uid) {
+  adm.uid = uid; $('admUser').classList.add('open');
+  const B = $('auBody'); B.innerHTML = admEmpty('Loading…');
+  const f = fb;
+  try {
+    const [pr, ms, reps, sent, qs, pics] = await Promise.all([
+      admProfile(uid, true), f.getDoc(modRef(uid)),
+      f.getDocs(f.query(f.collection(f.db, 'reports'), f.where('about', '==', uid), f.limit(100))),
+      f.getCountFromServer(f.query(f.collection(f.db, 'reports'), f.where('from', '==', uid))).then(s => s.data().count).catch(() => '–'),
+      f.getDoc(f.doc(f.db, 'queue', uid)).catch(() => null),
+      picToken().then(t => fetch(`${PHOTOS}/admin/${encodeURIComponent(uid)}`, { headers: { authorization: 'Bearer ' + t } })).then(r => r.ok ? r.json() : { photos: [] }).catch(() => ({ photos: [] }))]);
+    if (adm.uid !== uid) return;
+    const { d, p } = pr, m = ms.exists() ? ms.data() : {}, banned = banActive(m), rl = reps.docs.map(x => Object.assign({ id: x.id }, x.data())).sort((a, b) => tsMs(b.at) - tsMs(a.at));
+    const open = rl.filter(r => !r.done), hidden = (pics.photos || []).some(x => x.hidden), searching = qs && qs.exists() && tsMs(qs.data().at) > nowMs() - 130000;
+    adm.u = { uid, d, p, m };
+    const row = (ic, label, sub, act, cls) => '<button class="str' + (cls ? ' ' + cls : '') + '" type="button"' + (act ? ' data-a="' + act + '"' : '') + '>' + icon(ic) + '<span class="t">' + label + (sub ? '<small>' + sub + '</small>' : '') + '</span></button>';
+    const kv = (ic, label, v, act) => '<button class="str" type="button"' + (act ? ' data-a="' + act + '"' : '') + '>' + icon(ic) + '<span class="t">' + label + '</span><span class="v">' + esc(String(v)) + '</span></button>';
+    let st = banned ? (m.until ? '<span class="adtag ylw">Paused until ' + esc(fmtWhen(tsMs(m.until))) + '</span>' : '<span class="adtag red">Closed</span>') : '<span class="adtag grn">Active</span>';
+    if (d && isOnline(p)) st += '<span class="adtag grn">Online</span>';
+    if (searching) st += '<span class="adtag blu">Searching now</span>';
+    if (m.warn) st += '<span class="adtag ylw">' + m.warn.n + (m.warn.n > 1 ? ' warnings' : ' warning') + '</span>';
+    let h = '<div class="adhead"><div class="av" id="auAv"></div><div style="min-width:0"><b><span></span></b><small id="auSub"></small><div>' + st + '</div></div></div>';
+    if (d && d.bio) h += '<div class="adbio"></div>';
+    if ((pics.photos || []).length) h += '<div class="adpics">' + pics.photos.map(x => '<button type="button" data-s="' + x.slot + '"' + (x.hidden ? ' class="hid"' : '') + '></button>').join('') + '</div>';
+    h += '<div class="stgt">Actions</div><div class="stg">' + row('flag', 'Send a warning', 'They see it the next time they open Flyntro', 'warn')
+      + (banned ? row('check', 'Reopen account', 'They can use Flyntro again', 'reopen') : row('clock', 'Pause account', '24 hours, 7 days or 30 days', 'pause') + row('ban', 'Close account', 'For good: no chats, no FLY, photos hidden, device banned', 'close', 'danger'))
+      + ((pics.photos || []).length ? row('eye', hidden ? 'Show photos again' : 'Hide photos', hidden ? 'Others see their photos again' : 'Nobody sees their photos (they stay saved)', hidden ? 'show' : 'hide') + row('trash', 'Delete photos', 'Removes all their photos for good', 'delpics', 'danger') : '')
+      + (d && d.bio ? row('pen', 'Clear bio', '', 'bio') : '')
+      + (searching ? row('x', 'Remove from search', 'Stops their FLY search now', 'unqueue') : '')
+      + (open.length ? row('check', 'Mark reports as handled', open.length + ' open', 'done') : '')
+      + (d ? row('trash', 'Delete profile', 'They must make a new profile to use Flyntro', 'delprof', 'danger') : '')
+      + row('out', 'Disable sign-in in Firebase', 'Opens the Firebase console (copies the user ID)', 'fbcon') + '</div>';
+    h += '<div class="stgt">Details</div><div class="stg">' + kv('key', 'User ID', uid.slice(0, 10) + '…', 'copy')
+      + (d ? kv('user', 'Gender', d.gender === 'f' ? 'Woman' : 'Man') : '')
+      + (d && d.accepted && d.accepted.at ? kv('doc', 'Profile since', new Date(d.accepted.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })) : '')
+      + (d && d.lastSeen ? kv('eye', 'Last seen', chatWhen(tsMs(d.lastSeen))) : '')
+      + kv('flag', 'Reports about them', rl.length) + kv('share', 'Reports they sent', sent)
+      + (m.warn ? kv('bell', 'Last warning', chatWhen(tsMs(m.warn.at)) + (tsMs(m.ack) >= tsMs(m.warn.at) ? ' · read' : ' · not read')) : '') + '</div>';
+    if (m.warn) h += '<div class="stnote" style="margin-top:-10px">Last warning: “' + esc(m.warn.t) + '”</div>';
+    if (rl.length) {
+      h += '<div class="stgt">Reports about them</div><div class="stg" id="auReps"></div>';
+    }
+    B.innerHTML = h;
+    setAv($('auAv'), p);
+    B.querySelector('.adhead b span').textContent = p.name + (d && d.age ? ', ' + d.age : '');
+    if (p.country && ISO[p.country]) B.querySelector('.adhead b').insertAdjacentHTML('beforeend', flagImg(p.country));
+    $('auSub').textContent = d ? [p.city, p.country].filter(Boolean).join(', ') : 'No profile (deleted or never made)';
+    if (d && d.bio) B.querySelector('.adbio').textContent = '“' + d.bio + '”';
+    B.querySelectorAll('.adpics button').forEach(async b => {
+      const slot = +b.dataset.s, t = await picToken();
+      try { const r = await fetch(`${PHOTOS}/p/${encodeURIComponent(uid)}/${slot}?all=1`, { headers: { authorization: 'Bearer ' + t } }); if (r.ok) { const u = URL.createObjectURL(await r.blob()); b.style.backgroundImage = 'url("' + u + '")'; b.onclick = () => window.open(u, '_blank'); } } catch (e) {}
+    });
+    const RB = $('auReps');
+    if (RB) for (const r of rl) {
+      const b = admRow(r.from, '<div><span class="adtag ' + (r.done ? 'grn' : 'red') + '">' + esc(REASONS[r.reason] || r.reason) + '</span>' + (r.done ? '<span class="adtag grn">Handled</span>' : '') + '</div>', '<span class="tm">' + esc(chatWhen(tsMs(r.at))) + '</span>');
+      b.querySelector('small').insertAdjacentText('afterbegin', 'Reported by · '); RB.appendChild(b);
+    }
+    B.querySelectorAll('[data-a]').forEach(b => b.onclick = () => admAct(b.dataset.a, open).catch(e => { console.warn('admin act', e); toast('x', 'Could not do it: ' + (e.code || e.message), 3500); }));
+  } catch (e) { console.warn('admin user', e); B.innerHTML = admEmpty('Could not load: ' + (e.code || e.message)); }
+}
+async function admAct(a, open) {
+  const { uid, d, p, m } = adm.u, f = fb, nm = p.name || 'this person'; let r, msg = '';
+  if (a === 'copy') { try { await navigator.clipboard.writeText(uid); toast('check', 'User ID copied', 1800); } catch (e) { prompt('User ID', uid); } return; }
+  if (a === 'fbcon') { try { await navigator.clipboard.writeText(uid); } catch (e) {} window.open('https://console.firebase.google.com/project/flyntro/authentication/users', '_blank', 'noopener'); toast('key', 'User ID copied. Search it there, then ⋮ → Disable account.', 4200); return; }
+  if (a === 'warn') {
+    if (!(r = await admAsk({ title: 'Warn ' + nm, text: 'Pick a reason or write your own. They see it the next time they open Flyntro and must tap "I understand".', choices: WARN_PRESETS.map(([l, t], i) => [i, l, t]), input: 'The warning they will read', need: true, ok: 'SEND' }))) return;
+    const n = ((m.warn && m.warn.n) || 0) + 1;
+    await f.setDoc(modRef(uid), { warn: { t: r.text, at: f.serverTimestamp(), n } }, { merge: true });
+    await admLog(uid, 'warn', r.text); msg = 'Warning sent to ' + nm;
+  } else if (a === 'pause' || a === 'close') {
+    const pause = a === 'pause';
+    if (!(r = await admAsk({ title: (pause ? 'Pause ' : 'Close the account of ') + nm + '?', text: pause ? 'They cannot chat, search or upload photos until the time ends. They see the reason.' : 'For good: they cannot chat, search or upload, their photos are hidden and their phone cannot make a new account. You can reopen it later.', choices: pause ? PAUSES.map(([v, l]) => [v, l]) : null, input: 'Reason they will see (optional)', ok: pause ? 'PAUSE' : 'CLOSE', red: !pause }))) return;
+    const ms = pause ? PAUSES.find(x => x[0] === r.pick)[2] : 0;
+    await f.setDoc(modRef(uid), { ban: true, why: r.text, bat: f.serverTimestamp(), until: ms ? f.Timestamp.fromMillis(nowMs() + ms) : f.deleteField() }, { merge: true });
+    try { await f.deleteDoc(f.doc(f.db, 'queue', uid)); } catch (e) {}
+    if (!pause) { await admDevice(uid, true); try { await admPhotos(uid, 'hide'); await f.setDoc(modRef(uid), { ph: 'close' }, { merge: true }); } catch (e) {} }
+    await admLog(uid, a, (pause ? PAUSES.find(x => x[0] === r.pick)[1] : 'For good') + (r.text ? ' · ' + r.text : ''));
+    msg = pause ? nm + ' is paused' : nm + "'s account is closed";
+  } else if (a === 'reopen') {
+    if (!await admAsk({ title: 'Reopen the account of ' + nm + '?', text: 'They can use Flyntro again right away.', ok: 'REOPEN' })) return;
+    await f.setDoc(modRef(uid), { ban: false, until: f.deleteField(), ph: f.deleteField() }, { merge: true });
+    await admDevice(uid, false);
+    if (m.ph === 'close') { try { await admPhotos(uid, 'show'); } catch (e) {} }
+    await admLog(uid, 'reopen', ''); msg = nm + "'s account is open again";
+  } else if (a === 'hide' || a === 'show') {
+    await admPhotos(uid, a); await f.setDoc(modRef(uid), { ph: a === 'hide' ? 'admin' : f.deleteField() }, { merge: true });
+    await admLog(uid, a, ''); msg = a === 'hide' ? 'Photos hidden' : 'Photos shown again';
+  } else if (a === 'delpics') {
+    if (!await admAsk({ title: 'Delete all photos of ' + nm + '?', text: 'This cannot be undone.', ok: 'DELETE', red: true })) return;
+    await admPhotos(uid, 'delete'); if (d) { try { await f.updateDoc(f.doc(f.db, 'users', uid), { pics: [0, 0, 0, 0] }); } catch (e) {} }
+    await admLog(uid, 'delpics', ''); msg = 'Photos deleted';
+  } else if (a === 'bio') {
+    if (!await admAsk({ title: 'Clear the bio of ' + nm + '?', text: '“' + (d.bio || '') + '”', ok: 'CLEAR', red: true })) return;
+    await f.updateDoc(f.doc(f.db, 'users', uid), { bio: '' }); await admLog(uid, 'bio', d.bio || ''); msg = 'Bio cleared';
+  } else if (a === 'unqueue') {
+    await f.deleteDoc(f.doc(f.db, 'queue', uid)); await admLog(uid, 'unqueue', ''); msg = 'Removed from search';
+  } else if (a === 'done') {
+    const b = f.writeBatch(f.db); for (const x of open) b.update(f.doc(f.db, 'reports', x.id), { done: true, doneAt: f.serverTimestamp() });
+    await b.commit(); for (const x of adm.reps) if (x.about === uid) x.done = true;
+    await admLog(uid, 'done', open.length + (open.length > 1 ? ' reports' : ' report')); msg = 'Reports marked as handled';
+  } else if (a === 'delprof') {
+    if (!await admAsk({ title: 'Delete the profile of ' + nm + '?', text: 'Their name, age, city and bio are removed. Their sign-in still works: to stop them, close the account too.', ok: 'DELETE', red: true })) return;
+    await f.deleteDoc(f.doc(f.db, 'users', uid)); try { await f.deleteDoc(f.doc(f.db, 'queue', uid)); } catch (e) {}
+    await admLog(uid, 'delprof', d && d.name || ''); msg = 'Profile deleted';
+  }
+  if (msg) toast('check', msg, 2600);
+  openAdmUser(uid);
+  if ($('adminPanel').classList.contains('open')) { admStats(); admTab(); }
+}
+$('closeAdmin').onclick = () => $('adminPanel').classList.remove('open');
+$('closeAdmUser').onclick = () => { $('admUser').classList.remove('open'); adm.uid = null; };
 
 /* ----- profile form ----- */
 let pfGender = '', pfFirst = false;

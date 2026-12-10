@@ -72,17 +72,21 @@ fun AppScreen(m: AppModel) {
             onDispose { }
         }
         SettingsPanel(m)
-        ProfilePanel(m)
+        AdminPanel(m)      // (administrator only: Settings -> Administrator)
+        AdmUserPanel(m)
         Gallery(m)   // (above the profile page: "View my profile")
         if (m.filtersOpen) FiltersModal(m)
         if (m.reportOpen) ReportModal(m)
         ChatMenuModal(m)
+        AdmAskSheet(m)
+        WarnSheet(m)       // a warning from the administrator
         if (m.confirmDelete) ConfirmDelete(m)
         ToastView(m)   // (above the chat and the full pages, so a message shown while the chat is open is seen)
         StartOverlay(m)
         if (m.gateOn) LocationGate(m)
         if (m.mailGate) MailGate(m)
         if (m.devGate) DevGate(m)
+        if (m.admin.ban != null) BanGate(m)   // closed or paused by the administrator
     }
 }
 

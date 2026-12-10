@@ -384,7 +384,7 @@ fun ChatRowView(r: ChatRow, time: String, last: Boolean, onHold: () -> Unit, onT
 fun BoxScope.SettingsPanel(m: AppModel) {
     // owner chose idea 5 "glass" (2026-12-08): my profile on top (tap = Edit profile), quick switches, then every setting in groups
     AnimatedVisibility(m.settingsOpen, Modifier.fillMaxSize(), enter = fadeIn(tween(220)), exit = fadeOut(tween(220))) {
-        androidx.activity.compose.BackHandler(m.settingsOpen && !m.blockedOpen) { m.settingsOpen = false }
+        androidx.activity.compose.BackHandler(m.settingsOpen && !m.blockedOpen && !m.admin.open) { m.settingsOpen = false }
         val bg = Color(0xFF06101D)
         Box(Modifier.fillMaxSize().background(bg).background(Brush.radialGradient(listOf(Color(0xFF173566), Color.Transparent), center = androidx.compose.ui.geometry.Offset(1400f, 0f), radius = 1400f)).eatTouches()) {
             Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).navigationBarsPadding()) {
@@ -426,6 +426,7 @@ private fun SettingsBody(m: AppModel) {
     }
     Spacer(Modifier.height(16.dp))
     val f = remember(m.filtersOpen) { m.store?.filters?.copy() ?: Filters() }   // (read again when the filters window closes)
+    if (m.admin.isMe) SGroup("Administrator") { SRow("shield", "Admin panel", sub = "Reports, warnings, closed accounts") { m.admin.openPage() } }
     SGroup("Account") {
         SRow("mail", "Email", value = m.sessionEmail, chevron = false)
         if (m.usesPassword()) SRow("key", "Change password", sub = "We email you a link to set a new one") { m.changePassword() }

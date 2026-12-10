@@ -13,8 +13,17 @@ service cloud.firestore {
       return request.auth.token.get('email_verified', false) == true
         && !request.auth.token.get('email', '').lower().matches('.*@([a-z0-9-]+[.])*(mailinator[.]com|guerrillamail[.]com|guerrillamail[.]net|guerrillamail[.]org|guerrillamailblock[.]com|sharklasers[.]com|grr[.]la|10minutemail[.]com|10minutemail[.]net|temp-mail[.]org|temp-mail[.]io|tempmail[.]com|tempmail[.]net|tempmail[.]dev|tempmailo[.]com|tmpmail[.]org|tmpmail[.]net|throwawaymail[.]com|yopmail[.]com|yopmail[.]net|yopmail[.]fr|getnada[.]com|nada[.]email|trashmail[.]com|trashmail[.]de|dispostable[.]com|maildrop[.]cc|mailnesia[.]com|mohmal[.]com|emailondeck[.]com|fakeinbox[.]com|tempail[.]com|mintemail[.]com|mailcatch[.]com|spamgourmet[.]com|1secmail[.]com|1secmail[.]org|1secmail[.]net|minuteinbox[.]com|burnermail[.]io|moakt[.]com|tempr[.]email|discard[.]email|mail[.]tm|inboxkitten[.]com|emailfake[.]com|crazymailing[.]com|mytemp[.]email|dropmail[.]me|tempinbox[.]com|spambox[.]us|getairmail[.]com|mailpoof[.]com|tempmailaddress[.]com|fakemail[.]net|emailtemporanea[.]com|luxusmail[.]org|internxt[.]com|byom[.]de|mail7[.]io|33mail[.]com|anonaddy[.]me|mailsac[.]com)$');
     }
-    function trusted() { return signedIn() && realMail(); }
-    function trustedMe(uid) { return isMe(uid) && realMail(); }
+    function trusted() { return signedIn() && realMail() && notBanned(); }
+    function trustedMe(uid) { return isMe(uid) && realMail() && notBanned(); }
+    // The administrator (owner, mendurb@gmail.com). Same uid in index.html (ADMIN_UID), AppModel.kt (ADMIN_UID) and photos-worker/worker.js (ADMIN).
+    function isAdmin() { return signedIn() && request.auth.uid == 'YfAjaQigwqR7ME1eQBSKUQdfmGQ2' && request.auth.token.get('email_verified', false) == true; }
+    // mod/{uid}: warnings and account closing, written only by the administrator. ban = true closes the account (until = end of a pause; none = closed for good).
+    function modPath(uid) { return /databases/$(database)/documents/mod/$(uid); }
+    function notBanned() {
+      return !exists(modPath(request.auth.uid))
+        || get(modPath(request.auth.uid)).data.get('ban', false) != true
+        || (get(modPath(request.auth.uid)).data.get('until', null) != null && get(modPath(request.auth.uid)).data.until < request.time);
+    }
     // One account per device: devices/{id} holds the account that owns this phone or browser, priv/{uid}.dev points to it.
     // Only the owner of a device that is not banned can search (FLY). The owner bans a device by adding banned: true in the console.
     function dpath(id) { return /databases/$(database)/documents/devices/$(id); }
@@ -37,6 +46,8 @@ service cloud.firestore {
         && (!('bio' in request.resource.data) || (request.resource.data.bio is string && request.resource.data.bio.size() <= 160))
         // up to 4 profile photos (the photos themselves live on photos.flyntro.com; this is the list of their versions, 0 = empty)
         && (!('pics' in request.resource.data) || (request.resource.data.pics is list && request.resource.data.pics.size() <= 4));
+      // the administrator can clear a bio or photos, or remove a profile (moderation)
+      allow update, delete: if isAdmin();
       allow delete: if isMe(uid);
     }
 
@@ -56,13 +67,15 @@ service cloud.firestore {
       allow update: if trustedMe(uid)
         && request.resource.data.at == request.time
         && request.time > resource.data.at + duration.value(20, 's');
-      allow delete: if isMe(uid);
+      allow delete: if isMe(uid) || isAdmin();
     }
 
     // One account per device. id = "a-" + SHA-256 of the Android ID, or "w-" + a random id kept in the browser.
     // A device can be taken over only when its old account has no profile any more (deleted account), and never when banned.
     match /devices/{id} {
-      allow get: if trusted();
+      allow get: if trusted() || isAdmin();
+      // the administrator bans (banned: true) or unbans a device
+      allow update: if isAdmin() && request.resource.data.uid == resource.data.uid;
       allow create: if trusted()
         && id.matches('^[aw]-[0-9a-f]{32,64}$')
         && request.resource.data.keys().hasOnly(['uid', 'at'])
@@ -77,7 +90,7 @@ service cloud.firestore {
     }
     // Private to each account: which device it uses (never shown to others).
     match /priv/{uid} {
-      allow get: if isMe(uid);
+      allow get: if isMe(uid) || isAdmin();
       allow create, update: if trustedMe(uid)
         && request.resource.data.keys().hasOnly(['dev'])
         && request.resource.data.dev is string
@@ -109,12 +122,27 @@ service cloud.firestore {
       }
     }
 
-    // Report and block: users can only send reports. Only the owner reads them in the Firebase console.
+    // Report and block: users can only send reports. Only the administrator reads them (in the app's Admin page, or the Firebase console).
     match /reports/{id} {
       allow create: if signedIn()
         && request.resource.data.from == request.auth.uid
         && request.resource.data.about is string
         && request.resource.data.reason in ['spam', 'inappropriate', 'harassment', 'underage', 'other'];
+      allow read, update, delete: if isAdmin();
+    }
+
+    // Moderation of one account: warnings (warn = {t: text, at, n: how many so far}) and closing (ban, until, why, at).
+    // The person reads their own document; the only thing they can change is "ack" (they read the newest warning).
+    match /mod/{uid} {
+      allow read: if isMe(uid) || isAdmin();
+      allow create, update, delete: if isAdmin();
+      allow update: if isMe(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ack'])
+        && request.resource.data.ack == request.time;
+    }
+    // What the administrator did (warnings, pauses, closings, removed photos): only the administrator reads and writes it.
+    match /modlog/{id} {
+      allow read, create, delete: if isAdmin();
     }
 
     // Everything else is closed

@@ -12,6 +12,12 @@ async function tok(sub, extra = {}) {
 }
 const mf = new Miniflare({ modules: true, script: fs.readFileSync(new URL('./worker.js', import.meta.url), 'utf8'), d1Databases: ['DB'], compatibilityDate: '2024-09-01',
   outboundService: req => {
+    if (req.url.includes('/documents/mod/')) {   // fake moderation documents: mallory is closed, paula's pause has ended
+      const who = req.url.split('/documents/mod/')[1].split('?')[0];
+      if (who === 'mallory') return new Response(JSON.stringify({ fields: { ban: { booleanValue: true } } }));
+      if (who === 'paula') return new Response(JSON.stringify({ fields: { ban: { booleanValue: true }, until: { timestampValue: '2020-01-01T00:00:00Z' } } }));
+      return new Response('{}', { status: 404 });
+    }
     if (req.url.includes('firestore.googleapis.com')) {   // fake chat documents: alice_bob has `chatN` messages from each
       if (!req.url.includes('/chats/alice_bob?')) return new Response('{}', { status: 404 });
       const msgs = n => ({ arrayValue: { values: Array.from({ length: n }, () => ({ mapValue: {} })) } });
@@ -75,4 +81,19 @@ r = await snap(B, 'alice', 3); const sid3 = (await r.json()).id;
 r = await mf.dispatchFetch(U + '/v1/s/' + sid3, { method: 'DELETE', headers: { authorization: 'Bearer ' + B } }); ok(r.status === 200 && !(await db.prepare('SELECT 1 FROM snaps WHERE id = ?1').bind(sid3).first()), 'sender can take back an unopened photo');
 await snap(B, 'alice', 3);
 r = await mf.dispatchFetch(U + '/v1/me', { method: 'DELETE', headers: { authorization: 'Bearer ' + B } }); ok(!(await db.prepare("SELECT 1 FROM snaps WHERE from_uid = 'bob' OR to_uid = 'bob'").first()), 'delete account removes chat photos too');
+// administrator (moderation)
+const ADM = await tok('YfAjaQigwqR7ME1eQBSKUQdfmGQ2');
+r = await mf.dispatchFetch(U + '/v1/p/0', { method: 'PUT', body: jpg, headers: { authorization: 'Bearer ' + A } }); const v2 = (await r.json()).ver;
+await mf.dispatchFetch(U + `/v1/p/alice/0?v=${v2}`, { headers: { authorization: 'Bearer ' + B } });   // (now in the cache)
+r = await mf.dispatchFetch(U + '/v1/admin/alice', { headers: { authorization: 'Bearer ' + B } }); ok(r.status === 403, 'only the administrator uses /admin');
+r = await mf.dispatchFetch(U + '/v1/admin/alice', { headers: { authorization: 'Bearer ' + ADM } }); const lst = await r.json(); ok(r.status === 200 && lst.photos.length === 1 && lst.photos[0].slot === 0, 'administrator lists the photos of a person');
+r = await mf.dispatchFetch(U + '/v1/admin/alice/hide', { method: 'PUT', headers: { authorization: 'Bearer ' + ADM } }); ok(r.status === 200, 'administrator hides them');
+r = await mf.dispatchFetch(U + `/v1/p/alice/0?v=${v2}`, { headers: { authorization: 'Bearer ' + B } }); ok(r.status === 404, 'a hidden photo is not served, not even from the cache');
+r = await mf.dispatchFetch(U + `/v1/p/alice/0?all=1`, { headers: { authorization: 'Bearer ' + B } }); ok(r.status === 404, 'all=1 does nothing for others');
+r = await mf.dispatchFetch(U + `/v1/p/alice/0?all=1`, { headers: { authorization: 'Bearer ' + ADM } }); ok(r.status === 200, 'administrator still sees a hidden photo');
+r = await mf.dispatchFetch(U + '/v1/admin/alice/show', { method: 'PUT', headers: { authorization: 'Bearer ' + ADM } });
+r = await mf.dispatchFetch(U + `/v1/p/alice/0?v=${v2}`, { headers: { authorization: 'Bearer ' + B } }); ok(r.status === 200, 'shown again');
+r = await mf.dispatchFetch(U + '/v1/admin/alice', { method: 'DELETE', headers: { authorization: 'Bearer ' + ADM } }); ok(r.status === 200 && !(await db.prepare("SELECT 1 FROM photos WHERE uid='alice'").first()), 'administrator deletes them');
+r = await mf.dispatchFetch(U + '/v1/p/0', { method: 'PUT', body: jpg, headers: { authorization: 'Bearer ' + await tok('mallory') } }); ok(r.status === 403, 'a closed account cannot upload');
+r = await mf.dispatchFetch(U + '/v1/p/0', { method: 'PUT', body: jpg, headers: { authorization: 'Bearer ' + await tok('paula') } }); ok(r.status === 200, 'an ended pause can upload again');
 await mf.dispose(); console.log(fails ? fails + ' FAILED' : 'ALL OK'); process.exit(fails ? 1 : 0);
