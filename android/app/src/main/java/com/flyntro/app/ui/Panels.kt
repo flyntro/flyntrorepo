@@ -691,33 +691,90 @@ fun ReportModal(m: AppModel) {
 /** full-screen photos of a person (tap the photo or the name in the chat header): tap left/right or swipe */
 @Composable
 fun Gallery(m: AppModel) {
+    // profile as others see it = idea 8 "Big name" (owner, 2026-12-10): the photo fills the page, the name in big letters on top,
+    // details on thin lines; a tap makes the photo grow to full screen, a swipe shows the next one, "1 of 4" says there are more
     val p = m.gallery ?: return
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     val list = remember(p, p.pics) { p.pics.mapIndexedNotNull { i, v -> if (v > 0) i to v else null } }
     var idx by remember(p) { mutableStateOf(0) }
-    androidx.activity.compose.BackHandler { m.gallery = null }
-    Column(Modifier.fillMaxSize().background(Color(0xFF020710)).eatTouches()) {
-        Box(Modifier.weight(1f).fillMaxWidth().pointerInput(list) {
+    var big by remember(p) { mutableStateOf(false) }
+    val mine = p.uid == m.uid
+    val inChat = p.real && !mine && m.active === p && m.chatOpen
+    val zone by produceState("", p.id) { value = if (p.lat != 0.0 || p.lng != 0.0) Tz.zoneOf(ctx, p.lat, p.lng) else "" }
+    var now by remember { mutableLongStateOf(com.flyntro.app.gl.Clock.now()) }
+    LaunchedEffect(p.id) { while (true) { kotlinx.coroutines.delay(15_000); now = com.flyntro.app.gl.Clock.now() } }
+    val step = { d: Int -> if (list.size > 1) idx = (idx + d + list.size) % list.size }
+    androidx.activity.compose.BackHandler { if (big) big = false else m.gallery = null }
+    Box(Modifier.fillMaxSize().background(Color(0xFF020710)).eatTouches()) {
+        Box(Modifier.fillMaxSize().pointerInput(list) {
             var dx = 0f
-            detectHorizontalDragGestures(onDragStart = { dx = 0f }, onDragEnd = { if (list.size > 1 && kotlin.math.abs(dx) > 60f) idx = (idx + (if (dx < 0) 1 else -1) + list.size) % list.size }) { _, d -> dx += d }
-        }.pointerInput(list) { detectTapGestures { o -> if (list.size > 1) idx = (idx + (if (o.x > size.width / 2) 1 else -1) + list.size) % list.size } }) {
-            if (list.isEmpty()) Box(Modifier.align(Alignment.Center).size(220.dp)) { Avatar(p, 220.dp) }
-            else { val (slot, ver) = list[idx.coerceIn(0, list.size - 1)]; PicImage(p.uid, slot, ver, Modifier.fillMaxSize(), ContentScale.Fit) }
-            if (list.size > 1) Row(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(horizontal = 12.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                list.indices.forEach { i -> Box(Modifier.weight(1f).height(3.dp).clip(RoundedCornerShape(2.dp)).background(if (i == idx) Color.White else Color(0x40FFFFFF))) }
-            }
-            Box(Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.statusBars).padding(top = 18.dp, end = 12.dp)) { RoundX("x") { m.gallery = null } }
+            detectHorizontalDragGestures(onDragStart = { dx = 0f }, onDragEnd = { if (kotlin.math.abs(dx) > 60f) step(if (dx < 0) 1 else -1) }) { _, d -> dx += d }
+        }.pointerInput(list) {
+            detectTapGestures { o -> val w = size.width; when { list.size > 1 && o.x < w * 0.16f -> step(-1); list.size > 1 && o.x > w * 0.84f -> step(1); list.isNotEmpty() -> big = true } }
+        }) {
+            if (list.isEmpty()) Box(Modifier.align(Alignment.Center).padding(bottom = 160.dp).size(220.dp)) { Avatar(p, 220.dp) }
+            else { val (slot, ver) = list[idx.coerceIn(0, list.size - 1)]; PicImage(p.uid, slot, ver, Modifier.fillMaxSize(), ContentScale.Crop) }
         }
-        Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 18.dp, vertical = 14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("${p.name}, ${p.age}", style = Ui.grotesk(20.sp)); if (Geo.flagUrl(p.country) != null) { Spacer(Modifier.width(8.dp)); Flag(p.country, 14.dp) }
-            }
-            Text(p.city + if (p.country.isNotEmpty()) ", " + p.country else "", style = Ui.sans(13.sp, 400, Ui.muted))
-            if (p.bio.isNotEmpty()) Text(p.bio, style = Ui.sans(14.sp, 400, Ui.soft).copy(lineHeight = 20.sp), modifier = Modifier.padding(top = 8.dp))
-            // Unfriend (only for the person of the open chat; there is no extra button in the chat header for it)
-            if (p.real && p.uid != m.uid && m.active === p && m.chatOpen && m.isFriend)
-                Row(Modifier.padding(top = 14.dp).clip(RoundedCornerShape(12.dp)).border(1.dp, Color(0x66FF7A7A), RoundedCornerShape(12.dp)).tap { m.chatMenu = AppModel.ChatMenu(p, "unf") }.padding(horizontal = 14.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Ic("userx", 16.dp, Color(0xFFFFBCBC)); Spacer(Modifier.width(8.dp)); Text("Unfriend", style = Ui.sans(13.sp, 600, Color(0xFFFFBCBC)))
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0xB0020710), 0.30f to Color(0x00020710), 0.46f to Color(0x00020710), 0.72f to Color(0xE6020710), 0.88f to Color(0xFF020710))))
+        Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars)) {
+            Row(Modifier.fillMaxWidth().height(58.dp).padding(start = 14.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.weight(1f).align(Alignment.Top).padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (list.size > 1) list.indices.forEach { i -> Box(Modifier.weight(1f).height(3.dp).clip(RoundedCornerShape(2.dp)).background(if (i == idx) Color.White else Color(0x4DFFFFFF))) }
                 }
+                Spacer(Modifier.width(12.dp)); RoundX("x") { m.gallery = null }
+            }
+            val n = p.name.trim(); val fs = (330f / (n.length.coerceAtLeast(1) * 0.66f)).coerceIn(38f, 76f)
+            Text(n.uppercase(), modifier = Modifier.padding(horizontal = 18.dp),
+                style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = fs.sp, lineHeight = (fs * 0.92f).sp, letterSpacing = (-2).sp, color = Color(0xFFF4F8FC)))
+            val sub = listOfNotNull(p.age.toString(), p.country.uppercase().ifEmpty { null }, if (mine) null else if (m.isOnline(p)) "ONLINE" else "OFFLINE")
+            Text(sub.joinToString(" · "), modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 12.dp), style = Ui.sans(13.sp, 600, Color(0xFF5FE3FF)).copy(letterSpacing = 4.sp))
+        }
+        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(start = 18.dp, end = 18.dp, bottom = 20.dp)) {
+            if (list.size > 1) Row(Modifier.align(Alignment.End).padding(bottom = 12.dp).clip(RoundedCornerShape(99.dp)).background(Color(0xCC0B1626)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(99.dp)).padding(horizontal = 11.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Ic("camera", 14.dp, Color(0xFF5FE3FF)); Spacer(Modifier.width(6.dp)); Text("${idx + 1} of ${list.size}", style = Ui.sans(12.sp, 600, Color(0xFFE8F1FB)))
+            }
+            if (p.bio.isNotEmpty()) Text(p.bio, style = Ui.sans(14.sp, 400, Color(0xFFDCEAF8)).copy(lineHeight = 20.sp), modifier = Modifier.padding(bottom = 10.dp))
+            val line = @Composable { label: String, value: @Composable RowScope.() -> Unit ->
+                Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x2EFFFFFF)))
+                Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(label, style = Ui.sans(11.sp, 600, Color(0xFF8AA3BF)).copy(letterSpacing = 2.sp)); Spacer(Modifier.weight(1f)); value()
+                }
+            }
+            val vs = Ui.sans(14.sp, 600, Color(0xFFEEF4FB))
+            line("CITY") { Text(p.city, style = vs, maxLines = 1, overflow = TextOverflow.Ellipsis); if (Geo.flagUrl(p.country) != null) { Spacer(Modifier.width(8.dp)); Flag(p.country, 15.dp) } }
+            if (zone.isNotEmpty()) runCatching { Tz.localTime(zone, now, m.clock24).substringAfter(' ') }.getOrNull()?.let { t -> line("LOCAL TIME") { Text(t, style = vs) } }
+            if (!mine) m.myPlace?.let { me ->
+                val km = com.flyntro.app.gl.ll2v(me.lat, me.lng, 1.0).let { a -> val b = com.flyntro.app.gl.ll2v(p.lat, p.lng, 1.0); kotlin.math.acos((a.x * b.x + a.y * b.y + a.z * b.z).coerceIn(-1.0, 1.0)) * 6371.0 }
+                line("DISTANCE") { Text(String.format(java.util.Locale.US, "%,d", (if (m.km) km else km * 0.621371).roundToLong()) + if (m.km) " km" else " mi", style = vs) }
+            }
+            if (inChat) Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                val fr = m.isFriend; val sh = RoundedCornerShape(99.dp)
+                Row(Modifier.weight(1f).height(50.dp).clip(sh).then(if (fr) Modifier.background(Color(0x14FFFFFF)).border(1.dp, Color(0x2EFFFFFF), sh) else Modifier.background(Brush.horizontalGradient(listOf(Color(0xFF3FD8FF), Color(0xFF3A6DFF)))))
+                    .tap { if (fr) m.chatMenu = AppModel.ChatMenu(p, "unf") else m.addFriend() }, horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                    val c = if (fr) Color(0xFFEEF4FB) else Color(0xFF04121F)
+                    Ic(if (fr) "ucheck" else "uplus", 18.dp, c); Spacer(Modifier.width(8.dp)); Text(if (fr) "Friends" else "Add friend", style = Ui.sans(15.sp, 700, c))
+                }
+                Spacer(Modifier.width(10.dp))
+                Box(Modifier.size(50.dp).clip(CircleShape).background(Color(0x1FFF4D5A)).border(1.dp, Color(0x55FF4D5A), CircleShape).tap { m.gallery = null; m.reportOpen = true }, contentAlignment = Alignment.Center) { Ic("flag", 18.dp, Color(0xFFFF6B75)) }
+            }
+        }
+        // full screen: the photo grows out of the page; swipe = next, tap left/right = previous/next, tap in the middle = back
+        AnimatedVisibility(big && list.isNotEmpty(), Modifier.fillMaxSize(), enter = fadeIn(tween(220)) + scaleIn(tween(260), initialScale = 0.86f), exit = fadeOut(tween(180)) + scaleOut(tween(200), targetScale = 0.9f)) {
+            Box(Modifier.fillMaxSize().background(Color.Black).pointerInput(list) {
+                var dx = 0f
+                detectHorizontalDragGestures(onDragStart = { dx = 0f }, onDragEnd = { if (kotlin.math.abs(dx) > 60f) step(if (dx < 0) 1 else -1) }) { _, d -> dx += d }
+            }.pointerInput(list) {
+                detectTapGestures { o -> val w = size.width; when { list.size > 1 && o.x < w * 0.25f -> step(-1); list.size > 1 && o.x > w * 0.75f -> step(1); else -> big = false } }
+            }) {
+                if (list.isNotEmpty()) { val (slot, ver) = list[idx.coerceIn(0, list.size - 1)]; PicImage(p.uid, slot, ver, Modifier.fillMaxSize(), ContentScale.Fit) }
+                Box(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(top = 10.dp, end = 12.dp)) {
+                    if (list.size > 1) Text("${idx + 1} of ${list.size}", modifier = Modifier.align(Alignment.Center).clip(RoundedCornerShape(99.dp)).background(Color(0xCC0B1626)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(99.dp)).padding(horizontal = 14.dp, vertical = 7.dp), style = Ui.sans(13.sp, 600, Color.White))
+                    Box(Modifier.align(Alignment.CenterEnd)) { RoundX("x") { big = false } }
+                }
+                if (list.size > 1) Row(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 22.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    list.indices.forEach { i -> Box(Modifier.size(7.dp).clip(CircleShape).background(if (i == idx) Color.White else Color(0x55FFFFFF))) }
+                }
+            }
         }
     }
 }

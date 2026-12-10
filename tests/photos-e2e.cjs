@@ -109,9 +109,19 @@ async function photoRoute(ctx) {
     await b.click('#pAvatar');
     await b.waitForFunction(() => document.querySelector('#gal.open #galImg img') && document.querySelectorAll('#galBar i').length === 2, null, { timeout: 20000 });
     check(true, 'gallery opens with 2 photos');
-    await b.screenshot({ path: process.argv[3] || path.join(os.tmpdir(), 'gal.png') });
+    await sleep(600); await b.screenshot({ path: process.argv[3] || path.join(os.tmpdir(), 'gal.png') });
     await b.click('#galNext'); await sleep(500);
     check(await b.evaluate(() => document.querySelectorAll('#galBar i')[1].classList.contains('on')), 'next photo');
+    check(await b.evaluate(() => document.getElementById('galCnt').textContent.trim() === '2 of 2'), 'counter says 2 of 2');
+    check(await b.isVisible('#galAdd') && await b.isVisible('#galRep'), 'Add friend + Report in the profile of the open chat');
+    await b.mouse.click(210, 330);   // a tap in the middle: the photo grows to full screen
+    await b.waitForFunction(() => document.querySelector('#gview.open #gvImg img'), null, { timeout: 10000 });
+    check(await b.evaluate(() => document.getElementById('gvCnt').textContent === '2 of 2'), 'full screen photo shows 2 of 2');
+    await sleep(600); await b.screenshot({ path: path.join(path.dirname(process.argv[3] || path.join(os.tmpdir(), 'gal.png')), 'gview.png') });
+    await b.mouse.move(330, 400); await b.mouse.down(); await b.mouse.move(120, 405, { steps: 6 }); await b.mouse.up(); await sleep(500);
+    check(await b.evaluate(() => document.getElementById('gvCnt').textContent === '1 of 2' && document.getElementById('galCnt').textContent.trim() === '1 of 2'), 'swipe in full screen goes to 1 of 2');
+    await b.click('#gvClose'); await sleep(300);
+    check(await b.evaluate(() => !document.getElementById('gview').classList.contains('open') && document.getElementById('gal').classList.contains('open')), 'closing full screen goes back to the profile');
     check(calls.noAuth === 0, 'every photo request carried a sign-in token');
     await b.click('#galClose');
     // chat photos: locked until 5 messages from each person

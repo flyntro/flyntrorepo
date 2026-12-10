@@ -24,7 +24,7 @@
 </script>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261210043046';
+window.APP_VERSION='20261210052033';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -280,20 +280,46 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .pic.busy::after{content:'';position:absolute;inset:0;background:#020710a0 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='9' fill='none' stroke='%2367e8f9' stroke-width='2.5' stroke-dasharray='40 20'%3E%3CanimateTransform attributeName='transform' type='rotate' from='0 12 12' to='360 12 12' dur='0.9s' repeatCount='indefinite'/%3E%3C/circle%3E%3C/svg%3E") center/28px no-repeat}
 .pic small{position:absolute;left:6px;bottom:5px;font-size:10px;letter-spacing:1px;color:#fff;background:#020710b0;border-radius:6px;padding:1px 5px;z-index:2}
 #pAvatar,#pName{cursor:pointer}
-.gal{position:fixed;inset:0;z-index:45;background:#020710;display:none;flex-direction:column}
-.gal.open{display:flex}
-.gal .gimg{flex:1;position:relative;overflow:hidden;touch-action:pan-y}
-.gal .gimg img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-.gal .gbar{display:flex;gap:4px;padding:10px 12px 0;position:absolute;top:0;left:0;right:0;z-index:2}
-.gal .gbar i{flex:1;height:3px;border-radius:2px;background:#ffffff40}
+/* profile as others see it = idea 8 "Big name" (owner, 2026-12-10): photo fills the page, big name on top, details on thin lines; tap = photo grows full screen, swipe = next, "1 of 4" */
+.gal{position:fixed;inset:0;z-index:45;background:#020710;display:none;overflow:hidden}
+.gal.open{display:block;animation:galIn .22s ease}
+@keyframes galIn{from{opacity:0}to{opacity:1}}
+.gal .gimg{position:absolute;inset:0;overflow:hidden;touch-action:pan-y;cursor:zoom-in}
+.gal .gimg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:saturate(.85);pointer-events:none;-webkit-user-drag:none;user-select:none}
+.gal .gshade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(#020710b0,#02071000 30%,#02071000 46%,#020710e6 72%,#020710 88%)}
+.gal .gbar{display:flex;gap:4px;padding:calc(10px + env(safe-area-inset-top)) 66px 0 14px;position:absolute;top:0;left:0;right:0;z-index:2;pointer-events:none}
+.gal .gbar i{flex:1;height:3px;border-radius:2px;background:#ffffff4d}
 .gal .gbar i.on{background:#fff}
-.gal .gx{position:absolute;top:18px;right:12px;z-index:3}
-.gal .ginfo{padding:14px 18px calc(18px + env(safe-area-inset-bottom));background:linear-gradient(#02071000,#020710 30%)}
-.gal .ginfo strong{font-size:20px;display:flex;align-items:center;gap:8px}
-.gal .ginfo small{color:#9fb3c8;display:block;margin-top:2px}
-.gal .ginfo p{margin:8px 0 0;color:#dceaf8;font-size:14px;line-height:1.45}
-.gal .gnav{position:absolute;top:0;bottom:0;width:40%;z-index:1;background:none;border:0}
+.gal .gx{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;z-index:3}
+.gal .gnav{position:absolute;top:0;bottom:0;width:16%;z-index:1;background:none;border:0}
 .gal .gnav.l{left:0}.gal .gnav.r{right:0}
+.gal .gname{position:absolute;left:18px;right:18px;top:calc(56px + env(safe-area-inset-top));z-index:2;pointer-events:none;font:800 76px/.92 Manrope,sans-serif;letter-spacing:-2px;text-transform:uppercase;color:#f4f8fc;overflow-wrap:anywhere;text-shadow:0 2px 24px #0006}
+.gal .gname small{display:block;font:600 13px "DM Sans",sans-serif;letter-spacing:4px;margin-top:12px;color:#5fe3ff;text-shadow:none}
+.gal .gcnt{position:absolute;right:16px;z-index:2;bottom:calc(100% + 12px);display:flex;align-items:center;gap:6px;padding:6px 11px;border-radius:99px;background:#0b1626cc;border:1px solid #ffffff22;font:600 12px "DM Sans",sans-serif;color:#e8f1fb;pointer-events:none}
+.gal .gcnt svg{width:14px;height:14px;color:#5fe3ff}
+.gal .gbot{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:0 18px calc(20px + env(safe-area-inset-bottom))}
+.gal .gbio{margin:0 0 10px;color:#dceaf8;font-size:14px;line-height:1.45}
+.gal .gln{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid #ffffff2e;padding:10px 0;font-size:14px;color:#eef4fb}
+.gal .gln span{color:#8aa3bf;letter-spacing:2px;font-size:11px;font-weight:600;flex:none}
+.gal .gln b{font-weight:600;text-align:right;display:flex;align-items:center;gap:6px;min-width:0}
+.gal .gln .flag{width:22px;height:15px}
+.gal .gacts{display:flex;gap:10px;margin-top:10px}
+.gal .gacts[hidden]{display:none}
+.gal .gadd{flex:1;height:50px;border:0;border-radius:99px;background:linear-gradient(90deg,#3fd8ff,#3a6dff);color:#04121f;font:700 15px "DM Sans",sans-serif;display:flex;align-items:center;justify-content:center;gap:8px}
+.gal .gadd.fr{background:#ffffff14;color:#eef4fb;border:1px solid #ffffff2e}
+.gal .gadd svg,.gal .grep svg{width:18px;height:18px}
+.gal .grep{width:50px;height:50px;flex:none;border-radius:50%;background:#ff4d5a1f;color:#ff6b75;border:1px solid #ff4d5a55;display:grid;place-items:center}
+.gal .gunf{display:none}
+.gview{position:fixed;inset:0;z-index:46;background:#000;display:none;touch-action:none}
+.gview.open{display:block;animation:gvIn .24s cubic-bezier(.2,.8,.2,1)}
+@keyframes gvIn{from{opacity:0;transform:scale(.86)}to{opacity:1;transform:none}}
+.gview .gvimg{position:absolute;inset:0;overflow:hidden}
+.gview .gvimg img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;-webkit-user-drag:none;user-select:none}
+.gview .gvtop{position:absolute;left:0;right:0;top:0;z-index:2;display:flex;align-items:center;justify-content:center;padding:calc(14px + env(safe-area-inset-top)) 12px 0;pointer-events:none}
+.gview .gvcnt{padding:7px 14px;border-radius:99px;background:#0b1626cc;border:1px solid #ffffff22;font:600 13px "DM Sans",sans-serif;color:#fff}
+.gview .x{position:absolute;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:3}
+.gview .gvdots{position:absolute;left:0;right:0;bottom:calc(22px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:7px;z-index:2;pointer-events:none}
+.gview .gvdots i{width:7px;height:7px;border-radius:50%;background:#ffffff55}.gview .gvdots i.on{background:#fff}
 .or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px}.or:before,.or:after{content:"";flex:1;height:1px;background:var(--line)}
 .gbtn{display:flex;align-items:center;justify-content:center;gap:9px;padding:13px;border-radius:13px;background:#fff;color:#1f1f1f;font-weight:700;font-size:14px}
 .gbtn .ic{width:18px;height:18px}.gbtn:disabled{opacity:.6}
@@ -538,7 +564,8 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active,.tes
   <div class="err" id="fErr" style="color:#ff9d9d;font-size:12.5px;min-height:16px;text-align:center"></div>
   <div class="row"><button class="btn" id="fReset" type="button">Reset</button><button class="btn primary" id="fSave" type="button">Save</button></div>
 </div></div>
-<div class="gal" id="gal"><div class="gimg" id="galImg"><div class="gbar" id="galBar"></div><button class="gnav l" id="galPrev" aria-label="Previous photo"></button><button class="gnav r" id="galNext" aria-label="Next photo"></button></div><button class="x gx" id="galClose" title="Close"><i data-i="x"></i></button><div class="ginfo"><strong id="galName"></strong><small id="galLoc"></small><p id="galBio"></p><button class="gunf" id="galUnf" hidden><i data-i="userx"></i>Unfriend</button></div></div>
+<div class="gal" id="gal"><div class="gimg" id="galImg"><button class="gnav l" id="galPrev" aria-label="Previous photo"></button><button class="gnav r" id="galNext" aria-label="Next photo"></button></div><div class="gshade"></div><div class="gbar" id="galBar"></div><button class="x gx" id="galClose" title="Close"><i data-i="x"></i></button><div class="gname" id="galName"></div><div class="gbot"><div class="gcnt" id="galCnt" hidden></div><p class="gbio" id="galBio"></p><div id="galLines"></div><div class="gacts" id="galActs" hidden><button class="gadd" id="galAdd" type="button"></button><button class="grep" id="galRep" type="button" title="Report and block"><i data-i="flag"></i></button></div><button class="gunf" id="galUnf" hidden>Unfriend</button></div></div>
+<div class="gview" id="gview"><div class="gvimg" id="gvImg"></div><div class="gvtop"><span class="gvcnt" id="gvCnt"></span></div><button class="x" id="gvClose" title="Close"><i data-i="x"></i></button><div class="gvdots" id="gvDots"></div></div>
 <div class="lsheet" id="lockSheet"><div class="sh"><div class="grab"></div><div class="ico"><i data-i="camera"></i></div><h4>Photos are locked for now</h4><p id="lsText"></p><div class="r"><span>You</span><b class="ldots" id="lsMe"></b></div><div class="r"><span id="lsName"></span><b class="ldots" id="lsThem"></b></div><button class="ok" id="lsOk" type="button">GOT IT</button></div></div>
 <div class="rmodal" id="smodal"><div class="rbox">
   <h3>Send a photo</h3>
@@ -1002,29 +1029,73 @@ async function uploadPic(slot, blob) {
 async function deletePic(slot) { const t = await picToken(); if (!t) return; await fetch(`${PHOTOS}/p/${slot}`, { method: 'DELETE', headers: { authorization: 'Bearer ' + t } }); }
 async function deleteAllPics() { try { const t = await picToken(); if (t) await fetch(`${PHOTOS}/me`, { method: 'DELETE', headers: { authorization: 'Bearer ' + t } }); } catch (e) {} }
 // gallery: tap the photo or the name in the chat header
-let galP = null, galI = 0, galList = [];
+let galP = null, galI = 0, galList = [], galZone = '', galT = 0;
+const galMine = p => p && SESSION && p.uid === SESSION.uid;
+const galInChat = p => p && p.real && !galMine(p) && active === p && $('sheet').classList.contains('open');
 function openGallery(p) {
   if (!p || p.demo) return;
-  galP = p; galList = picsOf(p).map((v, i) => v ? { slot: i, ver: v } : null).filter(Boolean); galI = 0;
-  $('galName').innerHTML = esc(p.name + ', ' + p.age) + flagImg(p.country);
-  $('galLoc').textContent = p.city + (p.country ? ', ' + p.country : '');
-  $('galBio').textContent = p.bio || '';
-  $('galUnf').hidden = !(p.real && p.uid !== SESSION.uid && active === p && $('sheet').classList.contains('open') && save.friends.includes(p.id));
+  galP = p; galList = picsOf(p).map((v, i) => v ? { slot: i, ver: v } : null).filter(Boolean); galI = 0; galZone = '';
+  const n = String(p.name || '').trim(), L = Math.max(1, n.length);
+  $('galName').style.fontSize = Math.round(Math.max(38, Math.min(76, 330 / (L * 0.66)))) + 'px';
+  const sub = [p.age, String(p.country || '').toUpperCase()]; if (!galMine(p)) sub.push(isOnline(p) ? 'ONLINE' : 'OFFLINE');
+  $('galName').innerHTML = esc(n) + '<small>' + esc(sub.filter(Boolean).join(' · ')) + '</small>';
+  $('galBio').textContent = p.bio || ''; $('galBio').hidden = !p.bio;
+  galPaintActs(); galLines();
+  if (p.lat != null) zoneOf(p.lat, p.lng).then(z => { if (galP === p && z) { galZone = z; galLines(); } });
+  clearInterval(galT); galT = setInterval(() => { if (galP) galLines(); else clearInterval(galT); }, 15000);
   $('gal').classList.add('open'); galShow();
+}
+function galLines() {
+  const p = galP; if (!p) return;
+  const here = myLoc || (me && me.lat != null ? me : null);
+  let h = '<div class="gln"><span>CITY</span><b>' + esc(p.city || '') + flagImg(p.country) + '</b></div>';
+  if (galZone) { try { h += '<div class="gln"><span>LOCAL TIME</span><b>' + esc(localTime(galZone).replace(/^\w+ /, '')) + '</b></div>'; } catch (e) {} }
+  if (!galMine(p) && here && p.lat != null) h += '<div class="gln"><span>DISTANCE</span><b>' + esc(distTxt(angDist(ll2v(here.lat, here.lng), ll2v(p.lat, p.lng)) * 6371)) + '</b></div>';
+  $('galLines').innerHTML = h;
+}
+function galPaintActs() {
+  const p = galP, on = galInChat(p), fr = on && save.friends.includes(p.id);
+  $('galActs').hidden = !on; $('galUnf').hidden = !fr;
+  if (on) { $('galAdd').classList.toggle('fr', fr); $('galAdd').innerHTML = icon(fr ? 'ucheck' : 'uplus') + (fr ? 'Friends' : 'Add friend'); }
 }
 function galShow() {
   const box = $('galImg'); box.querySelectorAll('img,svg.big').forEach(x => x.remove());
-  $('galBar').innerHTML = galList.length > 1 ? galList.map((_, i) => '<i' + (i === galI ? ' class="on"' : '') + '></i>').join('') : '';
-  if (!galList.length) { box.insertAdjacentHTML('afterbegin', avatarSVG(galP).replace('<svg', '<svg class="big" style="position:absolute;inset:15% 10%;width:80%;height:70%"')); return; }
+  const n = galList.length;
+  $('galBar').innerHTML = n > 1 ? galList.map((_, i) => '<i' + (i === galI ? ' class="on"' : '') + '></i>').join('') : '';
+  $('galCnt').hidden = n < 2; if (n > 1) $('galCnt').innerHTML = icon('camera') + (galI + 1) + ' of ' + n;
+  if (!n) { box.insertAdjacentHTML('afterbegin', avatarSVG(galP).replace('<svg', '<svg class="big" style="position:absolute;inset:18% 10% 30%;width:80%;height:52%"')); return; }
   const k = galList[galI], p = galP, idx = galI;
   picURL(p.uid, k.slot, k.ver).then(u => { if (u && galP === p && galI === idx) { box.querySelectorAll('img').forEach(x => x.remove()); box.insertAdjacentHTML('afterbegin', '<img src="' + u + '" alt="">'); } });
 }
-const galStep = d => { if (galList.length < 2) return; galI = (galI + d + galList.length) % galList.length; galShow(); };
-const galTap = d => () => { if (Date.now() - ($('galImg')._sw || 0) > 400) galStep(d); };
+const galStep = d => { if (galList.length < 2) return; galI = (galI + d + galList.length) % galList.length; galShow(); if ($('gview').classList.contains('open')) gvShow(); };
+const galTap = d => e => { e.stopPropagation(); if (Date.now() - ($('galImg')._sw || 0) > 400) galStep(d); };
 $('galPrev').onclick = galTap(-1); $('galNext').onclick = galTap(1);
-$('galClose').onclick = () => { $('gal').classList.remove('open'); galP = null; };
+$('galClose').onclick = () => { gvClose(); $('gal').classList.remove('open'); galP = null; clearInterval(galT); };
 $('galUnf').onclick = () => { const p = galP; if (!p) return; $('galClose').onclick(); chatMenu(p, null, 'unf'); };
-{ let x0 = null; const g = $('galImg'); g.addEventListener('pointerdown', e => { x0 = e.clientX; }); g.addEventListener('pointerup', e => { if (x0 != null && Math.abs(e.clientX - x0) > 50) { galStep(e.clientX < x0 ? 1 : -1); g._sw = Date.now(); } x0 = null; }); }
+$('galAdd').onclick = () => { const p = galP; if (!galInChat(p)) return; if (save.friends.includes(p.id)) { $('galUnf').onclick(); return; } $('addFriend').onclick(); galPaintActs(); };
+$('galRep').onclick = () => { if (!galInChat(galP)) return; $('galClose').onclick(); $('reportBtn').onclick(); };
+// swipe = next / previous photo, a tap = the photo grows to full screen
+function galSwipe(el, onTap) {
+  let x0 = null, y0 = 0;
+  el.addEventListener('pointerdown', e => { x0 = e.clientX; y0 = e.clientY; });
+  el.addEventListener('pointerup', e => {
+    if (x0 == null) return; const dx = e.clientX - x0, dy = e.clientY - y0; x0 = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) { galStep(dx < 0 ? 1 : -1); $('galImg')._sw = Date.now(); }
+    else if (Math.abs(dx) < 10 && Math.abs(dy) < 10 && onTap) onTap(e);
+  });
+  el.addEventListener('pointercancel', () => { x0 = null; });
+}
+galSwipe($('galImg'), e => { if (e.target.closest('.gnav') || !galList.length) return; gvOpen(); });
+function gvOpen() { $('gview').classList.add('open'); gvShow(); }
+function gvClose() { $('gview').classList.remove('open'); $('gvImg').innerHTML = ''; }
+function gvShow() {
+  const n = galList.length, k = galList[galI], p = galP, idx = galI; if (!k) return;
+  $('gvCnt').textContent = (galI + 1) + ' of ' + n; $('gvCnt').hidden = n < 2;
+  $('gvDots').innerHTML = n > 1 ? galList.map((_, i) => '<i' + (i === galI ? ' class="on"' : '') + '></i>').join('') : '';
+  picURL(p.uid, k.slot, k.ver).then(u => { if (u && galP === p && galI === idx) $('gvImg').innerHTML = '<img src="' + u + '" alt="">'; });
+}
+$('gvClose').onclick = gvClose;
+galSwipe($('gvImg'), e => { const w = innerWidth; if (galList.length > 1 && e.clientX < w * 0.25) galStep(-1); else if (galList.length > 1 && e.clientX > w * 0.75) galStep(1); else gvClose(); });
 const openers = ['Hey! I saw your jet land near me.', 'Hi there! Welcome to {city}.', 'Oh, a new traveler! Where are you from?', 'Hiii, how is your day going?', 'Welcome! Is this your first time in {country}?'];
 const replies = ['Haha, that\'s awesome!', 'Really? Tell me more!', 'I\'ve never been to Kosovo. What is it like?', 'Same here!', 'What do you like to do in your free time?', 'Haha, you\'re funny.', 'You should come visit {city} sometime!', 'Where are you from?', 'I\'m good, how about you?'];
 const fill = (s, p) => s.replace('{city}', p.city).replace('{country}', p.country);

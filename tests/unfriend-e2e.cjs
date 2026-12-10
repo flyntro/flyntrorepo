@@ -71,7 +71,7 @@ const bubbles = p => p.evaluate(() => [...document.querySelectorAll('#messages .
     await b.fill('#msg', 'two'); await b.press('#msg', 'Enter');
     await a.waitForFunction(() => document.getElementById('messages').innerText.includes('two'), null, { timeout: 20000 });
     // A: Chats list, back button on the left of the title
-    await a.click('#closeSheet'); await sleep(400); await a.click('#btnChats'); await a.waitForSelector('#chats.open'); await sleep(700);
+    await a.click('#closeSheet'); await sleep(400); if (!(await a.evaluate(() => document.getElementById('chats').classList.contains('open')))) await a.click('#btnChats'); await a.waitForSelector('#chats.open'); await sleep(700);
     const bx = await a.evaluate(() => { const h = document.querySelector('#chats h3'), btn = document.getElementById('closeChats'), t = h.querySelector('span'); return btn.getBoundingClientRect().left < t.getBoundingClientRect().left; });
     check(bx, 'back button is left of "Chats"');
     // not a friend yet: the menu has no Unfriend
@@ -84,8 +84,8 @@ const bubbles = p => p.evaluate(() => [...document.querySelectorAll('#messages .
     await a.click('#chatList .crow'); await a.waitForSelector('#sheet.open'); await sleep(600);
     await a.click('#addFriend'); await sleep(300);
     await a.click('#pAvatar'); await a.waitForSelector('#gal.open');
-    check(await a.isVisible('#galUnf'), 'friend: Unfriend shows in the profile view');
-    await a.click('#galClose'); await a.click('#closeSheet'); await sleep(400); await a.click('#btnChats'); await sleep(700);
+    check(await a.evaluate(() => document.getElementById('galAdd').textContent.trim() === 'Friends' && !document.getElementById('galActs').hidden), 'friend: the profile view says Friends (tap = unfriend)');
+    await a.click('#galClose'); await a.click('#closeSheet'); await sleep(700);   // (back from a chat always goes to the Chats page)
     await hold(a, '#chatList .crow'); await a.waitForSelector('#cmodal.open', { timeout: 3000 });
     check(await a.isVisible('#cPick [data-a=unf]'), 'friend: Unfriend in the menu too');
     await shot(a, 'menu-friend');
@@ -101,7 +101,7 @@ const bubbles = p => p.evaluate(() => [...document.querySelectorAll('#messages .
     check(!(await b.isVisible('#msg')), 'B: no message box any more');
     const bB = await bubbles(b); check(bB.includes('one') && bB.includes('two'), 'B still sees the old messages');
     await sleep(900); await shot(b, 'left');
-    await b.click('#closeSheet'); await sleep(300); await b.click('#btnChats'); await sleep(700);
+    await b.click('#closeSheet'); await sleep(300); if (!(await b.evaluate(() => document.getElementById('chats').classList.contains('open')))) await b.click('#btnChats'); await sleep(700);
     check(/Arta left the chat/.test(await listText(b)), 'B: list says "Arta left the chat"');
     await shot(b, 'list-left');
     // B deletes it too: gone for B, no Unfriend (B never added Arta)
