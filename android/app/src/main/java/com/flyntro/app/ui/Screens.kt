@@ -77,6 +77,7 @@ fun AppScreen(m: AppModel) {
         AdmUserPanel(m)
         GraceSheet(m)   // a new account: 1 hour to confirm the email
         VerifySheet(m)   // Settings -> Verified profile (the blue tick)
+        FeedbackSheet(m)
         PvSheet(m)   // (above Settings: it opens when "Show message text" is turned on there)
         Gallery(m)   // (above the profile page: "View my profile")
         if (m.filtersOpen) FiltersModal(m)
@@ -212,10 +213,7 @@ fun FlyPill(busy: Boolean, modifier: Modifier = Modifier, verify: Boolean = fals
                 Text("SEARCHING", style = androidx.compose.ui.text.TextStyle(fontFamily = Fonts.manrope, fontWeight = androidx.compose.ui.text.font.FontWeight(800), fontSize = 14.sp, color = ink, letterSpacing = 2.5.sp), modifier = Modifier.padding(start = 3.dp))
                 Text("tap to stop", style = Ui.sans(10.5.sp, 600, ink.copy(alpha = .75f), .4.sp), modifier = Modifier.padding(top = 1.dp))
             } else if (verify) Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Ic("vcheck", 18.dp, Color.White); Spacer(Modifier.width(7.dp))
-                    Text("VERIFY TO FLY", style = androidx.compose.ui.text.TextStyle(fontFamily = Fonts.manrope, fontWeight = androidx.compose.ui.text.font.FontWeight(800), fontSize = 14.sp, color = Color.White, letterSpacing = 1.5.sp))
-                }
+                Text("VERIFY TO FLY", style = androidx.compose.ui.text.TextStyle(fontFamily = Fonts.manrope, fontWeight = androidx.compose.ui.text.font.FontWeight(800), fontSize = 14.sp, color = Color.White, letterSpacing = 1.5.sp))
                 Text("one quick selfie", style = Ui.sans(10.5.sp, 600, Color.White.copy(alpha = .85f), .4.sp), modifier = Modifier.padding(top = 1.dp))
             } else Text("FLY", style = androidx.compose.ui.text.TextStyle(fontFamily = Fonts.manrope, fontWeight = androidx.compose.ui.text.font.FontWeight(800), fontSize = 16.sp, color = ink, letterSpacing = 3.sp), modifier = Modifier.padding(start = 3.dp))
         }

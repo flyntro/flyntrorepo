@@ -193,6 +193,13 @@ r = await VA(AD, '/carol/ok', 'PUT', '{}'); ok(r.status === 200, 'verify: approv
 ok(!(await db.prepare("SELECT 1 FROM verif WHERE uid = 'carol' AND data IS NOT NULL").first()), 'verify: the selfie is deleted after the decision');
 r = await V(C1, 'GET'); ok((await r.json()).status === 'ok', 'verify: carol sees she is approved');
 r = await VA(AD, '/carol'); ok(r.status === 404, 'verify: the selfie cannot be opened any more');
+r = await mf.dispatchFetch(U + '/v1/p/0', { method: 'PUT', body: jpg, headers: { authorization: 'Bearer ' + C1, 'content-type': 'image/jpeg' } }); ok(r.status === 200, 'verify: carol changes a profile photo');
+r = await V(C1, 'GET'); ok((await r.json()).status === 're', 'verify: a new photo after the tick = in review again');
+r = await VA(AD, ''); vl = (await r.json()).list; ok(vl.some(x => x.uid === 'carol' && x.status === 're'), 'verify: the administrator sees the changed photos in the list');
+r = await V(C1, 'POST'); ok(r.status === 409, 'verify: no new selfie asked while the photos are in review');
+r = await VA(AD, '/carol/ok', 'PUT', '{}'); r = await V(C1, 'GET'); ok((await r.json()).status === 'ok', 'verify: the administrator approves the new photos');
+await mf.dispatchFetch(U + '/v1/p/0', { method: 'DELETE', headers: { authorization: 'Bearer ' + C1 } });
+r = await V(C1, 'GET'); ok((await r.json()).status === 're', 'verify: removing a photo after the tick = in review again');
 await V(C1, 'POST'); await V(C1, 'PUT', jpg); await VA(AD, '/carol/no', 'PUT', JSON.stringify({ why: 'Not the same person' }));
 r = await V(C1, 'GET'); vj = await r.json(); ok(vj.status === 'no' && vj.why === 'Not the same person', 'verify: refused with the reason, may try again');
 await mf.dispatchFetch(U + '/v1/me', { method: 'DELETE', headers: { authorization: 'Bearer ' + C1 } });

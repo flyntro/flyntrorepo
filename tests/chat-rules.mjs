@@ -47,4 +47,21 @@ check(!(await can(F.updateDoc(ref(b), { 'fly.st': 'ok', 'fly.u': ST() }))), 'a t
 check(!(await can(F.updateDoc(F.doc(c.db, 'chats', id), say(c, 'm9', 'hey')))), 'someone outside the chat cannot write');
 check(!(await can(F.addDoc(F.collection(c.db, 'reports'), { from: c.uid, about: a.uid, reason: 'spam', at: ST(), extra: 1 }))), 'a report has only its 4 fields');
 check(await can(F.addDoc(F.collection(c.db, 'reports'), { from: c.uid, about: a.uid, reason: 'spam', at: ST() })), 'a normal report goes through');
+// first report = automatic warning: flag/{them}, made once, only "ack" by the person
+const fl = x => F.doc(x.db, 'flag', a.uid);
+check(!(await can(F.setDoc(F.doc(a.db, 'flag', a.uid), { at: ST() }))), 'I cannot flag myself');
+check(!(await can(F.setDoc(fl(c), { at: ST(), x: 1 }))), 'a flag has only "at"');
+check(await can(F.setDoc(fl(c), { at: ST() })), 'the first report flags them');
+check(!(await can(F.setDoc(fl(b), { at: ST() }))), 'a second report does not flag again');
+check(!(await can(F.getDoc(fl(c)))), 'the reporter cannot read the flag');
+check(await can(F.getDoc(fl(a))), 'the person reads their own flag');
+check(!(await can(F.updateDoc(fl(a), { at: ST() }))), 'the person cannot change the flag time');
+check(await can(F.updateDoc(fl(a), { ack: ST() })), 'the person marks the warning as read');
+// feedback from Settings
+const fbd = (x, o = {}) => Object.assign({ from: x.uid, kind: 'bug', text: 'The map is slow', at: ST(), v: '1.2.3', plat: 'web', name: 'T' }, o);
+check(await can(F.addDoc(F.collection(c.db, 'feedback'), fbd(c))), 'feedback goes through');
+check(!(await can(F.addDoc(F.collection(c.db, 'feedback'), fbd(c, { from: a.uid })))), 'feedback only in my own name');
+check(!(await can(F.addDoc(F.collection(c.db, 'feedback'), fbd(c, { kind: 'x' })))), 'feedback kind is one of 3');
+check(!(await can(F.addDoc(F.collection(c.db, 'feedback'), fbd(c, { text: 'x'.repeat(1001) })))), 'feedback text max 1000');
+check(!(await can(F.getDocs(F.collection(c.db, 'feedback')))), 'people cannot read feedback');
 console.log(fails ? fails + ' FAILED' : 'ALL OK'); process.exit(fails ? 1 : 0);

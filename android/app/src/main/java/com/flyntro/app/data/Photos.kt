@@ -101,10 +101,10 @@ object Photos {
         val er = j.optString("error", "Something went wrong. Try again.")
         return if (j.has("status")) verifOf(txt, er) else Verif("err", 0, 0, "", er)
     }
-    class VReq(val uid: String, val pose: Int, val at: Long)
+    class VReq(val uid: String, val pose: Int, val at: Long, val status: String = "pending")   // status 're' = a verified person changed their photos
     suspend fun vadmList(): List<VReq>? = try {
         val (code, txt) = call("GET", "/vadm")
-        if (code !in 200..299) null else JSONObject(txt).optJSONArray("list")?.let { a -> List(a.length()) { i -> a.getJSONObject(i).let { VReq(it.optString("uid"), it.optInt("pose"), it.optLong("at")) } } } ?: emptyList()
+        if (code !in 200..299) null else JSONObject(txt).optJSONArray("list")?.let { a -> List(a.length()) { i -> a.getJSONObject(i).let { VReq(it.optString("uid"), it.optInt("pose"), it.optLong("at"), it.optString("status", "pending")) } } } ?: emptyList()
     } catch (e: Exception) { null }
     suspend fun vadmSelfie(uid: String): Bitmap? = withContext(Dispatchers.IO) {
         val t = token() ?: return@withContext null

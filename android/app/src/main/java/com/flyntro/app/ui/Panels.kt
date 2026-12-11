@@ -198,11 +198,7 @@ fun BoxScope.ChatSheet(m: AppModel) {
                     if (i == lastMine) item(key = "__ticks") {
                         val seen = m.receipts && m.seenOther > 0 && it.at > 0 && it.at <= m.seenOther   // (read receipts off in Settings: not shown for others either)
                         Box(Modifier.fillMaxWidth().padding(end = 6.dp).offset(y = (-3).dp), contentAlignment = Alignment.CenterEnd) {
-                            Box(Modifier.alpha(if (seen) 1f else 0.55f)) {
-                                Text("✓", style = Ui.sans(11.sp, 400, if (seen) Ui.acc else Ui.text))
-                                if (seen) Text("✓", style = Ui.sans(11.sp, 400, Ui.acc), modifier = Modifier.offset(x = 4.dp))
-                            }
-                            if (seen) Spacer(Modifier.width(4.dp))
+                            Ic(if (seen) "ticks" else "check", 16.dp, if (seen) Ui.acc else Ui.text, Modifier.alpha(if (seen) 1f else 0.55f).padding(end = 2.dp))   // (the same icon as Read receipts in Settings)
                         }
                     }
                     if (i == 0 && m.moreBtn) item(key = "__more") {
@@ -364,7 +360,7 @@ fun ChatRowView(r: ChatRow, time: String, last: Boolean, onHold: () -> Unit, onT
             Spacer(Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                    if (r.mine && !r.gone) Text(if (r.seen) "✓✓ " else "✓ ", style = Ui.sans(13.sp, 500, if (r.seen) cyan else dim, (-1).sp))
+                    if (r.mine && !r.gone) { Ic(if (r.seen) "ticks" else "check", 17.dp, if (r.seen) cyan else dim); Spacer(Modifier.width(5.dp)) }
                     Text(r.text, style = Ui.sans(14.sp, if (new) 600 else 400, if (r.gone) Color(0xFFFFB0B0) else if (new) Color(0xFFE8F1FB) else soft), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 if (r.friend) { Spacer(Modifier.width(8.dp)); Ic("users", 14.dp, soft) }
@@ -433,7 +429,7 @@ private fun SettingsBody(m: AppModel) {
     if (m.admin.isMe) SGroup("Administrator") { SRow("shield", "Admin panel", sub = "Reports, warnings, closed accounts") { m.admin.openPage() } }
     SGroup("Account") {
         val vf = me?.get("vf") == true
-        SRow("vcheck", "Verified profile", sub = if (vf) "You have the blue tick" else "Get the blue tick with one quick selfie", right = if (vf) ({ VTick(20.dp) }) else null) { m.openVerify() }
+        SRow("vcheck", "Verified profile", sub = if (vf) "You have the blue tick" else if (me?.get("vr") != null) "In review: you changed your photos" else "Get the blue tick with one quick selfie", right = if (vf) ({ VTick(20.dp) }) else null) { m.openVerify() }
         SRow("mail", "Email", value = m.sessionEmail, chevron = false)
         if (m.usesPassword()) SRow("key", "Change password", sub = "We email you a link to set a new one") { m.changePassword() }
         else SRow("google", "Signed in with Google", chevron = false, tint = Color.Unspecified)
@@ -468,6 +464,7 @@ private fun SettingsBody(m: AppModel) {
         SRow("flag", "Community rules") { m.act.openUrl(AppModel.SITE + "terms.html#rules") }
         SRow("star", "Rate Flyntro on Google Play") { m.act.openUrl("https://play.google.com/store/apps/details?id=com.flyntro.app") }
         SRow("share", "Invite friends") { m.share() }
+        SRow("bug", "Report a problem or send feedback") { m.openFeedback() }
         SRow("doc", "Terms of Service") { m.act.openUrl(AppModel.SITE + "terms.html") }
         SRow("shield", "Privacy Policy") { m.act.openUrl(AppModel.SITE + "privacy.html") }
     }
@@ -932,7 +929,7 @@ fun BoxScope.FlightSheet(m: AppModel) {
             horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.size(40.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF24364D)))
             Spacer(Modifier.height(14.dp))
-            Box(Modifier.size(52.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0x3328D3FF), Color(0x333A6DF0)))), contentAlignment = Alignment.Center) { Ic("vcheck", 26.dp, acc) }
+            VTick(46.dp)
             Spacer(Modifier.height(10.dp))
             Text(if (left == 1) "1 flight left" else "$left flights left", style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 17.sp, color = Ui.text), textAlign = TextAlign.Center)
             Spacer(Modifier.height(4.dp))
@@ -981,6 +978,56 @@ fun BoxScope.PvSheet(m: AppModel) {
             Spacer(Modifier.height(14.dp))
             Box(Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(23.dp)).background(Brush.horizontalGradient(listOf(acc, Color(0xFF3A6DF0)))).tap { m.pvSheet = false }, contentAlignment = Alignment.Center) {
                 Text("GOT IT", style = Ui.sans(14.sp, 700, Color(0xFF04121F)).copy(letterSpacing = 1.sp))
+            }
+        }
+    }
+}
+
+/** "Report a problem or send feedback" (Settings): choose Problem / Feedback / Other, write, send to the Flyntro team (owner, 2026-12-11) */
+@Composable
+fun BoxScope.FeedbackSheet(m: AppModel) {
+    val sw = rememberSwipeDown(m.fbOpen) { m.fbOpen = false }
+    if (m.fbOpen) androidx.activity.compose.BackHandler { m.fbOpen = false }
+    AnimatedVisibility(m.fbOpen, Modifier.matchParentSize(), enter = fadeIn(tween(250)), exit = fadeOut(tween(250))) {
+        Box(Modifier.fillMaxSize().background(Color(0xAA000000)).pointerInput(Unit) { detectTapGestures { m.fbOpen = false } })
+    }
+    AnimatedVisibility(m.fbOpen, Modifier.align(Alignment.BottomCenter).imePadding(), enter = slideInVertically(tween(300)) { it }, exit = slideOutVertically(tween(250)) { it }) {
+        val acc = Color(0xFF28D3FF); val grey = Color(0xFF8AA0B8); val shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+        Column(Modifier.widthIn(max = 480.dp).fillMaxWidth().swipeDownMove(sw).clip(shape).background(Color(0xFF0B1626))
+            .border(1.dp, Color(0x5528D3FF), shape).eatTouches().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, bottom = 22.dp),
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.fillMaxWidth().swipeDownGrip(sw).padding(top = 10.dp, bottom = 14.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(40.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF24364D)))
+            }
+            Box(Modifier.size(52.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0x3328D3FF), Color(0x333A6DF0)))), contentAlignment = Alignment.Center) { Ic("bug", 26.dp, acc) }
+            Spacer(Modifier.height(10.dp))
+            Text("Report a problem or send feedback", style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 17.sp, color = Ui.text), textAlign = TextAlign.Center)
+            Spacer(Modifier.height(4.dp))
+            Text("Only the Flyntro team reads it. Thank you for helping!", style = Ui.sans(13.sp, 400, grey), textAlign = TextAlign.Center)
+            Spacer(Modifier.height(14.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(Triple("bug", "bug", "Problem"), Triple("idea", "star", "Feedback"), Triple("other", "chat", "Other")).forEach { (k, ic, label) ->
+                    val on = m.fbKind == k; val sh = RoundedCornerShape(14.dp)
+                    Column(Modifier.weight(1f).clip(sh).background(if (on) Color(0x1F28D3FF) else Color(0x08FFFFFF)).border(1.dp, if (on) Color(0xFF5FE3FF) else Color(0x1AFFFFFF), sh)
+                        .tap { m.fbKind = k }.padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Ic(ic, 20.dp, if (on) Ui.text else Color(0xFFC5D3E2))
+                        Spacer(Modifier.height(4.dp))
+                        Text(label, style = Ui.sans(12.5.sp, 600, if (on) Ui.text else Color(0xFFC5D3E2)))
+                    }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            val hint = when (m.fbKind) { "bug" -> "What went wrong? What did you tap, and what happened?"; "idea" -> "What would make Flyntro better for you?"; "other" -> "Write to the Flyntro team…"; else -> "First choose what it is about" }
+            val fs = RoundedCornerShape(14.dp)
+            BasicTextField(m.fbText, { m.fbText = it.take(1000) }, Modifier.fillMaxWidth().heightIn(min = 110.dp, max = 180.dp).clip(fs).background(Color(0x08FFFFFF)).border(1.dp, Color(0x1AFFFFFF), fs).padding(horizontal = 12.dp, vertical = 10.dp),
+                textStyle = Ui.sans(14.sp, 400, Ui.text), cursorBrush = androidx.compose.ui.graphics.SolidColor(acc),
+                decorationBox = { inner -> Box { if (m.fbText.isEmpty()) Text(hint, style = Ui.sans(14.sp, 400, Color(0xFF6D8299))); inner() } })
+            Text("${m.fbText.length} / 1000", style = Ui.sans(11.sp, 400, Color(0xFF6D8299)), modifier = Modifier.fillMaxWidth().padding(top = 4.dp), textAlign = TextAlign.End)
+            Spacer(Modifier.height(12.dp))
+            val ok = m.fbKind.isNotEmpty() && m.fbText.trim().length >= 3 && !m.fbBusy
+            Box(Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(23.dp)).background(Brush.horizontalGradient(listOf(acc, Color(0xFF3A6DF0)))).graphicsLayer { alpha = if (ok) 1f else 0.45f }
+                .tap { if (ok) m.sendFeedback() }, contentAlignment = Alignment.Center) {
+                Text(if (m.fbBusy) "SENDING…" else "SEND", style = Ui.sans(14.sp, 700, Color(0xFF04121F)).copy(letterSpacing = 1.sp))
             }
         }
     }

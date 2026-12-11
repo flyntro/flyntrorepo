@@ -80,12 +80,12 @@ private fun PersonRow(a: Admin, r: Admin.ARow, last: Boolean) {
     val age = (pr?.d?.get("age") as? Number)?.toInt()
     AdmRowView(pr?.p, if (r.icon != null) r.title else if (pr == null) "\u2026" else pr.p.name + if (age != null) ", $age" else "",
         if (r.icon != null) r.sub else if (pr?.d == null) r.uid else listOf(pr.p.city, pr.p.country).filter { it.isNotEmpty() }.joinToString(", ").ifEmpty { "\u2014" },
-        r.tags, r.note, r.time, r.count, r.countRed, r.icon, last) { if (r.uid.isNotEmpty()) a.openUser(r.uid) }
+        r.tags, r.note, r.time, r.count, r.countRed, r.icon, last, if (r.fid.isNotEmpty()) ({ a.delFeedback(r) }) else null) { if (r.uid.isNotEmpty()) a.openUser(r.uid) }
 }
 /** one row of the Admin lists: a person (avatar, name, flag, city, tags, note) or a history entry (icon) */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun AdmRowView(p: com.flyntro.app.data.Person?, title: String, sub: String, tags: List<Pair<String, String>>, note: String, time: String, count: Int, countRed: Boolean, icon: String?, last: Boolean, onClick: () -> Unit) {
+internal fun AdmRowView(p: com.flyntro.app.data.Person?, title: String, sub: String, tags: List<Pair<String, String>>, note: String, time: String, count: Int, countRed: Boolean, icon: String?, last: Boolean, onDel: (() -> Unit)? = null, onClick: () -> Unit) {
     Column {
         Row(Modifier.fillMaxWidth().tap(onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             if (icon != null) { Ic(icon, 20.dp, Color(0xFF28D3FF)); Spacer(Modifier.width(12.dp)) }
@@ -100,6 +100,7 @@ internal fun AdmRowView(p: com.flyntro.app.data.Person?, title: String, sub: Str
                 if (note.isNotEmpty()) Text(note, style = Ui.sans(12.sp, 400, soft), modifier = Modifier.padding(top = 3.dp))
             }
             if (time.isNotEmpty()) { Spacer(Modifier.width(8.dp)); Text(time, style = Ui.sans(11.5.sp, 400, dimText), modifier = Modifier.align(Alignment.Top).padding(top = 3.dp)) }
+            if (onDel != null) Box(Modifier.align(Alignment.Top).padding(start = 6.dp).size(32.dp).clip(CircleShape).tap(onClick = onDel), contentAlignment = Alignment.Center) { Ic("trash", 16.dp, soft) }
             if (count > 0) {
                 Spacer(Modifier.width(8.dp))
                 Box(Modifier.heightIn(min = 26.dp).widthIn(min = 26.dp).clip(RoundedCornerShape(13.dp)).background(if (countRed) Color(0xFFFF4D6D) else Color(0xFF24364D)).padding(horizontal = 7.dp), contentAlignment = Alignment.Center) {
@@ -123,7 +124,7 @@ internal fun AdmTop(stats: List<String>, tab: String, onTab: (String) -> Unit) {
         }
     }
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        listOf("reports" to "Reports", "verify" to "Verify", "people" to "People", "warned" to "Warned", "closed" to "Closed", "log" to "History").forEach { (k, l) ->
+        listOf("reports" to "Reports", "verify" to "Verify", "people" to "People", "warned" to "Warned", "closed" to "Closed", "feedback" to "Feedback", "log" to "History").forEach { (k, l) ->
             val on = tab == k
             Text(l, style = Ui.sans(13.sp, 600, if (on) Color(0xFF06101D) else Color(0xFFB5C6D8)), modifier = Modifier.clip(RoundedCornerShape(99.dp)).background(if (on) Color(0xFFE8F1FB) else Color(0x08FFFFFF))
                 .border(1.dp, if (on) Color(0xFFE8F1FB) else Color(0x14FFFFFF), RoundedCornerShape(99.dp)).tap { onTab(k) }.padding(horizontal = 13.dp, vertical = 8.dp))
@@ -137,7 +138,7 @@ fun BoxScope.AdminPanel(m: AppModel) {
     AdmPage(a.open, "Admin", true, { a.open = false }) {
         AdmTop(a.stats, a.tab) { a.pickTab(it) }
         if (a.tab == "reports") Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-            Text("Show handled", style = Ui.sans(12.5.sp, 400, soft)); Spacer(Modifier.width(8.dp))
+            Text("Show handled and reported once", style = Ui.sans(12.5.sp, 400, soft)); Spacer(Modifier.width(8.dp))
             Box(Modifier.tap { a.toggleDone() }) { SSwitch(a.showDone) }
         }
         if (a.tab == "people") Field(a.query, { a.search(it) }, "Search a first name or paste a user ID", Modifier.padding(bottom = 12.dp))
@@ -172,7 +173,7 @@ fun BoxScope.AdmUserPanel(m: AppModel) {
                     if (banned) Tag(if (until > 0) "Paused until " + a.fmtWhen(until) else "Closed", if (until > 0) "ylw" else "red") else Tag("Active", "grn")
                     if (d != null && m.isOnline(u.p)) Tag("Online", "grn")
                     if (u.searching) Tag("Searching now", "blu")
-                    if (d?.get("vf") == true) Tag("Verified ✓", "blu")
+                    if (d?.get("vf") == true) Tag("Verified ✓", "blu") else if (d?.get("vr") != null) Tag("Tick in review", "ylw")
                     if (wn > 0) Tag(if (wn > 1) "$wn warnings" else "1 warning", "ylw")
                 }
             }
@@ -289,11 +290,11 @@ fun BoxScope.WarnSheet(m: AppModel) {
         Box(Modifier.fillMaxSize().background(Color(0xAA000000)).eatTouches())
     }
     AnimatedVisibility(a.warnOpen, Modifier.align(Alignment.BottomCenter), enter = slideInVertically(tween(300)) { it }, exit = slideOutVertically(tween(250)) { it }) {
-        WarnBody(a.warnText, a.warnN) { a.ackWarn() }
+        WarnBody(a.warnText, a.warnN, a.warnFlag) { a.ackWarn() }
     }
 }
 @Composable
-internal fun WarnBody(text: String, n: Int, onOk: () -> Unit) {
+internal fun WarnBody(text: String, n: Int, flag: Boolean = false, onOk: () -> Unit) {
     Column(Modifier.widthIn(max = 480.dp).fillMaxWidth().clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(Color(0xFF0B1626))
         .border(1.dp, Color(0x5528D3FF), RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).eatTouches().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 22.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
@@ -303,7 +304,7 @@ internal fun WarnBody(text: String, n: Int, onOk: () -> Unit) {
         Spacer(Modifier.height(6.dp))
         Text(text, style = Ui.sans(14.5.sp, 400, Color(0xFFE8F1FB)).copy(lineHeight = 20.sp), textAlign = TextAlign.Center)
         Spacer(Modifier.height(10.dp))
-        Text((if (n > 1) "This is warning ${n}. " else "") + "If it happens again, your account can be paused or closed.", style = Ui.sans(13.sp, 400, soft).copy(lineHeight = 18.sp), textAlign = TextAlign.Center)
+        Text(if (flag) "If people report you again, your account can be closed." else (if (n > 1) "This is warning ${n}. " else "") + "If it happens again, your account can be paused or closed.", style = Ui.sans(13.sp, 400, soft).copy(lineHeight = 18.sp), textAlign = TextAlign.Center)
         Spacer(Modifier.height(14.dp))
         Box(Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(23.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF28D3FF), Color(0xFF3A6DF0)))).tap { onOk() }, contentAlignment = Alignment.Center) {
             Text("I UNDERSTAND", style = Ui.sans(14.sp, 700, Color(0xFF04121F)).copy(letterSpacing = 1.sp))
@@ -337,6 +338,16 @@ fun BanGate(m: AppModel) {
 private fun AdmVerify(a: Admin, u: Admin.AUser) {
     val r = u.vreq ?: return
     val soft = Color(0xFF8AA0B8)
+    if (r.status == "re") {   // a verified person changed their photos: are the new ones still the same person? (no new selfie)
+        Text("New photos after the blue tick · " + a.m.chatWhen(r.at), style = Ui.sans(13.sp, 600, soft), modifier = Modifier.padding(start = 6.dp, bottom = 8.dp))
+        Text("They had the blue tick and changed their profile photos. The tick is hidden until you decide. Are all the photos still the same person?", style = Ui.sans(13.sp, 400, Color(0xFFCFE0EE)).copy(lineHeight = 18.sp), modifier = Modifier.padding(bottom = 10.dp))
+        AdmPics(u)
+        SGroup(null) {
+            SRow("vcheck", "Approve: give the blue tick back", sub = "The photos are still them", chevron = false) { a.act("vok") }
+            SRow("x", "Refuse", sub = "For example photos of someone else: they must verify again with a selfie", chevron = false, danger = true) { a.act("vno") }
+        }
+        return
+    }
     val self by produceState<android.graphics.Bitmap?>(null, u.uid, r.at) { value = Photos.vadmSelfie(u.uid) }
     Text("Verification selfie · " + a.m.chatWhen(r.at), style = Ui.sans(13.sp, 600, soft), modifier = Modifier.padding(start = 6.dp, bottom = 8.dp))
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -347,6 +358,17 @@ private fun AdmVerify(a: Admin, u: Admin.AUser) {
     }
     Text(com.flyntro.app.data.Poses.list.getOrNull(r.pose)?.let { "Asked: ${it.text}. " }.orEmpty() + "Is it the same person in the selfie and in every profile photo?",
         style = Ui.sans(13.sp, 400, Color(0xFFCFE0EE)).copy(lineHeight = 18.sp), modifier = Modifier.padding(vertical = 10.dp))
+    AdmPics(u)
+    SGroup(null) {
+        SRow("vcheck", "Approve: give the blue tick", sub = "The selfie is deleted", chevron = false) { a.act("vok") }
+        SRow("x", "Refuse", sub = "They see the reason and can try again; the selfie is deleted", chevron = false, danger = true) { a.act("vno") }
+    }
+}
+
+/** all the profile photos of a person (also hidden ones), to compare */
+@Composable
+private fun AdmPics(u: Admin.AUser) {
+    val soft = Color(0xFF8AA0B8)
     if (u.pics.isEmpty()) Text("No profile photos.", style = Ui.sans(12.sp, 400, soft), modifier = Modifier.padding(bottom = 10.dp))
     else Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         val ctx = androidx.compose.ui.platform.LocalContext.current
@@ -360,9 +382,5 @@ private fun AdmVerify(a: Admin, u: Admin.AUser) {
             }
         }
         repeat(4 - u.pics.size) { Spacer(Modifier.weight(1f)) }
-    }
-    SGroup(null) {
-        SRow("vcheck", "Approve: give the blue tick", sub = "The selfie is deleted", chevron = false) { a.act("vok") }
-        SRow("x", "Refuse", sub = "They see the reason and can try again; the selfie is deleted", chevron = false, danger = true) { a.act("vno") }
     }
 }

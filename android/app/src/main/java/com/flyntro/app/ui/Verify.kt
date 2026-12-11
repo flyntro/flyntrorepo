@@ -118,6 +118,12 @@ fun BoxScope.VerifySheet(m: AppModel) {
                         VBtn("DONE") { m.verifyOpen = false }
                     }
                     v == null -> Text("Loading…", style = p, modifier = Modifier.padding(30.dp))
+                    v.status == "re" || (m.meState.value?.get("vr") != null && v.status != "no") -> {   // a verified person changed their photos: the administrator looks again, no new selfie
+                        Box(Modifier.size(52.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0x3328D3FF), Color(0x333A6DF0)))), contentAlignment = Alignment.Center) { Ic("clock", 26.dp, acc) }
+                        Spacer(Modifier.height(10.dp)); Text("Your new photos are in review", style = h4); Spacer(Modifier.height(6.dp))
+                        Text("You changed your profile photos, so your blue tick is hidden until we check that the new photos are still you, usually within a day. You don’t need to take a new selfie.", style = p); Spacer(Modifier.height(16.dp))
+                        VBtn("GOT IT") { m.verifyOpen = false }
+                    }
                     v.status == "pending" -> {
                         Box(Modifier.size(52.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0x3328D3FF), Color(0x333A6DF0)))), contentAlignment = Alignment.Center) { Ic("clock", 26.dp, acc) }
                         Spacer(Modifier.height(10.dp)); Text("Waiting for review", style = h4); Spacer(Modifier.height(6.dp))

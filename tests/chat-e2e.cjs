@@ -80,7 +80,7 @@ async function user(browser, name, gender, lat, lng) {
     await a.fill('#msg', 'Hello from Pristina'); await a.press('#msg', 'Enter');
     await b.waitForFunction(() => [...document.querySelectorAll('#messages .bubble:not(.mine):not(.sys)')].some(e => e.textContent.includes('Hello from Pristina')), null, { timeout: 20000 });
     check(true, 'B sees the message');
-    await a.waitForFunction(() => { const t = document.querySelector('#messages .tkline'); return t && t.textContent === '✓✓' && t.previousElementSibling && t.previousElementSibling.classList.contains('mine') && !document.querySelector('.bubble .tk'); }, null, { timeout: 20000 });
+    await a.waitForFunction(() => { const t = document.querySelector('#messages .tkline'); return t && t.classList.contains('seen') && t.previousElementSibling && t.previousElementSibling.classList.contains('mine') && !document.querySelector('.bubble .tk'); }, null, { timeout: 20000 });
     check(true, 'A sees two ticks (seen)');
     // B replies
     await b.fill('#msg', 'Hi Arta, greetings from London'); await b.press('#msg', 'Enter');

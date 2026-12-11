@@ -40,6 +40,16 @@ await fly();
 check(!(await search()), '10 flights without the blue tick: the search is refused');
 await fetch(`http://127.0.0.1:8080/v1/projects/${PROJECT}/databases/(default)/documents/users/${a.uid}?updateMask.fieldPaths=vf`, { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ fields: { vf: { booleanValue: true } } }) });
 check(await search(), 'verified (blue tick): searching works again');
+// blue tick + new photos (2026-12-11): changing photos must drop vf and set vr = server time; vf/vr cannot be set by the person
+const ud = () => F.doc(a.db, 'users', a.uid);
+check(!(await can(F.updateDoc(ud(), { pics: [3, 0, 0, 0] }))), 'verified: new photos without giving the tick back are refused');
+check(!(await can(F.updateDoc(ud(), { pics: [3, 0, 0, 0], vf: false }))), 'new photos need vr = server time');
+check(!(await can(F.updateDoc(ud(), { vr: F.serverTimestamp() }))), 'vr only together with new photos');
+check(await can(F.updateDoc(ud(), { pics: [3, 0, 0, 0], vf: false, vr: F.serverTimestamp() })), 'new photos: the tick goes into review');
+check(!(await can(F.updateDoc(ud(), { vf: true }))), 'the person cannot give the tick back');
+check(!(await can(F.updateDoc(ud(), { vr: F.deleteField() }))), 'the person cannot end the review');
+check(await can(F.updateDoc(ud(), { pics: [4, 0, 0, 0] })), 'in review: more photo changes are fine');
+check(await search(), 'tick in review: searching still works');
 await F.deleteDoc(F.doc(a.db, 'users', a.uid));
 check(await can(F.deleteDoc(fl(a))), 'Delete account: the count goes after the profile');
 console.log(fails ? fails + ' FAILED' : 'ALL OK'); process.exit(fails ? 1 : 0);

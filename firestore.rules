@@ -37,6 +37,14 @@ service cloud.firestore {
       return d.data.uid == request.auth.uid && !('banned' in d.data);
     }
 
+    function tickOk(n) {
+      return resource == null
+        ? (n.get('vf', false) == false && n.get('vr', null) == null)
+        : ((n.get('vf', false) == resource.data.get('vf', false) && n.get('vr', null) == resource.data.get('vr', null)
+             && (resource.data.get('vf', false) != true || n.get('pics', []) == resource.data.get('pics', [])))
+           || (resource.data.get('vf', false) == true && n.get('vf', false) == false && n.get('vr', null) == request.time
+             && n.get('pics', []) != resource.data.get('pics', [])));
+    }
     // Public profile of every user: first name, age, gender, city and city coordinates, bio, photo, lastSeen
     match /users/{uid} {
       allow read: if signedIn();
@@ -50,8 +58,9 @@ service cloud.firestore {
         && (!('bio' in request.resource.data) || (request.resource.data.bio is string && request.resource.data.bio.size() <= 160))
         // up to 4 profile photos (the photos themselves live on photos.flyntro.com; this is the list of their versions, 0 = empty)
         && (!('pics' in request.resource.data) || (request.resource.data.pics is list && request.resource.data.pics.size() <= 4))
-        // the blue tick (vf = verified profile) is given and taken away only by the administrator
-        && request.resource.data.get('vf', false) == (resource == null ? false : resource.data.get('vf', false));
+        // the blue tick (vf = verified profile) is given only by the administrator; a verified person whose photos change loses it
+        // (vr = when, "in review") until the administrator has looked at the new photos (owner, 2026-12-11)
+        && tickOk(request.resource.data);
       // the administrator can clear a bio or photos, or remove a profile (moderation)
       allow update, delete: if isAdmin();
       allow delete: if isMe(uid);
@@ -60,6 +69,7 @@ service cloud.firestore {
     // FLY flights (owner, 2026-12-11): 10 without the blue tick, then finding people needs a verified profile
     function flightsLeft(uid) {
       return get(/databases/$(database)/documents/users/$(uid)).data.get('vf', false) == true
+        || get(/databases/$(database)/documents/users/$(uid)).data.get('vr', null) != null   // (new photos in review: not asked to verify again)
         || !exists(/databases/$(database)/documents/flights/$(uid))
         || get(/databases/$(database)/documents/flights/$(uid)).data.n < 10;
     }
@@ -185,6 +195,33 @@ service cloud.firestore {
         && request.resource.data.from == request.auth.uid
         && request.resource.data.about is string && request.resource.data.about.size() <= 128
         && request.resource.data.reason in ['spam', 'inappropriate', 'harassment', 'underage', 'other'];
+      allow read, update, delete: if isAdmin();
+    }
+
+    // The first report about someone warns them by itself: the reporter creates flag/{them} = {at} (only once; the
+    // reporter cannot read it). The person reads it and may only set "ack" (they read the warning).
+    match /flag/{uid} {
+      allow get: if isMe(uid) || isAdmin();
+      allow create: if trusted() && request.auth.uid != uid
+        && request.resource.data.keys().hasOnly(['at'])
+        && request.resource.data.at == request.time;
+      allow update: if isMe(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ack'])
+        && request.resource.data.ack == request.time;
+      allow delete: if isAdmin();
+    }
+
+    // Bug reports and feedback from Settings: anyone trusted can send one; only the administrator reads them.
+    match /feedback/{id} {
+      allow create: if trusted()
+        && request.resource.data.keys().hasOnly(['from', 'kind', 'text', 'at', 'v', 'plat', 'name'])
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.kind in ['bug', 'idea', 'other']
+        && request.resource.data.text is string && request.resource.data.text.size() >= 3 && request.resource.data.text.size() <= 1000
+        && request.resource.data.at == request.time
+        && request.resource.data.v is string && request.resource.data.v.size() <= 20
+        && request.resource.data.plat in ['web', 'android']
+        && request.resource.data.name is string && request.resource.data.name.size() <= 40;
       allow read, update, delete: if isAdmin();
     }
 

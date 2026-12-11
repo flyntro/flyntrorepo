@@ -270,7 +270,8 @@ async function notify(req, env, ctx, me, token, to) {
    The person asks for a pose (one of POSES, picked here at random), takes a selfie doing it within 15 minutes, and it waits for the administrator.
    The administrator compares it with the profile photos and decides; the selfie is deleted then (approved or not).
    The tick itself is users/{uid}.vf in Firestore, written by the administrator's app (the database rules let only the administrator set it).
-   Table verif(uid, pose, posed, status 'pose'|'pending'|'ok'|'no', at, type, data, why). */
+   Table verif(uid, pose, posed, status 'pose'|'pending'|'ok'|'no'|'re', at, type, data, why).
+   're' (owner, 2026-12-11): a verified person changed their profile photos, so the administrator looks again (no new selfie unless refused). */
 const POSES = 20, POSE_MS = 15 * 60000, VERIF_PER_DAY = 10;
 let verifOk = false;
 async function verifTable(env) {
@@ -288,6 +289,7 @@ async function verifRoute(req, env, me, mailOk, token) {
   if (await banned(req, token, me)) return json(req, 403, { error: 'Your account is closed' });
   if (req.method === 'POST') {   // a new pose
     if (row && row.status === 'pending') return json(req, 409, { error: 'Your selfie is already waiting for review', ...verifInfo(row) });
+    if (row && row.status === 're') return json(req, 409, { error: 'Your new photos are in review', ...verifInfo(row) });
     if (row && row.status === 'pose' && Date.now() < row.posed + POSE_MS) return json(req, 200, verifInfo(row));   // no new pose while the one given is still valid (owner, 2026-12-11)
     const pics = await env.DB.prepare('SELECT COUNT(*) AS n FROM photos WHERE uid = ?1 AND hidden = 0').bind(me).first();
     if (!pics || !pics.n) return json(req, 400, { error: 'Add a profile photo first' });
@@ -319,7 +321,7 @@ async function verifRoute(req, env, me, mailOk, token) {
 /** the administrator: GET /v1/vadm (waiting selfies), GET /v1/vadm/{uid} (the selfie), PUT /v1/vadm/{uid}/ok|no {why} (decided: the selfie is deleted) */
 async function verifAdmin(req, env, seg) {
   await verifTable(env);
-  if (req.method === 'GET' && seg.length === 2) return json(req, 200, { list: (await env.DB.prepare('SELECT uid, pose, posed, at FROM verif WHERE status = \'pending\' ORDER BY at LIMIT 100').all()).results });
+  if (req.method === 'GET' && seg.length === 2) return json(req, 200, { list: (await env.DB.prepare('SELECT uid, pose, posed, at, status FROM verif WHERE status IN (\'pending\', \'re\') ORDER BY at LIMIT 100').all()).results });
   const uid = seg[2]; if (!uid || uid.length > 128) return json(req, 400, { error: 'bad user' });
   if (req.method === 'GET' && seg.length === 3) {
     const r = await env.DB.prepare('SELECT type, data FROM verif WHERE uid = ?1 AND data IS NOT NULL').bind(uid).first();
@@ -388,7 +390,9 @@ export default {
       const type = imageType(buf); if (!type) return json(req, 415, { error: 'Only JPEG or WebP photos' });
       const old = await env.DB.prepare('SELECT ver FROM photos WHERE uid = ?1 AND slot = ?2').bind(me, slot).first();
       const ver = Date.now();
+      await verifTable(env);
       await env.DB.batch([
+        env.DB.prepare('UPDATE verif SET status = \'re\', at = ?2 WHERE uid = ?1 AND status = \'ok\'').bind(me, ver),   // a verified person changed a photo: look again
         env.DB.prepare('INSERT OR REPLACE INTO photos (uid, slot, ver, type, size, hidden, data) VALUES (?1, ?2, ?3, ?4, ?5, 0, ?6)').bind(me, slot, ver, type, buf.length, buf),
         env.DB.prepare('INSERT INTO ups (uid, day, n) VALUES (?1, ?2, 1) ON CONFLICT (uid, day) DO UPDATE SET n = n + 1').bind(me, day),
         env.DB.prepare('DELETE FROM ups WHERE day < ?1').bind(new Date(Date.now() - 3 * 86400000).toISOString().slice(0, 10))
@@ -441,6 +445,7 @@ export default {
       if (!all && !(slot >= 0 && slot < SLOTS)) return json(req, 400, { error: 'bad slot' });
       const rows = (await (all ? env.DB.prepare('SELECT slot, ver FROM photos WHERE uid = ?1').bind(me) : env.DB.prepare('SELECT slot, ver FROM photos WHERE uid = ?1 AND slot = ?2').bind(me, slot)).all()).results;
       await (all ? env.DB.prepare('DELETE FROM photos WHERE uid = ?1').bind(me) : env.DB.prepare('DELETE FROM photos WHERE uid = ?1 AND slot = ?2').bind(me, slot)).run();
+      if (!all && rows.length) { await verifTable(env); await env.DB.prepare('UPDATE verif SET status = \'re\', at = ?2 WHERE uid = ?1 AND status = \'ok\'').bind(me, Date.now()).run(); }   // a verified person removed a photo: look again
       if (all) { await pushTables(env); await verifTable(env); await env.DB.batch(['DELETE FROM snaps WHERE from_uid = ?1 OR to_uid = ?1', 'DELETE FROM pushsub WHERE uid = ?1', 'DELETE FROM pushpref WHERE uid = ?1', 'DELETE FROM verif WHERE uid = ?1'].map(q => env.DB.prepare(q).bind(me))); }
       ctx.waitUntil(Promise.all(rows.map(r => caches.default.delete(cacheKey(me, r.slot, r.ver)))));
       return json(req, 200, { ok: true });

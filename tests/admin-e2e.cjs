@@ -73,6 +73,12 @@ const shot = (p, n) => SHOT ? p.screenshot({ path: path.join(SHOT, n + '.png') }
     const bora = await user(browser, 'Bora', 'f', 42.46, 21.47);
     const artaUid = await arta.evaluate(() => window.__fb.auth.currentUser.uid);
     await bora.evaluate(uid => window.__fb.addDoc(window.__fb.collection(window.__fb.db, 'reports'), { from: window.__fb.auth.currentUser.uid, about: uid, reason: 'harassment', at: window.__fb.serverTimestamp() }), artaUid);
+    // the first report warns the person by itself (flag/{uid}, owner 2026-12-11)
+    await bora.evaluate(uid => window.__fb.setDoc(window.__fb.doc(window.__fb.db, 'flag', uid), { at: window.__fb.serverTimestamp() }), artaUid);
+    await arta.waitForSelector('#warnSheet.open', { timeout: 15000 });
+    check(/Someone reported your account/.test(await arta.textContent('#warnSheet')) && /can be closed/.test(await arta.textContent('#warnSheet')), 'the first report shows the reported person an automatic warning');
+    await arta.click('#warnOk'); await sleep(600);
+    check(await arta.evaluate(uid => window.__fb.getDoc(window.__fb.doc(window.__fb.db, 'flag', uid)).then(s => !!s.data().ack), artaUid), 'reading it is saved (ack)');
     await arta.click('#btnSettings'); await sleep(400);
     check(!(await arta.$('[data-act="admin"]')), 'a normal user does not see the Admin panel in Settings');
     // notifications group (owner, 2026-12-11): "Show message text" is off by default; turning it on shows the small sheet and tells the Worker
@@ -88,7 +94,13 @@ const shot = (p, n) => SHOT ? p.screenshot({ path: path.join(SHOT, n + '.png') }
     await arta.click('#closeSettings');
     const adm = await user(browser, 'Mendur', 'm', 42.66, 21.17, 'admin@test.dev');
     check(await adm.evaluate(() => window.__fb.auth.currentUser.uid) === ADMIN, 'the administrator is signed in');
+    // only 1 person reported Arta: not in the list yet; a second, different person reports her: now she is
     await adm.click('#btnSettings'); await adm.waitForSelector('[data-act="admin"]', { timeout: 5000 });
+    await adm.click('[data-act="admin"]'); await adm.waitForFunction(() => /No open reports/.test(document.getElementById('adList').innerText), null, { timeout: 15000 });
+    check(true, 'reported by 1 person: not in the admin list (warned by itself)');
+    await adm.evaluate(() => document.getElementById('adminPanel').classList.remove('open'));
+    await adm.evaluate(uid => window.__fb.addDoc(window.__fb.collection(window.__fb.db, 'reports'), { from: window.__fb.auth.currentUser.uid, about: uid, reason: 'spam', at: window.__fb.serverTimestamp() }), artaUid);
+
     check(true, 'the administrator sees "Admin panel" in Settings'); await shot(adm, 'a1-settings');
     await adm.click('[data-act="admin"]');
     await adm.waitForSelector('#adminPanel.open .adrow', { timeout: 15000 });

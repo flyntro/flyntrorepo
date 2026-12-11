@@ -260,7 +260,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         val f = flyer
         if (me == null || f == null || myPlace == null || flightsN == null) { flyWhenReady(); return }   // FLY never falls back to demo profiles
         if (flyLocked) { flyVerify(); return }   // 10 flights without the blue tick: verify first
-        if (me?.get("vf") != true && (flightsN ?: 0) >= FLIGHTS_WARN && !flightsOk) { flyGate(); return }   // 5–9 flights without the blue tick: a reminder
+        if (me?.get("vf") != true && me?.get("vr") == null && (flightsN ?: 0) >= FLIGHTS_WARN && !flightsOk) { flyGate(); return }   // 5–9 flights without the blue tick: a reminder
         flightsOk = false
         // FLY: wait until someone else who fits is searching at the same time. Tap again to stop.
         flyBusy = true; findT0 = System.currentTimeMillis()
@@ -315,7 +315,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         db.collection("flights").document(u).set(mapOf("n" to FieldValue.increment(1), "at" to FieldValue.serverTimestamp()), SetOptions.merge())
     }
     /** after 10 flights without the blue tick the FLY pill becomes VERIFY TO FLY (owner, 2026-12-11) */
-    val flyLocked: Boolean get() = meState.value?.get("vf") != true && meState.value != null && (flightsN ?: 0) >= FLIGHTS_FREE && flightsN != null
+    val flyLocked: Boolean get() = meState.value?.get("vf") != true && meState.value?.get("vr") == null && meState.value != null && (flightsN ?: 0) >= FLIGHTS_FREE && flightsN != null
     private fun flyGate() { flySheet = true }   // 5–9 flights without the blue tick: a reminder
     /** VERIFY TO FLY: the tick may have come since the profile was read, else straight to the verification */
     private fun flyVerify() {
@@ -351,6 +351,19 @@ class AppModel(val act: MainActivity) : WorldUi {
     var pushText by mutableStateOf(prefs.getBoolean("pushtext", false))   // the message text in them: only when both people turned it on
     var pushAllowed by mutableStateOf(true)   // (false: notifications are turned off for Flyntro in Android's settings)
     var pvSheet by mutableStateOf(false)
+    // "Report a problem or send feedback" (Settings): feedback/{id}, read by the administrator in Admin → Feedback (owner, 2026-12-11)
+    var fbOpen by mutableStateOf(false); var fbKind by mutableStateOf(""); var fbText by mutableStateOf(""); var fbBusy by mutableStateOf(false)
+    fun openFeedback() { fbKind = ""; fbText = ""; fbBusy = false; fbOpen = true }
+    fun sendFeedback() {
+        val t = fbText.trim().take(1000)
+        val u = uid ?: return
+        if (fbKind.isEmpty() || t.length < 3 || fbBusy) return
+        fbBusy = true
+        db.collection("feedback").add(hashMapOf("from" to u, "kind" to fbKind, "text" to t, "at" to FieldValue.serverTimestamp(),
+            "v" to BuildConfig.VERSION_NAME.take(20), "plat" to "android", "name" to ((me?.get("name") as? String) ?: "").take(40)))
+            .addOnSuccessListener { fbBusy = false; fbOpen = false; toast("check", "Thank you! The Flyntro team got your message.", 3000) }
+            .addOnFailureListener { fbBusy = false; toast("x", "Could not send it. Check your connection and try again.", 3500) }
+    }
     var km by mutableStateOf(prefs.getBoolean("km", false))
     var cities by mutableStateOf(!prefs.getBoolean("nocities", false))
     var fullscreen by mutableStateOf(act.isFullscreen())
@@ -611,6 +624,7 @@ class AppModel(val act: MainActivity) : WorldUi {
             // the profile and the chats load while the location is being found (its lock screen shows when it is needed; FLY waits for both)
             requireVerified()   // the app stays locked until an email/password account has confirmed its email (the database rules require it too)
             if (admin.watch()) return@launch   // closed or paused by the administrator: only the lock screen (BanGate)
+            admin.watchFlag()   // (someone reported me: a warning)
             if (claimDevice() == "taken") { devGate = true; return@launch }   // one account per device
             launch { loadFlights() }
             val snap = try { db.collection("users").document(uid!!).get().await() } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
@@ -968,6 +982,8 @@ class AppModel(val act: MainActivity) : WorldUi {
     private fun reportReal(p: Person, reason: String) {
         if (me == null || !p.real) return
         db.collection("reports").add(hashMapOf("from" to uid, "about" to p.uid, "reason" to reason, "at" to FieldValue.serverTimestamp()))
+        // the first report sends them an automatic warning (flag/{uid}, made once); the administrator sees a person once 2 different people reported them (owner, 2026-12-11)
+        db.collection("flag").document(p.uid).set(mapOf("at" to FieldValue.serverTimestamp())).addOnFailureListener { }   // (refused when it exists already: they were warned)
     }
 
     // ---------- profile ----------
@@ -981,9 +997,16 @@ class AppModel(val act: MainActivity) : WorldUi {
     val picBusy: SnapshotStateList<Boolean> = mutableStateListOf(false, false, false, false)
     var picErr by mutableStateOf("")
     var gallery by mutableStateOf<Person?>(null)
+    /** a verified profile whose photos change: the tick is hidden (vr = in review) until the administrator has looked at the new photos (owner, 2026-12-11) */
+    private fun tickPatch(next: List<Long>): Map<String, Any> =
+        if (me?.get("vf") == true && next != Photos.picsOf(me?.get("pics"))) mapOf("vf" to false, "vr" to FieldValue.serverTimestamp()) else emptyMap()
+    private fun tickApplied(patch: Map<String, Any>, n: HashMap<String, Any?>) {
+        if (patch.containsKey("vr")) { n["vf"] = false; n["vr"] = Timestamp.now(); toast("vcheck", "New photos: your blue tick is in review", 3200) }
+    }
     private suspend fun savePics() {
         val m = me ?: return
-        try { db.collection("users").document(uid!!).update("pics", myPics.toList()).await(); val n = HashMap(m); n["pics"] = myPics.toList(); me = n; meState.value = n } catch (e: CancellationException) { throw e } catch (e: Exception) { }
+        val tp = tickPatch(myPics.toList())
+        try { db.collection("users").document(uid!!).update(mapOf<String, Any>("pics" to myPics.toList()) + tp).await(); val n = HashMap(m); n["pics"] = myPics.toList(); tickApplied(tp, n); me = n; meState.value = n } catch (e: CancellationException) { throw e } catch (e: Exception) { }
     }
     // ---------- the blue tick (owner, 2026-12-11): a random pose, a selfie doing it, the administrator compares it with the profile photos ----------
     var verifyOpen by mutableStateOf(false); var verif by mutableStateOf<Photos.Verif?>(null); var verifBusy by mutableStateOf(false); var verifErr by mutableStateOf("")
@@ -993,7 +1016,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         scope.launch {
             val v = Photos.verif("GET"); verif = v; verifErr = v.err
             if (v.status == "ok" && me?.get("vf") != true) {   // just approved? (the profile on this phone is older)
-                try { val s = db.collection("users").document(uid!!).get(Source.SERVER).await(); if (s.getBoolean("vf") == true) me?.let { me = HashMap(it).also { m -> m["vf"] = true }; meState.value = me } } catch (e: CancellationException) { throw e } catch (e: Exception) { }
+                try { val s = db.collection("users").document(uid!!).get(Source.SERVER).await(); if (s.exists()) me?.let { me = HashMap(it).also { m -> m["vf"] = s.getBoolean("vf") == true; m["vr"] = s.get("vr") }; meState.value = me } } catch (e: CancellationException) { throw e } catch (e: Exception) { }
             }
         }
     }
@@ -1048,9 +1071,10 @@ class AppModel(val act: MainActivity) : WorldUi {
             "country" to c.country, "lat" to Math.round(c.lat * 100) / 100.0, "lng" to Math.round(c.lng * 100) / 100.0,
             "photo" to (auth.currentUser?.photoUrl?.toString() ?: ""), "pics" to myPics.toList(), "lastSeen" to FieldValue.serverTimestamp(), "updatedAt" to FieldValue.serverTimestamp())
         if (profileFirst) data["accepted"] = mapOf("terms" to LEGAL_VERSION, "age18" to true, "at" to java.time.Instant.now().toString(), "app" to "android")
+        val tp = tickPatch(myPics.toList()); data.putAll(tp)
         return try {
             db.collection("users").document(uid!!).set(data, SetOptions.merge()).await()
-            val m = HashMap(me ?: emptyMap()); m.putAll(data); m["lastSeen"] = Timestamp.now(); applyMe(m)
+            val m = HashMap(me ?: emptyMap()); m.putAll(data); m["lastSeen"] = Timestamp.now(); tickApplied(tp, m); applyMe(m)
             profileOpen = false; startRealtime(); sessionName = name
             toast("check", "Profile saved", 2400); null
         } catch (e: Exception) { "Could not save. Check your connection and try again." }

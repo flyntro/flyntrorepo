@@ -30,6 +30,7 @@ object Icons {
         "ban" to listOf(El(c(12.0, 12.0, 9.0)), El("M5.6 5.6l12.8 12.8")),
         "share" to listOf(El(c(18.0, 5.0, 3.0)), El(c(6.0, 12.0, 3.0)), El(c(18.0, 19.0, 3.0)), El("M8.6 13.5l6.8 4M15.4 6.5l-6.8 4")),
         "star" to listOf(El("M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z")),
+        "bug" to listOf(El("M8.5 9a3.5 3.5 0 0 1 7 0v6a3.5 3.5 0 0 1-7 0zM12 10v8.5M3.5 13h5M15.5 13h5M5 7.5l3.5 2.2M19 7.5l-3.5 2.2M5 19l3.5-2M19 19l-3.5-2M9.5 4.5l1.3 1.8M14.5 4.5l-1.3 1.8")),
         "help" to listOf(El(c(12.0, 12.0, 9.0)), El("M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01")),
         "mail" to listOf(El("M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"), El("M3 7l9 6 9-6")),
         "vcheck" to listOf(El("M12 2.5l2.3 1.7 2.9-.2.9 2.7 2.4 1.6-.9 2.7.9 2.7-2.4 1.6-.9 2.7-2.9-.2L12 21.5l-2.3-1.7-2.9.2-.9-2.7-2.4-1.6.9-2.7-.9-2.7 2.4-1.6.9-2.7 2.9.2z"), El("M8.6 12.2l2.4 2.4 4.4-4.6")),
@@ -82,6 +83,7 @@ object Icons {
 
 @Composable
 fun Ic(name: String, size: Dp = 18.dp, color: Color = Color.Unspecified, modifier: Modifier = Modifier) {
+    if (name == "vcheck") { VTick(size, modifier); return }   // the blue tick everywhere (owner, 2026-12-11)
     val els = remember(name) { (Icons.map[name] ?: emptyList()).map { Triple(Icons.path(it.d).asComposePath(), it.fill, it.filled) } }
     val col = if (color == Color.Unspecified) Ui.text else color
     Canvas(modifier.size(size)) {
