@@ -55,7 +55,7 @@ async function makeClient(name, opts = {}) {
     ${flyBlock}
     function flyTo(t) { env.flew(t); S.mode = 'flying'; }
     ${rtBlock}
-    return { fly, stopSearch, restartSearch, get finding() { return finding; }, setMe: d => { me = Object.assign({ uid: SESSION.uid }, d); },
+    return { fly, stopSearch, restartSearch, get finding() { return finding; }, setMe: d => { me = Object.assign({ uid: SESSION.uid }, d); flightsN = 0; },
       listenChats, realChats, stopChats: () => { if (unsubChats) unsubChats(); unsubChats = null; } };`;
   const c = new Function('env', src)(env);
   c.name = name; c.uid = uid; c.env = env; c.db = db; c.app = app;

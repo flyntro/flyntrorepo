@@ -107,6 +107,7 @@ const shot = (p, n) => SHOT ? p.screenshot({ path: path.join(SHOT, n + '.png') }
     await bora.click('#vStart'); await bora.waitForSelector('#vBody .vpose', { timeout: 10000 }); await sleep(400);
     const pose = await bora.innerText('#vBody .vpose');
     check(pose.length > 10 && /Time left: 1[45]:/.test(await bora.innerText('#vLeft')), 'a random pose with 15 minutes: "' + pose + '"'); await shot(bora, 'v2-pose');
+    check(!(await bora.$('#vNew')) && !/another pose/i.test(await bora.innerText('#vBody')), 'no "Give me another pose" button');
     const jpg = Buffer.from((await bora.evaluate(() => { const c = document.createElement('canvas'); c.width = 300; c.height = 400; const g = c.getContext('2d'); g.fillStyle = '#c96'; g.fillRect(0, 0, 300, 400); return c.toDataURL('image/jpeg', 0.8); })).split(',')[1], 'base64');
     await bora.setInputFiles('#vFile', { name: 'selfie.jpg', mimeType: 'image/jpeg', buffer: jpg });
     await bora.waitForFunction(() => /Waiting for review/.test(document.getElementById('vBody').innerText), null, { timeout: 15000 }); await sleep(300);
@@ -114,6 +115,25 @@ const shot = (p, n) => SHOT ? p.screenshot({ path: path.join(SHOT, n + '.png') }
     await bora.click('#vClose'); await bora.click('#closeSettings');
     const self = await bora.evaluate(async () => { try { await window.__fb.setDoc(window.__fb.doc(window.__fb.db, 'users', window.__fb.auth.currentUser.uid), { vf: true }, { merge: true }); return true; } catch (e) { return false; } });
     check(!self, 'nobody can give themselves the tick');
+
+    // FLY flights: 10 without the blue tick (a warning from the 5th, then FLY stops)
+    const setFlights = n => fetch(`http://127.0.0.1:8080/v1/projects/demo-flyntro/databases/(default)/documents/flights/${boraUid}`, { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ fields: { n: { integerValue: String(n) } } }) });
+    const flyTap = async n => {
+      await setFlights(n); await bora.reload(); await bora.waitForFunction(() => document.getElementById('overlay').classList.contains('hide'), null, { timeout: 60000 });
+      await bora.waitForFunction(() => window.__T && window.__T.me, null, { timeout: 60000 }); await sleep(800);
+      await bora.click('#flyBtn'); await bora.waitForSelector('#flySheet.open', { timeout: 10000 }); await sleep(450);
+    };
+    await flyTap(5);
+    check(/5 flights left/.test(await bora.innerText('#flsTitle')) && /For safety, verification is required/.test(await bora.innerText('#flySheet')) && (await bora.$$('#flsDots i.on')).length === 5, 'after 5 flights FLY warns: "5 flights left", verification is required'); await shot(bora, 'v3b-flights-5');
+    await bora.click('#flsLater'); await sleep(600);
+    check(await bora.evaluate(() => document.getElementById('flyBtn').classList.contains('busy')), '"Not now, fly" still searches'); await bora.click('#flyBtn'); await sleep(400);
+    await flyTap(10);
+    check(/Verify your profile to find people/.test(await bora.innerText('#flsTitle')), 'after 10 flights FLY stops until the profile is verified'); await shot(bora, 'v3c-flights-10');
+    await bora.click('#flsLater'); await sleep(600);
+    check(!(await bora.evaluate(() => document.getElementById('flyBtn').classList.contains('busy'))), '"Not now" does not search');
+    await bora.click('#flyBtn'); await bora.waitForSelector('#flySheet.open', { timeout: 10000 }); await bora.click('#flsVerify');
+    await bora.waitForFunction(() => /Waiting for review/.test(document.getElementById('vBody').innerText), null, { timeout: 15000 });
+    check(true, 'VERIFY MY PROFILE opens the verification (waiting for review)'); await bora.click('#vClose');
 
     const adm = await user(browser, 'Mendur', 'm', 42.66, 21.17, 'admin@test.dev');
     await adm.click('#btnSettings'); await adm.waitForSelector('[data-act="admin"]', { timeout: 5000 }); await adm.click('[data-act="admin"]');
@@ -132,8 +152,11 @@ const shot = (p, n) => SHOT ? p.screenshot({ path: path.join(SHOT, n + '.png') }
     await bora.waitForFunction(() => document.getElementById('overlay').classList.contains('hide'), null, { timeout: 60000 });
     await bora.click('#btnSettings'); await bora.waitForSelector('#stBody .stp .vtick', { timeout: 5000 });
     check(/You have the blue tick/.test(await bora.innerText('[data-act="verify"]')), 'Bora sees the tick next to her name in Settings'); await sleep(400); await shot(bora, 'v6-verified');
-    await bora.click('#stBody .stp .nm'); await bora.waitForSelector('#galName .vtick', { timeout: 5000 });
-    check(true, 'and on her profile as others see it'); await sleep(500); await shot(bora, 'v7-profile');
+    await bora.click('#stBody .stp .nm'); await bora.waitForSelector('#galVf:not([hidden]) .vtick', { timeout: 5000 });
+    check(/Verified/.test(await bora.innerText('#galVf')) && !(await bora.$('#galName .vtick')), 'and on her profile as others see it: "✓ Verified" at the bottom'); await sleep(500); await shot(bora, 'v7-profile');
+    await bora.click('#galClose'); await bora.click('#closeSettings').catch(() => {}); await sleep(400);
+    await bora.click('#flyBtn'); await sleep(1500);
+    check(!(await bora.$('#flySheet.open')) && await bora.evaluate(() => document.getElementById('flyBtn').classList.contains('busy')), 'verified: FLY searches again after 10 flights'); await bora.click('#flyBtn');
     for (const p of [bora, adm]) { const e = p.errs.filter(x => !/40[134]|409|429/.test(x)); check(!e.length, 'no page errors ' + e.slice(0, 3).join(' | ')); }
   } catch (e) { check(false, 'error: ' + (e && e.stack || e)); }
   await browser.close(); srv.close();

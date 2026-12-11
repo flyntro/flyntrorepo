@@ -258,7 +258,9 @@ class AppModel(val act: MainActivity) : WorldUi {
         if (searching() || flyWaitJob != null) { stopSearch(); stopFlyWait(); if (!test) { setStatus("globe", "Tap FLY to meet someone new"); toast("search", "Search stopped", 1800); return } }
         if (test) { val t = pickDemo(); if (t == null) { toast("search", "No demo profile fits your filters.", 3200); return }; flyTo(t); return }   // TEST button only: demo profiles
         val f = flyer
-        if (me == null || f == null || myPlace == null) { flyWhenReady(); return }   // FLY never falls back to demo profiles
+        if (me == null || f == null || myPlace == null || flightsN == null) { flyWhenReady(); return }   // FLY never falls back to demo profiles
+        if (me?.get("vf") != true && (flightsN ?: 0) >= FLIGHTS_WARN && !flightsOk) { flyGate(); return }   // 5+ flights without the blue tick: warn; 10: stop
+        flightsOk = false
         // FLY: wait until someone else who fits is searching at the same time. Tap again to stop.
         flyBusy = true; findT0 = System.currentTimeMillis()
         setStatus("search", "Looking for someone who is searching right now…")
@@ -278,7 +280,7 @@ class AppModel(val act: MainActivity) : WorldUi {
                 val why = when {
                     gateOn || mailGate || devGate -> ""
                     myPlace == null -> "Finding your location…"
-                    me == null -> if (rtRetryJob != null) "No connection. Trying again…" else "Loading your profile…"
+                    me == null || flightsN == null -> if (rtRetryJob != null) "No connection. Trying again…" else "Loading your profile…"
                     else -> null
                 } ?: break
                 if (why.isNotEmpty() && why != said) { setStatus("search", why); said = why }
@@ -290,11 +292,38 @@ class AppModel(val act: MainActivity) : WorldUi {
     }
     /** paired through FLY: fly to them (if a demo flight is already on its way, the chat waits in Chats) */
     private fun paired(o: String, card: Map<*, *>?) {
-        store?.addRecent(o)
+        store?.addRecent(o); countFlight()
         val go = { p: Person? -> if (p != null && world.mode != "searching" && world.mode != "flying") flyTo(p) }
         if (card != null && ChatDoc.validCard(card)) { upsertReal(o, card.entries.associate { it.key.toString() to it.value } + ("vf" to (realById[o]?.vf == true))); go(realById[o]) }   // (the tick never comes from a card: only from the profile)
         else scope.launch { go(loadProfile(o, null)) }
     }
+
+    // ---------- FLY flights (owner, 2026-12-11): 10 without the blue tick; after the 5th a warning, after the 10th finding people needs a verified profile.
+    // flights/{uid}.n counts the FLY flights (TEST flights don't count); the database rules refuse a search (queue) at 10 without users.vf.
+    val FLIGHTS_FREE = 10; val FLIGHTS_WARN = 5
+    var flightsN by mutableStateOf<Int?>(null)
+    var flySheet by mutableStateOf(false)
+    private var flightsOk = false
+    private suspend fun loadFlights() {
+        flightsN = try { (db.collection("flights").document(uid!!).get().await().getLong("n") ?: 0L).toInt() }
+            catch (e: CancellationException) { throw e } catch (e: Exception) { flightsN ?: 0 }   // (the rules still check it)
+    }
+    private fun countFlight() {
+        val u = uid ?: return
+        flightsN = (flightsN ?: 0) + 1
+        db.collection("flights").document(u).set(mapOf("n" to FieldValue.increment(1), "at" to FieldValue.serverTimestamp()), SetOptions.merge())
+    }
+    private fun flyGate() {
+        scope.launch {
+            if ((flightsN ?: 0) >= FLIGHTS_FREE) try {   // the tick may have come since the profile was read
+                val s = db.collection("users").document(uid!!).get(Source.SERVER).await()
+                if (s.getBoolean("vf") == true) { me?.let { me = HashMap(it).also { m -> m["vf"] = true }; meState.value = me }; fly(false); return@launch }
+            } catch (e: CancellationException) { throw e } catch (e: Exception) { }
+            flySheet = true
+        }
+    }
+    fun flySheetLater() { val go = (flightsN ?: 0) < FLIGHTS_FREE; flySheet = false; if (go) { flightsOk = true; fly(false) } }
+    fun flySheetVerify() { flySheet = false; openVerify() }
 
     fun flyAgain() { val a = active; if (a != null && a.demo) { closeChat(false); fly(true) } else { closeChat(); if (!searching()) fly(false) } }
 
@@ -578,6 +607,7 @@ class AppModel(val act: MainActivity) : WorldUi {
             requireVerified()   // the app stays locked until an email/password account has confirmed its email (the database rules require it too)
             if (admin.watch()) return@launch   // closed or paused by the administrator: only the lock screen (BanGate)
             if (claimDevice() == "taken") { devGate = true; return@launch }   // one account per device
+            launch { loadFlights() }
             val snap = try { db.collection("users").document(uid!!).get().await() } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
             // never show "create your profile" because of a network error (or an old copy on this phone that says there is none)
             if (snap == null || (!snap.exists() && snap.metadata.isFromCache)) { rtRetry("Your profile could not load. Check your connection."); return@launch }
@@ -1219,7 +1249,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         if (Clock.now() - (u.metadata?.lastSignInTimestamp ?: 0L) > 270_000L) return "For safety, log out, log in again, then delete your account."
         return try {
             stopSearch(); Photos.deleteAll()
-            for (c in listOf("queue", "users", "priv", "grace")) try { db.collection(c).document(u.uid).delete().await() } catch (e: Exception) { }
+            for (c in listOf("queue", "users", "flights", "priv", "grace")) try { db.collection(c).document(u.uid).delete().await() } catch (e: Exception) { }
             prefs.edit().remove("grace_${u.uid}").apply()
             u.delete().await(); store?.wipe(); Places.forgetCell(act); act.restart(); null
         } catch (e: Exception) { authErr(e) }

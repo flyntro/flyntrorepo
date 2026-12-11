@@ -288,6 +288,7 @@ async function verifRoute(req, env, me, mailOk, token) {
   if (await banned(req, token, me)) return json(req, 403, { error: 'Your account is closed' });
   if (req.method === 'POST') {   // a new pose
     if (row && row.status === 'pending') return json(req, 409, { error: 'Your selfie is already waiting for review', ...verifInfo(row) });
+    if (row && row.status === 'pose' && Date.now() < row.posed + POSE_MS) return json(req, 200, verifInfo(row));   // no new pose while the one given is still valid (owner, 2026-12-11)
     const pics = await env.DB.prepare('SELECT COUNT(*) AS n FROM photos WHERE uid = ?1 AND hidden = 0').bind(me).first();
     if (!pics || !pics.n) return json(req, 400, { error: 'Add a profile photo first' });
     const day = 'v' + new Date().toISOString().slice(0, 10);

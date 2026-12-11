@@ -141,7 +141,6 @@ fun BoxScope.VerifySheet(m: AppModel) {
                         Spacer(Modifier.height(14.dp))
                         VBtn(if (m.verifBusy) "Sending…" else "TAKE THE SELFIE", "camera", !m.verifBusy) { m.verifShot() }
                         if (m.verifErr.isNotEmpty()) Text(m.verifErr, style = Ui.sans(13.sp, 400, Color(0xFFFFB3B3)), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
-                        Text("Give me another pose", style = Ui.sans(13.sp, 600, grey), modifier = Modifier.padding(top = 12.dp).tap { m.verifStart() }.padding(6.dp))
                     }
                     else -> {
                         VTick(64.dp, Modifier.padding(top = 6.dp, bottom = 8.dp))

@@ -24,7 +24,7 @@
 </script>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261211203926';
+window.APP_VERSION='20261211213052';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -187,7 +187,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 #graceSheet .sh{text-align:left}#graceSheet h4,#graceSheet .ico{text-align:center}.gl{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:#c5d3e2;line-height:1.4;margin:0 0 10px}.gl>svg{flex:none;width:18px;height:18px;color:#5fe3ff;margin-top:1px}.gl a{color:#5fe3ff}.gmsg{min-height:0;text-align:center;color:#9fe6b0!important;margin:0!important}.lsheet .ok:disabled{opacity:.45;filter:grayscale(.4)}
 .lsheet h4{font:800 17px Manrope,sans-serif;margin:0 0 4px}.lsheet p{font-size:13px;color:#8aa0b8;margin:0 0 14px;line-height:1.4}
 .lsheet .r{display:flex;justify-content:space-between;align-items:center;padding:9px 0;font-size:13.5px;border-top:1px solid #ffffff0a;gap:10px}.lsheet .r span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ldots{display:flex;gap:5px;flex:none}.ldots i{width:9px;height:9px;border-radius:50%;background:#24364d}.ldots i.on{background:#28d3ff}
+.ldots{display:flex;gap:5px;flex:none}.fdots i.on{background:#ffb648}.lsheet .flsafe{color:#e8f1fb;font-weight:600;margin:12px 0 0}.flater{display:block;width:100%;margin-top:8px;background:none;border:0;color:#8aa0b8;font:600 13px "DM Sans",sans-serif;padding:8px}.ldots i{width:9px;height:9px;border-radius:50%;background:#24364d}.ldots i.on{background:#28d3ff}
 .lsheet .ok{margin-top:12px;width:100%;height:46px;border-radius:23px;border:0;background:linear-gradient(90deg,#28d3ff,#3a6df0);color:#04121f;font:700 14px "DM Sans",sans-serif;letter-spacing:1px}
 
 .rbox{width:100%;max-width:380px;background:#0a1a2c;border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:10px}
@@ -302,7 +302,9 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .gal .gnav.l{left:0}.gal .gnav.r{right:0}
 .gal .gname{position:absolute;left:18px;right:18px;top:calc(56px + env(safe-area-inset-top));z-index:2;pointer-events:none;font:800 76px/.92 Manrope,sans-serif;letter-spacing:-2px;text-transform:uppercase;color:#f4f8fc;overflow-wrap:anywhere;text-shadow:0 2px 24px #0006}
 .gal .gname small{display:block;font:600 13px "DM Sans",sans-serif;letter-spacing:4px;margin-top:12px;color:#5fe3ff;text-shadow:none}
-.gal .gcnt{position:absolute;right:16px;z-index:2;bottom:calc(100% + 12px);display:flex;align-items:center;gap:6px;padding:6px 11px;border-radius:99px;background:#0b1626cc;border:1px solid #ffffff22;font:600 12px "DM Sans",sans-serif;color:#e8f1fb;pointer-events:none}
+.gal .gtop{display:flex;align-items:center;gap:10px;margin-bottom:12px}.gal .gtop:has(> :not([hidden])){min-height:30px}.gal .gtop:not(:has(> :not([hidden]))){display:none}
+.gal .gvf{display:flex;align-items:center;gap:6px;padding:5px 12px 5px 7px;border-radius:99px;background:#0b1626cc;border:1px solid #1d9bf055;font:600 13px "DM Sans",sans-serif;color:#e8f1fb;pointer-events:none}.gal .gvf .vtick{width:18px;height:18px;margin:0}
+.gal .gcnt{margin-left:auto;display:flex;align-items:center;gap:6px;padding:6px 11px;border-radius:99px;background:#0b1626cc;border:1px solid #ffffff22;font:600 12px "DM Sans",sans-serif;color:#e8f1fb;pointer-events:none}
 .gal .gcnt svg{width:14px;height:14px;color:#5fe3ff}
 .gal .gbot{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:0 18px calc(20px + env(safe-area-inset-bottom))}
 .gal .gbio{margin:0 0 10px;color:#dceaf8;font-size:14px;line-height:1.45}
@@ -571,7 +573,7 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active,.tes
   <div class="err" id="fErr" style="color:#ff9d9d;font-size:12.5px;min-height:16px;text-align:center"></div>
   <div class="row"><button class="btn" id="fReset" type="button">Reset</button><button class="btn primary" id="fSave" type="button">Save</button></div>
 </div></div>
-<div class="gal" id="gal"><div class="gimg" id="galImg"><button class="gnav l" id="galPrev" aria-label="Previous photo"></button><button class="gnav r" id="galNext" aria-label="Next photo"></button></div><div class="gshade"></div><button class="x gx" id="galClose" title="Close"><i data-i="x"></i></button><div class="gname" id="galName"></div><div class="gbot"><div class="gcnt" id="galCnt" hidden></div><p class="gbio" id="galBio"></p><div id="galLines"></div><div class="gacts" id="galActs" hidden><button class="gadd" id="galAdd" type="button"></button><button class="grep" id="galRep" type="button" title="Report and block"><i data-i="flag"></i></button></div><button class="gunf" id="galUnf" hidden>Unfriend</button></div></div>
+<div class="gal" id="gal"><div class="gimg" id="galImg"><button class="gnav l" id="galPrev" aria-label="Previous photo"></button><button class="gnav r" id="galNext" aria-label="Next photo"></button></div><div class="gshade"></div><button class="x gx" id="galClose" title="Close"><i data-i="x"></i></button><div class="gname" id="galName"></div><div class="gbot"><div class="gtop"><div class="gvf" id="galVf" hidden></div><div class="gcnt" id="galCnt" hidden></div></div><p class="gbio" id="galBio"></p><div id="galLines"></div><div class="gacts" id="galActs" hidden><button class="gadd" id="galAdd" type="button"></button><button class="grep" id="galRep" type="button" title="Report and block"><i data-i="flag"></i></button></div><button class="gunf" id="galUnf" hidden>Unfriend</button></div></div>
 <div class="gview" id="gview"><div class="gvimg" id="gvImg"></div><div class="gvtop"><span class="gvcnt" id="gvCnt"></span></div><button class="x" id="gvClose" title="Close"><i data-i="x"></i></button><div class="gvdots" id="gvDots"></div></div>
 <div class="lsheet" id="pvSheet"><div class="sh"><div class="grab"></div><div class="ico"><i data-i="bell"></i></div><h4>Message text in notifications</h4><p>Your notifications can now show what people write to you, without opening Flyntro.</p><p><b>It works only when the other person turned it on too.</b> If they keep it off, you both just see “<i>Name</i> sent you a message”. Anyone can see notifications on a locked screen, so turn it off if others use your phone.</p><button class="ok" id="pvOk" type="button">GOT IT</button></div></div>
 <div class="lsheet" id="vSheet"><div class="sh vsh"><div class="grab"></div><div id="vBody"></div><input type="file" id="vFile" accept="image/*" capture="user" hidden></div></div>
@@ -582,6 +584,7 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active,.tes
   <div class="gl"><i data-i="help"></i><span>No email? Check your spam folder, or <a href="#" id="gResend">send it again</a>.</span></div>
   <p id="gMsg" class="gmsg"></p>
   <button class="ok" id="gOk" type="button" disabled>GOT IT</button></div></div>
+<div class="lsheet" id="flySheet"><div class="sh"><div class="grab"></div><div class="ico"><i data-i="vcheck"></i></div><h4 id="flsTitle"></h4><p id="flsText"></p><div class="r"><span>Flights</span><b class="ldots fdots" id="flsDots"></b></div><p class="flsafe">For safety, verification is required.</p><button class="ok" id="flsVerify" type="button">VERIFY MY PROFILE</button><button class="flater" id="flsLater" type="button">Not now</button></div></div>
 <div class="lsheet" id="lockSheet"><div class="sh"><div class="grab"></div><div class="ico"><i data-i="camera"></i></div><h4>Photos are locked for now</h4><p id="lsText"></p><div class="r"><span>You</span><b class="ldots" id="lsMe"></b></div><div class="r"><span id="lsName"></span><b class="ldots" id="lsThem"></b></div><button class="ok" id="lsOk" type="button">GOT IT</button></div></div>
 <div class="rmodal" id="smodal"><div class="rbox">
   <h3>Send a photo</h3>
@@ -810,7 +813,7 @@ const Auth = {
       const f = await fbInit(); const u = f.auth.currentUser;
       // Firebase deletes an account only within 5 minutes of signing in: check that first, so nothing is removed when the account itself cannot be
       if (u && nowMs() - (Date.parse(u.metadata && u.metadata.lastSignInTime || '') || 0) > 270000) throw { code: 'auth/requires-recent-login' };
-      if (u) { await deleteAllPics(); for (const c of ['queue', 'users', 'priv', 'grace']) { try { await f.deleteDoc(f.doc(f.db, c, u.uid)); } catch (e) {} } await f.deleteUser(u); }
+      if (u) { await deleteAllPics(); for (const c of ['queue', 'users', 'flights', 'priv', 'grace']) { try { await f.deleteDoc(f.doc(f.db, c, u.uid)); } catch (e) {} } await f.deleteUser(u); }
     }
     else { const db = LS.get('flyntro_accounts', {}); delete db[SESSION.email.toLowerCase()]; LS.set('flyntro_accounts', db); }
     LS.del('worldfly_v05_' + SESSION.uid); LS.del('flyntro_grace_' + SESSION.uid); LS.del('flyntro_session'); LS.del('flyntro_geocell');
@@ -1066,8 +1069,9 @@ function openGallery(p) {
   const n = String(p.name || '').trim(), L = Math.max(1, n.length);
   $('galName').style.fontSize = Math.round(Math.max(38, Math.min(76, 330 / (L * 0.66)))) + 'px';
   const sub = [p.age, String(p.country || '').toUpperCase()]; if (!galMine(p)) sub.push(isOnline(p) ? 'ONLINE' : 'OFFLINE');
-  $('galName').innerHTML = esc(n) + (p.vf ? vTick() : '') + '<small>' + esc(sub.filter(Boolean).join(' · ')) + '</small>';
+  $('galName').innerHTML = esc(n) + '<small>' + esc(sub.filter(Boolean).join(' · ')) + '</small>';
   $('galBio').textContent = p.bio || ''; $('galBio').hidden = !p.bio;
+  $('galVf').hidden = !p.vf; if (p.vf) $('galVf').innerHTML = vTick() + 'Verified';   // bottom left, next to "1 of 4" (owner, 2026-12-11)
   galPaintActs(); galLines();
   if (p.lat != null) zoneOf(p.lat, p.lng).then(z => { if (galP === p && z) { galZone = z; galLines(); } });
   clearInterval(galT); galT = setInterval(() => { if (galP) galLines(); else clearInterval(galT); }, 15000);
@@ -1829,7 +1833,7 @@ function endSession(fs) {   // leave the queue, close everything that is still o
 function paired(fs, uid, card) {
   if (fs.pair) return; fs.pair = uid;
   endSession(fs); stopSearch();
-  addRecent(uid);
+  addRecent(uid); countFlight();
   const go = p => { if (p && S.mode !== 'searching' && S.mode !== 'flying') flyTo(p); };   // (if a demo flight is already on its way, the chat waits in Chats)
   if (validCard(card)) { upsertReal(uid, Object.assign({}, card, { vf: (realById.get(uid) || {}).vf === true })); go(realById.get(uid)); }   // (the tick never comes from a card: only from the profile)
   else loadProfile(uid).then(go);
@@ -1876,12 +1880,38 @@ function flyWhenReady() {
   busyFlyBtn();
   let said = '';
   const tick = () => {
-    const why = gateOpen || !$('mailGate').hidden || !$('devGate').hidden ? '' : !myLoc ? 'Finding your location…' : !(me && fb) ? (rtGo ? 'No connection. Trying again…' : 'Loading your profile…') : null;
+    const why = gateOpen || !$('mailGate').hidden || !$('devGate').hidden ? '' : !myLoc ? 'Finding your location…' : !(me && fb) || flightsN === null ? (rtGo ? 'No connection. Trying again…' : 'Loading your profile…') : null;
     if (why === null) { flyWaitT = 0; resetFlyBtn(); fly(); return; }
     if (why && why !== said) { setStatus('search', why); said = why; }
     flyWaitT = setTimeout(tick, 250);
   };
   flyWaitT = setTimeout(tick, 0);
+}
+// ---------- FLY flights (owner, 2026-12-11): 10 without the blue tick; after the 5th a warning, after the 10th finding people needs a verified profile.
+// flights/{uid}.n counts the FLY flights (TEST flights don't count); the database rules refuse a search (queue) at 10 without users.vf.
+const FLIGHTS_FREE = 10, FLIGHTS_WARN = 5;
+let flightsN = null, flightsOk = false;
+async function loadFlights(f) {
+  try { const s = await f.getDoc(f.doc(f.db, 'flights', SESSION.uid)); flightsN = s.exists() ? (+s.data().n || 0) : 0; }
+  catch (e) { console.warn('flights', e); if (flightsN === null) flightsN = 0; }   // (the rules still check it)
+}
+function countFlight() {
+  if (!fb || !SESSION) return;
+  flightsN = (flightsN || 0) + 1;
+  fb.setDoc(fb.doc(fb.db, 'flights', SESSION.uid), { n: fb.increment(1), at: fb.serverTimestamp() }, { merge: true }).catch(e => console.warn('flight count', e));
+}
+async function flyGate() {
+  if (flightsN >= FLIGHTS_FREE) {   // the tick may have come since the profile was read
+    try { const s = await fb.getDoc(fb.doc(fb.db, 'users', SESSION.uid)); if (s.exists() && s.data().vf === true) { me.vf = true; renderSettings(); fly(); return; } } catch (e) {}
+  }
+  const n = Math.min(flightsN, FLIGHTS_FREE), left = FLIGHTS_FREE - n, stop = left <= 0;
+  $('flsTitle').textContent = stop ? 'Verify your profile to find people' : left === 1 ? '1 flight left' : left + ' flights left';
+  $('flsText').textContent = stop ? 'You used your ' + FLIGHTS_FREE + ' flights. To find more people, verify your profile with one quick selfie. It takes a minute.'
+    : 'After ' + FLIGHTS_FREE + ' flights you can’t find anyone until your profile is verified with a photo. Verify it now with one quick selfie.';
+  $('flsDots').innerHTML = Array.from({ length: FLIGHTS_FREE }, (_, i) => '<i' + (i < n ? ' class="on"' : '') + '></i>').join('');
+  $('flsLater').textContent = stop ? 'Not now' : 'Not now, fly';
+  $('flySheet').dataset.stop = stop ? '1' : '';
+  $('flySheet').classList.add('open');
 }
 function fly(test) {
   if (S.mode === 'searching' || S.mode === 'flying') return;
@@ -1893,7 +1923,9 @@ function fly(test) {
     flyTo(t); return;
   }
   if (!SESSION || !FIREBASE_CONFIG) { toast('user', 'Sign in to meet real people.', 3000); return; }   // FLY never falls back to demo profiles
-  if (!me || !fb || !myLoc) { flyWhenReady(); return; }
+  if (!me || !fb || !myLoc || flightsN === null) { flyWhenReady(); return; }
+  if (!me.vf && flightsN >= FLIGHTS_WARN && !flightsOk) { flyGate(); return; }   // 5+ flights without the blue tick: warn; 10: stop
+  flightsOk = false;
   // FLY: wait until someone else who fits is searching at the same time. Tap again to stop.
   finding = { fs: null, iv: 0, t0: performance.now() };
   busyFlyBtn();
@@ -2830,6 +2862,7 @@ async function realtimeInit() {
   try { snap = await f.getDoc(f.doc(f.db, 'users', user.uid)); }
   catch (e) { console.warn('profile read', e); return rtRetry('Your profile could not load. Check your connection.'); }   // (never show "create your profile" because of a network error)
   rtTry = 0;
+  loadFlights(f);
   if (snap.exists()) { setMe(snap.data()); startRealtime(); syncLocation(); }   // (syncLocation waits for the location, then keeps the profile city right)
   else { await locEarly.catch(() => {}); openProfile(true); }   // a new profile needs the city
 }
@@ -3244,6 +3277,12 @@ function openLockSheet(c, name) {
   $('lockSheet').classList.add('open');
 }
 $('lsOk').onclick = () => $('lockSheet').classList.remove('open');
+// the FLY flights sheet (flyGate)
+const flsClose = () => $('flySheet').classList.remove('open');
+$('flsVerify').onclick = () => { flsClose(); openVerify(); };
+$('flsLater').onclick = () => { const go = !$('flySheet').dataset.stop; flsClose(); if (go) { flightsOk = true; fly(); } };
+swipeDown(document.querySelector('#flySheet .sh'), document.querySelector('#flySheet .sh'), flsClose);
+$('flySheet').addEventListener('click', e => { if (e.target === $('flySheet')) flsClose(); });
 $('pvOk').onclick = () => $('pvSheet').classList.remove('open');
 swipeDown(document.querySelector('#pvSheet .sh'), document.querySelector('#pvSheet .sh'), () => $('pvSheet').classList.remove('open'));
 $('pvSheet').addEventListener('click', e => { if (e.target === $('pvSheet')) $('pvSheet').classList.remove('open'); });
@@ -3728,7 +3767,7 @@ function vPaint(err) {
     const end = Date.now() + st.left;
     h = '<h4>Your pose</h4>' + poseImg(st.pose, me && me.gender) + '<div class="vpose">' + esc(POSES[st.pose][0]) + '</div><div class="vleft" id="vLeft"></div>'
       + '<p>Take a selfie doing exactly this. Your <b>whole face</b> in good light, no sunglasses, mask or filter, and only you in the photo.</p>'
-      + btn('vShot', 'camera', 'TAKE THE SELFIE') + '<p class="verr" id="vErr"></p><button class="vlink" id="vNew" type="button">Give me another pose</button>';
+      + btn('vShot', 'camera', 'TAKE THE SELFIE') + '<p class="verr" id="vErr"></p>';
     B.innerHTML = h;
     const tick = () => { const l = end - Date.now(); if (l <= 0) { vState = { status: 'none', why: '' }; vPaint('The 15 minutes for that pose are over. Ask for a new one.'); return; } const m = Math.floor(l / 60000), sx = Math.floor(l / 1000) % 60; $('vLeft').textContent = 'Time left: ' + m + ':' + String(sx).padStart(2, '0'); };
     tick(); vTimer = setInterval(tick, 1000);
@@ -3749,7 +3788,7 @@ function vPaint(err) {
   const on = (id, fn) => { const b = $(id); if (b) b.onclick = fn; };
   on('vClose', () => $('vSheet').classList.remove('open'));
   const ask = async b => { b.disabled = true; try { vState = await vApi('POST'); vPaint(); } catch (e) { b.disabled = false; if (e.info && e.info.status) { vState = e.info; vPaint(); } else $('vErr').textContent = e.message; } };
-  on('vStart', e => ask(e.currentTarget)); on('vNew', e => ask(e.currentTarget));
+  on('vStart', e => ask(e.currentTarget));
   on('vCancel', async () => { try { vState = await vApi('DELETE'); } catch (e) {} vPaint(); });
   on('vShot', () => { $('vFile').value = ''; $('vFile').click(); });
 }

@@ -730,15 +730,21 @@ fun Gallery(m: AppModel) {
                 Spacer(Modifier.weight(1f)); RoundX("x") { m.gallery = null }
             }
             val n = p.name.trim(); val fs = (330f / (n.length.coerceAtLeast(1) * 0.66f)).coerceIn(38f, 76f)
-            Text(androidx.compose.ui.text.buildAnnotatedString { append(n.uppercase()); if (p.vf) appendInlineContent("vt", "✓") }, modifier = Modifier.padding(horizontal = 18.dp),
-                inlineContent = mapOf("vt" to androidx.compose.foundation.text.InlineTextContent(androidx.compose.ui.text.Placeholder((fs * 0.5f).sp, (fs * 0.5f).sp, androidx.compose.ui.text.PlaceholderVerticalAlign.Center)) { Box(Modifier.fillMaxSize().padding(start = 4.dp)) { VTick((fs * 0.42f).dp) } }),
+            Text(n.uppercase(), modifier = Modifier.padding(horizontal = 18.dp),
                 style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = fs.sp, lineHeight = (fs * 0.92f).sp, letterSpacing = (-2).sp, color = Color(0xFFF4F8FC)))
             val sub = listOfNotNull(p.age.toString(), p.country.uppercase().ifEmpty { null }, if (mine) null else if (m.isOnline(p)) "ONLINE" else "OFFLINE")
             Text(sub.joinToString(" · "), modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 12.dp), style = Ui.sans(13.sp, 600, Color(0xFF5FE3FF)).copy(letterSpacing = 4.sp))
         }
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(start = 18.dp, end = 18.dp, bottom = 20.dp)) {
-            if (list.size > 1) Row(Modifier.align(Alignment.End).padding(bottom = 12.dp).clip(RoundedCornerShape(99.dp)).background(Color(0xCC0B1626)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(99.dp)).padding(horizontal = 11.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Ic("camera", 14.dp, Color(0xFF5FE3FF)); Spacer(Modifier.width(6.dp)); Text("${idx + 1} of ${list.size}", style = Ui.sans(12.sp, 600, Color(0xFFE8F1FB)))
+            // bottom left: the blue tick + "Verified" (owner, 2026-12-11); bottom right: "1 of 4"
+            if (p.vf || list.size > 1) Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (p.vf) Row(Modifier.clip(RoundedCornerShape(99.dp)).background(Color(0xCC0B1626)).border(1.dp, Color(0x551D9BF0), RoundedCornerShape(99.dp)).padding(start = 7.dp, end = 12.dp, top = 5.dp, bottom = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                    VTick(18.dp); Spacer(Modifier.width(6.dp)); Text("Verified", style = Ui.sans(13.sp, 600, Color(0xFFE8F1FB)))
+                }
+                Spacer(Modifier.weight(1f))
+                if (list.size > 1) Row(Modifier.clip(RoundedCornerShape(99.dp)).background(Color(0xCC0B1626)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(99.dp)).padding(horizontal = 11.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Ic("camera", 14.dp, Color(0xFF5FE3FF)); Spacer(Modifier.width(6.dp)); Text("${idx + 1} of ${list.size}", style = Ui.sans(12.sp, 600, Color(0xFFE8F1FB)))
+                }
             }
             if (p.bio.isNotEmpty()) Text(p.bio, style = Ui.sans(14.sp, 400, Color(0xFFDCEAF8)).copy(lineHeight = 20.sp), modifier = Modifier.padding(bottom = 10.dp))
             val line = @Composable { label: String, value: @Composable RowScope.() -> Unit ->
@@ -907,6 +913,44 @@ fun BoxScope.LockSheet(m: AppModel) {
             Box(Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(23.dp)).background(Brush.horizontalGradient(listOf(acc, Color(0xFF3A6DF0)))).tap { m.lockOpen = false }, contentAlignment = Alignment.Center) {
                 Text("GOT IT", style = Ui.sans(14.sp, 700, Color(0xFF04121F)).copy(letterSpacing = 1.sp))
             }
+        }
+    }
+}
+
+/** FLY without the blue tick (owner, 2026-12-11): after 5 flights a warning, after 10 finding people needs a verified profile */
+@Composable
+fun BoxScope.FlightSheet(m: AppModel) {
+    val sw = rememberSwipeDown(m.flySheet) { m.flySheet = false }
+    if (m.flySheet) androidx.activity.compose.BackHandler { m.flySheet = false }
+    AnimatedVisibility(m.flySheet, Modifier.matchParentSize(), enter = fadeIn(tween(250)), exit = fadeOut(tween(250))) {
+        Box(Modifier.fillMaxSize().background(Color(0xAA000000)).pointerInput(Unit) { detectTapGestures { m.flySheet = false } })
+    }
+    AnimatedVisibility(m.flySheet, Modifier.align(Alignment.BottomCenter), enter = slideInVertically(tween(300)) { it }, exit = slideOutVertically(tween(250)) { it }) {
+        val acc = Color(0xFF28D3FF); val free = m.FLIGHTS_FREE; val n = minOf(m.flightsN ?: 0, free); val left = free - n; val stop = left <= 0
+        Column(Modifier.widthIn(max = 480.dp).fillMaxWidth().swipeDownMove(sw).swipeDownGrip(sw).clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(Color(0xFF0B1626))
+            .border(1.dp, Color(0x5528D3FF), RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).eatTouches().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 22.dp),
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.size(40.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF24364D)))
+            Spacer(Modifier.height(14.dp))
+            Box(Modifier.size(52.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0x3328D3FF), Color(0x333A6DF0)))), contentAlignment = Alignment.Center) { Ic("vcheck", 26.dp, acc) }
+            Spacer(Modifier.height(10.dp))
+            Text(if (stop) "Verify your profile to find people" else if (left == 1) "1 flight left" else "$left flights left", style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 17.sp, color = Ui.text), textAlign = TextAlign.Center)
+            Spacer(Modifier.height(4.dp))
+            Text(if (stop) "You used your $free flights. To find more people, verify your profile with one quick selfie. It takes a minute."
+                else "After $free flights you can’t find anyone until your profile is verified with a photo. Verify it now with one quick selfie.",
+                style = Ui.sans(13.sp, 400, Color(0xFF8AA0B8)).copy(lineHeight = 18.sp), textAlign = TextAlign.Center)
+            Spacer(Modifier.height(14.dp))
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x0AFFFFFF)))
+            Row(Modifier.fillMaxWidth().padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Flights", style = Ui.sans(13.5.sp, 400, Ui.text), modifier = Modifier.weight(1f))
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) { for (i in 0 until free) Box(Modifier.size(9.dp).clip(CircleShape).background(if (i < n) Color(0xFFFFB648) else Color(0xFF24364D))) }
+            }
+            Text("For safety, verification is required.", style = Ui.sans(13.sp, 600, Color(0xFFE8F1FB)), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp))
+            Spacer(Modifier.height(12.dp))
+            Box(Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(23.dp)).background(Brush.horizontalGradient(listOf(acc, Color(0xFF3A6DF0)))).tap { m.flySheetVerify() }, contentAlignment = Alignment.Center) {
+                Text("VERIFY MY PROFILE", style = Ui.sans(14.sp, 700, Color(0xFF04121F)).copy(letterSpacing = 1.sp))
+            }
+            Text(if (stop) "Not now" else "Not now, fly", style = Ui.sans(13.sp, 600, Color(0xFF8AA0B8)), modifier = Modifier.padding(top = 8.dp).tap { m.flySheetLater() }.padding(8.dp))
         }
     }
 }

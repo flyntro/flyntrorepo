@@ -57,6 +57,21 @@ service cloud.firestore {
       allow delete: if isMe(uid);
     }
 
+    // FLY flights (owner, 2026-12-11): 10 without the blue tick, then finding people needs a verified profile
+    function flightsLeft(uid) {
+      return get(/databases/$(database)/documents/users/$(uid)).data.get('vf', false) == true
+        || !exists(/databases/$(database)/documents/flights/$(uid))
+        || get(/databases/$(database)/documents/flights/$(uid)).data.n < 10;
+    }
+    // flights/{uid} = {n, at}: the number of FLY flights; it only goes up by one; the person deletes it only with the account (after the profile)
+    match /flights/{uid} {
+      allow read: if isMe(uid) || isAdmin();
+      allow create: if isMe(uid) && request.resource.data.keys().hasOnly(['n', 'at'])
+        && request.resource.data.n == 1 && request.resource.data.at == request.time;
+      allow update: if isMe(uid) && request.resource.data.keys().hasOnly(['n', 'at'])
+        && request.resource.data.n == resource.data.n + 1 && request.resource.data.at == request.time;
+      allow delete: if isAdmin() || (isMe(uid) && !exists(/databases/$(database)/documents/users/$(uid)));   // (Delete account: after the profile)
+    }
     // Live search for FLY: one small document per person who is searching right now (a copy of the public profile and the meeting choices).
     // Removed when the search stops or ends; "at" can only be refreshed every 20 seconds, so nobody can hammer the database.
     match /queue/{uid} {
@@ -69,7 +84,8 @@ service cloud.firestore {
         && request.resource.data.age >= 18 && request.resource.data.age <= 99
         && request.resource.data.lat is number && request.resource.data.lng is number
         && request.resource.data.at == request.time
-        && myDevice();
+        && myDevice()
+        && flightsLeft(uid);
       allow update: if trustedMe(uid)
         && request.resource.data.at == request.time
         && request.time > resource.data.at + duration.value(20, 's');

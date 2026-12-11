@@ -19,6 +19,7 @@ They use `firestore.rules` from the repo (settings in `firebase.json` → `emula
 | Command | What it checks |
 |---|---|
 | `node tests/flytest.mjs` | FLY protocol with many simulated web clients: pairs are mutual, nobody is paired twice, filters (gender, age, countries, "met in the last hour") on both sides, stop/pause/new session, no leftovers in `queue` (14 checks) |
+| `node tests/flights.mjs` | 10 FLY flights without the blue tick: the count only goes up by one, only the owner reads it, the search (queue) is refused at 10 until `users.vf`, deleted only after the profile |
 | `node tests/chat-rules.mjs` | Rules for chats and reports (24 checks): each person writes only their own messages, `seen`, `h` and "left the chat", the last message only as their own, the FLY handshake only step by step (ask from me, ok/no only from the person asked, ok within 2 minutes, x only from the asker), a new chat doc holds only `members`/`fly`/`updatedAt`, reports only from trusted accounts with 4 fields |
 | `node tests/photos-e2e.cjs` | Two browsers: A adds 2 profile photos (photos.flyntro.com is faked in the browser, it checks the token), `users.pics` is saved, B sees the photo in the chat header and the gallery, removing a photo works |
 | `node tests/admin.mjs` | Rules for moderation (33 checks): only the admin uid reads/handles reports, writes `mod`/`modlog`, edits other profiles, bans devices; a user reads only their own `mod` and may only set `ack`; a closed or paused account cannot write profile/queue/chats; a pause that ended does not block |

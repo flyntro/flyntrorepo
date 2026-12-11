@@ -175,7 +175,10 @@ r = await V(A, 'POST'); ok(r.status === 400, 'verify: needs a profile photo firs
 r = await V(C1, 'GET'); ok((await r.json()).status === 'none', 'verify: nothing asked yet');
 r = await V(C1, 'PUT', jpg); ok(r.status === 409, 'verify: no selfie without a pose');
 r = await V(C1, 'POST'); let vj = await r.json(); ok(r.status === 200 && vj.status === 'pose' && vj.pose >= 0 && vj.pose < 20 && vj.left > 800000, 'verify: a random pose (of 20) for 15 minutes');
-r = await V(C1, 'POST'); const vj2 = await r.json(); ok(vj2.pose !== vj.pose, 'verify: a new pose is never the same one again');
+r = await V(C1, 'POST'); let vj2 = await r.json(); ok(vj2.pose === vj.pose && vj2.posed === vj.posed, 'verify: no other pose while the one given is still valid');
+await db.prepare("UPDATE verif SET posed = posed - 16 * 60000 WHERE uid = 'carol'").run();
+r = await V(C1, 'PUT', jpg); ok(r.status === 409, 'verify: no selfie after the 15 minutes');
+r = await V(C1, 'POST'); vj2 = await r.json(); ok(vj2.pose !== vj.pose && vj2.left > 800000, 'verify: a new pose after the 15 minutes, never the same one again');
 r = await V(C1, 'PUT', new TextEncoder().encode('not an image at all, just text')); ok(r.status === 415, 'verify: only photos');
 r = await V(C1, 'PUT', jpg); vj = await r.json(); ok(r.status === 200 && vj.status === 'pending', 'verify: selfie sent, waiting for review');
 r = await V(C1, 'POST'); ok(r.status === 409, 'verify: no new pose while waiting');

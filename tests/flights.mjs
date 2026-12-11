@@ -1,0 +1,45 @@
+// FLY flights (2026-12-11): 10 flights without the blue tick, then the rules refuse a search (queue) until users.vf = true.
+// flights/{uid}.n only goes up by one; the person can delete it only after the profile (Delete account).
+// Usage (repo root, emulators running): node tests/flights.mjs
+import { initializeApp } from 'firebase/app';
+import * as A from 'firebase/auth';
+import * as F from 'firebase/firestore';
+
+const PROJECT = 'demo-flyntro'; let n = 0, fails = 0;
+const check = (ok, msg) => { console.log((ok ? 'ok   ' : 'FAIL ') + msg); if (!ok) fails++; };
+const verify = uid => fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:update?key=fake-key', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ localId: uid, emailVerified: true }) });
+async function client(email) {
+  const app = initializeApp({ apiKey: 'fake-key', projectId: PROJECT, authDomain: PROJECT + '.firebaseapp.com' }, 'fl' + n++);
+  const auth = A.getAuth(app); A.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+  const db = F.initializeFirestore(app, {}); F.connectFirestoreEmulator(db, '127.0.0.1', 8080);
+  const c = await A.createUserWithEmailAndPassword(auth, email, 'password123'); await verify(c.user.uid); await c.user.getIdToken(true);
+  return { uid: c.user.uid, db };
+}
+const can = async p => { try { await p; return true; } catch (e) { return false; } };
+F.setLogLevel('silent');
+const card = { name: 'T', age: 30, gender: 'f', city: 'Tirana', country: 'Albania', lat: 41.33, lng: 19.82 };
+const a = await client(`fla${Date.now()}@gmail.com`), b = await client(`flb${Date.now()}@gmail.com`);
+await F.setDoc(F.doc(a.db, 'users', a.uid), card);
+const dev = 'w-' + [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, '0')).join('');
+{ const w = F.writeBatch(a.db); w.set(F.doc(a.db, 'devices', dev), { uid: a.uid, at: F.serverTimestamp() }); w.set(F.doc(a.db, 'priv', a.uid), { dev }); await w.commit(); }
+const fl = x => F.doc(x.db, 'flights', a.uid), q = () => F.doc(a.db, 'queue', a.uid);
+const search = async () => { const ok = await can(F.setDoc(q(), Object.assign({}, card, { sid: 's', s2: {}, t0: F.serverTimestamp(), at: F.serverTimestamp() }))); if (ok) await F.deleteDoc(q()); return ok; };
+const fly = () => F.setDoc(fl(a), { n: F.increment(1), at: F.serverTimestamp() }, { merge: true });   // what the apps write after a FLY flight
+
+check(await search(), 'no flights yet: searching works');
+check(!(await can(F.setDoc(fl(a), { n: 5, at: F.serverTimestamp() }))), 'the count cannot start above 1');
+check(await can(fly()), 'the first flight is counted');
+check(!(await can(F.setDoc(fl(a), { n: 0, at: F.serverTimestamp() }))), 'the count cannot go down');
+check(!(await can(F.updateDoc(fl(a), { n: 3, at: F.serverTimestamp() }))), 'the count cannot jump');
+check(!(await can(F.deleteDoc(fl(a)))), 'the count cannot be deleted while the profile is there');
+check(!(await can(F.setDoc(F.doc(b.db, 'flights', a.uid), { n: F.increment(1), at: F.serverTimestamp() }, { merge: true }))), 'nobody else can change it');
+check(!(await can(F.getDoc(F.doc(b.db, 'flights', a.uid)))), 'nobody else can read it');
+for (let i = 2; i <= 9; i++) await fly();
+check((await F.getDoc(fl(a))).data().n === 9 && await search(), '9 flights: searching still works');
+await fly();
+check(!(await search()), '10 flights without the blue tick: the search is refused');
+await fetch(`http://127.0.0.1:8080/v1/projects/${PROJECT}/databases/(default)/documents/users/${a.uid}?updateMask.fieldPaths=vf`, { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ fields: { vf: { booleanValue: true } } }) });
+check(await search(), 'verified (blue tick): searching works again');
+await F.deleteDoc(F.doc(a.db, 'users', a.uid));
+check(await can(F.deleteDoc(fl(a))), 'Delete account: the count goes after the profile');
+console.log(fails ? fails + ' FAILED' : 'ALL OK'); process.exit(fails ? 1 : 0);
