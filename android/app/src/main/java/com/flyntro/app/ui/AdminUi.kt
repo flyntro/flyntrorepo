@@ -343,7 +343,7 @@ private fun AdmVerify(a: Admin, u: Admin.AUser) {
         Box(Modifier.weight(1f).aspectRatio(0.75f).clip(RoundedCornerShape(14.dp)).background(Color(0x08FFFFFF)).border(2.dp, Color(0xFF1D9BF0), RoundedCornerShape(14.dp))) {
             self?.let { androidx.compose.foundation.Image(it.asImageBitmap(), null, Modifier.matchParentSize(), contentScale = ContentScale.Crop) }
         }
-        BoxWithConstraints(Modifier.weight(1f)) { PoseArt(r.pose, maxWidth, Modifier.clip(RoundedCornerShape(14.dp))) }
+        BoxWithConstraints(Modifier.weight(1f)) { PoseArt(r.pose, u.d?.get("gender") as? String, maxWidth, Modifier.clip(RoundedCornerShape(14.dp))) }
     }
     Text(com.flyntro.app.data.Poses.list.getOrNull(r.pose)?.let { "Asked: ${it.text}. " }.orEmpty() + "Is it the same person in the selfie and in every profile photo?",
         style = Ui.sans(13.sp, 400, Color(0xFFCFE0EE)).copy(lineHeight = 18.sp), modifier = Modifier.padding(vertical = 10.dp))

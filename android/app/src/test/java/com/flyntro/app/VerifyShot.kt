@@ -36,7 +36,7 @@ class VerifyShot {
             Column(Modifier.fillMaxSize().background(Color(0xFF0B1626)).padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row { Text("Bora, 30", style = Ui.grotesk(17.sp)); Spacer(Modifier.width(5.dp)); VTick(16.dp) }
                 Poses.list.indices.chunked(4).forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { row.forEach { i -> PoseArt(i, 94.dp, Modifier.clip(RoundedCornerShape(12.dp))) } }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { row.forEach { i -> PoseArt(i, "m", 94.dp, Modifier.clip(RoundedCornerShape(12.dp))) } }
                 }
             }
         }

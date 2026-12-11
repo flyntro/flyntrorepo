@@ -26,6 +26,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
@@ -57,32 +58,18 @@ fun VTick(size: Dp, modifier: Modifier = Modifier) {
     }
 }
 
-/** a small drawing of a pose: a face, a yellow ring where the hand goes, and the hand (the same drawing as the web's poseSvg) */
+/** the example photo of a pose: a man or a woman like the person (g = their profile gender), from the app's assets */
 @Composable
-fun PoseArt(i: Int, size: Dp, modifier: Modifier = Modifier) {
-    val pose = Poses.list.getOrElse(i) { Poses.list[0] }
-    val fs = with(LocalDensity.current) { (size * (if (pose.emoji.length > 3) 0.15f else 0.19f)).toSp() }
-    Box(modifier.size(size)) {
-        Canvas(Modifier.matchParentSize()) {
-            val k = this.size.width / 100f
-            fun o(x: Float, y: Float) = Offset(x * k, y * k)
-            drawRoundRect(Color(0xFF0D1D31), cornerRadius = CornerRadius(14f * k))
-            drawPath(Path().apply { moveTo(18f * k, 100f * k); cubicTo(21f * k, 85f * k, 33f * k, 78f * k, 50f * k, 78f * k); cubicTo(67f * k, 78f * k, 79f * k, 85f * k, 82f * k, 100f * k); close() }, Color(0xFF173253))
-            drawCircle(Color(0xFF21406A), 4.5f * k, o(26f, 53f)); drawCircle(Color(0xFF21406A), 4.5f * k, o(74f, 53f))
-            drawOval(Color(0xFF21406A), o(27f, 24f), Size(46f * k, 54f * k))
-            drawOval(Color(0x445FE3FF), o(27f, 24f), Size(46f * k, 54f * k), style = Stroke(1f * k))
-            drawPath(Path().apply { moveTo(27f * k, 45f * k); cubicTo(27f * k, 28f * k, 36f * k, 20f * k, 50f * k, 20f * k); cubicTo(64f * k, 20f * k, 73f * k, 28f * k, 73f * k, 45f * k)
-                cubicTo(67f * k, 37f * k, 60f * k, 34f * k, 50f * k, 34f * k); cubicTo(40f * k, 34f * k, 33f * k, 37f * k, 27f * k, 45f * k); close() }, Color(0xFF0F243D))
-            drawCircle(Color(0xFFE8F1FB), 2.4f * k, o(41f, 50f)); drawCircle(Color(0xFFE8F1FB), 2.4f * k, o(59f, 50f))
-            drawPath(Path().apply { moveTo(50f * k, 53f * k); lineTo(47.4f * k, 59.5f * k); lineTo(52.6f * k, 59.5f * k) }, Color(0xFF8FB2D6), style = Stroke(1.4f * k, cap = StrokeCap.Round, join = StrokeJoin.Round))
-            drawPath(Path().apply { moveTo(43f * k, 66f * k); quadraticTo(50f * k, 71f * k, 57f * k, 66f * k) }, Color(0xFFE8F1FB), style = Stroke(1.8f * k, cap = StrokeCap.Round))
-            drawCircle(Color(0xFFFFD166), 8f * k, o(pose.x, pose.y), style = Stroke(1.4f * k, pathEffect = PathEffect.dashPathEffect(floatArrayOf(3f * k, 2.4f * k))))
+fun PoseArt(i: Int, g: String?, size: Dp, modifier: Modifier = Modifier) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val path = Poses.asset(i, g)
+    val img by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, path) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { ctx.assets.open(path).use { android.graphics.BitmapFactory.decodeStream(it) }?.asImageBitmap() }.getOrNull()
         }
-        BoxWithConstraints(Modifier.matchParentSize()) {
-            val w = maxWidth
-            Text(pose.emoji, style = TextStyle(fontSize = fs, textAlign = TextAlign.Center), maxLines = 1, softWrap = false,
-                modifier = Modifier.width(w * 0.5f).offset(x = w * (pose.x / 100f) - w * 0.25f, y = w * ((pose.y + 1f) / 100f) - with(LocalDensity.current) { fs.toDp() } * 0.68f))
-        }
+    }
+    Box(modifier.size(size).background(Color(0xFF0D1D31))) {
+        img?.let { androidx.compose.foundation.Image(it, Poses.list.getOrNull(i)?.text, Modifier.matchParentSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop) }
     }
 }
 
@@ -145,7 +132,7 @@ fun BoxScope.VerifySheet(m: AppModel) {
                         val left = end - now
                         LaunchedEffect(left <= 0) { if (left <= 0) { m.verif = com.flyntro.app.data.Photos.Verif("none", 0, 0, "", "The 15 minutes for that pose are over. Ask for a new one.") ; m.verifErr = "The 15 minutes for that pose are over. Ask for a new one." } }
                         Text("Your pose", style = h4); Spacer(Modifier.height(6.dp))
-                        PoseArt(v.pose, 190.dp, Modifier.clip(RoundedCornerShape(22.dp)).border(1.dp, Color(0x4428D3FF), RoundedCornerShape(22.dp)))
+                        PoseArt(v.pose, m.meState.value?.get("gender") as? String, 220.dp, Modifier.clip(RoundedCornerShape(22.dp)).border(1.dp, Color(0x4428D3FF), RoundedCornerShape(22.dp)))
                         Spacer(Modifier.height(10.dp))
                         Text(Poses.list.getOrNull(v.pose)?.text ?: "", style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 18.sp, color = Color.White, textAlign = TextAlign.Center))
                         val s = maxOf(0L, left / 1000)
@@ -163,10 +150,11 @@ fun BoxScope.VerifySheet(m: AppModel) {
                         if (v.status == "no") Text(bold("", "Your last request was not approved.", if (v.why.isNotEmpty()) " ${v.why}. You can try again." else " You can try again."),
                             style = Ui.sans(13.sp, 400, Color(0xFFFFB3C0)), modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(RoundedCornerShape(12.dp)).background(Color(0x18FF4D6D)).border(1.dp, Color(0x44FF4D6D), RoundedCornerShape(12.dp)).padding(10.dp))
                         VLine("star", bold("We give you ", "one pose at random", ", like these:"))
+                        val ex = remember { Poses.examples() }
                         Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            listOf(0, 6, 12, 3).forEach { i ->
+                            ex.forEach { i ->
                                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                                    BoxWithConstraints(Modifier.fillMaxWidth()) { PoseArt(i, maxWidth, Modifier.clip(RoundedCornerShape(12.dp))) }
+                                    BoxWithConstraints(Modifier.fillMaxWidth()) { PoseArt(i, m.meState.value?.get("gender") as? String, maxWidth, Modifier.clip(RoundedCornerShape(12.dp))) }
                                     Text(Poses.list[i].text.split(" ").take(3).joinToString(" ") + "…", style = Ui.sans(10.5.sp, 400, Color(0xFF6F86A0)).copy(lineHeight = 13.sp), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 2.dp))
                                 }
                             }

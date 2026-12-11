@@ -103,7 +103,7 @@ const shot = (p, n) => SHOT ? p.screenshot({ path: path.join(SHOT, n + '.png') }
     await bora.click('#btnSettings'); await bora.waitForSelector('[data-act="verify"]', { timeout: 5000 });
     check(/Get the blue tick/.test(await bora.innerText('[data-act="verify"]')), 'Settings: "Verified profile" row (not verified yet)');
     await bora.click('[data-act="verify"]'); await bora.waitForSelector('#vSheet.open #vStart', { timeout: 10000 }); await sleep(500);
-    check((await bora.$$('#vBody .vex svg.pose')).length === 4, 'the sheet shows example poses'); await shot(bora, 'v1-intro');
+    check((await bora.$$('#vBody .vex img.pose')).length === 4, 'the sheet shows example poses'); await shot(bora, 'v1-intro');
     await bora.click('#vStart'); await bora.waitForSelector('#vBody .vpose', { timeout: 10000 }); await sleep(400);
     const pose = await bora.innerText('#vBody .vpose');
     check(pose.length > 10 && /Time left: 1[45]:/.test(await bora.innerText('#vLeft')), 'a random pose with 15 minutes: "' + pose + '"'); await shot(bora, 'v2-pose');
@@ -122,7 +122,7 @@ const shot = (p, n) => SHOT ? p.screenshot({ path: path.join(SHOT, n + '.png') }
     check((await adm.innerText('#adList')).includes(pose), 'Admin → Verify lists Bora with the pose she got'); await sleep(500); await shot(adm, 'v4-admin-list');
     await adm.click('#adList .adrow'); await adm.waitForSelector('#admUser.open #auSelf', { timeout: 15000 });
     await adm.waitForFunction(() => /url\(/.test(document.getElementById('auSelf').style.backgroundImage), null, { timeout: 10000 });
-    check(await adm.evaluate(() => !!document.querySelector('.advf svg.pose') && !!document.querySelector('.advf .pics')), 'the person page shows the selfie, the pose and the profile photos together'); await sleep(400); await shot(adm, 'v5-admin-person');
+    check(await adm.evaluate(() => !!document.querySelector('.advf img.pose') && !!document.querySelector('.advf .pics')), 'the person page shows the selfie, the pose and the profile photos together'); await sleep(400); await shot(adm, 'v5-admin-person');
     await adm.click('[data-a="vok"]'); await adm.waitForSelector('#admAsk.open'); await adm.click('#aaOk');
     await adm.waitForFunction(() => /Verified ✓/.test(document.getElementById('auBody').innerText), null, { timeout: 15000 });
     check(V.get(boraUid).status === 'ok' && !V.get(boraUid).selfie, 'approved: the selfie is deleted on the server');
