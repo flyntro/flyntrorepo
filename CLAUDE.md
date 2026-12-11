@@ -149,10 +149,10 @@ Workflow `.github/workflows/play-release.yml` builds the signed bundle (`bundleP
 - **Manual helper workflows** (run with `gh api -X POST repos/flyntro/flyntrorepo/actions/workflows/<file>/dispatches -f ref=main`, read the job log): `play-signing-cert.yml` prints the Play app signing certificates (SHA-1/SHA-256, for Firebase / Google sign-in); `play-vitals.yml` prints crash and ANR reports from Android vitals — it needs the **Google Play Developer Reporting API** enabled in the service account's Google Cloud project `809461257349` (enabled; works since 2026-12-11, when it reported no crashes and no ANRs).
 
 ## TODO (next)
-- Push: Android notifications start working once the owner adds the Worker secret `FCM_SA` (see Notifications above). Muted chats are per device (the server does not know them).
+- Push: Worker secret `FCM_SA` is set (2026-12-11, local session; confirmed through the Cloudflare API: `secret_text:FCM_SA` next to `d1:DB`). Still to check on a real phone: a closed app gets "*Name* sent you a message". Muted chats are per device (the server does not know them).
 - Delete a user's messages on account deletion (needs Cloud Functions = Blaze plan, or a manual cleanup).
 - Camera: owner found the takeoff/landing angle "bad" at times; the current setting is farther and higher. Ask what they want if they complain again.
-- Test the native Android app on a real phone; Play Store listing (data safety form, content rating, account deletion URL).
+- Test the native Android app on a real phone. Play Console (2026-12-11, local session): Data safety = Approximate location (collected, not shared; no precise), Photos (collected, optional, App functionality + Account management), Device or other IDs (App functionality + Fraud prevention); new store graphics uploaded (icon, feature graphic, 8 phone screenshots, all marked as AI-made); Alpha 1.20.25 + Data safety in review – check Publishing overview that the graphics went to review too. Tester group `flyntro-testers@googlegroups.com` (anyone on the web can join).
 - Optional: night-side city lights. (The unblock list is in Settings since 2026-12-08.)
 
 ## How to test
