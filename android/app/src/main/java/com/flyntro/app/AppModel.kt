@@ -41,7 +41,7 @@ class ChatRow(val p: Person, val text: String, val t: Long, val n: Int, val mine
 /** Everything the web app's script does outside the 3D scene: accounts, profile, location, FLY pairing, chats. */
 class AppModel(val act: MainActivity) : WorldUi {
     companion object {
-        const val LEGAL_VERSION = "2026-12-09"
+        const val LEGAL_VERSION = "2026-12-11"
         const val SITE = "https://flyntro.com/"
         /** "Online" = active in the last 25 minutes (the profile's lastSeen is written at most every 20 minutes while the app is open) */
         const val ONLINE_MS = 25 * 60 * 1000L; const val PRESENCE_EVERY = 20 * 60 * 1000L
@@ -78,6 +78,8 @@ class AppModel(val act: MainActivity) : WorldUi {
 
     // chat sheet
     var chatOpen by mutableStateOf(false)
+    /** a full page hides the whole globe (the chat, Chats, Settings, the profile form, a profile gallery, the admin page): nothing is drawn behind it */
+    fun coversGlobe() = chatOpen || chatsOpen || settingsOpen || profileOpen || gallery != null || admin.open
     var active by mutableStateOf<Person?>(null)
     val messages: SnapshotStateList<ChatItem> = mutableStateListOf()
     var typing by mutableStateOf("")
@@ -644,7 +646,7 @@ class AppModel(val act: MainActivity) : WorldUi {
             unsubChats?.remove(); unsubChats = null
             if (indexed && e?.code == FirebaseFirestoreException.Code.FAILED_PRECONDITION) { listenChats(false); return@addSnapshotListener }   // the index is not there (yet)
             val wait = minOf(60_000L, 3000L shl minOf(chatsRetry++, 5))
-            main.postDelayed({ if (unsubChats == null && me != null) listenChats(indexed) }, wait)
+            main.postDelayed({ if (!disposed && unsubChats == null && me != null) listenChats(indexed) }, wait)
         }
     }
     private fun onChats(snap: QuerySnapshot) {
@@ -1037,7 +1039,7 @@ class AppModel(val act: MainActivity) : WorldUi {
                     if (!Places.gpsOn(act)) throw Places.LocError(4)
                     val pos = withTimeoutOrNull(35_000) { Places.position(act) } ?: throw Places.LocError(2)   // never wait longer without a word
                     if (Places.isMock(pos)) throw Places.LocError(3)   // fake GPS apps are not allowed
-                    val place = withTimeoutOrNull(30_000) { Places.placeFromCoords(pos.latitude, pos.longitude) } ?: throw Places.LocError(-1)
+                    val place = withTimeoutOrNull(30_000) { Places.placeFromCoords(act, pos.latitude, pos.longitude) } ?: throw Places.LocError(-1)
                     myPlace = place; myPlaceAt = System.currentTimeMillis(); gateOn = false; lastLocCheck = myPlaceAt
                     w { placeAt(place.lat, place.lng) }
                     if (world.last == null && (world.mode == "intro" || world.mode == "idle")) country("pin", place.city + if (place.country.isNotEmpty()) ", " + place.country else "")
@@ -1103,7 +1105,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         return try {
             stopSearch(); Photos.deleteAll()
             for (c in listOf("queue", "users", "priv")) try { db.collection(c).document(u.uid).delete().await() } catch (e: Exception) { }
-            u.delete().await(); store?.wipe(); act.restart(); null
+            u.delete().await(); store?.wipe(); Places.forgetCell(act); act.restart(); null
         } catch (e: Exception) { authErr(e) }
     }
 
@@ -1116,5 +1118,6 @@ class AppModel(val act: MainActivity) : WorldUi {
     }
     fun resetView() { store?.let { it.view = null; it.persist() }; toast("camera", "Camera reset", 1600) }
 
-    fun dispose() { flyer?.dispose(); unsubChats?.remove(); unsubChats = null; admin.dispose(); stopRealChat(); scope.cancel() }
+    private var disposed = false
+    fun dispose() { if (disposed) return; disposed = true; main.removeCallbacksAndMessages(null); flyer?.dispose(); unsubChats?.remove(); unsubChats = null; admin.dispose(); stopRealChat(); scope.cancel() }   // (also every delayed step of this model, e.g. a chats listener retry after logging out)
 }

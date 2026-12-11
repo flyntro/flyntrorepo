@@ -56,18 +56,18 @@ check(await can(F.updateDoc(F.doc(admin.db, 'users', bad.uid), { bio: '' })), 't
 check(!(await can(F.updateDoc(F.doc(other.db, 'users', bad.uid), { bio: 'hacked' }))), 'a normal user cannot change another profile');
 
 // pause and close
-const msg = db => can(F.updateDoc(F.doc(db, 'chats', chat), { lastText: 'hi', updatedAt: F.serverTimestamp() }));
-check(await msg(bad.db), 'before: the person can write in their chat');
+const msg = c => can(F.updateDoc(F.doc(c.db, 'chats', chat), { lastText: 'hi', lastFrom: c.uid, updatedAt: F.serverTimestamp() }));   // (as the apps write it: the last message is always the writer's own)
+check(await msg(bad), 'before: the person can write in their chat');
 await F.setDoc(F.doc(admin.db, 'mod', bad.uid), { ban: true, why: 'test', until: F.Timestamp.fromMillis(Date.now() + 864e5) }, { merge: true });
-check(!(await msg(bad.db)), 'paused: cannot write in a chat');
+check(!(await msg(bad)), 'paused: cannot write in a chat');
 check(!(await can(F.addDoc(F.collection(bad.db, 'chats', chat, 'messages'), { from: bad.uid, text: 'hi', at: F.serverTimestamp() }))), 'paused: cannot write old-style messages');
 check(!(await can(F.setDoc(F.doc(bad.db, 'queue', bad.uid), Object.assign({ at: F.serverTimestamp() }, card)))), 'paused: cannot search (FLY)');
 check(!(await can(F.setDoc(F.doc(bad.db, 'users', bad.uid), card))), 'paused: cannot change the profile');
-check(await msg(other.db), 'the other person still can');
+check(await msg(other), 'the other person still can');
 await F.setDoc(F.doc(admin.db, 'mod', bad.uid), { until: F.Timestamp.fromMillis(Date.now() - 1000) }, { merge: true });
-check(await msg(bad.db), 'when the pause has ended: can write again');
+check(await msg(bad), 'when the pause has ended: can write again');
 await F.setDoc(F.doc(admin.db, 'mod', bad.uid), { ban: true, until: F.deleteField() }, { merge: true });
-check(!(await msg(bad.db)), 'closed for good: cannot write');
+check(!(await msg(bad)), 'closed for good: cannot write');
 const pv = await F.getDoc(F.doc(admin.db, 'priv', bad.uid));
 check(pv.data().dev === bad.dev, 'the administrator finds the device of the account');
 check(await can(F.updateDoc(F.doc(admin.db, 'devices', bad.dev), { banned: true })), 'the administrator bans the device');
@@ -75,7 +75,7 @@ check(!(await can(F.updateDoc(F.doc(other.db, 'devices', other.dev), { banned: t
 check(await can(F.deleteDoc(F.doc(admin.db, 'queue', bad.uid))), 'the administrator removes someone from the search');
 await F.setDoc(F.doc(admin.db, 'mod', bad.uid), { ban: false }, { merge: true });
 await F.updateDoc(F.doc(admin.db, 'devices', bad.dev), { banned: F.deleteField() });
-check(await msg(bad.db), 'reopened: can write again');
+check(await msg(bad), 'reopened: can write again');
 check(await can(F.setDoc(F.doc(bad.db, 'queue', bad.uid), Object.assign({ at: F.serverTimestamp() }, card))), 'reopened: can search again');
 await F.deleteDoc(F.doc(bad.db, 'queue', bad.uid));
 check(await can(F.deleteDoc(F.doc(admin.db, 'users', bad.uid))), 'the administrator can delete a profile');

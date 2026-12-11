@@ -54,7 +54,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        window.attributes = window.attributes.apply { layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES }
+        // (Android 9+ only: the field does not exist on Android 8.0/8.1, where writing it crashed the app at start)
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) window.attributes = window.attributes.apply { layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES }
         immersive()
         // App Check (Play Integrity): proves to Firebase that requests come from the real Flyntro app; bots and scripts get nothing once it is enforced in the console
         if (!BuildConfig.DEBUG) try { com.google.firebase.appcheck.FirebaseAppCheck.getInstance().installAppCheckProviderFactory(com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory.getInstance()) } catch (e: Exception) { }
@@ -64,7 +65,7 @@ class MainActivity : ComponentActivity() {
         val root = FrameLayout(this)
         globe = GlobeView(this, model.world, { model.onGlReady() },
             canExplore = { model.canExplore() }, screenFree = { model.screenFree() },
-            onViewChanged = { model.saveView() }, onReset = { runOnUiThread { model.resetView() } }, covered = { model.chatOpen })
+            onViewChanged = { model.saveView() }, onReset = { runOnUiThread { model.resetView() } }, covered = { model.coversGlobe() })
         model.onWorldChanged = { globe.wake() }
         val compose = ComposeView(this).apply { setContent { AppScreen(model) } }
         val mp = ViewGroup.LayoutParams.MATCH_PARENT

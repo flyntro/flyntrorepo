@@ -65,7 +65,7 @@ fun AppScreen(m: AppModel) {
         SnapViewer(m)
         LockSheet(m)
         // no screenshots or screen recording while a photo is on screen (chat photo or profile photos)
-        val act = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
+        val act = androidx.activity.compose.LocalActivity.current   // (not LocalContext as Activity: a wrapped context would give null and the photo could be screenshotted)
         val secure = m.snapShow != null || m.gallery != null
         DisposableEffect(secure) {
             if (secure) act?.window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE) else act?.window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)

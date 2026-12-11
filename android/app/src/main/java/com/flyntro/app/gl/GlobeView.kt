@@ -17,7 +17,7 @@ import kotlin.math.hypot
 class GlobeView(ctx: Context, val world: World, onReady: () -> Unit,
                 private val canExplore: () -> Boolean, private val screenFree: () -> Boolean,
                 private val onViewChanged: () -> Unit, private val onReset: () -> Unit,
-                /** true while something covers the whole globe (the chat): nothing is drawn meanwhile */
+                /** true while a full page covers the whole globe (the chat, Chats, Settings…): nothing is drawn meanwhile */
                 private val covered: () -> Boolean = { false }) : GLSurfaceView(ctx) {
     val renderer: GlobeRenderer
     private val density = resources.displayMetrics.density
@@ -45,8 +45,8 @@ class GlobeView(ctx: Context, val world: World, onReady: () -> Unit,
                 if (lastCovStep == 0L) lastCovStep = now
                 if (now - lastCovStep >= 66) { val dt = (now - lastCovStep) / 1000.0; lastCovStep = now; synchronized(world) { var r = dt; while (r > 1e-6) { val s = minOf(r, 0.05); world.step(s); r -= s } } }
             } else {
-                lastCovStep = 0L
-                if (renderer.busy || now >= nextIdle) { requestRender(); nextIdle = now + IDLE_MS }
+                val uncovered = lastCovStep != 0L; lastCovStep = 0L
+                if (uncovered || renderer.busy || now >= nextIdle) { requestRender(); nextIdle = now + IDLE_MS }   // (at once when the page over it has closed)
             }
             Choreographer.getInstance().postFrameCallback(this)
         }

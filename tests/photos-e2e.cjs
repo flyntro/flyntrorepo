@@ -2,6 +2,7 @@
 // (the real Worker is tested in photos-worker/test.mjs). A adds 2 photos, B flies to A and sees A's main photo and the gallery.
 // Usage (repo root, emulators running): node tests/photos-e2e.cjs
 const { chromium } = require('playwright');
+const geoMock = require('./geo-mock.cjs');
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os');
 const ROOT = path.join(__dirname, '..'), PORT = 8773;
 /** index.html with Firebase pointed at the local emulators (demo project) and a few internals exposed for the checks */
@@ -29,6 +30,7 @@ let fails = 0; const check = (ok, msg) => { console.log((ok ? 'ok   ' : 'FAIL ')
 
 async function user(browser, name, gender, lat, lng) {
   const ctx = await browser.newContext({ viewport: { width: 420, height: 800 }, geolocation: { latitude: lat, longitude: lng }, permissions: ['geolocation'] });
+  await geoMock(ctx);   // fixed city answers (see geo-mock.cjs)
   await photoRoute(ctx);
   const p = await ctx.newPage(); p.errs = [];
   p.on('pageerror', e => p.errs.push(e.message)); p.on('response', r => { if (r.status() >= 400) p.errs.push(r.status() + ' ' + r.request().method() + ' ' + r.url().slice(0, 160)); });

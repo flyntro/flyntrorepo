@@ -2,6 +2,7 @@
 // FLY tapped early waits ("Searching…" + "Finding your location…") and starts by itself; a location that never answers shows the
 // lock screen with a hint after 12 s, and its button asks again. Usage (repo root, emulators running): node tests/start-e2e.cjs
 const { chromium } = require('playwright');
+const geoMock = require('./geo-mock.cjs');
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), PORT = 8774;
 function page() {
@@ -37,6 +38,7 @@ const GEO = `(() => { const g = navigator.geolocation; if (!g) return; const ori
 (async () => {
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 420, height: 800 }, geolocation: { latitude: 41.33, longitude: 19.82 }, permissions: ['geolocation'] });
+  await geoMock(ctx);   // fixed city answers (see geo-mock.cjs)
   await ctx.addInitScript(GEO);
   const p = await ctx.newPage(); p.errs = [];
   p.on('pageerror', e => p.errs.push(e.message));

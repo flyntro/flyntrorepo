@@ -40,7 +40,10 @@ object Photos {
             val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             ctx.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, o) }
             var s = 1; while (maxOf(o.outWidth, o.outHeight) / (s * 2) >= 1080) s *= 2
-            ctx.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = s }) } ?: throw Exception("bad image")
+            val b0 = ctx.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = s }) } ?: throw Exception("bad image")
+            // Android 8: BitmapFactory ignores the camera's "turned" flag (ImageDecoder on Android 9+ applies it), so a phone photo would arrive lying on its side
+            val deg = try { ctx.contentResolver.openInputStream(uri)?.use { when (android.media.ExifInterface(it).getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, 1)) { 6 -> 90f; 3 -> 180f; 8 -> 270f; else -> 0f } } ?: 0f } catch (e: Exception) { 0f }
+            if (deg == 0f) b0 else Bitmap.createBitmap(b0, 0, 0, b0.width, b0.height, android.graphics.Matrix().apply { postRotate(deg) }, true)
         }
         for ((side, q) in listOf(1080 to 80, 1080 to 70, 900 to 68, 720 to 65)) {
             val k = minOf(1.0, side.toDouble() / maxOf(bmp.width, bmp.height))

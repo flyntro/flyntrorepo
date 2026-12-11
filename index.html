@@ -24,7 +24,7 @@
 </script>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261210210257';
+window.APP_VERSION='20261211120149';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -205,11 +205,11 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .moremsg{align-self:center;padding:6px 12px;border-radius:999px;background:#ffffff12;border:1px solid var(--line);font-size:12px;color:#bcd2e4}
 .tkline{align-self:flex-end;margin:-3px 6px 0 0;font-size:11px;line-height:14px;letter-spacing:-5.5px;padding-right:5px;opacity:.55;white-space:nowrap}.tkline.seen{color:#54e1ff;opacity:1}
 .bubble.still{animation:none}.bubble.pending{opacity:.6}
-.bubble{max-width:82%;padding:9px 13px;border-radius:18px;background:#ffffff10;border:1px solid #ffffff22;font-size:14px;line-height:1.35;overflow-wrap:anywhere;animation:pop .25s;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}   /* idea 10 "Frosted glass" (owner, 2026-12-09) */
+.bubble{max-width:82%;padding:9px 13px;border-radius:18px;background:#ffffff10;border:1px solid #ffffff22;font-size:14px;line-height:1.35;overflow-wrap:anywhere;animation:pop .25s}   /* idea 10 "Frosted glass" (owner, 2026-12-09); no backdrop blur: over the smooth background it looked the same (max 5/255 difference) and made long chats scroll slowly on phones */
 .mine{align-self:flex-end;background:#28d3ff22;border-color:#5fe3ff88;color:#e6fbff}
 .sys{align-self:center;background:none;border:0;backdrop-filter:none;color:var(--muted);font-size:11px;text-align:center}
 .tyrow{display:flex;align-items:flex-end;gap:7px;align-self:flex-start;animation:pop .25s}.tyrow .av{width:26px;height:26px;flex:0 0 26px;border-radius:50%;overflow:hidden}.tyrow .av img,.tyrow .av svg{width:100%;height:100%;object-fit:cover;display:block}
-.tyb{display:flex;gap:5px;padding:13px 15px;border-radius:18px;background:#ffffff10;border:1px solid #ffffff22;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}.tyb i{width:7px;height:7px;border-radius:50%;background:#cfe3f5;animation:tyj 1.2s infinite}.tyb i:nth-child(2){animation-delay:.15s}.tyb i:nth-child(3){animation-delay:.3s}
+.tyb{display:flex;gap:5px;padding:13px 15px;border-radius:18px;background:#ffffff10;border:1px solid #ffffff22}.tyb i{width:7px;height:7px;border-radius:50%;background:#cfe3f5;animation:tyj 1.2s infinite}.tyb i:nth-child(2){animation-delay:.15s}.tyb i:nth-child(3){animation-delay:.3s}
 @keyframes tyj{0%,60%,100%{transform:none;opacity:.4}30%{transform:translateY(-5px);opacity:1}}   /* "is typing": idea 2 (owner, 2026-12-09) = her small photo + three jumping dots in a glass bubble at the end of the chat */
 @keyframes pop{from{transform:scale(.9);opacity:0}}
 .send{display:flex;gap:6px}.send input{flex:1;min-width:0;background:#ffffff0d;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:16px;outline:0;user-select:text;-webkit-user-select:text}
@@ -729,7 +729,7 @@ const FIREBASE_CONFIG = {
 };
 // Firebase App Check (blocks bots and copies of the app from using your quota): reCAPTCHA Enterprise (Fraud Defense) site key, registered in Firebase console -> App Check -> Flyntro Web. Not enforced yet.
 const APP_CHECK_KEY = '6LdCqD8uAAAAAFA8dBlt1eydkOmPnFguIDNkuKg2';
-const LEGAL_VERSION = '2026-12-09';   // change this date every time terms.html or privacy.html change
+const LEGAL_VERSION = '2026-12-11';   // change this date every time terms.html or privacy.html change
 // throwaway email services are not allowed (the same list is in firestore.rules and android Accounts.kt)
 const TEMP_MAIL = /@([a-z0-9-]+\.)*(mailinator\.com|guerrillamail\.com|guerrillamail\.net|guerrillamail\.org|guerrillamailblock\.com|sharklasers\.com|grr\.la|10minutemail\.com|10minutemail\.net|temp-mail\.org|temp-mail\.io|tempmail\.com|tempmail\.net|tempmail\.dev|tempmailo\.com|tmpmail\.org|tmpmail\.net|throwawaymail\.com|yopmail\.com|yopmail\.net|yopmail\.fr|getnada\.com|nada\.email|trashmail\.com|trashmail\.de|dispostable\.com|maildrop\.cc|mailnesia\.com|mohmal\.com|emailondeck\.com|fakeinbox\.com|tempail\.com|mintemail\.com|mailcatch\.com|spamgourmet\.com|1secmail\.com|1secmail\.org|1secmail\.net|minuteinbox\.com|burnermail\.io|moakt\.com|tempr\.email|discard\.email|mail\.tm|inboxkitten\.com|emailfake\.com|crazymailing\.com|mytemp\.email|dropmail\.me|tempinbox\.com|spambox\.us|getairmail\.com|mailpoof\.com|tempmailaddress\.com|fakemail\.net|emailtemporanea\.com|luxusmail\.org|internxt\.com|byom\.de|mail7\.io|33mail\.com|anonaddy\.me|mailsac\.com)$/i;
 const LS = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
@@ -793,7 +793,7 @@ const Auth = {
       if (u) { await deleteAllPics(); for (const c of ['queue', 'users', 'priv']) { try { await f.deleteDoc(f.doc(f.db, c, u.uid)); } catch (e) {} } await f.deleteUser(u); }
     }
     else { const db = LS.get('flyntro_accounts', {}); delete db[SESSION.email.toLowerCase()]; LS.set('flyntro_accounts', db); }
-    LS.del('worldfly_v05_' + SESSION.uid); LS.del('flyntro_session');
+    LS.del('worldfly_v05_' + SESSION.uid); LS.del('flyntro_session'); LS.del('flyntro_geocell');
   }
 };
 /* login page background: the Earth at night with country borders, turning very slowly; it starts over the visitor's own
@@ -985,10 +985,20 @@ const setAv = (el, p) => {
 const PHOTOS = 'https://photos.flyntro.com/v1', PIC_SLOTS = 4;
 const picsOf = d => { const a = Array.isArray(d && d.pics) ? d.pics : []; return [0, 1, 2, 3].map(i => (typeof a[i] === 'number' && a[i] > 0) ? a[i] : 0); };
 const mainPic = p => { if (!p || !p.uid) return null; const a = picsOf(p); for (let i = 0; i < PIC_SLOTS; i++) if (a[i]) return { slot: i, ver: a[i] }; return null; };
-const picMem = new Map();   // uid/slot/ver -> Promise<object URL | null>
+const picMem = new Map(), picDone = new Map(), PIC_KEEP = 150;   // uid/slot/ver -> Promise<object URL | null>; picDone: the loaded ones (newest used last)
+function picTrim() {   // a long session must not keep every photo it ever saw: the least recently used ones that are not on screen are freed
+  if (picMem.size <= PIC_KEEP) return;
+  const shown = new Set(); for (const im of document.images) shown.add(im.src);
+  for (const k of [...picMem.keys()]) {
+    if (picMem.size <= PIC_KEEP) break;
+    const u = picDone.get(k); if (!u || shown.has(u)) continue;   // still loading, or visible right now
+    picMem.delete(k); picDone.delete(k); URL.revokeObjectURL(u);
+  }
+}
 async function picToken() { const f = await fbInit(); const u = f && f.auth.currentUser; return u ? u.getIdToken() : null; }
 function picURL(uid, slot, ver) {
-  const key = uid + '/' + slot + '/' + ver; if (picMem.has(key)) return picMem.get(key);
+  const key = uid + '/' + slot + '/' + ver;
+  if (picMem.has(key)) { const pr = picMem.get(key); picMem.delete(key); picMem.set(key, pr); return pr; }   // (moved to the newest end)
   const pr = (async () => {
     try {
       const t = await picToken(); if (!t) return null;
@@ -997,7 +1007,8 @@ function picURL(uid, slot, ver) {
       return URL.createObjectURL(await r.blob());
     } catch (e) { return null; }
   })();
-  picMem.set(key, pr); pr.then(u => { if (!u) setTimeout(() => picMem.delete(key), 30000); });   // a failed photo is tried again later
+  picMem.set(key, pr); pr.then(u => { if (!u) setTimeout(() => { if (picMem.get(key) === pr) picMem.delete(key); }, 30000); else if (picMem.get(key) === pr) picDone.set(key, u); });   // a failed photo is tried again later
+  picTrim();
   return pr;
 }
 /** a picked photo, made smaller in the browser: longest side 1080 px, WebP (JPEG where WebP can't be made), under 380 KB */
@@ -1268,9 +1279,9 @@ function paintEarth(feats, coast) {
   };
   try {
     const src = sdfFromSegments.toString() + ';onmessage=e=>{const o=sdfFromSegments(e.data.cov,e.data.W,e.data.H,e.data.segs,e.data.R);postMessage(o,[o.buffer]);};';
-    const wk = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
-    wk.onmessage = e => { apply(e.data); wk.terminate(); };
-    wk.onerror = () => { wk.terminate(); apply(sdfFromSegments(cov, W, H, segs, SDF_RANGE)); };
+    const wu = URL.createObjectURL(new Blob([src], { type: 'text/javascript' })), wk = new Worker(wu);
+    wk.onmessage = e => { URL.revokeObjectURL(wu); apply(e.data); wk.terminate(); };
+    wk.onerror = () => { URL.revokeObjectURL(wu); wk.terminate(); apply(sdfFromSegments(cov, W, H, segs, SDF_RANGE)); };
     wk.postMessage({ cov, W, H, segs, R: SDF_RANGE });
   } catch (e) { apply(sdfFromSegments(cov, W, H, segs, SDF_RANGE)); }
   return ready;
@@ -1528,24 +1539,27 @@ trailGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array((TRAIL
 { const idx = []; for (let k = 0; k < TRAIL; k++) idx.push(2 * k, 2 * k + 1, 2 * k + 2, 2 * k + 1, 2 * k + 3, 2 * k + 2); trailGeo.setIndex(idx); }
 const trail = new THREE.Mesh(trailGeo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
 trail.frustumCulled = false; trail.renderOrder = 3; scene.add(trail);
-let trailShed = 0, trailN0 = 0;
+let trailShed = 0, trailN0 = 0, trailLastN = -1;
+const tHead = new V3(), tTan = new V3(), tToCam = new V3(), tSide = new V3();
 function updateTrail(dt, headPos, phase) {   // phase: 'air' | 'roll' (landing run) | '' (parked)
-  const head = headPos.clone().addScaledVector(S.f, -0.004), attached = phase === 'air' || phase === 'roll';
-  if (phase === 'air') { trailShed = 0; trailN0 = trailPts.length; if (!trailPts.length || trailPts[trailPts.length - 1].distanceTo(head) > TRAIL_STEP) { trailPts.push(head); if (trailPts.length > TRAIL) trailPts.shift(); trailN0 = trailPts.length; } }
+  const head = tHead.copy(headPos).addScaledVector(S.f, -0.004), attached = phase === 'air' || phase === 'roll';
+  if (phase === 'air') { trailShed = 0; trailN0 = trailPts.length; if (!trailPts.length || trailPts[trailPts.length - 1].distanceTo(head) > TRAIL_STEP) { trailPts.push(head.clone()); if (trailPts.length > TRAIL) trailPts.shift(); trailN0 = trailPts.length; } }
   else if (phase === 'roll') {   // from touchdown until the jet stops at the destination the line gets shorter and shorter, and is gone exactly when it arrives
     const frac = clamp((S.total - S.s) / Math.max(1e-6, S.total - S.sTD), 0, 1), keep = Math.floor(trailN0 * frac);
     while (trailPts.length > keep) trailPts.shift();
   } else if (trailPts.length) { trailShed += dt * 60; while (trailShed >= 1 && trailPts.length) { trailPts.shift(); trailShed--; } }
-  const pts = trailPts.slice(); if (attached && trailPts.length) pts.push(head);
-  const n = pts.length, pa = trailGeo.attributes.position.array, ca = trailGeo.attributes.color.array, cp = camera.position;
+  const m = trailPts.length, n = m + (attached && m ? 1 : 0), at = i => i < m ? trailPts[i] : head;   // the points, then the jet's tail
+  if (n === 0 && trailLastN === 0) return;   // no line now and none drawn before
+  trailLastN = n;
+  const pa = trailGeo.attributes.position.array, ca = trailGeo.attributes.color.array, cp = camera.position;
   for (let i = 0; i < n; i++) {
-    const p = pts[i], a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)];
-    const t = b.clone().sub(a), v = cp.clone().sub(p), side = new V3().crossVectors(t, v);
-    if (side.lengthSq() < 1e-18) side.set(0, 0, 0); else side.normalize();
-    const w = Math.max(0.00012, v.length() * 0.0013);   // about 2-3 pixels wide on screen
-    pa.set([p.x + side.x * w, p.y + side.y * w, p.z + side.z * w, p.x - side.x * w, p.y - side.y * w, p.z - side.z * w], i * 6);
-    const k = n > 1 ? i / (n - 1) : 1, al = Math.pow(k, 1.6) * 0.85;
-    ca.set([0.82, 0.92, 1, al, 0.82, 0.92, 1, al], i * 8);
+    const p = at(i), a = at(Math.max(0, i - 1)), b = at(Math.min(n - 1, i + 1));
+    tTan.subVectors(b, a); tToCam.subVectors(cp, p); tSide.crossVectors(tTan, tToCam);
+    if (tSide.lengthSq() < 1e-18) tSide.set(0, 0, 0); else tSide.normalize();
+    const w = Math.max(0.00012, tToCam.length() * 0.0013), o = i * 6, sx = tSide.x * w, sy = tSide.y * w, sz = tSide.z * w;   // about 2-3 pixels wide on screen
+    pa[o] = p.x + sx; pa[o + 1] = p.y + sy; pa[o + 2] = p.z + sz; pa[o + 3] = p.x - sx; pa[o + 4] = p.y - sy; pa[o + 5] = p.z - sz;
+    const k = n > 1 ? i / (n - 1) : 1, al = Math.pow(k, 1.6) * 0.85, c = i * 8;
+    ca[c] = ca[c + 4] = 0.82; ca[c + 1] = ca[c + 5] = 0.92; ca[c + 2] = ca[c + 6] = 1; ca[c + 3] = ca[c + 7] = al;
   }
   trailGeo.attributes.position.needsUpdate = true; trailGeo.attributes.color.needsUpdate = true;
   trailGeo.setDrawRange(0, Math.max(0, (n - 1)) * 6);
@@ -1579,16 +1593,22 @@ const setStatus = (ic, t) => { if (QUIET.test(t)) t = ''; const el = $('statusTx
    the time itself is the synced real time (clockOffset) shown in that zone with Intl, so summer / winter time is always right. */
 const ZKEY = 'flyntro_tz';
 let clockT = 0, clockFor = null, clockZone = '';
-async function zoneOf(lat, lng) {
+const zoneBusy = new Map();   // (the landing clock, the chat strip and the profile ask for the same city at once: one request)
+function zoneOf(lat, lng) {
   const k = lat.toFixed(1) + ',' + lng.toFixed(1), c = LS.get(ZKEY, {});
-  if (c[k]) return c[k];
-  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 8000);
-  try {
-    const r = await fetch('https://api.open-meteo.com/v1/forecast?forecast_days=1&timezone=auto&latitude=' + lat.toFixed(2) + '&longitude=' + lng.toFixed(2), { signal: ctl.signal });
-    const j = await r.json();
-    if (r.ok && j && typeof j.timezone === 'string' && j.timezone) { c[k] = j.timezone; LS.set(ZKEY, c); return j.timezone; }
-  } catch (e) {} finally { clearTimeout(to); }
-  return '';
+  if (c[k]) return Promise.resolve(c[k]);
+  if (zoneBusy.has(k)) return zoneBusy.get(k);
+  const pr = (async () => {
+    const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 8000);
+    try {
+      const r = await fetch('https://api.open-meteo.com/v1/forecast?forecast_days=1&timezone=auto&latitude=' + lat.toFixed(2) + '&longitude=' + lng.toFixed(2), { signal: ctl.signal });
+      const j = r.ok ? await r.json() : null;
+      if (j && typeof j.timezone === 'string' && j.timezone) { const cc = LS.get(ZKEY, {}); cc[k] = j.timezone; LS.set(ZKEY, cc); return j.timezone; }
+    } catch (e) {} finally { clearTimeout(to); zoneBusy.delete(k); }
+    return '';
+  })();
+  zoneBusy.set(k, pr);
+  return pr;
 }
 function localTime(zone) {
   const d = new Date(Date.now() + clockOffset), h24 = LS.get('flyntro_clock24', false);
@@ -2545,9 +2565,10 @@ function targetLabel(dt) {
 // The globe is drawn only when something on it changed: the camera, the jet, the contrail, a new texture or mesh, the screen size, or every
 // 3 seconds for the slowly moving sun. Nothing is drawn while the full-screen chat covers it on a phone. Saves battery and keeps phones cool.
 const drawSig = new Float64Array(24), sheetEl = $('sheet'); let lastDraw = -1e9, wasCovered = false;
+const coverEls = ['chats', 'settingsPanel', 'profile', 'adminPanel', 'admUser', 'gal'].map(id => $(id));
+const fullCover = () => (innerWidth < 900 && sheetEl.classList.contains('open')) || coverEls.some(e => e && e.classList.contains('open'));
 function needDraw(now) {
-  const covered = innerWidth < 900 && sheetEl.classList.contains('open');
-  if (covered) { wasCovered = true; return false; }
+  if (fullCover()) { wasCovered = true; return false; }
   let moved = wasCovered || now - lastDraw > 3000; wasCovered = false;
   const c = camera.position, l = camLook, u = camera.up, p = plane.position, q = plane.quaternion;
   const v = [c.x, c.y, c.z, l.x, l.y, l.z, u.x, u.y, u.z, p.x, p.y, p.z, q.x, q.y, q.z, q.w, plane.scale.x, trailPts.length, trailGeo.drawRange.count,
@@ -2558,6 +2579,7 @@ function needDraw(now) {
 function loop(now) {
   requestAnimationFrame(loop);
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (S.mode !== 'flying' && S.mode !== 'searching' && fullCover()) { wasCovered = true; return; }   // the jet is parked under a full page: no work at all (battery)
   step(dt);
   if (!needDraw(now)) return;
   lastDraw = now; updateSun(); camU.value.copy(camera.position); updateJetLight(); renderer.render(scene, camera);
@@ -3528,16 +3550,23 @@ async function searchCities(q) {
   const j = await r.json();
   return (j.results || []).filter(x => /^PPL/.test(x.feature_code || 'PPL')).map(x => ({ city: x.name, country: ISO_NAME[(x.country_code || '').toLowerCase()] || x.country || '', lat: x.latitude, lng: x.longitude }));
 }
+// the last ~2 km cell that was looked up and its city, kept on this device: opening the app again in the same place asks no service
+// (BigDataCloud refuses an address that asks too often)
+let geoCell = LS.get('flyntro_geocell', null);
 async function placeFromCoords(la, lo) {   // city, country and the city's centre (never the exact position)
   const here = ll2v(la, lo); let place = null;
+  const blur = x => Math.round(x * 50) / 50;   // a 0.02° grid (about 2 km): the exact GPS position never leaves the phone
+  const cell = blur(la) + ',' + blur(lo); if (geoCell && geoCell.c === cell && geoCell.p && geoCell.p.city) return geoCell.p;
   try {
-    const blur = x => Math.round(x * 50) / 50;   // a 0.02° grid (about 2 km): the exact GPS position never leaves the phone
-    const r = await fetchT('https://api.bigdatacloud.net/data/reverse-geocode-client?localityLanguage=en&latitude=' + blur(la) + '&longitude=' + blur(lo));
-    const j = await r.json(), name = j.city || j.locality || '', cc = (j.countryCode || '').toLowerCase();
+    const url = 'https://api.bigdatacloud.net/data/reverse-geocode-client?localityLanguage=en&latitude=' + blur(la) + '&longitude=' + blur(lo);
+    let r = await fetchT(url);
+    if (r.status === 429 || r.status >= 500) { await new Promise(res => setTimeout(res, 1500)); r = await fetchT(url); }   // busy for a moment: once more
+    const j = r.ok ? await r.json() : {}, name = j.city || j.locality || '', cc = (j.countryCode || '').toLowerCase();
     if (name) {
       const country = ISO_NAME[cc] || '';
       let cl = null; try { cl = (await searchCities(name)).filter(x => !country || x.country === country).sort((a, b) => angDist(here, ll2v(a.lat, a.lng)) - angDist(here, ll2v(b.lat, b.lng)))[0]; } catch (e) {}
       place = cl && angDist(here, ll2v(cl.lat, cl.lng)) < 0.05 ? { city: cl.city, country: country || cl.country, lat: cl.lat, lng: cl.lng } : { city: name, country, lat: Math.round(la * 10) / 10, lng: Math.round(lo * 10) / 10 };
+      geoCell = { c: cell, p: place }; LS.set('flyntro_geocell', geoCell);
     }
   } catch (e) { /* fall back to the nearest listed city */ }
   if (!place) {
@@ -3556,7 +3585,7 @@ function showGate(err) {
   $('locMsg').textContent = err && err.code === 'wait' ? 'Finding your location… If your browser asks for your location, tap Allow. Make sure your phone\'s Location is on.'
     : denied
     ? (matchMedia('(display-mode: standalone)').matches
-      ? 'Location is blocked. The installed app uses Chrome\'s permissions: open Chrome → ⋮ → Settings → Site settings → Location, allow flyntro.github.io, and make sure Location is allowed for Chrome in your phone Settings → Apps → Chrome → Permissions. Then come back here.'
+      ? 'Location is blocked. The installed app uses Chrome\'s permissions: open Chrome → ⋮ → Settings → Site settings → Location, allow ' + location.hostname + ', and make sure Location is allowed for Chrome in your phone Settings → Apps → Chrome → Permissions. Then come back here.'
       : 'Location is blocked for Flyntro. Tap the lock icon next to the address, open Permissions, set Location to Allow, then come back here.')
     : 'We could not find your location. Turn on your phone\'s location (GPS) and check your internet connection, then try again.';
   $('locBtn').innerHTML = icon('pin') + (denied ? 'TRY AGAIN' : 'ALLOW LOCATION');

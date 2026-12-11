@@ -99,16 +99,41 @@ service cloud.firestore {
     }
 
     // A chat between exactly two users. The id is the two user ids sorted and joined with "_".
+    // Each person changes only their own part: r.<uid> (their newest messages), seen.<uid>, h.<uid> (when they deleted the chat), the last
+    // message only as their own, and "left the chat" (un) only for themselves, so nobody can write words in the other person's name (2026-12-11).
+    // The FLY handshake (fly) follows its steps: a new ask from me; the answer of the person asked (ok within 2 minutes of the ask, or no); my "x".
+    function otherOf(m) { return m[0] == request.auth.uid ? m[1] : m[0]; }
+    function newAsk(f, o) { return f.from == request.auth.uid && f.to == o && f.st == 'ask' && f.at == request.time; }
+    function flyStep(n, d, o) {
+      return n.get('fly', null) == d.get('fly', null)
+        || newAsk(n.fly, o)
+        || (d.get('fly', null) != null && n.fly.aid == d.fly.aid && n.fly.from == d.fly.from && n.fly.to == d.fly.to && (
+             (d.fly.to == request.auth.uid && d.fly.st == 'ask' && n.fly.st == 'ok' && n.fly.u == request.time && request.time < d.fly.at + duration.value(120, 's'))
+             || (d.fly.to == request.auth.uid && n.fly.st == 'no')
+             || (d.fly.from == request.auth.uid && n.fly.st == 'x')));
+    }
+    function ownPartOnly(n, d) {
+      let o = otherOf(d.members);
+      return n.get('r', {}).get(o, null) == d.get('r', {}).get(o, null)
+        && n.get('seen', {}).get(o, null) == d.get('seen', {}).get(o, null)
+        && n.get('h', {}).get(o, null) == d.get('h', {}).get(o, null)
+        && ((n.get('lastText', null) == d.get('lastText', null) && n.get('lastFrom', null) == d.get('lastFrom', null)) || n.get('lastFrom', null) == request.auth.uid)
+        && (n.get('un', null) == d.get('un', null) || n.un.by == request.auth.uid)
+        && flyStep(n, d, o);
+    }
     match /chats/{chatId} {
       allow read: if signedIn() && (resource == null || request.auth.uid in resource.data.members);
       allow create: if trusted()
         && request.resource.data.members is list
         && request.resource.data.members.size() == 2
         && request.auth.uid in request.resource.data.members
-        && chatId == request.resource.data.members[0] + '_' + request.resource.data.members[1];
+        && chatId == request.resource.data.members[0] + '_' + request.resource.data.members[1]
+        && request.resource.data.keys().hasOnly(['members', 'fly', 'updatedAt'])
+        && (!('fly' in request.resource.data) || newAsk(request.resource.data.fly, otherOf(request.resource.data.members)));
       allow update: if trusted()
         && request.auth.uid in resource.data.members
-        && request.resource.data.members == resource.data.members;
+        && request.resource.data.members == resource.data.members
+        && ownPartOnly(request.resource.data, resource.data);
 
       match /messages/{msgId} {
         allow read: if signedIn()
@@ -124,9 +149,10 @@ service cloud.firestore {
 
     // Report and block: users can only send reports. Only the administrator reads them (in the app's Admin page, or the Firebase console).
     match /reports/{id} {
-      allow create: if signedIn()
+      allow create: if trusted()
+        && request.resource.data.keys().hasOnly(['from', 'about', 'reason', 'at'])
         && request.resource.data.from == request.auth.uid
-        && request.resource.data.about is string
+        && request.resource.data.about is string && request.resource.data.about.size() <= 128
         && request.resource.data.reason in ['spam', 'inappropriate', 'harassment', 'underage', 'other'];
       allow read, update, delete: if isAdmin();
     }

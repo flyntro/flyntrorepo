@@ -10,6 +10,7 @@ import com.google.android.gms.location.CurrentLocationRequest
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.tasks.await
@@ -25,13 +26,14 @@ import kotlin.math.roundToInt
 class Place(val city: String, val country: String, val lat: Double, val lng: Double)
 
 object Net {
+    class HttpError(val code: Int) : Exception("http $code")
     private val io = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
     /** a small JSON request that never takes longer than [totalMs] (a slow name lookup or a stalled connection cannot hold the app up) */
     suspend fun get(url: String, totalMs: Long = 12000): String {
         val job = io.async {
             val c = URL(url).openConnection() as HttpURLConnection
             c.connectTimeout = 8000; c.readTimeout = 8000; c.setRequestProperty("Accept", "application/json")
-            try { if (c.responseCode !in 200..299) throw Exception("http ${c.responseCode}"); c.inputStream.bufferedReader().use { it.readText() } } finally { c.disconnect() }
+            try { if (c.responseCode !in 200..299) throw HttpError(c.responseCode); c.inputStream.bufferedReader().use { it.readText() } } finally { c.disconnect() }
         }
         return try { withTimeout(totalMs) { job.await() } } finally { job.cancel() }
     }
@@ -132,19 +134,35 @@ object Places {
     /** a point on a 0.02° grid (about 2 km): the exact GPS position never leaves the phone */
     fun blur(x: Double) = (x * 50).roundToInt() / 50.0
 
+    /** the last ~2 km cell that was looked up and its city, kept on the phone: opening the app again in the same place asks no service
+     *  (BigDataCloud refuses an address that asks too often) */
+    private const val CELL_KEY = "geo_cell"
+    fun forgetCell(ctx: Context) { ctx.getSharedPreferences("flyntro", Context.MODE_PRIVATE).edit().remove(CELL_KEY).apply() }
+
     /** city, country and the city's centre (never the exact position) */
-    suspend fun placeFromCoords(la: Double, lo: Double): Place? {
+    suspend fun placeFromCoords(ctx: Context, la: Double, lo: Double): Place? {
         val here = ll2v(la, lo); var place: Place? = null
+        val sp = ctx.getSharedPreferences("flyntro", Context.MODE_PRIVATE); val cell = "${blur(la)},${blur(lo)}"
         try {
-            val j = JSONObject(Net.get("https://api.bigdatacloud.net/data/reverse-geocode-client?localityLanguage=en&latitude=${blur(la)}&longitude=${blur(lo)}"))
+            val c = JSONObject(sp.getString(CELL_KEY, null) ?: "{}")
+            if (c.optString("c") == cell && c.optString("city").isNotEmpty()) return Place(c.getString("city"), c.optString("country"), c.getDouble("lat"), c.getDouble("lng"))
+        } catch (e: Exception) { }
+        try {
+            val url = "https://api.bigdatacloud.net/data/reverse-geocode-client?localityLanguage=en&latitude=${blur(la)}&longitude=${blur(lo)}"
+            val j = JSONObject(try { Net.get(url) } catch (e: Net.HttpError) {
+                if (e.code != 429 && e.code < 500) throw e
+                kotlinx.coroutines.delay(1500); Net.get(url)   // busy for a moment: once more
+            })
             val name = j.optString("city").ifEmpty { j.optString("locality") }; val cc = j.optString("countryCode").lowercase()
             if (name.isNotEmpty()) {
                 val country = Geo.ISO_NAME[cc] ?: ""
                 val cl = try { searchCities(name).filter { country.isEmpty() || it.country == country }.minByOrNull { angDist(here, ll2v(it.lat, it.lng)) } } catch (e: Exception) { null }
-                place = if (cl != null && angDist(here, ll2v(cl.lat, cl.lng)) < 0.05) Place(cl.city, country.ifEmpty { cl.country }, cl.lat, cl.lng)
-                else Place(name, country, (la * 10).roundToInt() / 10.0, (lo * 10).roundToInt() / 10.0)
+                val pl = if (cl != null && angDist(here, ll2v(cl.lat, cl.lng)) < 0.05) Place(cl.city, country.ifEmpty { cl.country }, cl.lat, cl.lng)
+                    else Place(name, country, (la * 10).roundToInt() / 10.0, (lo * 10).roundToInt() / 10.0)
+                place = pl
+                sp.edit().putString(CELL_KEY, JSONObject().put("c", cell).put("city", pl.city).put("country", pl.country).put("lat", pl.lat).put("lng", pl.lng).toString()).apply()
             }
-        } catch (e: Exception) { }
+        } catch (e: CancellationException) { throw e } catch (e: Exception) { }
         if (place == null) {
             var best: City? = null; var bd = 0.2
             Geo.cities.forEach { c -> val d = angDist(here, ll2v(c.lat, c.lng)); if (d < bd) { bd = d; best = c } }

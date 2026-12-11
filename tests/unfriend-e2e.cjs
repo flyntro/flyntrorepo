@@ -1,6 +1,7 @@
 // End-to-end: Delete chat (leave: "<name> left the chat" for the other) and Unfriend (only for friends). Two browsers + the Firebase emulators.
 // Usage (repo root, emulators running): node tests/unfriend-e2e.cjs
 const { chromium } = require('playwright');
+const geoMock = require('./geo-mock.cjs');
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os');
 const ROOT = path.join(__dirname, '..'), PORT = 8772;
 /** index.html with Firebase pointed at the local emulators (demo project) and a few internals exposed for the checks */
@@ -28,6 +29,7 @@ let fails = 0; const check = (ok, msg) => { console.log((ok ? 'ok   ' : 'FAIL ')
 
 async function user(browser, name, gender, lat, lng) {
   const ctx = await browser.newContext({ viewport: { width: 420, height: 800 }, geolocation: { latitude: lat, longitude: lng }, permissions: ['geolocation'] });
+  await geoMock(ctx);   // fixed city answers (see geo-mock.cjs)
   const p = await ctx.newPage(); p.errs = [];
   p.on('pageerror', e => p.errs.push(e.message)); p.on('response', r => { if (r.status() >= 400) p.errs.push(r.status() + ' ' + r.request().method() + ' ' + r.url().slice(0, 160)); });
   p.on('console', m => { if (m.type() === 'error' && !/favicon|404|net::ERR/.test(m.text())) p.errs.push('console: ' + m.text().slice(0, 200)); });

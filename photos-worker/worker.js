@@ -29,6 +29,8 @@ function cors(req) {
   const o = req.headers.get('origin') || '';
   return ORIGIN.test(o) ? { 'access-control-allow-origin': o, 'access-control-allow-methods': 'GET, PUT, DELETE, OPTIONS', 'access-control-allow-headers': 'authorization, content-type, x-firebase-appcheck', 'access-control-max-age': '86400', vary: 'origin' } : {};
 }
+/** true when the request says its body is bigger than a photo may be (checked before the body is read) */
+const tooBig = req => +(req.headers.get('content-length') || 0) > MAX;
 const json = (req, status, obj) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...cors(req) } });
 const b64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), c => c.charCodeAt(0));
 
@@ -36,8 +38,8 @@ async function googleKeys() {
   if (keys && Date.now() < keysUntil) return keys;
   const r = await fetch(JWK_URL, { cf: { cacheTtl: 3600 } });
   const j = await r.json(); const m = /max-age=(\d+)/.exec(r.headers.get('cache-control') || '');
-  keys = {}; for (const k of j.keys) keys[k.kid] = await crypto.subtle.importKey('jwk', k, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
-  keysUntil = Date.now() + Math.min(6 * 3600, m ? +m[1] : 3600) * 1000; return keys;
+  const nk = {}; for (const k of j.keys) nk[k.kid] = await crypto.subtle.importKey('jwk', k, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+  keys = nk; keysUntil = Date.now() + Math.min(6 * 3600, m ? +m[1] : 3600) * 1000; return nk;   // (filled first, then swapped in: a request running at the same time never sees half a key list)
 }
 /** the Firebase user of this request, or null */
 async function user(req) {
@@ -132,6 +134,7 @@ export default {
       const day = new Date().toISOString().slice(0, 10);
       const used = await env.DB.prepare('SELECT n FROM ups WHERE uid = ?1 AND day = ?2').bind(me, day).first();
       if (used && used.n >= PER_DAY) return json(req, 429, { error: 'Too many photo uploads today. Try again tomorrow.' });
+      if (tooBig(req)) return json(req, 413, { error: 'Photo is too big' });
       const buf = new Uint8Array(await req.arrayBuffer());
       if (buf.length > MAX) return json(req, 413, { error: 'Photo is too big' });
       const type = imageType(buf); if (!type) return json(req, 415, { error: 'Only JPEG or WebP photos' });
@@ -156,6 +159,7 @@ export default {
         const c = await chatCounts(req, token, me, to);
         if (!c) return json(req, 403, { error: 'You can only send photos in your chats' });
         if (c.mine < SNAP_NEED || c.theirs < SNAP_NEED) return json(req, 403, { error: `Photos unlock after ${SNAP_NEED} messages from each of you` });
+        if (tooBig(req)) return json(req, 413, { error: 'Photo is too big' });
         const buf = new Uint8Array(await req.arrayBuffer());
         if (buf.length > MAX) return json(req, 413, { error: 'Photo is too big' });
         const type = imageType(buf); if (!type) return json(req, 415, { error: 'Only JPEG or WebP photos' });
