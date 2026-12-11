@@ -22,6 +22,10 @@ const mf = new Miniflare({ modules: true, script: fs.readFileSync(new URL('./wor
     if (req.url.startsWith('https://fcm.googleapis.com/v1/')) { const j = await req.json(); sent.push({ fcm: j.message, auth: req.headers.get('authorization') }); return j.message.token === 'gone-token-000000000000000' ? new Response('{"error":{"status":"NOT_FOUND","details":[{"errorCode":"UNREGISTERED"}]}}', { status: 404 }) : new Response('{}'); }
     if (req.url.startsWith('https://fcm.googleapis.com/fcm/send/')) { sent.push({ web: req.url, body: new Uint8Array(await req.arrayBuffer()), auth: req.headers.get('authorization'), ce: req.headers.get('content-encoding') }); return new Response(null, { status: req.url.endsWith('/gone') ? 410 : 201 }); }
     if (req.url.includes('/documents/users/')) return new Response(JSON.stringify({ fields: { name: { stringValue: req.url.includes('/users/alice') ? 'Alice' : 'Bob' } } }));
+    if (req.url.includes('/documents/grace/')) {   // fake first hours: gina started 10 minutes ago, olly 2 hours ago
+      const who = req.url.split('/documents/grace/')[1].split('?')[0], ago = { gina: 600000, olly: 7200000 }[who];
+      return ago ? new Response(JSON.stringify({ fields: { t: { timestampValue: new Date(Date.now() - ago).toISOString() } } })) : new Response('{}', { status: 404 });
+    }
     if (req.url.includes('/documents/mod/')) {   // fake moderation documents: mallory is closed, paula's pause has ended
       const who = req.url.split('/documents/mod/')[1].split('?')[0];
       if (who === 'mallory') return new Response(JSON.stringify({ fields: { ban: { booleanValue: true } } }));
@@ -160,4 +164,34 @@ chatX.lastId = { stringValue: 'm6' }; await N(A, 'bob', 'm6'); ok(!(await db.pre
 await mf.dispatchFetch(U + '/v1/me', { method: 'DELETE', headers: { authorization: 'Bearer ' + B } });
 ok(!(await db.prepare("SELECT 1 FROM pushsub WHERE uid = 'bob'").first()) && !(await db.prepare("SELECT 1 FROM pushpref WHERE uid = 'bob'").first()), 'push: delete account removes the devices');
 r = await mf.dispatchFetch(U + '/v1/n/bob', { method: 'OPTIONS', headers: { origin: 'https://flyntro.com', 'access-control-request-method': 'POST' } }); ok(/POST/.test(r.headers.get('access-control-allow-methods')), 'push: POST allowed by CORS');
+// the first hour of a new account (email not confirmed yet)
+await db.prepare("INSERT INTO photos (uid, slot, ver, type, size, hidden, data) VALUES ('carol', 0, 1, 'image/jpeg', 3, 0, x'ffd8ff')").run();
+r = await mf.dispatchFetch(U + '/v1/p/carol/0', { headers: { authorization: 'Bearer ' + await tok('gina', { email_verified: false }) } }); ok(r.status === 200, 'grace: inside the first hour an unconfirmed email works');
+r = await mf.dispatchFetch(U + '/v1/p/carol/0', { headers: { authorization: 'Bearer ' + await tok('olly', { email_verified: false }) } }); ok(r.status === 401, 'grace: after the hour it is refused');
+// profile verification (blue tick)
+const C1 = await tok('carol'), V = (who, method, body) => mf.dispatchFetch(U + '/v1/v', { method, body, headers: { authorization: 'Bearer ' + who } });
+r = await V(await tok('gina', { email_verified: false }), 'POST'); ok(r.status === 403, 'verify: not before the email is confirmed');
+r = await V(A, 'POST'); ok(r.status === 400, 'verify: needs a profile photo first');
+r = await V(C1, 'GET'); ok((await r.json()).status === 'none', 'verify: nothing asked yet');
+r = await V(C1, 'PUT', jpg); ok(r.status === 409, 'verify: no selfie without a pose');
+r = await V(C1, 'POST'); let vj = await r.json(); ok(r.status === 200 && vj.status === 'pose' && vj.pose >= 0 && vj.pose < 20 && vj.left > 800000, 'verify: a random pose (of 20) for 15 minutes');
+r = await V(C1, 'POST'); const vj2 = await r.json(); ok(vj2.pose !== vj.pose, 'verify: a new pose is never the same one again');
+r = await V(C1, 'PUT', new TextEncoder().encode('not an image at all, just text')); ok(r.status === 415, 'verify: only photos');
+r = await V(C1, 'PUT', jpg); vj = await r.json(); ok(r.status === 200 && vj.status === 'pending', 'verify: selfie sent, waiting for review');
+r = await V(C1, 'POST'); ok(r.status === 409, 'verify: no new pose while waiting');
+const VA = (who, path, method = 'GET', body) => mf.dispatchFetch(U + '/v1/vadm' + path, { method, body, headers: { authorization: 'Bearer ' + who } });
+r = await VA(B, ''); ok(r.status === 403, 'verify: only the administrator sees the list');
+const AD = await tok('YfAjaQigwqR7ME1eQBSKUQdfmGQ2');
+r = await VA(AD, ''); let vl = (await r.json()).list; ok(vl.length === 1 && vl[0].uid === 'carol' && vl[0].pose === vj2.pose, 'verify: the administrator sees who waits and the pose');
+r = await VA(AD, '/carol'); ok(r.status === 200 && (await r.arrayBuffer()).byteLength === 3000, 'verify: the administrator sees the selfie');
+r = await VA(B, '/carol'); ok(r.status === 403, 'verify: nobody else sees the selfie');
+r = await mf.dispatchFetch(U + '/v1/p/carol/0?all=1', { headers: { authorization: 'Bearer ' + AD } }); ok(r.status === 200, 'verify: and the profile photos next to it');
+r = await VA(AD, '/carol/ok', 'PUT', '{}'); ok(r.status === 200, 'verify: approved');
+ok(!(await db.prepare("SELECT 1 FROM verif WHERE uid = 'carol' AND data IS NOT NULL").first()), 'verify: the selfie is deleted after the decision');
+r = await V(C1, 'GET'); ok((await r.json()).status === 'ok', 'verify: carol sees she is approved');
+r = await VA(AD, '/carol'); ok(r.status === 404, 'verify: the selfie cannot be opened any more');
+await V(C1, 'POST'); await V(C1, 'PUT', jpg); await VA(AD, '/carol/no', 'PUT', JSON.stringify({ why: 'Not the same person' }));
+r = await V(C1, 'GET'); vj = await r.json(); ok(vj.status === 'no' && vj.why === 'Not the same person', 'verify: refused with the reason, may try again');
+await mf.dispatchFetch(U + '/v1/me', { method: 'DELETE', headers: { authorization: 'Bearer ' + C1 } });
+ok(!(await db.prepare("SELECT 1 FROM verif WHERE uid = 'carol'").first()), 'verify: delete account removes it');
 await mf.dispose(); console.log(fails ? fails + ' FAILED' : 'ALL OK'); process.exit(fails ? 1 : 0);

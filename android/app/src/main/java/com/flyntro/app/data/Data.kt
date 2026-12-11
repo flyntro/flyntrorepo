@@ -22,6 +22,7 @@ class Person(
     var photo: String = "",
     var seen: Long = 0L,
     var pics: List<Long> = listOf(0L, 0L, 0L, 0L),
+    var vf: Boolean = false,   // the blue tick (users/{uid}.vf, set only by the administrator)
 ) {
     var v: V3 = ll2v(lat, lng)
     var markerVisible = true

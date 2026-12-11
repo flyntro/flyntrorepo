@@ -41,11 +41,7 @@ async function user(browser, name, gender, lat, lng) {
   await p.check('#chkAge'); await p.check('#chkTerms');
   await Promise.all([p.waitForNavigation({ timeout: 60000 }), p.click('#aSubmit')]);
   // new email accounts must confirm their email first: the gate shows, we confirm it in the Auth emulator, the gate notices by itself
-  await p.waitForFunction(() => !document.getElementById('mailGate').hidden, null, { timeout: 90000 });
-  const uid = await p.evaluate(() => window.__fb.auth.currentUser.uid);
-  const r = await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:update?key=fake-key', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ localId: uid, emailVerified: true }) });
-  if (!r.ok) throw Error('verify email ' + r.status);
-  await p.click('#mailBtn');
+  const { uid } = await require('./geo-mock.cjs').confirmMail(p);
   await p.waitForSelector('#profile.open', { timeout: 90000 });
   await p.fill('#pfAge', '30'); await p.click(`#pfGender button[data-v="${gender}"]`);
   await p.check('#pfAge18'); await p.check('#pfTerms');
@@ -62,6 +58,7 @@ const subOf = h => { try { return JSON.parse(Buffer.from((h || '').replace('Bear
 async function photoRoute(ctx) {
   await ctx.route('https://photos.flyntro.com/**', async route => {
     const q = route.request(), u = new URL(q.url()), seg = u.pathname.split('/').filter(Boolean), me = subOf(q.headers()['authorization']);
+    if (seg[1] === 'push' || seg[1] === 'n') return route.fallback();   // (notifications: the fake in geo-mock.cjs)
     const cors = { 'access-control-allow-origin': 'http://127.0.0.1:' + PORT, 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, PUT, DELETE, OPTIONS' };
     if (q.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
     if (!me) { calls.noAuth++; return route.fulfill({ status: 401, headers: cors, body: '{}' }); }

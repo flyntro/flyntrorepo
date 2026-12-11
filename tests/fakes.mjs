@@ -34,13 +34,33 @@ check(g.profile && g.queue, 'a confirmed real email can save a profile and searc
 const raw = await client(`new${stamp}@gmail.com`, false);
 const r = await tryAll(raw);
 check(!r.profile && !r.queue, 'an unconfirmed email can do neither');
+// the first hour (owner, 2026-12-11): grace/{uid}.t written once with the server time lets an unconfirmed email use the app for 1 hour
+const gref = F.doc(raw.db, 'grace', raw.uid);
+check(!await can(F.setDoc(gref, { t: F.Timestamp.fromMillis(Date.now() - 1000) })), 'grace: the start time cannot be chosen by the app');
+check(await can(F.setDoc(gref, { t: F.serverTimestamp() })), 'grace: an unconfirmed account starts its hour');
+check(!await can(F.setDoc(gref, { t: F.serverTimestamp() })), 'grace: the hour cannot be started again');
+check(!await can(F.deleteDoc(gref)), 'grace: an unconfirmed account cannot delete it (to start again)');
+await claimDevQ(raw.db, raw.uid);
+const rg = await tryAll(raw);
+check(rg.profile && rg.queue, 'grace: inside the hour an unconfirmed email can save a profile and search');
+const old = await client(`late${stamp}@gmail.com`, false);
+const ts = new Date(Date.now() - 2 * 3600000).toISOString();
+await fetch(`http://127.0.0.1:8080/v1/projects/${PROJECT}/databases/(default)/documents/grace/${old.uid}`, { method: 'PATCH', headers: { authorization: 'Bearer owner', 'content-type': 'application/json' }, body: JSON.stringify({ fields: { t: { timestampValue: ts } } }) });
+const rg3 = await tryAll(old);
+check(!rg3.profile && !rg3.queue, 'grace: after the hour an unconfirmed email can do neither');
+// the blue tick (vf) is set only by the administrator
+check(!await can(F.setDoc(F.doc(good.db, 'users', good.uid), { vf: true }, { merge: true })), 'tick: nobody gives themselves the blue tick');
+await fetch(`http://127.0.0.1:8080/v1/projects/${PROJECT}/databases/(default)/documents/users/${good.uid}?updateMask.fieldPaths=vf`, { method: 'PATCH', headers: { authorization: 'Bearer owner', 'content-type': 'application/json' }, body: JSON.stringify({ fields: { vf: { booleanValue: true } } }) });
+check(await can(F.setDoc(F.doc(good.db, 'users', good.uid), Object.assign({}, card, { bio: 'hello' }), { merge: true })), 'tick: a verified person can still edit the profile');
+check(!await can(F.updateDoc(F.doc(good.db, 'users', good.uid), { vf: F.deleteField() })), 'tick: only the administrator removes it');
+check(!await can(F.setDoc(F.doc(good.db, 'users', good.uid), card)), 'tick: a full overwrite that drops the tick is refused');
 for (const dom of ['mailinator.com', 'x.yopmail.com', '10MinuteMail.com']) {
   const t = await client(`temp${stamp}${n}@${dom}`, true);
   const x = await tryAll(t);
   check(!x.profile && !x.queue, `a confirmed throwaway email (${dom}) can do neither`);
 }
-const other = [good.uid, raw.uid].sort();
-check(!(await can(F.setDoc(F.doc(raw.db, 'chats', other.join('_')), { members: other }))), 'an unconfirmed email cannot start a chat');
+const other = [good.uid, old.uid].sort();
+check(!(await can(F.setDoc(F.doc(old.db, 'chats', other.join('_')), { members: other }))), 'an unconfirmed email (after its hour) cannot start a chat');
 check(await can(F.setDoc(F.doc(good.db, 'chats', other.join('_')), { members: other })), 'a confirmed email can start a chat');
 
 // ---------- one account per device ----------

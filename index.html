@@ -175,6 +175,16 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .lsheet .grab{width:40px;height:4px;border-radius:2px;background:#24364d;margin:0 auto 14px}
 .lsheet .sh{touch-action:none}.grab{position:relative;touch-action:none;cursor:grab}.grab:before{content:"";position:absolute;left:-90px;right:-90px;top:-14px;bottom:-12px}   /* the handle: drag it down to close (bigger touch area) */
 .lsheet .ico{width:52px;height:52px;border-radius:50%;margin:0 auto 10px;background:linear-gradient(135deg,#28d3ff33,#3a6df033);display:grid;place-items:center;color:#28d3ff}.lsheet .ico svg{width:26px;height:26px}
+.vtick{width:.95em;height:.95em;flex:none;margin-left:5px;vertical-align:-.14em}.gal .gname .vtick{width:.42em;height:.42em;margin-left:.12em;vertical-align:.18em}.crow .l1 .vtick{width:15px;height:15px;margin:0 1px 0 4px}
+.vsh{text-align:left;max-height:90vh;overflow:auto}.vsh h4,.vsh .vc{text-align:center}.vsh .vbig{width:64px;height:64px;display:block;margin:6px auto 8px}.vsh .pose{display:block;width:190px;height:190px;margin:4px auto 10px;border-radius:22px;border:1px solid #28d3ff44}
+.vsh .vpose{font:800 18px Manrope,sans-serif;text-align:center;margin:0 6px 4px;color:#fff}.vsh .vleft{text-align:center;color:#5fe3ff;font:600 13px "DM Sans",sans-serif;margin-bottom:12px}
+.vsh .vno{background:#ff4d6d18;border:1px solid #ff4d6d44;color:#ffb3c0;border-radius:12px;padding:10px 12px;font-size:13px;margin:0 0 12px}.vsh .verr{color:#ffb3b3;font-size:13px;text-align:center;min-height:0;margin:8px 0 0}
+.vsh .vlink{display:block;width:100%;margin-top:10px;background:none;border:0;color:#8aa0b8;font:600 13px "DM Sans",sans-serif;padding:8px}
+.vex{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:2px 0 12px}.vsh .vex svg.pose{width:100%;height:auto;margin:0;border:0;border-radius:12px}.vex small{display:block;text-align:center;color:#6f86a0;font-size:10.5px;margin-top:2px;line-height:1.2}
+.advf{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 10px}.advf .self{width:100%;aspect-ratio:3/4;border-radius:14px;background:#ffffff08 center/cover no-repeat;border:2px solid #1d9bf0;padding:0}.advf .pose{width:100%;height:auto;border-radius:14px}
+.advf p{grid-column:1/-1;margin:0;font-size:13px;color:#cfe0ee}.advf .pics{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.advf .pics button{aspect-ratio:3/4;border-radius:10px;background:#ffffff08 center/cover no-repeat;border:1px solid #ffffff14;padding:0}
+.advf .pics small{grid-column:1/-1;color:#8aa0b8;font-size:12px}
+#graceSheet .sh{text-align:left}#graceSheet h4,#graceSheet .ico{text-align:center}.gl{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:#c5d3e2;line-height:1.4;margin:0 0 10px}.gl>svg{flex:none;width:18px;height:18px;color:#5fe3ff;margin-top:1px}.gl a{color:#5fe3ff}.gmsg{min-height:0;text-align:center;color:#9fe6b0!important;margin:0!important}.lsheet .ok:disabled{opacity:.45;filter:grayscale(.4)}
 .lsheet h4{font:800 17px Manrope,sans-serif;margin:0 0 4px}.lsheet p{font-size:13px;color:#8aa0b8;margin:0 0 14px;line-height:1.4}
 .lsheet .r{display:flex;justify-content:space-between;align-items:center;padding:9px 0;font-size:13.5px;border-top:1px solid #ffffff0a;gap:10px}.lsheet .r span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ldots{display:flex;gap:5px;flex:none}.ldots i{width:9px;height:9px;border-radius:50%;background:#24364d}.ldots i.on{background:#28d3ff}
@@ -528,7 +538,7 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active,.tes
 <div class="overlay solid" id="mailGate" hidden style="z-index:31"><div class="intro">
   <div class="mark"><i data-i="check"></i></div>
   <h1>VERIFY YOUR EMAIL</h1>
-  <p>We sent a link to <b id="mailTo"></b>. Open it to confirm that the email is yours, then come back here. This keeps Flyntro free of fake accounts.</p>
+  <p>To keep using Flyntro, confirm your email. We sent a link to <b id="mailTo"></b>: open it, then come back here. This keeps Flyntro free of fake accounts.</p>
   <p id="mailMsg" style="color:#ffb3b3"></p>
   <button class="fly" id="mailBtn" type="button"><i data-i="check"></i>I VERIFIED MY EMAIL</button>
   <div class="legal"><a href="#" id="mailResend">Send the email again</a> · <a href="#" id="mailOut">Log out</a></div>
@@ -564,6 +574,14 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active,.tes
 <div class="gal" id="gal"><div class="gimg" id="galImg"><button class="gnav l" id="galPrev" aria-label="Previous photo"></button><button class="gnav r" id="galNext" aria-label="Next photo"></button></div><div class="gshade"></div><button class="x gx" id="galClose" title="Close"><i data-i="x"></i></button><div class="gname" id="galName"></div><div class="gbot"><div class="gcnt" id="galCnt" hidden></div><p class="gbio" id="galBio"></p><div id="galLines"></div><div class="gacts" id="galActs" hidden><button class="gadd" id="galAdd" type="button"></button><button class="grep" id="galRep" type="button" title="Report and block"><i data-i="flag"></i></button></div><button class="gunf" id="galUnf" hidden>Unfriend</button></div></div>
 <div class="gview" id="gview"><div class="gvimg" id="gvImg"></div><div class="gvtop"><span class="gvcnt" id="gvCnt"></span></div><button class="x" id="gvClose" title="Close"><i data-i="x"></i></button><div class="gvdots" id="gvDots"></div></div>
 <div class="lsheet" id="pvSheet"><div class="sh"><div class="grab"></div><div class="ico"><i data-i="bell"></i></div><h4>Message text in notifications</h4><p>Your notifications can now show what people write to you, without opening Flyntro.</p><p><b>It works only when the other person turned it on too.</b> If they keep it off, you both just see “<i>Name</i> sent you a message”. Anyone can see notifications on a locked screen, so turn it off if others use your phone.</p><button class="ok" id="pvOk" type="button">GOT IT</button></div></div>
+<div class="lsheet" id="vSheet"><div class="sh vsh"><div class="grab"></div><div id="vBody"></div><input type="file" id="vFile" accept="image/*" capture="user" hidden></div></div>
+<div class="lsheet" id="graceSheet"><div class="sh"><div class="ico"><i data-i="mail"></i></div><h4>Confirm your email within 1 hour</h4><p>We sent a link to <b id="gMail"></b>. You can use Flyntro right now: just open the link in that email within the next hour.</p>
+  <div class="gl"><i data-i="shield"></i><span><b>Why?</b> It keeps Flyntro free of fake accounts and spam: every person you meet here has a real email.</span></div>
+  <div class="gl"><i data-i="key"></i><span>With a confirmed email you can reset your password if you ever forget it.</span></div>
+  <div class="gl"><i data-i="clock"></i><span>Time left: <b id="gLeft"></b>. After that Flyntro locks until you confirm. Nothing is lost: your profile and chats stay.</span></div>
+  <div class="gl"><i data-i="help"></i><span>No email? Check your spam folder, or <a href="#" id="gResend">send it again</a>.</span></div>
+  <p id="gMsg" class="gmsg"></p>
+  <button class="ok" id="gOk" type="button" disabled>GOT IT</button></div></div>
 <div class="lsheet" id="lockSheet"><div class="sh"><div class="grab"></div><div class="ico"><i data-i="camera"></i></div><h4>Photos are locked for now</h4><p id="lsText"></p><div class="r"><span>You</span><b class="ldots" id="lsMe"></b></div><div class="r"><span id="lsName"></span><b class="ldots" id="lsThem"></b></div><button class="ok" id="lsOk" type="button">GOT IT</button></div></div>
 <div class="rmodal" id="smodal"><div class="rbox">
   <h3>Send a photo</h3>
@@ -681,6 +699,7 @@ const IC = {
   male: '<circle cx="10" cy="14" r="5"/><path d="M14 10l6-6M15 4h5v5"/>',
   x: '<path d="M18 6 6 18M6 6l12 12"/>',
   trash: '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/>',
+  vcheck: '<path d="M12 2.5l2.3 1.7 2.9-.2.9 2.7 2.4 1.6-.9 2.7.9 2.7-2.4 1.6-.9 2.7-2.9-.2L12 21.5l-2.3-1.7-2.9.2-.9-2.7-2.4-1.6.9-2.7-.9-2.7 2.4-1.6.9-2.7 2.9.2z"/><path d="M8.6 12.2l2.4 2.4 4.4-4.6"/>',
   uplus: '<circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1"/><path d="M19 8v6M16 11h6"/>',
   ucheck: '<circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1"/><path d="m16 11 2 2 4-4"/>',
   userx: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m17 8 5 5M22 8l-5 5"/>',
@@ -791,10 +810,10 @@ const Auth = {
       const f = await fbInit(); const u = f.auth.currentUser;
       // Firebase deletes an account only within 5 minutes of signing in: check that first, so nothing is removed when the account itself cannot be
       if (u && nowMs() - (Date.parse(u.metadata && u.metadata.lastSignInTime || '') || 0) > 270000) throw { code: 'auth/requires-recent-login' };
-      if (u) { await deleteAllPics(); for (const c of ['queue', 'users', 'priv']) { try { await f.deleteDoc(f.doc(f.db, c, u.uid)); } catch (e) {} } await f.deleteUser(u); }
+      if (u) { await deleteAllPics(); for (const c of ['queue', 'users', 'priv', 'grace']) { try { await f.deleteDoc(f.doc(f.db, c, u.uid)); } catch (e) {} } await f.deleteUser(u); }
     }
     else { const db = LS.get('flyntro_accounts', {}); delete db[SESSION.email.toLowerCase()]; LS.set('flyntro_accounts', db); }
-    LS.del('worldfly_v05_' + SESSION.uid); LS.del('flyntro_session'); LS.del('flyntro_geocell');
+    LS.del('worldfly_v05_' + SESSION.uid); LS.del('flyntro_grace_' + SESSION.uid); LS.del('flyntro_session'); LS.del('flyntro_geocell');
   }
 };
 /* login page background: the Earth at night with country borders, turning very slowly; it starts over the visitor's own
@@ -1047,7 +1066,7 @@ function openGallery(p) {
   const n = String(p.name || '').trim(), L = Math.max(1, n.length);
   $('galName').style.fontSize = Math.round(Math.max(38, Math.min(76, 330 / (L * 0.66)))) + 'px';
   const sub = [p.age, String(p.country || '').toUpperCase()]; if (!galMine(p)) sub.push(isOnline(p) ? 'ONLINE' : 'OFFLINE');
-  $('galName').innerHTML = esc(n) + '<small>' + esc(sub.filter(Boolean).join(' · ')) + '</small>';
+  $('galName').innerHTML = esc(n) + (p.vf ? vTick() : '') + '<small>' + esc(sub.filter(Boolean).join(' · ')) + '</small>';
   $('galBio').textContent = p.bio || ''; $('galBio').hidden = !p.bio;
   galPaintActs(); galLines();
   if (p.lat != null) zoneOf(p.lat, p.lng).then(z => { if (galP === p && z) { galZone = z; galLines(); } });
@@ -1812,7 +1831,7 @@ function paired(fs, uid, card) {
   endSession(fs); stopSearch();
   addRecent(uid);
   const go = p => { if (p && S.mode !== 'searching' && S.mode !== 'flying') flyTo(p); };   // (if a demo flight is already on its way, the chat waits in Chats)
-  if (validCard(card)) { upsertReal(uid, card); go(realById.get(uid)); }
+  if (validCard(card)) { upsertReal(uid, Object.assign({}, card, { vf: (realById.get(uid) || {}).vf === true })); go(realById.get(uid)); }   // (the tick never comes from a card: only from the profile)
   else loadProfile(uid).then(go);
 }
 // the chats listener calls this for every chat document that changed: asks for me, and answers to my own ask
@@ -1964,7 +1983,7 @@ function isOnline(p) {
 let hdrP = null;
 function chatHeader(p) {
   hdrP = p; const on = isOnline(p); setAv($('pAvatar'), p);
-  $('pName').innerHTML = esc(p.name + ', ' + p.age) + flagImg(p.country);
+  $('pName').innerHTML = esc(p.name + ', ' + p.age) + (p.vf ? vTick() : '') + flagImg(p.country);
   $('pLoc').innerHTML = '<i></i>' + (on ? 'Online' : 'Offline'); $('pLoc').classList.toggle('on', on);
   $('pAvatar').parentElement.classList.toggle('online', on);
   stripFor(p);
@@ -2130,7 +2149,7 @@ function paintChats() {
       + (r.mute ? '<svg class="muI" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + IC.bellx + '</svg>' : '')
       + (r.n ? '<span class="cbadge">' + (r.n > 99 ? '99+' : r.n) + '</span>' : r.mu ? '<span class="cbadge dot"></span>' : '') + '</div></div>';
     setAv(b.querySelector('.av'), p);
-    b.querySelector('.nm').textContent = p.name;
+    b.querySelector('.nm').textContent = p.name; if (p.vf) b.querySelector('.nm').insertAdjacentHTML('afterend', vTick());
     b.querySelector('.ct').textContent = p.city ? '· ' + p.city : '';
     b.querySelector('.tm').textContent = chatWhen(r.t);
     const tx = b.querySelector('.tx');
@@ -2696,10 +2715,10 @@ function renderSettings() {
   const prov = fb && fb.auth && fb.auth.currentUser ? (fb.auth.currentUser.providerData || []).map(x => x.providerId) : [];
   const pwd = !FIREBASE_CONFIG || prov.includes('password');
   const countries = f.mode === 'only' ? 'Only ' + (f.countries || []).length : f.mode === 'except' ? 'All but ' + (f.countries || []).length : 'All';
-  const nBlocked = save.blocked.length;
+  const nBlocked = save.blocked.length, d0 = me || {};
   let h = '<button class="stp" type="button" data-act="viewme" title="See your profile as others see it"><div class="in"><div class="av" id="stAv"></div><div style="flex:1;min-width:0"><div class="nm"><span></span></div><div class="sub"></div><div class="bio" hidden></div></div><span class="ed" data-act="profile" title="Edit profile">' + icon('pen') + '</span></div></button>';
   if (isAdminMe()) h += group('Administrator', [row('shield', 'Admin panel', nav(), 'admin', 'Reports, warnings, closed accounts')]);
-  h += group('Account', [row('mail', 'Email', '<span class="v">' + esc(SESSION.email || '') + '</span>'),
+  h += group('Account', [row('vcheck', 'Verified profile', d0.vf ? '<span class="v">' + vTick() + '</span>' : nav(), 'verify', d0.vf ? 'You have the blue tick' : 'Get the blue tick with one quick selfie'), row('mail', 'Email', '<span class="v">' + esc(SESSION.email || '') + '</span>'),
     pwd ? row('key', 'Change password', nav(), 'pw', 'We email you a link to set a new one') : row('google', 'Signed in with Google', ''),
     row('out', 'Log out', nav(), 'logout')]);
   h += group('Meeting people', [row('users', 'Interested in', seg('pref', [['f', 'Women'], ['m', 'Men'], ['all', 'All']], save.pref || 'all')),
@@ -2720,6 +2739,7 @@ function renderSettings() {
   const d = me || {}, p = me ? toPerson(SESSION.uid, me) : { id: 'u_' + SESSION.uid, uid: SESSION.uid, real: true, g: 'm', name: SESSION.name, city: '', country: '', skin: SKIN[1], hair: HAIR[0], pics: [0, 0, 0, 0] };
   setAv($('stAv'), p);
   B.querySelector('.nm span').textContent = (d.name || SESSION.name || '') + (d.age ? ', ' + d.age : '');
+  if (d.vf) B.querySelector('.nm').insertAdjacentHTML('beforeend', vTick());
   if (p.country && ISO[p.country]) B.querySelector('.nm').insertAdjacentHTML('beforeend', flagImg(p.country));
   B.querySelector('.sub').textContent = d.city ? d.city + (d.country ? ', ' + d.country : '') : 'Your profile';
   if (d.bio) { const b = B.querySelector('.bio'); b.hidden = false; b.textContent = '“' + d.bio + '”'; }
@@ -2741,6 +2761,7 @@ $('stBody').addEventListener('click', async e => {
   else if (a === 'pw') { try { await Auth.reset(SESSION.email); toast('mail', 'We sent a link to ' + SESSION.email + ' to set a new password.', 4200); } catch (x) { toast('x', 'Could not send the email. Try again later.', 3200); } }
   else if (a === 'logout') { await Auth.logout(); location.reload(); }
   else if (a === 'admin') openAdmin();
+  else if (a === 'verify') openVerify();
   else if (a === 'filters') openFilters();
   else if (a === 'blocked') openBlocked();
   else if (a === 'help') location.href = 'mailto:' + CONTACT + '?subject=' + encodeURIComponent('Flyntro help');
@@ -2837,7 +2858,58 @@ async function claimDevice(f) {
 $('devOut').onclick = async () => { await Auth.logout(); location.reload(); };
 // ---------- email verification gate (Google accounts are verified already) ----------
 let mailPoke = null, mailT = null;
+// A new email/password account may use Flyntro for 1 hour first (owner, 2026-12-11): grace/{uid}.t = when that hour started (server time, written once;
+// the database rules and the photos server allow an unconfirmed email only inside that hour). The sheet explains it; GOT IT opens after 10 s.
+const GRACE_MS = 3600000;
+let graceT = null, graceEndAt = 0, graceTick = null;
+async function graceEnd(f, uid) {
+  const k = 'flyntro_grace_' + uid; const c = +LS.get(k, 0); if (c) return c;
+  const ref = f.doc(f.db, 'grace', uid);
+  try {
+    let s = await f.getDoc(ref);
+    if (!s.exists()) { await f.setDoc(ref, { t: f.serverTimestamp() }); s = await f.getDoc(ref); }
+    const t = s.exists() && s.data().t && s.data().t.toMillis ? s.data().t.toMillis() : 0;
+    if (t) LS.set(k, t + GRACE_MS);
+    return t ? t + GRACE_MS : 0;
+  } catch (e) { console.warn('grace', e); return 0; }
+}
 async function requireVerified(f) {
+  const u = f.auth.currentUser; if (!u || u.emailVerified) return;
+  const end = await graceEnd(f, u.uid);
+  if (end && nowMs() < end - 5000) { graceOpen(f, end, true); return; }   // inside the first hour: the app works, the sheet says how long
+  await mailLock(f);
+}
+function graceLeftTxt() { const m = Math.max(1, Math.ceil((graceEndAt - nowMs()) / 60000)); return m >= 60 ? '1 hour' : m + (m === 1 ? ' minute' : ' minutes'); }
+function graceOpen(f, end, wait) {
+  graceEndAt = end;
+  $('gMail').textContent = f.auth.currentUser.email || 'your email'; $('gLeft').textContent = graceLeftTxt(); $('gMsg').textContent = '';
+  const b = $('gOk'); let n = wait ? 10 : 0;
+  const paint = () => { b.disabled = n > 0; b.textContent = n > 0 ? 'GOT IT (' + n + ')' : 'GOT IT'; };
+  paint(); clearInterval(graceTick);
+  graceTick = setInterval(() => { if (n > 0) n--; paint(); $('gLeft').textContent = graceLeftTxt(); if (n <= 0 && !$('graceSheet').classList.contains('open')) clearInterval(graceTick); }, 1000);   // (the user reads it first: the button opens after 10 seconds)
+  $('graceSheet').classList.add('open');
+  clearTimeout(graceT);
+  const check = async () => {   // confirmed meanwhile? (checked when the app comes back and every 30 s)
+    try { await f.auth.currentUser.reload(); } catch (e) {}
+    const cu = f.auth.currentUser;
+    if (cu && cu.emailVerified) { try { await cu.getIdToken(true); } catch (e) {} graceDone(); toast('check', 'Email confirmed. Thank you!', 2600); return true; }
+    return false;
+  };
+  graceCheck = check;
+  const tick = async () => {
+    if (!graceCheck) return;
+    if (await check()) return;
+    if (nowMs() >= graceEndAt) { graceDone(); $('graceSheet').classList.remove('open'); await mailLock(f); return; }   // the hour is over: locked until the email is confirmed
+    graceT = setTimeout(tick, Math.min(30000, Math.max(1000, graceEndAt - nowMs())));
+  };
+  graceT = setTimeout(tick, Math.min(30000, Math.max(1000, end - nowMs())));
+}
+let graceCheck = null;
+function graceDone() { clearTimeout(graceT); graceT = null; graceCheck = null; clearInterval(graceTick); $('graceSheet').classList.remove('open'); }
+$('gOk').onclick = () => { if (!$('gOk').disabled) $('graceSheet').classList.remove('open'); };
+$('gResend').onclick = async e => { e.preventDefault(); try { await fb.sendEmailVerification(fb.auth.currentUser); $('gMsg').style.color = ''; $('gMsg').textContent = 'Email sent again. Check your inbox and spam folder.'; } catch (er) { $('gMsg').style.color = '#ffb3b3'; $('gMsg').textContent = authErr(er); } };
+document.addEventListener('visibilitychange', () => { if (!document.hidden && graceCheck) graceCheck(); });
+async function mailLock(f) {
   const u = f.auth.currentUser; if (!u || u.emailVerified) return;
   $('mailTo').textContent = u.email || 'your email'; $('mailMsg').textContent = ''; $('mailGate').hidden = false;
   mailT = setInterval(() => { if (!document.hidden && mailPoke) mailPoke(false); }, 6000);   // notices the click on the link by itself
@@ -2884,7 +2956,7 @@ function setMe(d) {
 function toPerson(uid, d) {
   return { id: 'u_' + uid, uid, real: true, g: d.gender, name: d.name, age: d.age, city: d.city || '', country: canon(d.country || ''),
     lat: d.lat, lng: d.lng, bio: d.bio || '', photo: d.photo || '', pics: picsOf(d), skin: SKIN[uid.charCodeAt(0) % SKIN.length], hair: HAIR[uid.charCodeAt(1) % HAIR.length],
-    seen: d.lastSeen && d.lastSeen.toMillis ? d.lastSeen.toMillis() : nowMs() };   // (no lastSeen: the copy came from a live search, so they are online now)
+    vf: d.vf === true, seen: d.lastSeen && d.lastSeen.toMillis ? d.lastSeen.toMillis() : nowMs() };   // (no lastSeen: the copy came from a live search, so they are online now)
 }
 function upsertReal(uid, d) {   // a person met through FLY (their place is where the jet flies to)
   if (uid === SESSION.uid) return;
@@ -2899,7 +2971,7 @@ async function loadProfile(uid, chatDoc) {   // from this device first (no read)
   if (realById.has(uid) || profiles.has(uid)) return realById.get(uid) || profiles.get(uid);
   const ref = fb.doc(fb.db, 'users', uid); let data = null;
   try { const s = await fb.getDocFromCache(ref); if (s.exists()) data = s.data(); } catch (e) {}
-  if (!data) data = cardIn(chatDoc, uid);
+  if (!data) { data = cardIn(chatDoc, uid); if (data) data = Object.assign({}, data, { vf: false }); }   // (the tick never comes from a card: freshProfile reads it)
   if (!data) { try { const s = await fb.getDoc(ref); if (s.exists()) data = s.data(); } catch (e) { return null; } }
   if (!data) return null;
   const p = toPerson(uid, data); if (!data.lastSeen) p.seen = 0; p.v = ll2v(p.lat, p.lng); profiles.set(uid, p); return p;
@@ -2910,7 +2982,7 @@ async function freshProfile(p) {   // the chat header (name, city, "Online"): th
   try {
     const s = await fb.getDoc(fb.doc(fb.db, 'users', p.uid)); if (!s.exists()) return;
     const n = toPerson(p.uid, s.data());
-    for (const k of ['name', 'age', 'g', 'bio', 'photo', 'seen', 'city', 'country']) p[k] = n[k];   // (not the coordinates: the jet may be on its way there)
+    for (const k of ['name', 'age', 'g', 'bio', 'photo', 'seen', 'city', 'country', 'vf']) p[k] = n[k];   // (not the coordinates: the jet may be on its way there)
     if (active === p && sheetEl.classList.contains('open')) chatHeader(p);
   } catch (e) { freshAt.delete(p.uid); }
 }
@@ -3305,9 +3377,10 @@ const WARN_PRESETS = [
   ['Photos', 'One of your profile photos breaks our community rules. Please use photos that show you and nothing offensive.'],
   ['Under 18', 'Flyntro is only for people who are 18 or older.']
 ];
+const VREASONS = ['The pose is not the one we asked for', 'Not the same person as the profile photos', 'The face is not clear', 'A photo of a photo or a screen'];
 const PAUSES = [['1', '24 hours', 864e5], ['7', '7 days', 7 * 864e5], ['30', '30 days', 30 * 864e5]];
 const ACTS = { warn: ['flag', 'Warning sent'], pause: ['clock', 'Account paused'], close: ['ban', 'Account closed'], reopen: ['check', 'Account reopened'], hide: ['eye', 'Photos hidden'], show: ['eye', 'Photos shown again'],
-  delpics: ['trash', 'Photos deleted'], bio: ['pen', 'Bio cleared'], unqueue: ['x', 'Removed from search'], done: ['check', 'Reports handled'], delprof: ['trash', 'Profile deleted'] };
+  delpics: ['trash', 'Photos deleted'], bio: ['pen', 'Bio cleared'], verify: ['vcheck', 'Blue tick given'], vno: ['x', 'Verification refused'], unverify: ['x', 'Blue tick removed'], unqueue: ['x', 'Removed from search'], done: ['check', 'Reports handled'], delprof: ['trash', 'Profile deleted'] };
 const adm = { tab: 'reports', reps: [], repEnd: null, repMore: true, showDone: false, prof: new Map(), uid: null, u: null };
 async function admProfile(uid, fresh) {   // {d: users doc or null, p: person for avatars}
   if (!fresh && adm.prof.has(uid)) return adm.prof.get(uid);
@@ -3333,7 +3406,7 @@ async function openAdmin() {
   $('adminPanel').classList.add('open');
   const B = $('adBody');
   B.innerHTML = '<div class="adstats"><div><b id="asU">…</b><small>People</small></div><div><b id="asQ">…</b><small>Searching</small></div><div><b id="asR">…</b><small>Open reports</small></div><div><b id="asB">…</b><small>Closed</small></div></div>'
-    + '<div class="adtabs" id="adTabs">' + [['reports', 'Reports'], ['people', 'People'], ['warned', 'Warned'], ['closed', 'Closed'], ['log', 'History']].map(([k, l]) => '<button type="button" data-t="' + k + '"' + (k === adm.tab ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div><div id="adList"></div>';
+    + '<div class="adtabs" id="adTabs">' + [['reports', 'Reports'], ['verify', 'Verify'], ['people', 'People'], ['warned', 'Warned'], ['closed', 'Closed'], ['log', 'History']].map(([k, l]) => '<button type="button" data-t="' + k + '"' + (k === adm.tab ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div><div id="adList"></div>';
   B.querySelectorAll('#adTabs button').forEach(b => b.onclick = () => { adm.tab = b.dataset.t; B.querySelectorAll('#adTabs button').forEach(x => x.classList.toggle('on', x === b)); admTab(); });
   admStats(); adm.reps = []; adm.repEnd = null; adm.repMore = true; adm.prof.clear();
   admTab();
@@ -3373,6 +3446,13 @@ async function admTab() {
       }
       L.appendChild(list.length ? g : Object.assign(document.createElement('div'), { innerHTML: admEmpty(adm.showDone ? 'No reports yet.' : 'No open reports. All good!') }));
       if (adm.repMore) { const m = document.createElement('button'); m.className = 'admore'; m.textContent = 'Load older reports'; m.onclick = async () => { m.textContent = 'Loading…'; await admLoadReports(); admTab(); }; L.appendChild(m); }
+    } else if (tab === 'verify') {   // selfies waiting for the blue tick (on the photos server)
+      const t = await picToken(); const r = await fetch(`${PHOTOS}/vadm`, { headers: { authorization: 'Bearer ' + t } });
+      if (!r.ok) throw new Error('photos server ' + r.status);
+      const list = (await r.json()).list || [];
+      if (!done()) return;
+      for (const x of list) g.appendChild(admRow(x.uid, '<div><span class="adtag blu">' + esc(POSES[x.pose] ? POSES[x.pose][0] : 'Pose ' + x.pose) + '</span></div>', '<span class="tm">' + esc(chatWhen(x.at)) + '</span>'));
+      L.appendChild(list.length ? g : Object.assign(document.createElement('div'), { innerHTML: admEmpty('No selfies waiting for review.') }));
     } else if (tab === 'people') {
       if (!done()) return;
       L.innerHTML = '<input class="adin" id="adQ" type="search" placeholder="Search a first name or paste a user ID" autocomplete="off"><div id="adRes"></div>';
@@ -3460,12 +3540,13 @@ async function openAdmUser(uid) {
   const B = $('auBody'); B.innerHTML = admEmpty('Loading…');
   const f = fb;
   try {
-    const [pr, ms, reps, sent, qs, pics] = await Promise.all([
+    const [pr, ms, reps, sent, qs, pics, vreq] = await Promise.all([
       admProfile(uid, true), f.getDoc(modRef(uid)),
       f.getDocs(f.query(f.collection(f.db, 'reports'), f.where('about', '==', uid), f.limit(100))),
       f.getCountFromServer(f.query(f.collection(f.db, 'reports'), f.where('from', '==', uid))).then(s => s.data().count).catch(() => '–'),
       f.getDoc(f.doc(f.db, 'queue', uid)).catch(() => null),
-      picToken().then(t => fetch(`${PHOTOS}/admin/${encodeURIComponent(uid)}`, { headers: { authorization: 'Bearer ' + t } })).then(r => r.ok ? r.json() : { photos: [] }).catch(() => ({ photos: [] }))]);
+      picToken().then(t => fetch(`${PHOTOS}/admin/${encodeURIComponent(uid)}`, { headers: { authorization: 'Bearer ' + t } })).then(r => r.ok ? r.json() : { photos: [] }).catch(() => ({ photos: [] })),
+      picToken().then(t => fetch(`${PHOTOS}/vadm`, { headers: { authorization: 'Bearer ' + t } })).then(r => r.ok ? r.json() : { list: [] }).then(j => (j.list || []).find(x => x.uid === uid) || null).catch(() => null)]);
     if (adm.uid !== uid) return;
     const { d, p } = pr, m = ms.exists() ? ms.data() : {}, banned = banActive(m), rl = reps.docs.map(x => Object.assign({ id: x.id }, x.data())).sort((a, b) => tsMs(b.at) - tsMs(a.at));
     const open = rl.filter(r => !r.done), hidden = (pics.photos || []).some(x => x.hidden), searching = qs && qs.exists() && tsMs(qs.data().at) > nowMs() - 130000;
@@ -3475,14 +3556,22 @@ async function openAdmUser(uid) {
     let st = banned ? (m.until ? '<span class="adtag ylw">Paused until ' + esc(fmtWhen(tsMs(m.until))) + '</span>' : '<span class="adtag red">Closed</span>') : '<span class="adtag grn">Active</span>';
     if (d && isOnline(p)) st += '<span class="adtag grn">Online</span>';
     if (searching) st += '<span class="adtag blu">Searching now</span>';
+    if (d && d.vf) st += '<span class="adtag blu">Verified ✓</span>';
     if (m.warn) st += '<span class="adtag ylw">' + m.warn.n + (m.warn.n > 1 ? ' warnings' : ' warning') + '</span>';
     let h = '<div class="adhead"><div class="av" id="auAv"></div><div style="min-width:0"><b><span></span></b><small id="auSub"></small><div>' + st + '</div></div></div>';
     if (d && d.bio) h += '<div class="adbio"></div>';
+    if (vreq) {   // a selfie waiting for the blue tick: the selfie, the pose asked for, and ALL their profile photos to compare (also hidden ones)
+      h += '<div class="stgt">Verification selfie · ' + esc(chatWhen(vreq.at)) + '</div><div class="advf"><button class="self" type="button" id="auSelf"></button>' + poseSvg(vreq.pose)
+        + '<p><b>Asked:</b> ' + esc(POSES[vreq.pose] ? POSES[vreq.pose][0] : 'Pose ' + vreq.pose) + '. Is it the same person in the selfie and in every profile photo?</p>'
+        + '<div class="pics">' + ((pics.photos || []).length ? pics.photos.map(x => '<button type="button" data-s="' + x.slot + '"></button>').join('') : '<small>No profile photos.</small>') + '</div></div>'
+        + '<div class="stg">' + row('vcheck', 'Approve: give the blue tick', 'The selfie is deleted', 'vok') + row('x', 'Refuse', 'They see the reason and can try again; the selfie is deleted', 'vno', 'danger') + '</div>';
+    }
     if ((pics.photos || []).length) h += '<div class="adpics">' + pics.photos.map(x => '<button type="button" data-s="' + x.slot + '"' + (x.hidden ? ' class="hid"' : '') + '></button>').join('') + '</div>';
     h += '<div class="stgt">Actions</div><div class="stg">' + row('flag', 'Send a warning', 'They see it the next time they open Flyntro', 'warn')
       + (banned ? row('check', 'Reopen account', 'They can use Flyntro again', 'reopen') : row('clock', 'Pause account', '24 hours, 7 days or 30 days', 'pause') + row('ban', 'Close account', 'For good: no chats, no FLY, photos hidden, device banned', 'close', 'danger'))
       + ((pics.photos || []).length ? row('eye', hidden ? 'Show photos again' : 'Hide photos', hidden ? 'Others see their photos again' : 'Nobody sees their photos (they stay saved)', hidden ? 'show' : 'hide') + row('trash', 'Delete photos', 'Removes all their photos for good', 'delpics', 'danger') : '')
       + (d && d.bio ? row('pen', 'Clear bio', '', 'bio') : '')
+      + (d && d.vf ? row('x', 'Remove blue tick', 'Their profile is no longer shown as verified', 'vrm') : '')
       + (searching ? row('x', 'Remove from search', 'Stops their FLY search now', 'unqueue') : '')
       + (open.length ? row('check', 'Mark reports as handled', open.length + ' open', 'done') : '')
       + (d ? row('trash', 'Delete profile', 'They must make a new profile to use Flyntro', 'delprof', 'danger') : '')
@@ -3503,7 +3592,10 @@ async function openAdmUser(uid) {
     if (p.country && ISO[p.country]) B.querySelector('.adhead b').insertAdjacentHTML('beforeend', flagImg(p.country));
     $('auSub').textContent = d ? [p.city, p.country].filter(Boolean).join(', ') : 'No profile (deleted or never made)';
     if (d && d.bio) B.querySelector('.adbio').textContent = '“' + d.bio + '”';
-    B.querySelectorAll('.adpics button').forEach(async b => {
+    if (vreq && $('auSelf')) picToken().then(t => fetch(`${PHOTOS}/vadm/${encodeURIComponent(uid)}`, { headers: { authorization: 'Bearer ' + t } })).then(async r => {
+      if (!r.ok) return; const u = URL.createObjectURL(await r.blob()); $('auSelf').style.backgroundImage = 'url("' + u + '")'; $('auSelf').onclick = () => window.open(u, '_blank');
+    }).catch(() => {});
+    B.querySelectorAll('.adpics button, .advf .pics button').forEach(async b => {
       const slot = +b.dataset.s, t = await picToken();
       try { const r = await fetch(`${PHOTOS}/p/${encodeURIComponent(uid)}/${slot}?all=1`, { headers: { authorization: 'Bearer ' + t } }); if (r.ok) { const u = URL.createObjectURL(await r.blob()); b.style.backgroundImage = 'url("' + u + '")'; b.onclick = () => window.open(u, '_blank'); } } catch (e) {}
     });
@@ -3549,6 +3641,22 @@ async function admAct(a, open) {
   } else if (a === 'bio') {
     if (!await admAsk({ title: 'Clear the bio of ' + nm + '?', text: '“' + (d.bio || '') + '”', ok: 'CLEAR', red: true })) return;
     await f.updateDoc(f.doc(f.db, 'users', uid), { bio: '' }); await admLog(uid, 'bio', d.bio || ''); msg = 'Bio cleared';
+  } else if (a === 'vok' || a === 'vno') {
+    const t = await picToken();
+    if (a === 'vok') {
+      if (!await admAsk({ title: 'Give ' + nm + ' the blue tick?', text: 'Only if the selfie shows the pose and the same person as all the profile photos. The selfie is deleted now.', ok: 'APPROVE' })) return;
+      await f.updateDoc(f.doc(f.db, 'users', uid), { vf: true });
+      await fetch(`${PHOTOS}/vadm/${encodeURIComponent(uid)}/ok`, { method: 'PUT', headers: { authorization: 'Bearer ' + t, 'content-type': 'application/json' }, body: '{}' });
+      await admLog(uid, 'verify', ''); msg = nm + ' is verified';
+    } else {
+      if (!(r = await admAsk({ title: 'Refuse the selfie of ' + nm + '?', text: 'They see the reason and can try again. The selfie is deleted now.', choices: VREASONS.map(x => [x, x, x]), input: 'Reason they will see', need: true, ok: 'REFUSE', red: true }))) return;
+      const pr = await fetch(`${PHOTOS}/vadm/${encodeURIComponent(uid)}/no`, { method: 'PUT', headers: { authorization: 'Bearer ' + t, 'content-type': 'application/json' }, body: JSON.stringify({ why: r.text }) });
+      if (!pr.ok) throw new Error('photos ' + pr.status);
+      await admLog(uid, 'vno', r.text); msg = 'Refused';
+    }
+  } else if (a === 'vrm') {
+    if (!await admAsk({ title: 'Remove the blue tick of ' + nm + '?', text: 'They can ask to be verified again.', ok: 'REMOVE', red: true })) return;
+    await f.updateDoc(f.doc(f.db, 'users', uid), { vf: f.deleteField() }); await admLog(uid, 'unverify', ''); msg = 'Blue tick removed';
   } else if (a === 'unqueue') {
     await f.deleteDoc(f.doc(f.db, 'queue', uid)); await admLog(uid, 'unqueue', ''); msg = 'Removed from search';
   } else if (a === 'done') {
@@ -3566,6 +3674,94 @@ async function admAct(a, open) {
 }
 $('closeAdmin').onclick = () => $('adminPanel').classList.remove('open');
 $('closeAdmUser').onclick = () => { $('admUser').classList.remove('open'); adm.uid = null; };
+
+/* ---------- Profile verification: the round blue tick (owner, 2026-12-11) ----------
+   The photos server picks one of these 20 poses at random (same list and order in the Android app, ui/Verify.kt); the person takes a selfie doing it
+   within 15 minutes; the administrator compares it with all the profile photos (Admin -> Verify) and decides. The selfie is deleted then, approved or not.
+   The tick is users/{uid}.vf, which only the administrator can set (database rules). */
+const POSES = [
+  ['Touch your forehead with one finger', '☝️', 50, 30], ['Touch the tip of your nose with one finger', '☝️', 50, 58], ['Touch your chin with one finger', '☝️', 50, 81],
+  ['Put one hand flat on top of your head', '✋', 50, 15], ['Touch one ear with one finger', '☝️', 79, 50], ['Put one hand on your cheek', '✋', 66, 63],
+  ['Give a thumbs up next to your face', '👍', 87, 52], ['Make a peace sign (V) next to your face', '✌️', 87, 48], ['Make an OK sign next to your face', '👌', 87, 50],
+  ['Wave with an open hand next to your face', '👋', 87, 45], ['Rest your chin on your fist', '✊', 50, 89], ['Point up with one finger next to your face', '👆', 87, 42],
+  ['Cover one eye with your hand', '✋', 59, 49], ['Cover your mouth with your hand', '✋', 50, 67], ['Hold one earlobe between two fingers', '🤏', 79, 60],
+  ['Make a “call me” sign (thumb and little finger) at your ear', '🤙', 81, 52], ['Salute: a flat hand at the side of your forehead', '✋', 66, 30], ['Make a fist next to your face', '✊', 87, 52],
+  ['Show two thumbs up under your chin', '👍👍', 50, 90], ['Cross your fingers next to your face', '🤞', 87, 50]];
+const vTick = () => '<svg class="vtick" viewBox="0 0 24 24" role="img" aria-label="Verified"><circle cx="12" cy="12" r="11" fill="#1d9bf0"/><path d="M7.2 12.4l3.1 3.1 6.6-6.7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+/** a small drawing of the pose: a face, a yellow ring where the hand goes, and the hand */
+function poseSvg(i) {
+  const [, e, x, y] = POSES[i] || POSES[0];
+  return '<svg class="pose" viewBox="0 0 100 100" role="img" aria-label="' + esc(POSES[i][0]) + '"><rect width="100" height="100" rx="14" fill="#0d1d31"/>'
+    + '<path d="M18 100c3-15 15-22 32-22s29 7 32 22z" fill="#173253"/><circle cx="26" cy="53" r="4.5" fill="#21406a"/><circle cx="74" cy="53" r="4.5" fill="#21406a"/>'
+    + '<ellipse cx="50" cy="51" rx="23" ry="27" fill="#21406a" stroke="#5fe3ff44"/><path d="M27 45c0-17 9-25 23-25s23 8 23 25c-6-8-13-11-23-11s-17 3-23 11z" fill="#0f243d"/>'
+    + '<circle cx="41" cy="50" r="2.4" fill="#e8f1fb"/><circle cx="59" cy="50" r="2.4" fill="#e8f1fb"/><path d="M50 53l-2.6 6.5h5.2" fill="none" stroke="#8fb2d6" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M43 66q7 5 14 0" fill="none" stroke="#e8f1fb" stroke-width="1.8" stroke-linecap="round"/>'
+    + '<circle cx="' + x + '" cy="' + y + '" r="8" fill="none" stroke="#ffd166" stroke-width="1.4" stroke-dasharray="3 2.4"/>'
+    + '<text x="' + x + '" y="' + (y + 1) + '" font-size="' + (e.length > 3 ? 15 : 19) + '" text-anchor="middle" dominant-baseline="central">' + e + '</text></svg>';
+}
+let vState = null, vTimer = 0;
+async function vApi(method, body) {
+  const t = await picToken(); if (!t) throw new Error('signed out');
+  const r = await fetch(`${PHOTOS}/v`, { method, headers: { authorization: 'Bearer ' + t }, body });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(j.error || 'Something went wrong. Try again.'); e.info = j; throw e; }
+  return j;
+}
+async function openVerify() {
+  if (!me || !me.name) { toast('user', 'Save your profile first', 2400); return; }
+  $('vSheet').classList.add('open'); $('vBody').innerHTML = '<p class="vc" style="padding:30px 0">Loading…</p>';
+  try { vState = await vApi('GET'); } catch (e) { vState = { status: 'none', err: e.message }; }
+  if (vState.status === 'ok' && !me.vf) {   // just approved? (the profile on this device is older)
+    try { const s = await fb.getDoc(fb.doc(fb.db, 'users', SESSION.uid)); if (s.exists() && s.data().vf === true) { me.vf = true; renderSettings(); } } catch (e) {}
+  }
+  vPaint();
+}
+function vPaint(err) {
+  clearInterval(vTimer);
+  const B = $('vBody'), st = vState || { status: 'none' }, btn = (id, ic, t) => '<button class="ok" id="' + id + '" type="button">' + (ic ? icon(ic) + ' ' : '') + t + '</button>';
+  let h = '';
+  if (me && me.vf) {
+    h = '<svg class="vbig" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#1d9bf0"/><path d="M7.2 12.4l3.1 3.1 6.6-6.7" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+      + '<h4>Your profile is verified</h4><p class="vc">People see the blue tick next to your name. Your verification selfie was deleted after the review.</p>' + btn('vClose', '', 'DONE');
+  } else if (st.status === 'pending') {
+    h = '<div class="ico vc"><i data-i="clock"></i></div><h4>Waiting for review</h4><p class="vc">We got your selfie and will compare it with your profile photos soon, usually within a day. It is deleted after the review.</p>'
+      + btn('vClose', '', 'GOT IT') + '<button class="vlink" id="vCancel" type="button">Cancel my request</button>';
+  } else if (st.status === 'pose' && st.left > 0) {
+    const end = Date.now() + st.left;
+    h = '<h4>Your pose</h4>' + poseSvg(st.pose) + '<div class="vpose">' + esc(POSES[st.pose][0]) + '</div><div class="vleft" id="vLeft"></div>'
+      + '<p>Take a selfie doing exactly this. Your <b>whole face</b> in good light, no sunglasses, mask or filter, and only you in the photo.</p>'
+      + btn('vShot', 'camera', 'TAKE THE SELFIE') + '<p class="verr" id="vErr"></p><button class="vlink" id="vNew" type="button">Give me another pose</button>';
+    B.innerHTML = h;
+    const tick = () => { const l = end - Date.now(); if (l <= 0) { vState = { status: 'none', why: '' }; vPaint('The 15 minutes for that pose are over. Ask for a new one.'); return; } const m = Math.floor(l / 60000), sx = Math.floor(l / 1000) % 60; $('vLeft').textContent = 'Time left: ' + m + ':' + String(sx).padStart(2, '0'); };
+    tick(); vTimer = setInterval(tick, 1000);
+  } else {
+    const ex = [0, 6, 12, 3].map(i => '<div>' + poseSvg(i) + '<small>' + esc(POSES[i][0].split(' ').slice(0, 3).join(' ')) + '…</small></div>').join('');
+    h = '<svg class="vbig" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#1d9bf0"/><path d="M7.2 12.4l3.1 3.1 6.6-6.7" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+      + '<h4>Get the blue tick</h4><p class="vc">Show people that you are really the person in your photos.</p>'
+      + (st.status === 'no' ? '<div class="vno"><b>Your last request was not approved.</b>' + (st.why ? ' ' + esc(st.why) + '.' : '') + ' You can try again.</div>' : '')
+      + '<div class="gl"><i data-i="star"></i><span>We give you <b>one pose at random</b>, like these:</span></div><div class="vex">' + ex + '</div>'
+      + '<div class="gl"><i data-i="camera"></i><span>You take a <b>selfie doing that pose</b> within 15 minutes.</span></div>'
+      + '<div class="gl"><i data-i="users"></i><span>Our team compares it with your profile photos. You need at least one photo of yourself in your profile.</span></div>'
+      + '<div class="gl"><i data-i="trash"></i><span>The selfie is <b>never shown to anyone</b> and is deleted after the review. Only the tick is shown.</span></div>'
+      + btn('vStart', '', 'SHOW MY POSE') + '<p class="verr" id="vErr"></p>';
+  }
+  if (!(st.status === 'pose' && st.left > 0) || (me && me.vf)) B.innerHTML = h;
+  B.querySelectorAll('i[data-i]').forEach(x => { x.outerHTML = icon(x.dataset.i); });
+  if (err || st.err) { const e = $('vErr'); if (e) e.textContent = err || st.err; }
+  const on = (id, fn) => { const b = $(id); if (b) b.onclick = fn; };
+  on('vClose', () => $('vSheet').classList.remove('open'));
+  const ask = async b => { b.disabled = true; try { vState = await vApi('POST'); vPaint(); } catch (e) { b.disabled = false; if (e.info && e.info.status) { vState = e.info; vPaint(); } else $('vErr').textContent = e.message; } };
+  on('vStart', e => ask(e.currentTarget)); on('vNew', e => ask(e.currentTarget));
+  on('vCancel', async () => { try { vState = await vApi('DELETE'); } catch (e) {} vPaint(); });
+  on('vShot', () => { $('vFile').value = ''; $('vFile').click(); });
+}
+$('vFile').onchange = async () => {
+  const f = $('vFile').files[0]; if (!f) return;
+  const b = $('vShot'); if (b) { b.disabled = true; b.textContent = 'Sending…'; }
+  try { const blob = await shrinkPhoto(f); vState = await vApi('PUT', blob); vPaint(); toast('check', 'Selfie sent for review', 2600); }
+  catch (e) { if (b) { b.disabled = false; b.innerHTML = icon('camera') + ' TAKE THE SELFIE'; } const x = $('vErr'); if (x) x.textContent = e.message === 'too big' ? 'That photo is too big. Try again.' : e.message; }
+};
+swipeDown(document.querySelector('#vSheet .grab'), document.querySelector('#vSheet .sh'), () => { $('vSheet').classList.remove('open'); clearInterval(vTimer); });
+$('vSheet').addEventListener('click', e => { if (e.target === $('vSheet')) { $('vSheet').classList.remove('open'); clearInterval(vTimer); } });
 
 /* ----- profile form ----- */
 let pfGender = '', pfFirst = false;

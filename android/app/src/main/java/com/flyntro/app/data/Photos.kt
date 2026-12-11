@@ -90,6 +90,33 @@ object Photos {
         val (code, _) = if (what == "delete") call("DELETE", "/admin/${Uri.encode(uid)}") else call("PUT", "/admin/${Uri.encode(uid)}/$what")
         if (code !in 200..299) throw Exception("photos $code")
     }
+    // ---------- the blue tick: one of 20 poses at random, a selfie doing it, reviewed by the administrator (then deleted) ----------
+    class Verif(val status: String, val pose: Int, val left: Long, val why: String, val err: String = "")
+    private fun verifOf(txt: String, err: String = "") = try { JSONObject(txt).let { Verif(it.optString("status", "none"), it.optInt("pose"), it.optLong("left"), it.optString("why"), err) } } catch (e: Exception) { Verif("none", 0, 0, "", err) }
+    /** GET my status, POST a new pose, PUT the selfie, DELETE (cancel) */
+    suspend fun verif(method: String, bytes: ByteArray? = null, type: String? = null): Verif {
+        val (code, txt) = try { call(method, "/v", bytes, type) } catch (e: Exception) { return Verif("err", 0, 0, "", "No connection. Try again.") }
+        if (code in 200..299) return verifOf(txt)
+        val j = try { JSONObject(txt) } catch (e: Exception) { JSONObject() }
+        val er = j.optString("error", "Something went wrong. Try again.")
+        return if (j.has("status")) verifOf(txt, er) else Verif("err", 0, 0, "", er)
+    }
+    class VReq(val uid: String, val pose: Int, val at: Long)
+    suspend fun vadmList(): List<VReq>? = try {
+        val (code, txt) = call("GET", "/vadm")
+        if (code !in 200..299) null else JSONObject(txt).optJSONArray("list")?.let { a -> List(a.length()) { i -> a.getJSONObject(i).let { VReq(it.optString("uid"), it.optInt("pose"), it.optLong("at")) } } } ?: emptyList()
+    } catch (e: Exception) { null }
+    suspend fun vadmSelfie(uid: String): Bitmap? = withContext(Dispatchers.IO) {
+        val t = token() ?: return@withContext null
+        val c = URL("$BASE/vadm/${Uri.encode(uid)}").openConnection() as HttpURLConnection
+        c.connectTimeout = 10000; c.readTimeout = 20000; c.setRequestProperty("Authorization", "Bearer $t")
+        try { if (c.responseCode != 200) null else c.inputStream.use { it.readBytes() }.let { BitmapFactory.decodeByteArray(it, 0, it.size) } } catch (e: Exception) { null } finally { c.disconnect() }
+    }
+    /** ok | no (with the reason they see); the selfie is deleted on the server */
+    suspend fun vadmDecide(uid: String, ok: Boolean, why: String) {
+        val (code, _) = call("PUT", "/vadm/${Uri.encode(uid)}/" + (if (ok) "ok" else "no"), JSONObject().put("why", why).toString().toByteArray(), "application/json")
+        if (code !in 200..299) throw Exception("photos $code")
+    }
     private suspend fun appCheck(): String? = try { com.google.firebase.appcheck.FirebaseAppCheck.getInstance().getAppCheckToken(false).await().token.takeIf { it.isNotEmpty() } } catch (e: Exception) { null }
 
     /* ----- chat photos: view once, shown for a few seconds, then gone from the server. Unlock after 5 messages from each person. ----- */

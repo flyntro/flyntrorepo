@@ -1,5 +1,6 @@
 // Flyntro photos: up to 4 profile photos per user, stored in Cloudflare D1, served on https://photos.flyntro.com
 // Only signed-in Flyntro users with a confirmed (non-throwaway) email can see or upload photos: every request carries a Firebase ID token.
+// (A new account may also use it during its first hour before the email is confirmed: grace/{uid} in Firestore, the same rule as the database.)
 // Deployed through the Cloudflare API (see README.md in this folder). Binding: DB = D1 database "flyntro-photos".
 //   GET    /v1/p/{uid}/{slot}?v={ver}   one photo (image/webp or image/jpeg)
 //   PUT    /v1/p/{slot}                 upload my photo in slot 0-3 (body = the image, max 400 KB) -> {ver}
@@ -15,6 +16,8 @@
 //   GET    /v1/p/{uid}/{slot}?all=1     a photo even when it is hidden (administrator only)
 //   PUT    /v1/admin/{uid}/hide|show    hide or show again all photos of that person
 //   DELETE /v1/admin/{uid}              delete all photos and chat photos of that person
+// Profile verification (blue tick): GET|POST|PUT|DELETE /v1/v (my status / a new random pose / the selfie / cancel);
+//   administrator: GET /v1/vadm, GET /v1/vadm/{uid} (selfie), PUT /v1/vadm/{uid}/ok|no (the selfie is deleted then).
 // People whose account is closed or paused (Firestore mod/{uid}, read with their own token) cannot upload.
 // Or by hand (Cloudflare dashboard -> D1 -> flyntro-photos -> Console): UPDATE photos SET hidden = 1 WHERE uid = '<uid>';
 const ADMIN = 'YfAjaQigwqR7ME1eQBSKUQdfmGQ2';
@@ -53,9 +56,25 @@ async function user(req) {
     if (!await crypto.subtle.verify('RSASSA-PKCS1-v1_5', k, b64u(p[2]), new TextEncoder().encode(p[0] + '.' + p[1]))) return null;
     const now = Date.now() / 1000;
     if (c.aud !== PROJECT || c.iss !== 'https://securetoken.google.com/' + PROJECT || !(c.exp > now) || !(c.iat < now + 300) || !c.sub || typeof c.sub !== 'string' || c.sub.length > 128) return null;
-    if (c.email_verified !== true || TEMP.test(String(c.email || '').toLowerCase())) return null;   // same rule as the database: confirmed, real email
-    return c.sub;
+    if (TEMP.test(String(c.email || '').toLowerCase())) return null;   // same rule as the database: a real email,
+    if (c.email_verified === true) return { uid: c.sub, verified: true };
+    return await inGrace(c.sub, t) ? { uid: c.sub, verified: false } : null;   // confirmed, or still inside the first hour (grace/{uid} in Firestore)
   } catch (e) { return null; }
+}
+const GRACE_MS = 3600000, graceEnd = new Map();
+/** true while a new account whose email is not confirmed yet is inside its first hour (grace/{uid}.t, read with the person's own token) */
+async function inGrace(uid, token) {
+  let end = graceEnd.get(uid);
+  if (end === undefined) {
+    try {
+      const r = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/grace/${uid}`, { headers: { authorization: 'Bearer ' + token } });
+      const f = r.ok ? ((await r.json()).fields || {}) : {};
+      end = f.t && f.t.timestampValue ? Date.parse(f.t.timestampValue) + GRACE_MS : 0;
+    } catch (e) { return false; }
+    if (graceEnd.size > 2000) graceEnd.clear();
+    if (end) graceEnd.set(uid, end);   // (no hour yet: asked again next time)
+  }
+  return Date.now() < end;
 }
 function imageType(b) {
   if (b.length > 12 && b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50) return 'image/webp';
@@ -247,6 +266,72 @@ async function notify(req, env, ctx, me, token, to) {
   ctx.waitUntil(env.DB.batch(ops));
   return json(req, 200, { ok: true, n: res.filter(r => r === 'ok').length });
 }
+/* ---------- Profile verification (the blue tick) ----------
+   The person asks for a pose (one of POSES, picked here at random), takes a selfie doing it within 15 minutes, and it waits for the administrator.
+   The administrator compares it with the profile photos and decides; the selfie is deleted then (approved or not).
+   The tick itself is users/{uid}.vf in Firestore, written by the administrator's app (the database rules let only the administrator set it).
+   Table verif(uid, pose, posed, status 'pose'|'pending'|'ok'|'no', at, type, data, why). */
+const POSES = 20, POSE_MS = 15 * 60000, VERIF_PER_DAY = 10;
+let verifOk = false;
+async function verifTable(env) {
+  if (verifOk) return;
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS verif (uid TEXT PRIMARY KEY, pose INTEGER NOT NULL, posed INTEGER NOT NULL, status TEXT NOT NULL, at INTEGER NOT NULL DEFAULT 0, type TEXT, data BLOB, why TEXT)').run();
+  verifOk = true;
+}
+const verifInfo = r => r ? { status: r.status, pose: r.pose, posed: r.posed, at: r.at, why: r.why || '', left: r.status === 'pose' ? Math.max(0, r.posed + POSE_MS - Date.now()) : 0 } : { status: 'none' };
+async function verifRoute(req, env, me, mailOk, token) {
+  await verifTable(env);
+  const row = await env.DB.prepare('SELECT uid, pose, posed, status, at, why FROM verif WHERE uid = ?1').bind(me).first();
+  if (req.method === 'GET') return json(req, 200, verifInfo(row));
+  if (req.method === 'DELETE') { await env.DB.prepare('DELETE FROM verif WHERE uid = ?1').bind(me).run(); return json(req, 200, { status: 'none' }); }
+  if (!mailOk) return json(req, 403, { error: 'Confirm your email first' });
+  if (await banned(req, token, me)) return json(req, 403, { error: 'Your account is closed' });
+  if (req.method === 'POST') {   // a new pose
+    if (row && row.status === 'pending') return json(req, 409, { error: 'Your selfie is already waiting for review', ...verifInfo(row) });
+    const pics = await env.DB.prepare('SELECT COUNT(*) AS n FROM photos WHERE uid = ?1 AND hidden = 0').bind(me).first();
+    if (!pics || !pics.n) return json(req, 400, { error: 'Add a profile photo first' });
+    const day = 'v' + new Date().toISOString().slice(0, 10);
+    const used = await env.DB.prepare('SELECT n FROM ups WHERE uid = ?1 AND day = ?2').bind(me, day).first();
+    if (used && used.n >= VERIF_PER_DAY) return json(req, 429, { error: 'Too many tries today. Try again tomorrow.' });
+    let pose = crypto.getRandomValues(new Uint32Array(1))[0] % POSES;
+    if (row && row.pose === pose) pose = (pose + 1 + crypto.getRandomValues(new Uint32Array(1))[0] % (POSES - 1)) % POSES;   // never the same pose twice in a row
+    const now = Date.now();
+    await env.DB.batch([
+      env.DB.prepare('INSERT OR REPLACE INTO verif (uid, pose, posed, status, at, type, data, why) VALUES (?1, ?2, ?3, \'pose\', ?3, NULL, NULL, NULL)').bind(me, pose, now),
+      env.DB.prepare('INSERT INTO ups (uid, day, n) VALUES (?1, ?2, 1) ON CONFLICT (uid, day) DO UPDATE SET n = n + 1').bind(me, day)
+    ]);
+    return json(req, 200, verifInfo({ pose, posed: now, status: 'pose', at: now }));
+  }
+  if (req.method === 'PUT') {   // the selfie
+    if (!row || row.status !== 'pose') return json(req, 409, { error: 'Ask for a pose first' });
+    if (Date.now() > row.posed + POSE_MS) return json(req, 409, { error: 'The 15 minutes for this pose are over. Ask for a new pose.' });
+    if (tooBig(req)) return json(req, 413, { error: 'Photo is too big' });
+    const buf = new Uint8Array(await req.arrayBuffer());
+    if (buf.length > MAX) return json(req, 413, { error: 'Photo is too big' });
+    const type = imageType(buf); if (!type) return json(req, 415, { error: 'Only JPEG or WebP photos' });
+    const now = Date.now();
+    await env.DB.prepare('UPDATE verif SET status = \'pending\', at = ?2, type = ?3, data = ?4, why = NULL WHERE uid = ?1').bind(me, now, type, buf).run();
+    return json(req, 200, verifInfo({ pose: row.pose, posed: row.posed, status: 'pending', at: now }));
+  }
+  return json(req, 404, { error: 'not found' });
+}
+/** the administrator: GET /v1/vadm (waiting selfies), GET /v1/vadm/{uid} (the selfie), PUT /v1/vadm/{uid}/ok|no {why} (decided: the selfie is deleted) */
+async function verifAdmin(req, env, seg) {
+  await verifTable(env);
+  if (req.method === 'GET' && seg.length === 2) return json(req, 200, { list: (await env.DB.prepare('SELECT uid, pose, posed, at FROM verif WHERE status = \'pending\' ORDER BY at LIMIT 100').all()).results });
+  const uid = seg[2]; if (!uid || uid.length > 128) return json(req, 400, { error: 'bad user' });
+  if (req.method === 'GET' && seg.length === 3) {
+    const r = await env.DB.prepare('SELECT type, data FROM verif WHERE uid = ?1 AND data IS NOT NULL').bind(uid).first();
+    if (!r) return json(req, 404, { error: 'no selfie' });
+    return new Response(new Uint8Array(r.data), { headers: { 'content-type': r.type, 'cache-control': 'no-store', ...cors(req) } });
+  }
+  if (req.method === 'PUT' && seg.length === 4 && (seg[3] === 'ok' || seg[3] === 'no')) {
+    let why = ''; try { why = String((await req.json()).why || '').slice(0, 200); } catch (e) {}
+    const r = await env.DB.prepare('UPDATE verif SET status = ?2, at = ?3, type = NULL, data = NULL, why = ?4 WHERE uid = ?1').bind(uid, seg[3], Date.now(), why || null).run();
+    return json(req, 200, { ok: true, n: r.meta ? r.meta.changes : 0 });
+  }
+  return json(req, 404, { error: 'not found' });
+}
 const cleanSnaps = env => env.DB.prepare('DELETE FROM snaps WHERE created < ?1').bind(Date.now() - SNAP_TTL).run();
 const cacheKey = (uid, slot, ver) => new Request(`https://photos.flyntro.com/_c/${encodeURIComponent(uid)}/${slot}/${ver}`);
 
@@ -255,7 +340,7 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
     const url = new URL(req.url), seg = url.pathname.split('/').filter(Boolean);
     if (seg[0] !== 'v1') return json(req, 404, { error: 'not found' });
-    const me = await user(req), token = (req.headers.get('authorization') || '').slice(7);
+    const u = await user(req), token = (req.headers.get('authorization') || '').slice(7), me = u && u.uid;
     if (!me) return json(req, 401, { error: 'sign in to Flyntro to see photos' });
 
     if (seg[1] === 'admin' && (seg.length === 3 || seg.length === 4)) {
@@ -269,7 +354,8 @@ export default {
         return json(req, 200, { ok: true, n: rows.length });
       }
       if (req.method === 'DELETE' && seg.length === 3) {
-        await env.DB.batch([env.DB.prepare('DELETE FROM photos WHERE uid = ?1').bind(uid), env.DB.prepare('DELETE FROM snaps WHERE from_uid = ?1').bind(uid)]); purge();
+        await verifTable(env);
+        await env.DB.batch([env.DB.prepare('DELETE FROM photos WHERE uid = ?1').bind(uid), env.DB.prepare('DELETE FROM snaps WHERE from_uid = ?1').bind(uid), env.DB.prepare('DELETE FROM verif WHERE uid = ?1').bind(uid)]); purge();
         return json(req, 200, { ok: true, n: rows.length });
       }
       return json(req, 404, { error: 'not found' });
@@ -345,6 +431,8 @@ export default {
         return json(req, 200, { ok: true });
       }
     }
+    if (seg[1] === 'v' && seg.length === 2) return verifRoute(req, env, me, u.verified, token);
+    if (seg[1] === 'vadm' && seg.length >= 2 && seg.length <= 4) { if (me !== ADMIN) return json(req, 403, { error: 'administrator only' }); return verifAdmin(req, env, seg); }
     if (seg[1] === 'push') return pushRoute(req, env, ctx, me, token, seg);
     if (req.method === 'POST' && seg[1] === 'n' && seg.length === 3) return notify(req, env, ctx, me, token, seg[2]);
     if (req.method === 'DELETE' && ((seg[1] === 'p' && seg.length === 3) || (seg[1] === 'me' && seg.length === 2))) {
@@ -352,7 +440,7 @@ export default {
       if (!all && !(slot >= 0 && slot < SLOTS)) return json(req, 400, { error: 'bad slot' });
       const rows = (await (all ? env.DB.prepare('SELECT slot, ver FROM photos WHERE uid = ?1').bind(me) : env.DB.prepare('SELECT slot, ver FROM photos WHERE uid = ?1 AND slot = ?2').bind(me, slot)).all()).results;
       await (all ? env.DB.prepare('DELETE FROM photos WHERE uid = ?1').bind(me) : env.DB.prepare('DELETE FROM photos WHERE uid = ?1 AND slot = ?2').bind(me, slot)).run();
-      if (all) { await pushTables(env); await env.DB.batch(['DELETE FROM snaps WHERE from_uid = ?1 OR to_uid = ?1', 'DELETE FROM pushsub WHERE uid = ?1', 'DELETE FROM pushpref WHERE uid = ?1'].map(q => env.DB.prepare(q).bind(me))); }
+      if (all) { await pushTables(env); await verifTable(env); await env.DB.batch(['DELETE FROM snaps WHERE from_uid = ?1 OR to_uid = ?1', 'DELETE FROM pushsub WHERE uid = ?1', 'DELETE FROM pushpref WHERE uid = ?1', 'DELETE FROM verif WHERE uid = ?1'].map(q => env.DB.prepare(q).bind(me))); }
       ctx.waitUntil(Promise.all(rows.map(r => caches.default.delete(cacheKey(me, r.slot, r.ver)))));
       return json(req, 200, { ok: true });
     }
@@ -362,6 +450,7 @@ export default {
   async scheduled(ev, env, ctx) {
     await cleanSnaps(env);
     await pushTables(env); await env.DB.prepare('DELETE FROM pushlog WHERE at < ?1').bind(Date.now() - 2 * 86400000).run();
+    await verifTable(env); await env.DB.prepare('DELETE FROM verif WHERE status = \'pose\' AND posed < ?1').bind(Date.now() - 86400000).run();   // poses never used
     await env.DB.prepare('DELETE FROM ups WHERE day < ?1 OR (day LIKE ?2 AND day < ?3)').bind(new Date(Date.now() - 3 * 86400000).toISOString().slice(0, 10), 's%', 's' + new Date(Date.now() - 3 * 86400000).toISOString().slice(0, 10)).run();
   }
 };

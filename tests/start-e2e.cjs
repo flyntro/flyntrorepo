@@ -50,11 +50,9 @@ const GEO = `(() => { const g = navigator.geolocation; if (!g) return; const ori
     await p.fill('#aName', 'Ana'); await p.fill('#aEmail', 'ana' + Date.now() + '@test.dev'); await p.fill('#aPass', 'password123');
     await p.check('#chkAge'); await p.check('#chkTerms');
     await Promise.all([p.waitForNavigation({ timeout: 60000 }), p.click('#aSubmit')]);
-    await p.waitForFunction(() => !document.getElementById('mailGate').hidden, null, { timeout: 90000 });
-    const uid = await p.evaluate(() => window.__fb.auth.currentUser.uid);
-    const r = await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:update?key=fake-key', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ localId: uid, emailVerified: true }) });
-    if (!r.ok) throw Error('verify email ' + r.status);
-    await p.click('#mailBtn');
+    const gr = await require('./geo-mock.cjs').confirmMail(p);
+    check(gr.lockedAtFirst && gr.waited > 5000, 'new account: "1 hour to confirm" sheet, GOT IT opens only after 10 s (waited ' + Math.round(gr.waited / 1000) + ' s)');
+    check(await p.evaluate(() => document.getElementById('mailGate').hidden), 'the app is not locked during the first hour');
     await p.waitForSelector('#profile.open', { timeout: 90000 });
     await p.fill('#pfAge', '30'); await p.click('#pfGender button[data-v="f"]'); await p.check('#pfAge18'); await p.check('#pfTerms');
     await p.waitForFunction(() => !document.getElementById('pfPlace').hidden, null, { timeout: 30000 });
@@ -114,6 +112,28 @@ const GEO = `(() => { const g = navigator.geolocation; if (!g) return; const ori
     const gone = await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:lookup?key=fake-key', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ localId: [uid2] }) }).then(r => r.json());
     check(!gone.users, 'right after signing in: Delete account removes the account');
   } catch (e) { check(false, 'error: ' + (e && e.message || e)); await shot(p, 'start-error'); }
+  // 4) the first hour is over and the email is still not confirmed: the app locks until it is
+  const c2 = await browser.newContext({ viewport: { width: 420, height: 800 }, geolocation: { latitude: 41.33, longitude: 19.82 }, permissions: ['geolocation'] });
+  await geoMock(c2); await c2.addInitScript(GEO);
+  const q = await c2.newPage();
+  try {
+    await q.goto(`http://127.0.0.1:${PORT}/`);
+    await q.click('#tabSignup');
+    await q.fill('#aName', 'Lea'); await q.fill('#aEmail', 'lea' + Date.now() + '@test.dev'); await q.fill('#aPass', 'password123');
+    await q.check('#chkAge'); await q.check('#chkTerms');
+    await Promise.all([q.waitForNavigation({ timeout: 60000 }), q.click('#aSubmit')]);
+    await q.waitForSelector('#graceSheet.open', { timeout: 90000 });
+    const uid = await q.evaluate(() => window.__fb.auth.currentUser.uid);
+    await q.evaluate(u => localStorage.setItem('flyntro_grace_' + u, String(Date.now() - 1000)), uid);   // (as if the hour ended: the app keeps its end on the device)
+    await q.reload();
+    await q.waitForFunction(() => !document.getElementById('mailGate').hidden, null, { timeout: 90000 });
+    check(await q.evaluate(() => !document.getElementById('graceSheet').classList.contains('open')), 'after the hour: the app is locked (verify your email)');
+    const r = await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:update?key=fake-key', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ localId: uid, emailVerified: true }) });
+    if (!r.ok) throw Error('verify email ' + r.status);
+    await q.click('#mailBtn');
+    await q.waitForSelector('#profile.open', { timeout: 90000 });
+    check(await q.evaluate(() => document.getElementById('mailGate').hidden), 'confirmed: the app opens again');
+  } catch (e) { check(false, 'lock after the hour: ' + (e && e.message || e)); await shot(q, 'grace-error'); }
   await browser.close(); srv.close();
   console.log(fails ? fails + ' FAILED' : 'all passed'); process.exit(fails ? 1 : 0);
 })();

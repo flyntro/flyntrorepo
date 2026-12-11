@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.foundation.background
+import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -174,6 +175,7 @@ fun BoxScope.ChatSheet(m: AppModel) {
                 Column(Modifier.weight(1f).tap { m.gallery = p }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("${p.name}, ${p.age}", style = Ui.grotesk(17.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false))
+                        if (p.vf) { Spacer(Modifier.width(5.dp)); VTick(16.dp) }
                         if (Geo.flagUrl(p.country) != null) { Spacer(Modifier.width(6.dp)); Flag(p.country, 13.dp) }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -352,6 +354,7 @@ fun ChatRowView(r: ChatRow, time: String, last: Boolean, onHold: () -> Unit, onT
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                     Text(r.p.name, style = Ui.sans(16.sp, 600, Color(0xFFE8F1FB)), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 160.dp))
+                    if (r.p.vf) { Spacer(Modifier.width(4.dp)); VTick(15.dp) }
                     if (r.p.city.isNotEmpty()) Text(" · " + r.p.city, style = Ui.sans(14.sp, 500, soft), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Spacer(Modifier.width(6.dp))
@@ -414,6 +417,7 @@ private fun SettingsBody(m: AppModel) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val name = (me?.get("name") as? String) ?: m.sessionName; val age = (me?.get("age") as? Number)?.toInt()
                     Text(name + if (age != null) ", $age" else "", style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 20.sp, color = Ui.text), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false))
+                    if (me?.get("vf") == true) { Spacer(Modifier.width(5.dp)); VTick(18.dp) }
                     if (p != null && p.country.isNotEmpty()) { Spacer(Modifier.width(6.dp)); Flag(p.country, 14.dp) }
                 }
                 val city = me?.get("city") as? String ?: ""; val country = me?.get("country") as? String ?: ""
@@ -428,6 +432,8 @@ private fun SettingsBody(m: AppModel) {
     val f = remember(m.filtersOpen) { m.store?.filters?.copy() ?: Filters() }   // (read again when the filters window closes)
     if (m.admin.isMe) SGroup("Administrator") { SRow("shield", "Admin panel", sub = "Reports, warnings, closed accounts") { m.admin.openPage() } }
     SGroup("Account") {
+        val vf = me?.get("vf") == true
+        SRow("vcheck", "Verified profile", sub = if (vf) "You have the blue tick" else "Get the blue tick with one quick selfie", right = if (vf) ({ VTick(20.dp) }) else null) { m.openVerify() }
         SRow("mail", "Email", value = m.sessionEmail, chevron = false)
         if (m.usesPassword()) SRow("key", "Change password", sub = "We email you a link to set a new one") { m.changePassword() }
         else SRow("google", "Signed in with Google", chevron = false, tint = Color.Unspecified)
@@ -724,7 +730,8 @@ fun Gallery(m: AppModel) {
                 Spacer(Modifier.weight(1f)); RoundX("x") { m.gallery = null }
             }
             val n = p.name.trim(); val fs = (330f / (n.length.coerceAtLeast(1) * 0.66f)).coerceIn(38f, 76f)
-            Text(n.uppercase(), modifier = Modifier.padding(horizontal = 18.dp),
+            Text(androidx.compose.ui.text.buildAnnotatedString { append(n.uppercase()); if (p.vf) appendInlineContent("vt", "✓") }, modifier = Modifier.padding(horizontal = 18.dp),
+                inlineContent = mapOf("vt" to androidx.compose.foundation.text.InlineTextContent(androidx.compose.ui.text.Placeholder((fs * 0.5f).sp, (fs * 0.5f).sp, androidx.compose.ui.text.PlaceholderVerticalAlign.Center)) { Box(Modifier.fillMaxSize().padding(start = 4.dp)) { VTick((fs * 0.42f).dp) } }),
                 style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = fs.sp, lineHeight = (fs * 0.92f).sp, letterSpacing = (-2).sp, color = Color(0xFFF4F8FC)))
             val sub = listOfNotNull(p.age.toString(), p.country.uppercase().ifEmpty { null }, if (mine) null else if (m.isOnline(p)) "ONLINE" else "OFFLINE")
             Text(sub.joinToString(" · "), modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 12.dp), style = Ui.sans(13.sp, 600, Color(0xFF5FE3FF)).copy(letterSpacing = 4.sp))
@@ -968,5 +975,57 @@ private class RevealShape(val p: Float, val navBottom: Int) : androidx.compose.u
         val far = kotlin.math.hypot(maxOf(cx, size.width - cx), maxOf(cy, size.height - cy))
         val r = p * far
         return androidx.compose.ui.graphics.Outline.Generic(androidx.compose.ui.graphics.Path().apply { addOval(androidx.compose.ui.geometry.Rect(cx - r, cy - r, cx + r, cy + r)) })
+    }
+}
+
+/** a new email/password account: 1 hour to confirm the email (owner, 2026-12-11). GOT IT opens after 10 seconds, so it is read first. */
+@Composable
+fun BoxScope.GraceSheet(m: AppModel) {
+    if (m.graceSheet) androidx.activity.compose.BackHandler { }   // (not closed by back: it is read first)
+    AnimatedVisibility(m.graceSheet, Modifier.matchParentSize(), enter = fadeIn(tween(250)), exit = fadeOut(tween(250))) {
+        Box(Modifier.fillMaxSize().background(Color(0xAA000000)).eatTouches())
+    }
+    AnimatedVisibility(m.graceSheet, Modifier.align(Alignment.BottomCenter), enter = slideInVertically(tween(300)) { it }, exit = slideOutVertically(tween(250)) { it }) {
+        val acc = Color(0xFF28D3FF); val soft = Color(0xFFC5D3E2)
+        var n by remember { mutableIntStateOf(10) }
+        var now by remember { mutableLongStateOf(com.flyntro.app.gl.Clock.now()) }
+        LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(1000); if (n > 0) n--; now = com.flyntro.app.gl.Clock.now() } }
+        val mins = maxOf(1L, (m.graceEnd - now + 59_999L) / 60_000L)
+        val left = if (mins >= 60) "1 hour" else "$mins minute" + if (mins == 1L) "" else "s"
+        Column(Modifier.widthIn(max = 480.dp).fillMaxWidth().clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(Color(0xFF0B1626))
+            .border(1.dp, Color(0x5528D3FF), RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).eatTouches().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 22.dp)) {
+            Box(Modifier.size(52.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0x3328D3FF), Color(0x333A6DF0)))).align(Alignment.CenterHorizontally), contentAlignment = Alignment.Center) { Ic("mail", 26.dp, acc) }
+            Spacer(Modifier.height(10.dp))
+            Text("Confirm your email within 1 hour", Modifier.fillMaxWidth(), style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 17.sp, color = Ui.text), textAlign = TextAlign.Center)
+            Spacer(Modifier.height(6.dp))
+            Text("We sent a link to ${m.sessionEmail}. You can use Flyntro right now: just open the link in that email within the next hour.", Modifier.fillMaxWidth(), style = Ui.sans(13.sp, 400, Color(0xFF8AA0B8)).copy(lineHeight = 18.sp), textAlign = TextAlign.Center)
+            Spacer(Modifier.height(14.dp))
+            @Composable fun line(ic: String, t: androidx.compose.ui.text.AnnotatedString) {
+                Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Box(Modifier.padding(top = 1.dp)) { Ic(ic, 18.dp, acc) }
+                    Text(t, style = Ui.sans(13.sp, 400, soft).copy(lineHeight = 18.sp))
+                }
+            }
+            fun b(bold: String, rest: String) = androidx.compose.ui.text.buildAnnotatedString {
+                pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight(700), color = Ui.text)); append(bold); pop(); append(rest)
+            }
+            line("shield", b("Why? ", "It keeps Flyntro free of fake accounts and spam: every person you meet here has a real email."))
+            line("key", b("", "With a confirmed email you can reset your password if you ever forget it."))
+            line("clock", androidx.compose.ui.text.buildAnnotatedString { append("Time left: "); pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight(700), color = Ui.text)); append(left); pop(); append(". After that Flyntro locks until you confirm. Nothing is lost: your profile and chats stay.") })
+            Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(Modifier.padding(top = 1.dp)) { Ic("help", 18.dp, acc) }
+                Column {
+                    Text("No email? Check your spam folder, or send it again.", style = Ui.sans(13.sp, 400, soft).copy(lineHeight = 18.sp))
+                    Text("Send it again", Modifier.padding(top = 4.dp).tap { m.graceResend() }, style = Ui.sans(13.sp, 700, acc))
+                }
+            }
+            if (m.graceMsg.isNotEmpty()) Text(m.graceMsg, Modifier.fillMaxWidth().padding(top = 6.dp), style = Ui.sans(13.sp, 400, if (m.graceMsgOk) Color(0xFF9FE6B0) else Color(0xFFFFB3B3)), textAlign = TextAlign.Center)
+            Spacer(Modifier.height(12.dp))
+            val on = n <= 0
+            Box(Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(23.dp)).background(Brush.horizontalGradient(listOf(acc, Color(0xFF3A6DF0)))).alpha(if (on) 1f else 0.45f)
+                .then(if (on) Modifier.tap { m.graceSheet = false } else Modifier), contentAlignment = Alignment.Center) {
+                Text(if (on) "GOT IT" else "GOT IT ($n)", style = Ui.sans(14.sp, 700, Color(0xFF04121F)).copy(letterSpacing = 1.sp))
+            }
+        }
     }
 }

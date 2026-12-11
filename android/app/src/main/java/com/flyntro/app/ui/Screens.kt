@@ -64,7 +64,6 @@ fun AppScreen(m: AppModel) {
         SnapSend(m)
         SnapViewer(m)
         LockSheet(m)
-        PvSheet(m)
         // no screenshots or screen recording while a photo is on screen (chat photo or profile photos)
         val act = androidx.activity.compose.LocalActivity.current   // (not LocalContext as Activity: a wrapped context would give null and the photo could be screenshotted)
         val secure = m.snapShow != null || m.gallery != null
@@ -75,6 +74,9 @@ fun AppScreen(m: AppModel) {
         SettingsPanel(m)
         AdminPanel(m)      // (administrator only: Settings -> Administrator)
         AdmUserPanel(m)
+        GraceSheet(m)   // a new account: 1 hour to confirm the email
+        VerifySheet(m)   // Settings -> Verified profile (the blue tick)
+        PvSheet(m)   // (above Settings: it opens when "Show message text" is turned on there)
         Gallery(m)   // (above the profile page: "View my profile")
         if (m.filtersOpen) FiltersModal(m)
         if (m.reportOpen) ReportModal(m)

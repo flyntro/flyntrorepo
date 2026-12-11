@@ -9,10 +9,14 @@ service cloud.firestore {
     function isMe(uid) { return signedIn() && request.auth.uid == uid; }
     // Against fake accounts: the email must be confirmed (Google accounts always are) and must not be a throwaway address.
     // The same list of throwaway services is in index.html (TEMP_MAIL) and the Android app (Accounts.kt).
-    function realMail() {
-      return request.auth.token.get('email_verified', false) == true
-        && !request.auth.token.get('email', '').lower().matches('.*@([a-z0-9-]+[.])*(mailinator[.]com|guerrillamail[.]com|guerrillamail[.]net|guerrillamail[.]org|guerrillamailblock[.]com|sharklasers[.]com|grr[.]la|10minutemail[.]com|10minutemail[.]net|temp-mail[.]org|temp-mail[.]io|tempmail[.]com|tempmail[.]net|tempmail[.]dev|tempmailo[.]com|tmpmail[.]org|tmpmail[.]net|throwawaymail[.]com|yopmail[.]com|yopmail[.]net|yopmail[.]fr|getnada[.]com|nada[.]email|trashmail[.]com|trashmail[.]de|dispostable[.]com|maildrop[.]cc|mailnesia[.]com|mohmal[.]com|emailondeck[.]com|fakeinbox[.]com|tempail[.]com|mintemail[.]com|mailcatch[.]com|spamgourmet[.]com|1secmail[.]com|1secmail[.]org|1secmail[.]net|minuteinbox[.]com|burnermail[.]io|moakt[.]com|tempr[.]email|discard[.]email|mail[.]tm|inboxkitten[.]com|emailfake[.]com|crazymailing[.]com|mytemp[.]email|dropmail[.]me|tempinbox[.]com|spambox[.]us|getairmail[.]com|mailpoof[.]com|tempmailaddress[.]com|fakemail[.]net|emailtemporanea[.]com|luxusmail[.]org|internxt[.]com|byom[.]de|mail7[.]io|33mail[.]com|anonaddy[.]me|mailsac[.]com)$');
+    // A new email/password account may use Flyntro for 1 hour before the email is confirmed (grace/{uid}.t = when that hour started, written once).
+    function verified() { return request.auth.token.get('email_verified', false) == true; }
+    function gpath(uid) { return /databases/$(database)/documents/grace/$(uid); }
+    function inGrace() { return exists(gpath(request.auth.uid)) && get(gpath(request.auth.uid)).data.t > request.time - duration.value(1, 'h'); }
+    function notTemp() {
+      return !request.auth.token.get('email', '').lower().matches('.*@([a-z0-9-]+[.])*(mailinator[.]com|guerrillamail[.]com|guerrillamail[.]net|guerrillamail[.]org|guerrillamailblock[.]com|sharklasers[.]com|grr[.]la|10minutemail[.]com|10minutemail[.]net|temp-mail[.]org|temp-mail[.]io|tempmail[.]com|tempmail[.]net|tempmail[.]dev|tempmailo[.]com|tmpmail[.]org|tmpmail[.]net|throwawaymail[.]com|yopmail[.]com|yopmail[.]net|yopmail[.]fr|getnada[.]com|nada[.]email|trashmail[.]com|trashmail[.]de|dispostable[.]com|maildrop[.]cc|mailnesia[.]com|mohmal[.]com|emailondeck[.]com|fakeinbox[.]com|tempail[.]com|mintemail[.]com|mailcatch[.]com|spamgourmet[.]com|1secmail[.]com|1secmail[.]org|1secmail[.]net|minuteinbox[.]com|burnermail[.]io|moakt[.]com|tempr[.]email|discard[.]email|mail[.]tm|inboxkitten[.]com|emailfake[.]com|crazymailing[.]com|mytemp[.]email|dropmail[.]me|tempinbox[.]com|spambox[.]us|getairmail[.]com|mailpoof[.]com|tempmailaddress[.]com|fakemail[.]net|emailtemporanea[.]com|luxusmail[.]org|internxt[.]com|byom[.]de|mail7[.]io|33mail[.]com|anonaddy[.]me|mailsac[.]com)$');
     }
+    function realMail() { return (verified() || inGrace()) && notTemp(); }
     function trusted() { return signedIn() && realMail() && notBanned(); }
     function trustedMe(uid) { return isMe(uid) && realMail() && notBanned(); }
     // The administrator (owner, mendurb@gmail.com). Same uid in index.html (ADMIN_UID), AppModel.kt (ADMIN_UID) and photos-worker/worker.js (ADMIN).
@@ -45,7 +49,9 @@ service cloud.firestore {
         && request.resource.data.lat is number && request.resource.data.lng is number
         && (!('bio' in request.resource.data) || (request.resource.data.bio is string && request.resource.data.bio.size() <= 160))
         // up to 4 profile photos (the photos themselves live on photos.flyntro.com; this is the list of their versions, 0 = empty)
-        && (!('pics' in request.resource.data) || (request.resource.data.pics is list && request.resource.data.pics.size() <= 4));
+        && (!('pics' in request.resource.data) || (request.resource.data.pics is list && request.resource.data.pics.size() <= 4))
+        // the blue tick (vf = verified profile) is given and taken away only by the administrator
+        && request.resource.data.get('vf', false) == (resource == null ? false : resource.data.get('vf', false));
       // the administrator can clear a bio or photos, or remove a profile (moderation)
       allow update, delete: if isAdmin();
       allow delete: if isMe(uid);
@@ -87,6 +93,15 @@ service cloud.firestore {
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.at == request.time
         && !exists(/databases/$(database)/documents/users/$(resource.data.uid));
+    }
+    // The 1-hour start of an account whose email is not confirmed yet: written once (the time comes from the server), never changed.
+    // Deleted only by a confirmed account (Delete account), so the hour cannot be started again.
+    match /grace/{uid} {
+      allow get: if isMe(uid);
+      allow create: if isMe(uid) && notTemp()
+        && request.resource.data.keys().hasOnly(['t'])
+        && request.resource.data.t == request.time;
+      allow delete: if isMe(uid) && verified();
     }
     // Private to each account: which device it uses (never shown to others).
     match /priv/{uid} {

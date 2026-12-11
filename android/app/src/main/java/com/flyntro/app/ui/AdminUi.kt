@@ -30,6 +30,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import androidx.compose.ui.graphics.asImageBitmap
 import com.flyntro.app.Admin
 import com.flyntro.app.AppModel
 import com.flyntro.app.data.Photos
@@ -122,7 +123,7 @@ internal fun AdmTop(stats: List<String>, tab: String, onTab: (String) -> Unit) {
         }
     }
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        listOf("reports" to "Reports", "people" to "People", "warned" to "Warned", "closed" to "Closed", "log" to "History").forEach { (k, l) ->
+        listOf("reports" to "Reports", "verify" to "Verify", "people" to "People", "warned" to "Warned", "closed" to "Closed", "log" to "History").forEach { (k, l) ->
             val on = tab == k
             Text(l, style = Ui.sans(13.sp, 600, if (on) Color(0xFF06101D) else Color(0xFFB5C6D8)), modifier = Modifier.clip(RoundedCornerShape(99.dp)).background(if (on) Color(0xFFE8F1FB) else Color(0x08FFFFFF))
                 .border(1.dp, if (on) Color(0xFFE8F1FB) else Color(0x14FFFFFF), RoundedCornerShape(99.dp)).tap { onTab(k) }.padding(horizontal = 13.dp, vertical = 8.dp))
@@ -171,12 +172,14 @@ fun BoxScope.AdmUserPanel(m: AppModel) {
                     if (banned) Tag(if (until > 0) "Paused until " + a.fmtWhen(until) else "Closed", if (until > 0) "ylw" else "red") else Tag("Active", "grn")
                     if (d != null && m.isOnline(u.p)) Tag("Online", "grn")
                     if (u.searching) Tag("Searching now", "blu")
+                    if (d?.get("vf") == true) Tag("Verified ✓", "blu")
                     if (wn > 0) Tag(if (wn > 1) "$wn warnings" else "1 warning", "ylw")
                 }
             }
         }
         val bio = d?.get("bio") as? String ?: ""
         if (bio.isNotEmpty()) Text("“$bio”", style = Ui.sans(13.5.sp, 400, Color(0xFFB5C6D8)).copy(fontStyle = FontStyle.Italic, lineHeight = 19.sp), modifier = Modifier.padding(start = 2.dp, end = 2.dp, bottom = 14.dp))
+        if (u.vreq != null) AdmVerify(a, u)   // the selfie, the pose asked for and ALL the profile photos, to compare
         if (u.pics.isNotEmpty()) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val ctx = androidx.compose.ui.platform.LocalContext.current
             val token by produceState<String?>(null) { value = Photos.token() }
@@ -202,6 +205,7 @@ fun BoxScope.AdmUserPanel(m: AppModel) {
                 SRow("trash", "Delete photos", sub = "Removes all their photos for good", chevron = false, danger = true) { a.act("delpics") }
             }
             if (bio.isNotEmpty()) SRow("pen", "Clear bio", chevron = false) { a.act("bio") }
+            if (d?.get("vf") == true) SRow("x", "Remove blue tick", sub = "Their profile is no longer shown as verified", chevron = false) { a.act("vrm") }
             if (u.searching) SRow("x", "Remove from search", sub = "Stops their FLY search now", chevron = false) { a.act("unqueue") }
             if (open > 0) SRow("check", "Mark reports as handled", sub = "$open open", chevron = false) { a.act("done") }
             if (d != null) SRow("trash", "Delete profile", sub = "They must make a new profile to use Flyntro", chevron = false, danger = true) { a.act("delprof") }
@@ -325,5 +329,40 @@ fun BanGate(m: AppModel) {
                 LinkText("Log out") { m.logout() }
             }
         }
+    }
+}
+
+/** a selfie waiting for the blue tick: the selfie, the pose asked for and ALL the profile photos (also hidden ones), to see if it is the same person */
+@Composable
+private fun AdmVerify(a: Admin, u: Admin.AUser) {
+    val r = u.vreq ?: return
+    val soft = Color(0xFF8AA0B8)
+    val self by produceState<android.graphics.Bitmap?>(null, u.uid, r.at) { value = Photos.vadmSelfie(u.uid) }
+    Text("Verification selfie · " + a.m.chatWhen(r.at), style = Ui.sans(13.sp, 600, soft), modifier = Modifier.padding(start = 6.dp, bottom = 8.dp))
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(Modifier.weight(1f).aspectRatio(0.75f).clip(RoundedCornerShape(14.dp)).background(Color(0x08FFFFFF)).border(2.dp, Color(0xFF1D9BF0), RoundedCornerShape(14.dp))) {
+            self?.let { androidx.compose.foundation.Image(it.asImageBitmap(), null, Modifier.matchParentSize(), contentScale = ContentScale.Crop) }
+        }
+        BoxWithConstraints(Modifier.weight(1f)) { PoseArt(r.pose, maxWidth, Modifier.clip(RoundedCornerShape(14.dp))) }
+    }
+    Text(com.flyntro.app.data.Poses.list.getOrNull(r.pose)?.let { "Asked: ${it.text}. " }.orEmpty() + "Is it the same person in the selfie and in every profile photo?",
+        style = Ui.sans(13.sp, 400, Color(0xFFCFE0EE)).copy(lineHeight = 18.sp), modifier = Modifier.padding(vertical = 10.dp))
+    if (u.pics.isEmpty()) Text("No profile photos.", style = Ui.sans(12.sp, 400, soft), modifier = Modifier.padding(bottom = 10.dp))
+    else Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        val token by produceState<String?>(null) { value = Photos.token() }
+        u.pics.forEach { ph ->
+            Box(Modifier.weight(1f).aspectRatio(0.75f).clip(RoundedCornerShape(10.dp)).background(Color(0x08FFFFFF)).border(1.dp, Color(0x14FFFFFF), RoundedCornerShape(10.dp))) {
+                token?.let { t ->
+                    val req = remember(u.uid, ph.slot, ph.ver, t) { coil.request.ImageRequest.Builder(ctx).data(Photos.adminUrl(u.uid, ph.slot, ph.ver)).addHeader("Authorization", "Bearer $t").memoryCacheKey("apic/${u.uid}/${ph.slot}/${ph.ver}").diskCachePolicy(coil.request.CachePolicy.DISABLED).build() }
+                    AsyncImage(req, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+                }
+            }
+        }
+        repeat(4 - u.pics.size) { Spacer(Modifier.weight(1f)) }
+    }
+    SGroup(null) {
+        SRow("vcheck", "Approve: give the blue tick", sub = "The selfie is deleted", chevron = false) { a.act("vok") }
+        SRow("x", "Refuse", sub = "They see the reason and can try again; the selfie is deleted", chevron = false, danger = true) { a.act("vno") }
     }
 }

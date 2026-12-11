@@ -5,6 +5,7 @@ import com.flyntro.app.data.Demo
 import com.flyntro.app.data.Geo
 import com.flyntro.app.data.Person
 import com.flyntro.app.data.Photos
+import com.flyntro.app.data.Poses
 import com.flyntro.app.gl.Clock
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.*
@@ -31,7 +32,9 @@ class Admin(val m: AppModel) {
         val PAUSES = listOf(Triple("1", "24 hours", 86_400_000L), Triple("7", "7 days", 7 * 86_400_000L), Triple("30", "30 days", 30 * 86_400_000L))
         val ACTS = mapOf("warn" to ("flag" to "Warning sent"), "pause" to ("clock" to "Account paused"), "close" to ("ban" to "Account closed"), "reopen" to ("check" to "Account reopened"),
             "hide" to ("eye" to "Photos hidden"), "show" to ("eye" to "Photos shown again"), "delpics" to ("trash" to "Photos deleted"), "bio" to ("pen" to "Bio cleared"),
-            "unqueue" to ("x" to "Removed from search"), "done" to ("check" to "Reports handled"), "delprof" to ("trash" to "Profile deleted"))
+            "unqueue" to ("x" to "Removed from search"), "done" to ("check" to "Reports handled"), "delprof" to ("trash" to "Profile deleted"),
+            "verify" to ("vcheck" to "Blue tick given"), "vno" to ("x" to "Verification refused"), "unverify" to ("x" to "Blue tick removed"))
+        val VREASONS = listOf("The pose is not the one we asked for", "Not the same person as the profile photos", "The face is not clear", "A photo of a photo or a screen")
         fun banActive(d: Map<String, Any?>?): Boolean = d != null && d["ban"] == true && (d["until"] == null || tms(d["until"]) > Clock.now())
         fun tms(v: Any?): Long = (v as? Timestamp)?.toDate()?.time ?: 0L
     }
@@ -98,7 +101,7 @@ class Admin(val m: AppModel) {
     class ARow(val uid: String, val tags: List<Pair<String, String>> = emptyList(), val note: String = "", val time: String = "", val count: Int = 0, val countRed: Boolean = true,
                val icon: String? = null, val title: String = "", val sub: String = "")
     class Rep(val id: String, val from: String, val about: String, val reason: String, val at: Long, var done: Boolean)
-    class AUser(val uid: String, val d: Map<String, Any?>?, val p: Person, val mod: Map<String, Any?>, val reps: List<Rep>, val sent: String, val searching: Boolean, val pics: List<Photos.AdminPic>)
+    class AUser(val uid: String, val d: Map<String, Any?>?, val p: Person, val mod: Map<String, Any?>, val reps: List<Rep>, val sent: String, val searching: Boolean, val pics: List<Photos.AdminPic>, val vreq: Photos.VReq? = null)
     class Ask(val title: String, val text: String, val choices: List<Triple<String, String, String?>>?, val input: String?, val ok: String, val red: Boolean, val need: Boolean,
               val done: CompletableDeferred<Pair<String?, String>?>)
 
@@ -171,6 +174,11 @@ class Admin(val m: AppModel) {
                         moreReports = repMore
                         empty = if (showDone) "No reports yet." else "No open reports. All good!"
                     }
+                    "verify" -> {   // selfies waiting for the blue tick (on the photos server)
+                        val l = Photos.vadmList() ?: throw Exception("photos server")
+                        for (x in l) out.add(ARow(x.uid, listOf((Poses.list.getOrNull(x.pose)?.text ?: "Pose ${x.pose}") to "blu"), time = m.chatWhen(x.at)))
+                        empty = "No selfies waiting for review."
+                    }
                     "people" -> {
                         val q = query.trim(); val found = LinkedHashMap<String, Map<String, Any?>?>()
                         if (q.isEmpty()) db.collection("users").orderBy("lastSeen", Query.Direction.DESCENDING).limit(30).get(Source.SERVER).await().documents.forEach { found[it.id] = it.data }
@@ -228,8 +236,9 @@ class Admin(val m: AppModel) {
                 val sent = async { try { db.collection("reports").whereEqualTo("from", uid).count().get(AggregateSource.SERVER).await().count.toString() } catch (e: Exception) { "–" } }
                 val qs = async { try { val s = db.collection("queue").document(uid).get(Source.SERVER).await(); s.exists() && tms(s.get("at")) > Clock.now() - 130_000 } catch (e: Exception) { false } }
                 val ph = async { Photos.adminList(uid) }
+                val vr = async { Photos.vadmList()?.firstOrNull { it.uid == uid } }
                 val p = pr.await(); profs[uid] = p
-                user = AUser(uid, p.d, p.p, md.await(), rp.await(), sent.await(), qs.await(), ph.await()); userMsg = ""
+                user = AUser(uid, p.d, p.p, md.await(), rp.await(), sent.await(), qs.await(), ph.await(), vr.await()); userMsg = ""
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) { userMsg = "Could not load: " + ((e as? FirebaseFirestoreException)?.code ?: e.message) }
         }
@@ -301,6 +310,19 @@ class Admin(val m: AppModel) {
                 val bio = u.d?.get("bio") as? String ?: ""
                 ask("Clear the bio of $nm?", "“$bio”", ok = "CLEAR", red = true) ?: return false
                 db.collection("users").document(uid).update("bio", "").await(); log(uid, "bio", bio); msg = "Bio cleared"
+            }
+            "vok" -> {
+                ask("Give $nm the blue tick?", "Only if the selfie shows the pose and the same person as all the profile photos. The selfie is deleted now.", ok = "APPROVE") ?: return false
+                db.collection("users").document(uid).update("vf", true).await(); Photos.vadmDecide(uid, true, "")
+                log(uid, "verify", ""); msg = "$nm is verified"
+            }
+            "vno" -> {
+                val r = ask("Refuse the selfie of $nm?", "They see the reason and can try again. The selfie is deleted now.", VREASONS.map { Triple(it, it, it) }, "Reason they will see", "REFUSE", red = true, need = true) ?: return false
+                Photos.vadmDecide(uid, false, r.second); log(uid, "vno", r.second); msg = "Refused"
+            }
+            "vrm" -> {
+                ask("Remove the blue tick of $nm?", "They can ask to be verified again.", ok = "REMOVE", red = true) ?: return false
+                db.collection("users").document(uid).update("vf", FieldValue.delete()).await(); log(uid, "unverify", ""); msg = "Blue tick removed"
             }
             "unqueue" -> { db.collection("queue").document(uid).delete().await(); log(uid, "unqueue", ""); msg = "Removed from search" }
             "done" -> {

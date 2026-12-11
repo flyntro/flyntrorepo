@@ -62,6 +62,19 @@ class MainActivity : ComponentActivity() {
     // photo picker (no storage permission needed)
     private var pickCb: ((android.net.Uri?) -> Unit)? = null
     private val pickLauncher = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { u -> pickCb?.invoke(u); pickCb = null }
+    // a selfie with the camera app (front camera when the app supports the hint), for the blue tick; no camera permission needed
+    private var shotCb: ((android.net.Uri?) -> Unit)? = null; private var shotUri: android.net.Uri? = null
+    private val shotLauncher = registerForActivityResult(object : ActivityResultContracts.TakePicture() {
+        override fun createIntent(context: android.content.Context, input: android.net.Uri) = super.createIntent(context, input)
+            .putExtra("android.intent.extras.CAMERA_FACING", 1).putExtra("android.intent.extras.LENS_FACING_FRONT", 1).putExtra("android.intent.extra.USE_FRONT_CAMERA", true)
+    }) { ok -> shotCb?.invoke(if (ok) shotUri else null); shotCb = null }
+    fun takeSelfie(cb: (android.net.Uri?) -> Unit): Boolean {
+        return try {
+            val dir = java.io.File(cacheDir, "selfie").apply { mkdirs() }; val f = java.io.File(dir, "selfie.jpg"); f.delete()
+            shotUri = androidx.core.content.FileProvider.getUriForFile(this, "$packageName.files", f); shotCb = cb; shotLauncher.launch(shotUri!!); true
+        } catch (e: Exception) { shotCb = null; false }
+    }
+    fun forgetSelfie() { try { java.io.File(cacheDir, "selfie").deleteRecursively() } catch (e: Exception) { } }
     fun pickImage(cb: (android.net.Uri?) -> Unit) { pickCb = cb; pickLauncher.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
 
     override fun onCreate(savedInstanceState: Bundle?) {

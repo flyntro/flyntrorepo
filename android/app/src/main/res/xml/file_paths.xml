@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the verification selfie: the camera app writes it here, it is uploaded, then deleted -->
+<paths><cache-path name="selfie" path="selfie/" /></paths>

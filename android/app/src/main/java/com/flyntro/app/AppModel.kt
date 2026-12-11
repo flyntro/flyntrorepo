@@ -45,6 +45,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         const val SITE = "https://flyntro.com/"
         /** "Online" = active in the last 25 minutes (the profile's lastSeen is written at most every 20 minutes while the app is open) */
         const val ONLINE_MS = 25 * 60 * 1000L; const val PRESENCE_EVERY = 20 * 60 * 1000L
+        const val GRACE_MS = 60 * 60 * 1000L   // a new account may use the app for 1 hour before its email is confirmed
         const val CHATS_LIMIT = 50L; const val CHAT_PAGE = 40L
     }
 
@@ -291,7 +292,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     private fun paired(o: String, card: Map<*, *>?) {
         store?.addRecent(o)
         val go = { p: Person? -> if (p != null && world.mode != "searching" && world.mode != "flying") flyTo(p) }
-        if (card != null && ChatDoc.validCard(card)) { upsertReal(o, card.entries.associate { it.key.toString() to it.value }); go(realById[o]) }
+        if (card != null && ChatDoc.validCard(card)) { upsertReal(o, card.entries.associate { it.key.toString() to it.value } + ("vf" to (realById[o]?.vf == true))); go(realById[o]) }   // (the tick never comes from a card: only from the profile)
         else scope.launch { go(loadProfile(o, null)) }
     }
 
@@ -604,7 +605,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     fun toPerson(u: String, d: Map<String, Any?>): Person {
         val p = Person("u_$u", d["gender"] as? String ?: "m", d["name"] as? String ?: "Traveler", num(d["age"]).toInt(), d["city"] as? String ?: "", Geo.canon(d["country"] as? String ?: ""),
             num(d["lat"]), num(d["lng"]), Demo.SKIN[u[0].code % Demo.SKIN.size], Demo.HAIR[u.getOrElse(1) { 'a' }.code % Demo.HAIR.size], d["bio"] as? String ?: "", real = true, uid = u,
-            photo = d["photo"] as? String ?: "", pics = Photos.picsOf(d["pics"]), seen = ChatDoc.tms(d["lastSeen"]).takeIf { it > 0 } ?: Clock.now())   // (no lastSeen: the copy came from a live search, so they are online now)
+            photo = d["photo"] as? String ?: "", pics = Photos.picsOf(d["pics"]), vf = d["vf"] == true, seen = ChatDoc.tms(d["lastSeen"]).takeIf { it > 0 } ?: Clock.now())   // (no lastSeen: the copy came from a live search, so they are online now)
         return p
     }
     /** a person met through FLY (their place is where the jet flies to) */
@@ -615,7 +616,7 @@ class AppModel(val act: MainActivity) : WorldUi {
             val p = realById[u]
             if (p == null) { realById[u] = n; people.add(n) }
             else if (!(target === p && (mode == "flying" || mode == "searching"))) {   // never move the place the jet is flying to
-                p.g = n.g; p.name = n.name; p.age = n.age; p.city = n.city; p.country = n.country; p.lat = n.lat; p.lng = n.lng; p.bio = n.bio; p.photo = n.photo; p.pics = n.pics; p.seen = n.seen; p.place()
+                p.g = n.g; p.name = n.name; p.age = n.age; p.city = n.city; p.country = n.country; p.lat = n.lat; p.lng = n.lng; p.bio = n.bio; p.photo = n.photo; p.pics = n.pics; p.seen = n.seen; p.vf = n.vf; p.place()
             }
             highlight()
         }
@@ -625,7 +626,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         realById[u]?.let { return it }; profiles[u]?.let { return it }
         val ref = db.collection("users").document(u); var data: Map<*, *>? = null
         try { val s = ref.get(Source.CACHE).await(); if (s.exists()) data = s.data } catch (e: CancellationException) { throw e } catch (e: Exception) { }
-        if (data == null) data = ChatDoc.cardIn(chatDoc, u)
+        if (data == null) data = ChatDoc.cardIn(chatDoc, u)?.let { c -> c.entries.associate { it.key.toString() to it.value } + ("vf" to false) }   // (the tick never comes from a card: freshProfile reads it)
         if (data == null) { try { val s = ref.get().await(); if (s.exists()) data = s.data } catch (e: CancellationException) { throw e } catch (e: Exception) { return null } }
         val dd = data?.entries?.associate { it.key.toString() to it.value } ?: return null
         val p = toPerson(u, dd); if (dd["lastSeen"] == null) p.seen = 0L
@@ -638,7 +639,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         freshAt[p.uid] = System.currentTimeMillis()
         db.collection("users").document(p.uid).get().addOnSuccessListener { s ->
             val d = s.data ?: return@addOnSuccessListener; val n = toPerson(p.uid, d)
-            w { p.name = n.name; p.age = n.age; p.g = n.g; p.bio = n.bio; p.photo = n.photo; p.pics = n.pics; p.seen = n.seen; p.city = n.city; p.country = n.country }   // (not the coordinates: the jet may be on its way there)
+            w { p.name = n.name; p.age = n.age; p.g = n.g; p.bio = n.bio; p.photo = n.photo; p.pics = n.pics; p.seen = n.seen; p.city = n.city; p.country = n.country; p.vf = n.vf }   // (not the coordinates: the jet may be on its way there)
             if (active === p && chatOpen) chatHeader(p)
         }.addOnFailureListener { freshAt.remove(p.uid) }
     }
@@ -702,6 +703,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         if (uid == null) return
         if (pushStarted) { val ok = Push.allowed(act); if (ok != pushAllowed) { pushAllowed = ok; if (ok && push) scope.launch { Push.sync(act, true) } } }   // (back from the phone's notification settings)
         if (mailGate) mailCheck(false)   // back from the email app: check the link at once
+        if (graceEnd > 0 && graceJob != null) scope.launch { graceConfirmed() }
         if (rtRetryJob != null) realtimeInit()
         presence(); flyer?.resume()   // a search that paused in the background goes on
         chatView?.let { chatFromDoc(it) }   // messages that came in meanwhile are now seen
@@ -948,6 +950,36 @@ class AppModel(val act: MainActivity) : WorldUi {
         val m = me ?: return
         try { db.collection("users").document(uid!!).update("pics", myPics.toList()).await(); val n = HashMap(m); n["pics"] = myPics.toList(); me = n; meState.value = n } catch (e: CancellationException) { throw e } catch (e: Exception) { }
     }
+    // ---------- the blue tick (owner, 2026-12-11): a random pose, a selfie doing it, the administrator compares it with the profile photos ----------
+    var verifyOpen by mutableStateOf(false); var verif by mutableStateOf<Photos.Verif?>(null); var verifBusy by mutableStateOf(false); var verifErr by mutableStateOf("")
+    fun openVerify() {
+        if (me?.get("name") == null) { toast("user", "Save your profile first", 2400); return }
+        verifyOpen = true; verif = null; verifErr = ""
+        scope.launch {
+            val v = Photos.verif("GET"); verif = v; verifErr = v.err
+            if (v.status == "ok" && me?.get("vf") != true) {   // just approved? (the profile on this phone is older)
+                try { val s = db.collection("users").document(uid!!).get(Source.SERVER).await(); if (s.getBoolean("vf") == true) me?.let { me = HashMap(it).also { m -> m["vf"] = true }; meState.value = me } } catch (e: CancellationException) { throw e } catch (e: Exception) { }
+            }
+        }
+    }
+    fun verifStart() {
+        if (verifBusy) return; verifBusy = true; verifErr = ""
+        scope.launch { val v = Photos.verif("POST"); if (v.status != "err") verif = v; verifErr = v.err; verifBusy = false }
+    }
+    fun verifCancel() { scope.launch { verif = Photos.verif("DELETE").takeIf { it.status != "err" } ?: verif } }
+    fun verifShot() {
+        if (verifBusy) return
+        val ok = act.takeSelfie { uri ->
+            if (uri == null) return@takeSelfie
+            verifBusy = true; verifErr = ""
+            scope.launch {
+                try { val (b, t) = Photos.shrink(act, uri); val v = Photos.verif("PUT", b, t); if (v.status != "err") verif = v; verifErr = v.err; if (v.status == "pending") toast("check", "Selfie sent for review", 2600) }
+                catch (e: CancellationException) { throw e } catch (e: Exception) { verifErr = "This photo could not be sent. Try again." }
+                finally { verifBusy = false; act.forgetSelfie() }
+            }
+        }
+        if (!ok) verifErr = "No camera app found on this phone."
+    }
     fun pickPic(slot: Int) {
         if (picBusy[slot]) return
         act.pickImage { uri ->
@@ -1015,7 +1047,55 @@ class AppModel(val act: MainActivity) : WorldUi {
 
     // ---------- email verification gate (Google accounts are verified already) ----------
     private var mailWait: CompletableDeferred<Boolean>? = null
+    // A new email/password account may use Flyntro for 1 hour first (owner, 2026-12-11): grace/{uid}.t = when that hour started (server time, written once;
+    // the database rules and the photos server allow an unconfirmed email only inside that hour). GraceSheet explains it; GOT IT opens after 10 s.
+    var graceSheet by mutableStateOf(false); var graceEnd by mutableStateOf(0L); var graceMsg by mutableStateOf(""); var graceMsgOk by mutableStateOf(true)
+    private var graceJob: Job? = null
+    private suspend fun graceEndOf(u: String): Long {
+        prefs.getLong("grace_$u", 0L).takeIf { it > 0 }?.let { return it }
+        val ref = db.collection("grace").document(u)
+        return try {
+            var s = ref.get(Source.SERVER).await()
+            if (!s.exists()) { ref.set(mapOf("t" to FieldValue.serverTimestamp())).await(); s = ref.get(Source.SERVER).await() }
+            val t = s.getTimestamp("t")?.toDate()?.time ?: 0L
+            if (t > 0) prefs.edit().putLong("grace_$u", t + GRACE_MS).apply()
+            if (t > 0) t + GRACE_MS else 0L
+        } catch (e: CancellationException) { throw e } catch (e: Exception) { 0L }
+    }
     private suspend fun requireVerified() {
+        val u = auth.currentUser ?: return
+        if (u.isEmailVerified) return
+        val end = graceEndOf(u.uid)
+        if (end > 0 && Clock.now() < end - 5000) { graceStart(end); return }   // inside the first hour: the app works, the sheet says how long
+        mailLock()
+    }
+    private fun graceStart(end: Long) {
+        graceEnd = end; graceMsg = ""; graceSheet = true
+        graceJob?.cancel()
+        graceJob = scope.launch {
+            while (true) {
+                delay(minOf(30_000L, maxOf(1000L, graceEnd - Clock.now())))
+                if (graceConfirmed()) return@launch
+                if (Clock.now() >= graceEnd) { graceSheet = false; graceJob = null; mailLock(); return@launch }   // the hour is over: locked until the email is confirmed
+            }
+        }
+    }
+    /** confirmed meanwhile? (every 30 s and when the app comes back) */
+    private suspend fun graceConfirmed(): Boolean {
+        try { auth.currentUser?.reload()?.await() } catch (e: CancellationException) { throw e } catch (e: Exception) { }
+        val cu = auth.currentUser ?: return false
+        if (!cu.isEmailVerified) return false
+        try { cu.getIdToken(true).await() } catch (e: Exception) { }
+        graceSheet = false; graceEnd = 0L; graceJob?.cancel(); graceJob = null; toast("check", "Email confirmed. Thank you!", 2600)
+        return true
+    }
+    fun graceResend() {
+        scope.launch {
+            try { auth.currentUser?.sendEmailVerification()?.await(); graceMsgOk = true; graceMsg = "Email sent again. Check your inbox and spam folder." }
+            catch (e: CancellationException) { throw e } catch (e: Exception) { graceMsgOk = false; graceMsg = authErr(e) }
+        }
+    }
+    private suspend fun mailLock() {
         val u = auth.currentUser ?: return
         if (u.isEmailVerified) return
         mailMsg = ""; mailGate = true
@@ -1139,7 +1219,8 @@ class AppModel(val act: MainActivity) : WorldUi {
         if (Clock.now() - (u.metadata?.lastSignInTimestamp ?: 0L) > 270_000L) return "For safety, log out, log in again, then delete your account."
         return try {
             stopSearch(); Photos.deleteAll()
-            for (c in listOf("queue", "users", "priv")) try { db.collection(c).document(u.uid).delete().await() } catch (e: Exception) { }
+            for (c in listOf("queue", "users", "priv", "grace")) try { db.collection(c).document(u.uid).delete().await() } catch (e: Exception) { }
+            prefs.edit().remove("grace_${u.uid}").apply()
             u.delete().await(); store?.wipe(); Places.forgetCell(act); act.restart(); null
         } catch (e: Exception) { authErr(e) }
     }
