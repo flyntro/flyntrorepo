@@ -917,7 +917,7 @@ fun BoxScope.LockSheet(m: AppModel) {
     }
 }
 
-/** FLY without the blue tick (owner, 2026-12-11): after 5 flights a warning, after 10 finding people needs a verified profile */
+/** FLY without the blue tick (owner, 2026-12-11): from the 5th flight a reminder (at 10 the FLY pill itself becomes VERIFY TO FLY) */
 @Composable
 fun BoxScope.FlightSheet(m: AppModel) {
     val sw = rememberSwipeDown(m.flySheet) { m.flySheet = false }
@@ -926,7 +926,7 @@ fun BoxScope.FlightSheet(m: AppModel) {
         Box(Modifier.fillMaxSize().background(Color(0xAA000000)).pointerInput(Unit) { detectTapGestures { m.flySheet = false } })
     }
     AnimatedVisibility(m.flySheet, Modifier.align(Alignment.BottomCenter), enter = slideInVertically(tween(300)) { it }, exit = slideOutVertically(tween(250)) { it }) {
-        val acc = Color(0xFF28D3FF); val free = m.FLIGHTS_FREE; val n = minOf(m.flightsN ?: 0, free); val left = free - n; val stop = left <= 0
+        val acc = Color(0xFF28D3FF); val free = m.FLIGHTS_FREE; val n = minOf(m.flightsN ?: 0, free); val left = free - n
         Column(Modifier.widthIn(max = 480.dp).fillMaxWidth().swipeDownMove(sw).swipeDownGrip(sw).clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(Color(0xFF0B1626))
             .border(1.dp, Color(0x5528D3FF), RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).eatTouches().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 22.dp),
             horizontalAlignment = Alignment.CenterHorizontally) {
@@ -934,10 +934,9 @@ fun BoxScope.FlightSheet(m: AppModel) {
             Spacer(Modifier.height(14.dp))
             Box(Modifier.size(52.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0x3328D3FF), Color(0x333A6DF0)))), contentAlignment = Alignment.Center) { Ic("vcheck", 26.dp, acc) }
             Spacer(Modifier.height(10.dp))
-            Text(if (stop) "Verify your profile to find people" else if (left == 1) "1 flight left" else "$left flights left", style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 17.sp, color = Ui.text), textAlign = TextAlign.Center)
+            Text(if (left == 1) "1 flight left" else "$left flights left", style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 17.sp, color = Ui.text), textAlign = TextAlign.Center)
             Spacer(Modifier.height(4.dp))
-            Text(if (stop) "You used your $free flights. To find more people, verify your profile with one quick selfie. It takes a minute."
-                else "After $free flights you can’t find anyone until your profile is verified with a photo. Verify it now with one quick selfie.",
+            Text("You have to verify your profile after $free flights to keep finding people. It takes one quick selfie.",
                 style = Ui.sans(13.sp, 400, Color(0xFF8AA0B8)).copy(lineHeight = 18.sp), textAlign = TextAlign.Center)
             Spacer(Modifier.height(14.dp))
             Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x0AFFFFFF)))
@@ -950,7 +949,7 @@ fun BoxScope.FlightSheet(m: AppModel) {
             Box(Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(23.dp)).background(Brush.horizontalGradient(listOf(acc, Color(0xFF3A6DF0)))).tap { m.flySheetVerify() }, contentAlignment = Alignment.Center) {
                 Text("VERIFY MY PROFILE", style = Ui.sans(14.sp, 700, Color(0xFF04121F)).copy(letterSpacing = 1.sp))
             }
-            Text(if (stop) "Not now" else "Not now, fly", style = Ui.sans(13.sp, 600, Color(0xFF8AA0B8)), modifier = Modifier.padding(top = 8.dp).tap { m.flySheetLater() }.padding(8.dp))
+            Text("Not now, fly", style = Ui.sans(13.sp, 600, Color(0xFF8AA0B8)), modifier = Modifier.padding(top = 8.dp).tap { m.flySheetLater() }.padding(8.dp))
         }
     }
 }

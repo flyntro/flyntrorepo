@@ -24,7 +24,7 @@
 </script>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261211213052';
+window.APP_VERSION='20261211221105';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -92,6 +92,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .flyw{position:relative;flex:1;height:50px}
 #flyBtn{position:relative;width:100%;height:50px;padding:0 0 0 3px;border-radius:25px;display:grid;place-items:center;font:800 16px Manrope,sans-serif;letter-spacing:3px;background:linear-gradient(90deg,#5ff0ff,#3a6dff);color:#04121f;box-shadow:0 2px 14px #259bff40;animation:none}
 #flyBtn{grid-auto-flow:row;align-content:center;gap:1px}#flyBtn small{display:block;font:600 10.5px "DM Sans",sans-serif;letter-spacing:.4px;opacity:.75}
+#flyBtn.verify{font-size:14px;letter-spacing:1.5px;background:linear-gradient(90deg,#3ab4ff,#1d6bf0);color:#fff}#flyBtn.verify span{display:flex;align-items:center;gap:7px}#flyBtn.verify svg{width:18px;height:18px}#flyBtn.verify small{opacity:.85}
 #flyBtn.busy{font-size:14px;letter-spacing:2.5px;animation:br 2s ease-in-out infinite}
 @keyframes br{0%,100%{filter:brightness(.9);box-shadow:0 0 0 #28d3ff00}50%{filter:brightness(1.15);box-shadow:0 0 22px #28d3ffaa}}
 .fpanel{position:absolute;left:0;right:0;bottom:30px;z-index:1;padding:8px 16px 46px;border-radius:30px 30px 0 0;background:#0b1626f7;border:1px solid #ffffff1a;border-bottom:0;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);display:flex;flex-direction:column;gap:10px;clip-path:inset(100% 0 0 0 round 30px 30px 0 0);opacity:0;pointer-events:none;transition:clip-path .42s cubic-bezier(.2,.9,.25,1),opacity .2s,transform .3s}
@@ -584,7 +585,7 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active,.tes
   <div class="gl"><i data-i="help"></i><span>No email? Check your spam folder, or <a href="#" id="gResend">send it again</a>.</span></div>
   <p id="gMsg" class="gmsg"></p>
   <button class="ok" id="gOk" type="button" disabled>GOT IT</button></div></div>
-<div class="lsheet" id="flySheet"><div class="sh"><div class="grab"></div><div class="ico"><i data-i="vcheck"></i></div><h4 id="flsTitle"></h4><p id="flsText"></p><div class="r"><span>Flights</span><b class="ldots fdots" id="flsDots"></b></div><p class="flsafe">For safety, verification is required.</p><button class="ok" id="flsVerify" type="button">VERIFY MY PROFILE</button><button class="flater" id="flsLater" type="button">Not now</button></div></div>
+<div class="lsheet" id="flySheet"><div class="sh"><div class="grab"></div><div class="ico"><i data-i="vcheck"></i></div><h4 id="flsTitle"></h4><p id="flsText"></p><div class="r"><span>Flights</span><b class="ldots fdots" id="flsDots"></b></div><p class="flsafe">For safety, verification is required.</p><button class="ok" id="flsVerify" type="button">VERIFY MY PROFILE</button><button class="flater" id="flsLater" type="button">Not now, fly</button></div></div>
 <div class="lsheet" id="lockSheet"><div class="sh"><div class="grab"></div><div class="ico"><i data-i="camera"></i></div><h4>Photos are locked for now</h4><p id="lsText"></p><div class="r"><span>You</span><b class="ldots" id="lsMe"></b></div><div class="r"><span id="lsName"></span><b class="ldots" id="lsThem"></b></div><button class="ok" id="lsOk" type="button">GOT IT</button></div></div>
 <div class="rmodal" id="smodal"><div class="rbox">
   <h3>Send a photo</h3>
@@ -1672,8 +1673,13 @@ function addRecent(uid) { const t = Date.now(), l = LS.get(recentKey(), []).filt
 const rid = () => { const a = new Uint8Array(9); crypto.getRandomValues(a); return toHex(a); };
 const tms = v => v && v.toMillis ? v.toMillis() : 0;
 const sleep = ms => new Promise(res => setTimeout(res, ms));
-const resetFlyBtn = () => { $('flyBtn').classList.remove('busy'); $('flyW').classList.remove('busy'); $('flyBtn').textContent = 'FLY'; };
-const busyFlyBtn = () => { $('flyBtn').classList.add('busy'); $('flyW').classList.add('busy'); $('flyBtn').innerHTML = 'SEARCHING<small>tap to stop</small>'; $('dock').classList.remove('fopen'); $('btnFilt').classList.remove('on'); };   // while searching the pill breathes (brighter / darker, soft glow)
+// after 10 flights without the blue tick the FLY pill turns into VERIFY TO FLY and opens the verification (owner, 2026-12-11)
+const flyLocked = () => !!(me && me.vf !== true && flightsN !== null && flightsN >= FLIGHTS_FREE);
+const resetFlyBtn = () => {
+  const b = $('flyBtn'), lk = flyLocked(); b.classList.remove('busy'); $('flyW').classList.remove('busy'); b.classList.toggle('verify', lk);
+  if (lk) b.innerHTML = '<span>' + icon('vcheck') + 'VERIFY TO FLY</span><small>one quick selfie</small>'; else b.textContent = 'FLY';
+};
+const busyFlyBtn = () => { $('flyBtn').classList.remove('verify'); $('flyBtn').classList.add('busy'); $('flyW').classList.add('busy'); $('flyBtn').innerHTML = 'SEARCHING<small>tap to stop</small>'; $('dock').classList.remove('fopen'); $('btnFilt').classList.remove('on'); };   // while searching the pill breathes (brighter / darker, soft glow)
 const mySearch = () => { const f = save.filters; return { pref: save.pref, ageMin: f.ageMin, ageMax: f.ageMax, mode: f.mode, countries: f.mode === 'all' ? [] : f.countries.slice(0, 250), avoid: recentUids() }; };
 const asPerson = (uid, d) => ({ uid, g: d.gender, age: d.age, country: canon(d.country || '') });
 function okFor(s, p) {   // does person p fit the meeting choices s?
@@ -1894,24 +1900,23 @@ let flightsN = null, flightsOk = false;
 async function loadFlights(f) {
   try { const s = await f.getDoc(f.doc(f.db, 'flights', SESSION.uid)); flightsN = s.exists() ? (+s.data().n || 0) : 0; }
   catch (e) { console.warn('flights', e); if (flightsN === null) flightsN = 0; }   // (the rules still check it)
+  if (!finding && !flyWaitT) resetFlyBtn();
 }
 function countFlight() {
   if (!fb || !SESSION) return;
-  flightsN = (flightsN || 0) + 1;
+  flightsN = (flightsN || 0) + 1; resetFlyBtn();
   fb.setDoc(fb.doc(fb.db, 'flights', SESSION.uid), { n: fb.increment(1), at: fb.serverTimestamp() }, { merge: true }).catch(e => console.warn('flight count', e));
 }
-async function flyGate() {
-  if (flightsN >= FLIGHTS_FREE) {   // the tick may have come since the profile was read
-    try { const s = await fb.getDoc(fb.doc(fb.db, 'users', SESSION.uid)); if (s.exists() && s.data().vf === true) { me.vf = true; renderSettings(); fly(); return; } } catch (e) {}
-  }
-  const n = Math.min(flightsN, FLIGHTS_FREE), left = FLIGHTS_FREE - n, stop = left <= 0;
-  $('flsTitle').textContent = stop ? 'Verify your profile to find people' : left === 1 ? '1 flight left' : left + ' flights left';
-  $('flsText').textContent = stop ? 'You used your ' + FLIGHTS_FREE + ' flights. To find more people, verify your profile with one quick selfie. It takes a minute.'
-    : 'After ' + FLIGHTS_FREE + ' flights you can’t find anyone until your profile is verified with a photo. Verify it now with one quick selfie.';
+function flyGate() {   // 5–9 flights without the blue tick: a reminder (at 10 the FLY pill itself becomes VERIFY TO FLY)
+  const n = Math.min(flightsN, FLIGHTS_FREE), left = FLIGHTS_FREE - n;
+  $('flsTitle').textContent = left === 1 ? '1 flight left' : left + ' flights left';
+  $('flsText').textContent = 'You have to verify your profile after ' + FLIGHTS_FREE + ' flights to keep finding people. It takes one quick selfie.';
   $('flsDots').innerHTML = Array.from({ length: FLIGHTS_FREE }, (_, i) => '<i' + (i < n ? ' class="on"' : '') + '></i>').join('');
-  $('flsLater').textContent = stop ? 'Not now' : 'Not now, fly';
-  $('flySheet').dataset.stop = stop ? '1' : '';
   $('flySheet').classList.add('open');
+}
+async function flyVerify() {   // VERIFY TO FLY: the tick may have come since the profile was read, else straight to the verification
+  try { const s = await fb.getDoc(fb.doc(fb.db, 'users', SESSION.uid)); if (s.exists() && s.data().vf === true) { me.vf = true; renderSettings(); resetFlyBtn(); fly(); return; } } catch (e) {}
+  openVerify();
 }
 function fly(test) {
   if (S.mode === 'searching' || S.mode === 'flying') return;
@@ -1924,7 +1929,8 @@ function fly(test) {
   }
   if (!SESSION || !FIREBASE_CONFIG) { toast('user', 'Sign in to meet real people.', 3000); return; }   // FLY never falls back to demo profiles
   if (!me || !fb || !myLoc || flightsN === null) { flyWhenReady(); return; }
-  if (!me.vf && flightsN >= FLIGHTS_WARN && !flightsOk) { flyGate(); return; }   // 5+ flights without the blue tick: warn; 10: stop
+  if (flyLocked()) { flyVerify(); return; }   // 10 flights without the blue tick: verify first
+  if (!me.vf && flightsN >= FLIGHTS_WARN && !flightsOk) { flyGate(); return; }   // 5–9 flights without the blue tick: a reminder
   flightsOk = false;
   // FLY: wait until someone else who fits is searching at the same time. Tap again to stop.
   finding = { fs: null, iv: 0, t0: performance.now() };
@@ -2982,6 +2988,7 @@ function placeAt(lat, lng, label) {
 let pushStarted = false;
 function setMe(d) {
   me = Object.assign({ uid: SESSION.uid }, d);
+  if (!finding && !flyWaitT) resetFlyBtn();   // (VERIFY TO FLY after 10 flights without the tick)
   if (!pushStarted) { pushStarted = true; pushMutedSync(); pushSync(false); }   // (this browser's notifications, once per start)
   // the jet starts in my city (only before the first flight)
   placeAt(me.lat, me.lng, me.city + (me.country ? ', ' + me.country : ''));
@@ -3280,7 +3287,7 @@ $('lsOk').onclick = () => $('lockSheet').classList.remove('open');
 // the FLY flights sheet (flyGate)
 const flsClose = () => $('flySheet').classList.remove('open');
 $('flsVerify').onclick = () => { flsClose(); openVerify(); };
-$('flsLater').onclick = () => { const go = !$('flySheet').dataset.stop; flsClose(); if (go) { flightsOk = true; fly(); } };
+$('flsLater').onclick = () => { flsClose(); flightsOk = true; fly(); };
 swipeDown(document.querySelector('#flySheet .sh'), document.querySelector('#flySheet .sh'), flsClose);
 $('flySheet').addEventListener('click', e => { if (e.target === $('flySheet')) flsClose(); });
 $('pvOk').onclick = () => $('pvSheet').classList.remove('open');
@@ -3749,7 +3756,7 @@ async function openVerify() {
   $('vSheet').classList.add('open'); $('vBody').innerHTML = '<p class="vc" style="padding:30px 0">Loading…</p>';
   try { vState = await vApi('GET'); } catch (e) { vState = { status: 'none', err: e.message }; }
   if (vState.status === 'ok' && !me.vf) {   // just approved? (the profile on this device is older)
-    try { const s = await fb.getDoc(fb.doc(fb.db, 'users', SESSION.uid)); if (s.exists() && s.data().vf === true) { me.vf = true; renderSettings(); } } catch (e) {}
+    try { const s = await fb.getDoc(fb.doc(fb.db, 'users', SESSION.uid)); if (s.exists() && s.data().vf === true) { me.vf = true; renderSettings(); if (!finding && !flyWaitT) resetFlyBtn(); } } catch (e) {}
   }
   vPaint();
 }

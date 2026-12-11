@@ -259,7 +259,8 @@ class AppModel(val act: MainActivity) : WorldUi {
         if (test) { val t = pickDemo(); if (t == null) { toast("search", "No demo profile fits your filters.", 3200); return }; flyTo(t); return }   // TEST button only: demo profiles
         val f = flyer
         if (me == null || f == null || myPlace == null || flightsN == null) { flyWhenReady(); return }   // FLY never falls back to demo profiles
-        if (me?.get("vf") != true && (flightsN ?: 0) >= FLIGHTS_WARN && !flightsOk) { flyGate(); return }   // 5+ flights without the blue tick: warn; 10: stop
+        if (flyLocked) { flyVerify(); return }   // 10 flights without the blue tick: verify first
+        if (me?.get("vf") != true && (flightsN ?: 0) >= FLIGHTS_WARN && !flightsOk) { flyGate(); return }   // 5–9 flights without the blue tick: a reminder
         flightsOk = false
         // FLY: wait until someone else who fits is searching at the same time. Tap again to stop.
         flyBusy = true; findT0 = System.currentTimeMillis()
@@ -313,16 +314,20 @@ class AppModel(val act: MainActivity) : WorldUi {
         flightsN = (flightsN ?: 0) + 1
         db.collection("flights").document(u).set(mapOf("n" to FieldValue.increment(1), "at" to FieldValue.serverTimestamp()), SetOptions.merge())
     }
-    private fun flyGate() {
+    /** after 10 flights without the blue tick the FLY pill becomes VERIFY TO FLY (owner, 2026-12-11) */
+    val flyLocked: Boolean get() = meState.value?.get("vf") != true && meState.value != null && (flightsN ?: 0) >= FLIGHTS_FREE && flightsN != null
+    private fun flyGate() { flySheet = true }   // 5–9 flights without the blue tick: a reminder
+    /** VERIFY TO FLY: the tick may have come since the profile was read, else straight to the verification */
+    private fun flyVerify() {
         scope.launch {
-            if ((flightsN ?: 0) >= FLIGHTS_FREE) try {   // the tick may have come since the profile was read
+            try {
                 val s = db.collection("users").document(uid!!).get(Source.SERVER).await()
                 if (s.getBoolean("vf") == true) { me?.let { me = HashMap(it).also { m -> m["vf"] = true }; meState.value = me }; fly(false); return@launch }
             } catch (e: CancellationException) { throw e } catch (e: Exception) { }
-            flySheet = true
+            openVerify()
         }
     }
-    fun flySheetLater() { val go = (flightsN ?: 0) < FLIGHTS_FREE; flySheet = false; if (go) { flightsOk = true; fly(false) } }
+    fun flySheetLater() { flySheet = false; flightsOk = true; fly(false) }
     fun flySheetVerify() { flySheet = false; openVerify() }
 
     fun flyAgain() { val a = active; if (a != null && a.demo) { closeChat(false); fly(true) } else { closeChat(); if (!searching()) fly(false) } }

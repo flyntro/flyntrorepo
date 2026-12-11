@@ -172,18 +172,18 @@ fun Dock(m: AppModel) {
                     }
                 }
         }
-        DockBar(m.unreadCount, m.filtPanel, m.flyBusy, { m.openChatsList() }, { m.fly(false) }, Modifier.align(Alignment.BottomCenter)) { m.filtPanel = !m.filtPanel }
+        DockBar(m.unreadCount, m.filtPanel, m.flyBusy, { m.openChatsList() }, { m.fly(false) }, Modifier.align(Alignment.BottomCenter), verify = m.flyLocked) { m.filtPanel = !m.filtPanel }
         }
     }
 }
 
 /** idea 2 "One capsule" (owner, 2026-12-09): one glass capsule split in three: Chats | FLY pill | Filters */
 @Composable
-fun DockBar(unread: Int, filtOn: Boolean, busy: Boolean, onChats: () -> Unit, onFly: () -> Unit, modifier: Modifier = Modifier, onFilt: () -> Unit) {
+fun DockBar(unread: Int, filtOn: Boolean, busy: Boolean, onChats: () -> Unit, onFly: () -> Unit, modifier: Modifier = Modifier, verify: Boolean = false, onFilt: () -> Unit) {
     Row(modifier.fillMaxWidth().height(60.dp).clip(RoundedCornerShape(30.dp)).background(if (filtOn) Color(0xFF0B1626) else Color(0xEE0B1626)).border(1.dp, Color(0x1AFFFFFF), RoundedCornerShape(30.dp)).eatTouches().padding(5.dp),
         verticalAlignment = Alignment.CenterVertically) {
         DockBtn("chat", "Chats", false, unread, onChats)
-        FlyPill(busy, Modifier.weight(1f), onFly)
+        FlyPill(busy, Modifier.weight(1f), verify, onFly)
         DockBtn("sliders", "Filters", filtOn, 0, onFilt)
     }
 }
@@ -202,14 +202,21 @@ internal fun DockBtn(icon: String, label: String, on: Boolean, badge: Int, onCli
 
 /** the FLY pill in the middle of the capsule; while searching it says SEARCHING + "tap to stop" and breathes (gets brighter and darker, with a soft glow; owner 2026-12-09) */
 @Composable
-fun FlyPill(busy: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+/** verify: after 10 flights without the blue tick the pill says VERIFY TO FLY and opens the verification (owner, 2026-12-11) */
+fun FlyPill(busy: Boolean, modifier: Modifier = Modifier, verify: Boolean = false, onClick: () -> Unit) {
     val shape = RoundedCornerShape(25.dp)
     val ink = Color(0xFF04121F)
     Box(modifier.height(50.dp).then(if (busy) Modifier.breathe() else Modifier.shadow(8.dp, shape, ambientColor = Color(0xFF259BFF), spotColor = Color(0xFF259BFF)))) {
-        Box(Modifier.fillMaxSize().clip(shape).background(Brush.horizontalGradient(listOf(Color(0xFF5FF0FF), Color(0xFF3A6DFF)))).then(if (busy) Modifier.breatheLight() else Modifier).tap(onClick = onClick), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxSize().clip(shape).background(Brush.horizontalGradient(if (verify && !busy) listOf(Color(0xFF3AB4FF), Color(0xFF1D6BF0)) else listOf(Color(0xFF5FF0FF), Color(0xFF3A6DFF)))).then(if (busy) Modifier.breatheLight() else Modifier).tap(onClick = onClick), contentAlignment = Alignment.Center) {
             if (busy) Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("SEARCHING", style = androidx.compose.ui.text.TextStyle(fontFamily = Fonts.manrope, fontWeight = androidx.compose.ui.text.font.FontWeight(800), fontSize = 14.sp, color = ink, letterSpacing = 2.5.sp), modifier = Modifier.padding(start = 3.dp))
                 Text("tap to stop", style = Ui.sans(10.5.sp, 600, ink.copy(alpha = .75f), .4.sp), modifier = Modifier.padding(top = 1.dp))
+            } else if (verify) Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Ic("vcheck", 18.dp, Color.White); Spacer(Modifier.width(7.dp))
+                    Text("VERIFY TO FLY", style = androidx.compose.ui.text.TextStyle(fontFamily = Fonts.manrope, fontWeight = androidx.compose.ui.text.font.FontWeight(800), fontSize = 14.sp, color = Color.White, letterSpacing = 1.5.sp))
+                }
+                Text("one quick selfie", style = Ui.sans(10.5.sp, 600, Color.White.copy(alpha = .85f), .4.sp), modifier = Modifier.padding(top = 1.dp))
             } else Text("FLY", style = androidx.compose.ui.text.TextStyle(fontFamily = Fonts.manrope, fontWeight = androidx.compose.ui.text.font.FontWeight(800), fontSize = 16.sp, color = ink, letterSpacing = 3.sp), modifier = Modifier.padding(start = 3.dp))
         }
     }
