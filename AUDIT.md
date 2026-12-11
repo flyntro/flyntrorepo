@@ -1,7 +1,7 @@
 # Audit 2026-12-11 (web + Android + backend)
 
 Owner's request (2026-12-11): check both apps for bugs, improvements, performance, stability and other problems and fix them.
-If the session stops (5-hour usage limit), a scheduled task (`trig_0139WaZ7xw7J9bvxKZadfU9N`, every 2 hours) wakes it; it continues with the first unchecked area below.
+If the session stops (5-hour usage limit), a scheduled task (`trig_0139WaZ7xw7J9bvxKZadfU9N`, every 2 hours) wakes it; it continues with the first unchecked area below. **Done 2026-12-11: every area checked, the scheduled task is disabled.**
 When everything is checked: disable that scheduled task (update_trigger enabled=false) and tell the owner in Albanian.
 
 ## Areas
@@ -24,7 +24,7 @@ When everything is checked: disable that scheduled task (update_trigger enabled=
 - [x] B1 Backend: firestore.rules
 - [x] B2 Backend: photos worker
 - [x] P1 Publish: `firestore.rules` deployed 2026-12-11 (Firebase MCP, verified with `firebase_get_security_rules`), `./bump-version.sh`, commit, push both branches (Android 1.20.24 goes to Play alpha by itself)
-- [ ] P2 Deploy the photos worker (`photos-worker/worker.js`, Cloudflare API, local test `node test.mjs` ALL OK), then tick this line
+- [x] P2 Photos worker deployed 2026-12-11 (Cloudflare API; the live script was checked to be the previous version first, the new one matches `photos-worker/worker.js` byte for byte, cron `17 * * * *` and the D1 binding kept; live check: 401 without sign-in, CORS preflight 204)
 
 ## Fixed
 **Backend**
