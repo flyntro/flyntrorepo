@@ -152,7 +152,7 @@ Workflow `.github/workflows/play-release.yml` builds the signed bundle (`bundleP
 - **Manual helper workflows** (run with `gh api -X POST repos/flyntro/flyntrorepo/actions/workflows/<file>/dispatches -f ref=main`, read the job log): `play-signing-cert.yml` prints the Play app signing certificates (SHA-1/SHA-256, for Firebase / Google sign-in); `play-vitals.yml` prints crash and ANR reports from Android vitals — it needs the **Google Play Developer Reporting API** enabled in the service account's Google Cloud project `809461257349` (enabled; works since 2026-12-11, when it reported no crashes and no ANRs).
 
 ## TODO (next)
-- Grace hour + blue tick: rules and the photos Worker (`/v1/v`, `/v1/vadm`) deployed 2026-12-11. Play Console data safety: add that a selfie may be collected for verification (Photos, deleted after review).
+- Grace hour + blue tick: rules and the photos Worker (`/v1/v`, `/v1/vadm`) deployed 2026-12-11. Play Console data safety for the verification selfie (Photos: App functionality, Account management, Fraud prevention) was filled in and sent for review on 2026-12-11.
 - Push: Worker secret `FCM_SA` is set (2026-12-11, local session; confirmed through the Cloudflare API: `secret_text:FCM_SA` next to `d1:DB`). Still to check on a real phone: a closed app gets "*Name* sent you a message". Muted chats are per device (the server does not know them).
 - Delete a user's messages on account deletion (needs Cloud Functions = Blaze plan, or a manual cleanup).
 - Camera: owner found the takeoff/landing angle "bad" at times; the current setting is farther and higher. Ask what they want if they complain again.
