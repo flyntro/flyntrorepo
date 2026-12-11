@@ -79,6 +79,16 @@ const shot = (p, n) => SHOT ? p.screenshot({ path: path.join(SHOT, n + '.png') }
     await bora.evaluate(uid => window.__fb.addDoc(window.__fb.collection(window.__fb.db, 'reports'), { from: window.__fb.auth.currentUser.uid, about: uid, reason: 'harassment', at: window.__fb.serverTimestamp() }), artaUid);
     await arta.click('#btnSettings'); await sleep(400);
     check(!(await arta.$('[data-act="admin"]')), 'a normal user does not see the Admin panel in Settings');
+    // notifications group (owner, 2026-12-11): "Show message text" is off by default; turning it on shows the small sheet and tells the Worker
+    check(await arta.evaluate(() => { const r = [...document.querySelectorAll('#stBody .str')].find(x => x.textContent.includes('Show message text')); return !!r && !r.querySelector('.stsw.on'); }), 'Settings: "Show message text" is there and off by default');
+    await arta.evaluate(() => [...document.querySelectorAll('#stBody .str')].find(x => x.textContent.includes('Show message text')).click());
+    await arta.waitForSelector('#pvSheet.open', { timeout: 3000 }); await sleep(400);
+    await arta.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + '/pv-sheet.png' : '/tmp/pv-sheet.png' });
+    check(/other person turned it on too/.test(await arta.textContent('#pvSheet')), 'turning it on explains that both must turn it on');
+    await sleep(800);
+    check(arta.context().pushCalls.some(c => c.method === 'PUT' && c.body && c.body.pv === true), 'the choice is sent to the notification server');
+    await arta.click('#pvOk'); await sleep(400);
+    if (process.env.SHOT_DIR) { await arta.evaluate(() => [...document.querySelectorAll('#stBody .stgt')].find(x => x.textContent === 'Notifications').scrollIntoView()); await arta.screenshot({ path: process.env.SHOT_DIR + '/settings-notif.png' }); }
     await arta.click('#closeSettings');
     const adm = await user(browser, 'Mendur', 'm', 42.66, 21.17, 'admin@test.dev');
     check(await adm.evaluate(() => window.__fb.auth.currentUser.uid) === ADMIN, 'the administrator is signed in');

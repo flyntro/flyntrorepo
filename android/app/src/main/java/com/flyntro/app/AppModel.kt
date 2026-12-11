@@ -251,6 +251,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     }
 
     fun fly(test: Boolean) {
+        if (!test) pushAskOnce()
         val mode = world.mode
         if (mode == "searching" || mode == "flying") return
         if (searching() || flyWaitJob != null) { stopSearch(); stopFlyWait(); if (!test) { setStatus("globe", "Tap FLY to meet someone new"); toast("search", "Search stopped", 1800); return } }
@@ -311,6 +312,10 @@ class AppModel(val act: MainActivity) : WorldUi {
     var receipts by mutableStateOf(!prefs.getBoolean("noreceipts", false))
     var alerts by mutableStateOf(!prefs.getBoolean("noalerts", false))
     var vibrate by mutableStateOf(!prefs.getBoolean("novibrate", false))
+    var push by mutableStateOf(!prefs.getBoolean("nopush", false))   // notifications while Flyntro is closed (on by default)
+    var pushText by mutableStateOf(prefs.getBoolean("pushtext", false))   // the message text in them: only when both people turned it on
+    var pushAllowed by mutableStateOf(true)   // (false: notifications are turned off for Flyntro in Android's settings)
+    var pvSheet by mutableStateOf(false)
     var km by mutableStateOf(prefs.getBoolean("km", false))
     var cities by mutableStateOf(!prefs.getBoolean("nocities", false))
     var fullscreen by mutableStateOf(act.isFullscreen())
@@ -323,6 +328,14 @@ class AppModel(val act: MainActivity) : WorldUi {
             "receipts" -> { receipts = on; e.putBoolean("noreceipts", !on) }
             "alerts" -> { alerts = on; e.putBoolean("noalerts", !on) }
             "vibrate" -> { vibrate = on; e.putBoolean("novibrate", !on); if (on) buzz() }
+            "push" -> {
+                if (on) scope.launch {
+                    e.putBoolean("push_asked", true).apply()
+                    if (!act.askNotifPermission()) { pushAllowed = false; toast("bell", "Allow notifications for Flyntro in your phone's settings.", 3600); act.openNotifSettings(); return@launch }
+                    pushAllowed = true; push = true; prefs.edit().putBoolean("nopush", false).apply(); Push.sync(act)
+                } else { push = false; e.putBoolean("nopush", true); scope.launch { delay(50); Push.sync(act) } }
+            }
+            "pushtext" -> { pushText = on; e.putBoolean("pushtext", on); scope.launch { delay(50); Push.sync(act) }; if (on) pvSheet = true }
             "km" -> { km = on; e.putBoolean("km", on); w { this.km = on } }
             "cities" -> { cities = on; e.putBoolean("nocities", !on); w { this.cities = on } }
             "full" -> { fullscreen = on; act.setFullscreen(on) }
@@ -400,7 +413,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         store?.let { s -> if (s.munread.remove(p.id)) { s.persist(); showUnread() } }
         active = p; isFriend = store?.friends?.contains(p.id) == true; typing = ""; chatLeft = ""
         chatOpen = true; dockShown = false; chatHeader(p)
-        if (p.real) { openRealChat(p, isNew); return }
+        if (p.real) { Push.clear(act, p.uid); openRealChat(p, isNew); return }
         stopRealChat(); messages.clear(); moreBtn = false; seenOther = 0
         messages.add(ChatItem("sys", "You met in ${p.city}", "sys"))
         chatOf(p).forEachIndexed { i, m -> messages.add(ChatItem("#d$i", m.t, if (m.w == "me") "me" else "them")) }
@@ -416,7 +429,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     }
     fun send() {
         val v = msgInput.trim(); val p = active ?: return; if (v.isEmpty()) return
-        if (p.real) { msgInput = ""; scope.launch { val ok = sendReal(p, v); if (!ok && msgInput.isEmpty()) msgInput = v }; return }
+        if (p.real) { pushAskOnce(); msgInput = ""; scope.launch { val ok = sendReal(p, v); if (!ok && msgInput.isEmpty()) msgInput = v }; return }
         chatOf(p).add(Msg("me", v, System.currentTimeMillis())); store!!.persist(); messages.add(ChatItem("#d${messages.size}", v, "me", still = false)); msgInput = ""; scrollToEnd++
         theyWrite(p, Demo.fill(Demo.replies.random(), p), (900 + Math.random() * 1500).toLong())
     }
@@ -582,6 +595,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     private fun applyMe(d: Map<String, Any?>) {
         me = HashMap(d).also { it["uid"] = uid }; meState.value = me
         if (snapSeen.isEmpty()) loadSnapSeen()
+        if (!pushStarted) { pushStarted = true; pushAllowed = Push.allowed(act); scope.launch { Push.sync(act) } }   // (this phone's notifications, once per start)
         w { signedInWithProfile = true; placeAt(num(d["lat"]), num(d["lng"])); highlight() }
         val city = d["city"] as? String ?: ""; val co = d["country"] as? String ?: ""
         if (world.last == null && (world.mode == "intro" || world.mode == "idle")) country("pin", city + if (co.isNotEmpty()) ", $co" else "")
@@ -686,6 +700,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     fun onResume() {
         visible = true
         if (uid == null) return
+        if (pushStarted) { val ok = Push.allowed(act); if (ok != pushAllowed) { pushAllowed = ok; if (ok && push) scope.launch { Push.sync(act, true) } } }   // (back from the phone's notification settings)
         if (mailGate) mailCheck(false)   // back from the email app: check the link at once
         if (rtRetryJob != null) realtimeInit()
         presence(); flyer?.resume()   // a search that paused in the background goes on
@@ -856,6 +871,7 @@ class AppModel(val act: MainActivity) : WorldUi {
             scrollToEnd++
             if (only) ref.update(upd).await()
             else { val b = db.batch(); b.set(mref, hashMapOf("from" to mine, "text" to text, "at" to st)); b.update(ref, upd); b.commit().await() }
+            scope.launch { Photos.notify(p.uid, mref.id) }   // (their phone or browser gets a notification if Flyntro is closed there)
             true
         } catch (e: CancellationException) { throw e } catch (e: Exception) { toast("x", "Message not sent. Check your connection.", 3000); false }
     }
@@ -1097,7 +1113,26 @@ class AppModel(val act: MainActivity) : WorldUi {
     suspend fun login(email: String, pw: String) { auth.signInWithEmailAndPassword(email, pw).await() }
     suspend fun google(idToken: String) { auth.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null)).await() }
     suspend fun resetPw(email: String) { auth.sendPasswordResetEmail(email).await() }
-    fun logout() { stopSearch(); auth.signOut(); act.restart() }
+    fun logout() { stopSearch(); scope.launch { withTimeoutOrNull(2500) { Push.off(act) }; auth.signOut(); act.restart() } }
+    // ---------- notifications while Flyntro is closed (data/Push.kt, photos Worker /v1/push + /v1/n) ----------
+    private var pushStarted = false
+    /** asked once, on a tap (FLY or Send): Android 13+ needs the permission before a notification can show */
+    fun pushAskOnce() {
+        if (me == null || !push || android.os.Build.VERSION.SDK_INT < 33 || Push.allowed(act) || prefs.getBoolean("push_asked", false)) return
+        prefs.edit().putBoolean("push_asked", true).apply()
+        scope.launch { pushAllowed = act.askNotifPermission(); if (pushAllowed) Push.sync(act, true) }
+    }
+    /** a tap on a notification: open that chat (over the Chats page, like opening it from the list) */
+    fun openFromPush(u: String) {
+        scope.launch {
+            val id = withTimeoutOrNull(25000) { while (!(chatsLive && me != null && realChats.containsKey(chatIdOf(u)))) delay(300); chatIdOf(u) } ?: return@launch
+            val c = realChats[id] ?: return@launch
+            if (store?.blocked?.contains("u_$u") == true) return@launch
+            val p = try { loadProfile(u, c.d) } catch (e: CancellationException) { throw e } catch (e: Exception) { null } ?: realById[u] ?: profiles[u] ?: return@launch
+            if (chatOpen && active?.uid == u) return@launch
+            buildChatRows(); chatsOpen = true; openChat(p, false)
+        }
+    }
     suspend fun deleteAccount(): String? {
         val u = auth.currentUser ?: return null
         // Firebase deletes an account only within 5 minutes of signing in: check that first, so nothing is removed when the account itself cannot be

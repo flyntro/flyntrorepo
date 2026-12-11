@@ -72,6 +72,10 @@ object Photos {
         return j.getLong("ver")
     }
     suspend fun delete(slot: Int) { val (code, _) = call("DELETE", "/p/$slot"); if (code !in 200..299) throw Exception("delete failed") }
+    /** notifications: register / remove this phone, my "Show message text" choice (photos Worker /v1/push) */
+    suspend fun push(json: String): Boolean = try { call("PUT", "/push", json.toByteArray(), "application/json").first in 200..299 } catch (e: Exception) { false }
+    /** I sent message `id` to `to`: the Worker checks it in our chat and notifies their devices */
+    suspend fun notify(to: String, id: String) { try { call("POST", "/n/" + Uri.encode(to), org.json.JSONObject().put("id", id).toString().toByteArray(), "application/json") } catch (e: Exception) { } }
     suspend fun deleteAll() { try { call("DELETE", "/me") } catch (e: Exception) { } }
     // ---------- administrator only (the server checks the uid): see, hide, show or delete the photos of one person ----------
     class AdminPic(val slot: Int, val ver: Long, val hidden: Boolean)

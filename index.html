@@ -24,7 +24,7 @@
 </script>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261211120149';
+window.APP_VERSION='20261211163125';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -34,7 +34,7 @@ window.APP_VERSION='20261211120149';
       if (busy) return;
       try { if (sessionStorage.getItem('flyntro_upd') === j.v) return; sessionStorage.setItem('flyntro_upd', j.v); } catch (e) {}
       var m = document.getElementById('loadmsg'); if (m) m.textContent = 'Updating to the newest version…';
-      var go = function () { location.replace(location.pathname + '?v=' + j.v); };
+      var ch = new URLSearchParams(location.search).get('chat'), go = function () { location.replace(location.pathname + '?v=' + j.v + (ch ? '&chat=' + encodeURIComponent(ch) : '')); };
       Promise.resolve(window.caches ? caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }) : 0).catch(function () {})
         .then(function () { return navigator.serviceWorker ? navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }) : 0; }).catch(function () {}).then(go);
     }).catch(function () {});
@@ -563,6 +563,7 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active,.tes
 </div></div>
 <div class="gal" id="gal"><div class="gimg" id="galImg"><button class="gnav l" id="galPrev" aria-label="Previous photo"></button><button class="gnav r" id="galNext" aria-label="Next photo"></button></div><div class="gshade"></div><button class="x gx" id="galClose" title="Close"><i data-i="x"></i></button><div class="gname" id="galName"></div><div class="gbot"><div class="gcnt" id="galCnt" hidden></div><p class="gbio" id="galBio"></p><div id="galLines"></div><div class="gacts" id="galActs" hidden><button class="gadd" id="galAdd" type="button"></button><button class="grep" id="galRep" type="button" title="Report and block"><i data-i="flag"></i></button></div><button class="gunf" id="galUnf" hidden>Unfriend</button></div></div>
 <div class="gview" id="gview"><div class="gvimg" id="gvImg"></div><div class="gvtop"><span class="gvcnt" id="gvCnt"></span></div><button class="x" id="gvClose" title="Close"><i data-i="x"></i></button><div class="gvdots" id="gvDots"></div></div>
+<div class="lsheet" id="pvSheet"><div class="sh"><div class="grab"></div><div class="ico"><i data-i="bell"></i></div><h4>Message text in notifications</h4><p>Your notifications can now show what people write to you, without opening Flyntro.</p><p><b>It works only when the other person turned it on too.</b> If they keep it off, you both just see “<i>Name</i> sent you a message”. Anyone can see notifications on a locked screen, so turn it off if others use your phone.</p><button class="ok" id="pvOk" type="button">GOT IT</button></div></div>
 <div class="lsheet" id="lockSheet"><div class="sh"><div class="grab"></div><div class="ico"><i data-i="camera"></i></div><h4>Photos are locked for now</h4><p id="lsText"></p><div class="r"><span>You</span><b class="ldots" id="lsMe"></b></div><div class="r"><span id="lsName"></span><b class="ldots" id="lsThem"></b></div><button class="ok" id="lsOk" type="button">GOT IT</button></div></div>
 <div class="rmodal" id="smodal"><div class="rbox">
   <h3>Send a photo</h3>
@@ -784,7 +785,7 @@ const Auth = {
     return { uid: c.user.uid, name: (c.user.displayName || '').split(' ')[0] || 'Traveler', email: c.user.email || '' };
   },
   async reset(email) { if (!FIREBASE_CONFIG) throw { message: 'Password reset by email needs the online account service. For now, create a new account.' }; const f = await fbInit(); await f.sendPasswordResetEmail(f.auth, email); },
-  async logout() { if (FIREBASE_CONFIG) { try { const f = await fbInit(); await f.signOut(f.auth); } catch (e) {} } LS.del('flyntro_session'); },
+  async logout() { if (FIREBASE_CONFIG) { try { await Promise.race([pushOff(), new Promise(r => setTimeout(r, 2500))]); const f = await fbInit(); await f.signOut(f.auth); } catch (e) {} } LS.del('flyntro_session'); },
   async remove() {
     if (FIREBASE_CONFIG) {
       const f = await fbInit(); const u = f.auth.currentUser;
@@ -927,7 +928,7 @@ save.filters = Object.assign({}, DEF_FILTERS, save.filters); save.blocked = save
 // signed-in user's profile (null until loaded), real people by user id, real chats by chat id
 // "Online" = active in the last 25 minutes (the profile's lastSeen is written at most every 20 minutes while the app is open)
 let me = null; const ONLINE_MS = 25 * 60 * 1000, PRESENCE_EVERY = 20 * 60 * 1000, realById = new Map(), realChats = new Map();
-function persist() { try { localStorage.setItem(SKEY, JSON.stringify(save)); } catch (e) {} }
+function persist() { try { localStorage.setItem(SKEY, JSON.stringify(save)); } catch (e) {} if (typeof pushMutedSync === 'function') pushMutedSync(); }
 const visited = new Set(save.countries);
 function refreshStats() { $('sCountries').textContent = visited.size; $('sFriends').textContent = save.friends.length; $('sFlights').textContent = save.flights; }
 refreshStats();
@@ -1913,7 +1914,7 @@ function startFlight() {
   toast('users', 'Found someone! Taking off…');   // who it is stays a surprise until the chat opens
   setTimeout(showPinchHint, 2400);
 }
-$('flyBtn').onclick = () => fly(false); $('testBtn').onclick = () => fly(true);   // (a search that is already running goes on)
+$('flyBtn').onclick = () => { pushAskOnce(); fly(false); }; $('testBtn').onclick = () => fly(true);   // (a search that is already running goes on)
 
 /* ---------- chat ---------- */
 let active = null, typingT = null, unread = 0;
@@ -1994,6 +1995,7 @@ function openChat(p, isNew) {
 }
 function send() {
   const v = $('msg').value.trim(); if (!v || !active) return;
+  if (active.real) pushAskOnce();
   if (active.real) { $('msg').value = ''; sendReal(active, v).then(ok => { if (ok === false && !$('msg').value) $('msg').value = v; }); return; }
   const p = active; chatOf(p).push({ w: 'me', t: v, at: Date.now() }); persist(); bubble(v, 'me'); $('msg').value = '';
   theyWrite(p, fill(replies[Math.floor(Math.random() * replies.length)], p), 900 + Math.random() * 1500);
@@ -2596,15 +2598,87 @@ function enterApp() {
 const PREF = {   // settings kept on this device
   online: () => !LS.get('flyntro_hideonline', false), receipts: () => !LS.get('flyntro_noreceipts', false),
   alerts: () => !LS.get('flyntro_noalerts', false), vibrate: () => !LS.get('flyntro_novibrate', false),
+  push: () => !LS.get('flyntro_nopush', false), pushText: () => LS.get('flyntro_pushtext', false),
   km: () => LS.get('flyntro_km', false), cities: () => !LS.get('flyntro_nocities', false), clock24: () => LS.get('flyntro_clock24', false),
 };
 const stFlip = (k, on) => { if (on) LS.del(k); else LS.set(k, true); };
 const distTxt = km => (PREF.km() ? Math.round(km) : Math.round(km * 0.621371)).toLocaleString('en-US') + (PREF.km() ? ' km' : ' mi');
 const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.flyntro.app', CONTACT = 'mendurb@gmail.com';
+/* ----- notifications while Flyntro is closed (Web Push through the photos Worker, /v1/push + /v1/n). On by default: only "Name sent you a message".
+   "Show message text" puts the words in the notification only when both people turned it on (the Worker decides). Owner, 2026-12-11. ----- */
+const pushCan = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && location.protocol === 'https:';
+const pushPerm = () => pushCan() ? Notification.permission : 'unsupported';
+async function pushApi(path, method, body) {
+  const t = await picToken(); if (!t) throw new Error('signed out');
+  const r = await fetch(PHOTOS + path, { method, headers: { authorization: 'Bearer ' + t, 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  if (!r.ok) throw new Error('push ' + r.status); return r.json();
+}
+let pushBusy = null;
+// tells the Worker which browser gets my notifications (or that this one gets none any more) and my "Show message text" choice
+function pushSync(ask) {
+  if (!SESSION || !SESSION.uid || !FIREBASE_CONFIG) return Promise.resolve();
+  const run = async () => {
+    const pv = PREF.pushText();
+    if (!pushCan()) { await pushApi('/push', 'PUT', { pv }).catch(() => {}); return; }
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription().catch(() => null);
+    if (!PREF.push()) { await pushApi('/push', 'PUT', sub ? { pv, kind: 'w', sub: sub.toJSON(), off: true } : { pv }).catch(() => {}); if (sub) await sub.unsubscribe().catch(() => {}); LS.del('flyntro_pushreg'); return; }
+    if (Notification.permission === 'default' && ask) { LS.set('flyntro_pushasked', true); await Notification.requestPermission().catch(() => {}); renderSettings(); }
+    if (Notification.permission !== 'granted') { await pushApi('/push', 'PUT', { pv }).catch(() => {}); return; }
+    if (!sub) {
+      const key = (await pushApi('/push/key', 'GET')).key;
+      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uBytes(key) });
+    }
+    const j = sub.toJSON(), sig = SESSION.uid + '|' + j.endpoint + '|' + pv + '|' + new Date().toISOString().slice(0, 10);
+    if (LS.get('flyntro_pushreg', '') === sig) return;   // (told the Worker today already)
+    await pushApi('/push', 'PUT', { pv, kind: 'w', sub: j }); LS.set('flyntro_pushreg', sig);
+  };
+  pushBusy = (pushBusy || Promise.resolve()).then(run).catch(e => console.warn('push', e));
+  return pushBusy;
+}
+const b64uBytes = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), c => c.charCodeAt(0));
+// log out: this browser stops getting the notifications of this account
+async function pushOff() {
+  LS.del('flyntro_pushreg'); if (!pushCan()) return;
+  const reg = await navigator.serviceWorker.getRegistration(); const sub = reg && await reg.pushManager.getSubscription().catch(() => null); if (!sub) return;
+  await pushApi('/push', 'PUT', { kind: 'w', sub: sub.toJSON(), off: true }).catch(() => {}); await sub.unsubscribe().catch(() => {});
+}
+// asked once, on a tap (FLY or Send): browsers only show the question after the person did something
+function pushAskOnce() { if (me && PREF.push() && pushPerm() === 'default' && !LS.get('flyntro_pushasked', false)) pushSync(true); }
+// I sent message `id` to `uid`: the Worker checks it in our chat and tells their phone or browser
+function pushNotify(uid, id) { if (FIREBASE_CONFIG) pushApi('/n/' + encodeURIComponent(uid), 'POST', { id }).catch(() => {}); }
+// muted chats get no notification: the service worker reads this list (person ids) from its own little cache
+var pushMutedLast = null;   // (var: persist() may run before this line)
+function pushMutedSync() {
+  const v = JSON.stringify(save.muted || []); if (v === pushMutedLast || !window.caches) return; pushMutedLast = v;
+  caches.open('flyntro-push').then(c => c.put('./__muted', new Response(v, { headers: { 'content-type': 'application/json' } }))).catch(() => {});
+}
+// a tap on a notification: open that chat (over the Chats page, like opening it from the list)
+async function openFromPush(uid) {
+  if (!uid || typeof uid !== 'string' || !SESSION || uid === SESSION.uid) return;
+  const id = chatIdOf(uid), until = Date.now() + 25000;
+  while (!(entered && chatsLive && realChats.has(id) && me) && Date.now() < until) await new Promise(r => setTimeout(r, 300));
+  const c = realChats.get(id); if (!c || save.blocked.includes('u_' + uid)) return;
+  await loadProfile(uid, c.d).catch(() => null);
+  const p = realById.get(uid) || profiles.get(uid); if (!p) return;
+  if (chatView && chatView.id === id && $('sheet').classList.contains('open')) return;
+  const ch = $('chats'); if (!ch.classList.contains('open')) { ch.classList.add('noanim', 'open'); renderChats(); void ch.offsetWidth; ch.classList.remove('noanim'); }
+  ch.classList.add('under'); openChat(p, false);
+}
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.open) openFromPush(e.data.open); });
+{ const q = new URLSearchParams(location.search).get('chat'); if (q) { openFromPush(q); history.replaceState(null, '', location.pathname); } }
+// "Show message text" turned on: a small sheet explains that it only works when the other person turned it on too
+function openPvSheet() { $('pvSheet').classList.add('open'); }
 function stSet(what, on) {
   if (what === 'online') { stFlip('flyntro_hideonline', on); if (on) { LS.del('flyntro_seen_' + SESSION.uid); presence(); } }
   else if (what === 'receipts') stFlip('flyntro_noreceipts', on);
   else if (what === 'alerts') stFlip('flyntro_noalerts', on);
+  else if (what === 'push') {
+    if (on && pushPerm() === 'denied') { toast('bell', 'Notifications are blocked for Flyntro in your browser settings. Allow them there first.', 4600); return; }
+    if (on && pushPerm() === 'unsupported') { toast('bell', 'This browser cannot show notifications. Get the Flyntro app from Google Play.', 4200); return; }
+    stFlip('flyntro_nopush', on); LS.set('flyntro_pushasked', true); pushSync(on);
+  }
+  else if (what === 'pushtext') { if (on) LS.set('flyntro_pushtext', true); else LS.del('flyntro_pushtext'); LS.del('flyntro_pushreg'); pushSync(false); if (on) openPvSheet(); }
   else if (what === 'vibrate') { stFlip('flyntro_novibrate', on); if (on) try { navigator.vibrate && navigator.vibrate(40); } catch (e) {} }
   else if (what === 'cities') stFlip('flyntro_nocities', on);
   else if (what === 'full') { if (on) { LS.del('flyntro_nofs'); fsEnter(); } else { LS.set('flyntro_nofs', true); fsExit(); } setTimeout(renderSettings, 350); }
@@ -2632,7 +2706,11 @@ function renderSettings() {
     row('sliders', 'Age range', nav((f.ageMin || 18) + '–' + (f.ageMax || 99)), 'filters'), row('globe', 'Countries', nav(countries), 'filters')]);
   h += group('Privacy', [row('eye', 'Online status', sw('online', PREF.online())), row('ticks', 'Read receipts', sw('receipts', PREF.receipts())),
     row('ban', 'Blocked people', nav(nBlocked || 'None'), 'blocked')], 'If you turn these off, you also won\'t see them for other people.');
-  h += group('Notifications', [row('bell', 'New message alerts', sw('alerts', PREF.alerts()), '', 'While Flyntro is open'), row('vib', 'Vibrate', sw('vibrate', PREF.vibrate()))]);
+  const pp = pushPerm(), pOn = PREF.push() && pp !== 'denied' && pp !== 'unsupported';
+  h += group('Notifications', [row('bell', 'Notifications', sw('push', pOn), '', pp === 'denied' ? 'Blocked in your browser settings' : pp === 'unsupported' ? 'Not available in this browser' : 'Even when Flyntro is closed'),
+    row('eye', 'Show message text', sw('pushtext', PREF.pushText()), '', 'Only when you both turn it on'),
+    row('chat', 'In-app alerts', sw('alerts', PREF.alerts()), '', 'While Flyntro is open'), row('vib', 'Vibrate', sw('vibrate', PREF.vibrate()))],
+    PREF.pushText() ? 'Message text is shown only between two people who both turned it on. Otherwise: “Name sent you a message”.' : 'Notifications only say who wrote to you, never what they wrote.');
   h += group('Display', [row('clock', 'Clock', seg('clock', [['12', '12h'], ['24', '24h']], PREF.clock24() ? '24' : '12')), row('ruler', 'Distance', seg('km', [['mi', 'mi'], ['km', 'km']], PREF.km() ? 'km' : 'mi')),
     row('map', 'City names on the map', sw('cities', PREF.cities()))].concat(fsCan ? [row('full', 'Full screen', sw('full', fsOn()))] : []));
   h += group('Help and info', (installEvt ? [row('plane', 'Install the Flyntro app', nav(), 'install')] : []).concat([row('help', 'Help and contact', nav(), 'help'), row('flag', 'Community rules', nav(), 'rules'), row('star', 'Rate Flyntro on Google Play', nav(), 'rate'),
@@ -2796,8 +2874,10 @@ function placeAt(lat, lng, label) {
   if (S.mode === 'intro') camPos.copy(ll2v(lat - 6, lng, 2.6));            // start already looking at their continent
   if (S.explore) { orbit.tLat = clamp(lat - 6, -85, 85); orbit.tLng = lng; }   // or turn the globe there
 }
+let pushStarted = false;
 function setMe(d) {
   me = Object.assign({ uid: SESSION.uid }, d);
+  if (!pushStarted) { pushStarted = true; pushMutedSync(); pushSync(false); }   // (this browser's notifications, once per start)
   // the jet starts in my city (only before the first flight)
   placeAt(me.lat, me.lng, me.city + (me.country ? ', ' + me.country : ''));
 }
@@ -3058,6 +3138,7 @@ async function sendReal(p, text, extra) {
     if (d && d.rs && oldMsg(d)) { upd.rs = false; only = false; }   // an older app version wrote here: every message also goes to the messages collection again
     if (only) await fb.updateDoc(ref, upd);
     else { const b = fb.writeBatch(fb.db); b.set(mref, { from: SESSION.uid, text, at: ST }); b.update(ref, upd); await b.commit(); }
+    pushNotify(p.uid, mref.id);   // (their phone or browser gets a notification if Flyntro is closed there)
     return true;
   } catch (e) { console.warn('send', e); toast('x', 'Message not sent. Check your connection.', 3000); return false; }
 }
@@ -3091,6 +3172,9 @@ function openLockSheet(c, name) {
   $('lockSheet').classList.add('open');
 }
 $('lsOk').onclick = () => $('lockSheet').classList.remove('open');
+$('pvOk').onclick = () => $('pvSheet').classList.remove('open');
+swipeDown(document.querySelector('#pvSheet .sh'), document.querySelector('#pvSheet .sh'), () => $('pvSheet').classList.remove('open'));
+$('pvSheet').addEventListener('click', e => { if (e.target === $('pvSheet')) $('pvSheet').classList.remove('open'); });
 swipeDown(document.querySelector('#cmodal .sh'), document.querySelector('#cmodal .sh'), () => { $('cmodal').classList.remove('open'); cmFor = null; });
 swipeDown(document.querySelector('#lockSheet .sh'), document.querySelector('#lockSheet .sh'), () => $('lockSheet').classList.remove('open'));
 swipeDown(document.querySelector('#fpanel .grab'), $('fpanel'), () => filtPanel(false), null, true);

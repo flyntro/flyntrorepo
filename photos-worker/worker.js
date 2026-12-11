@@ -27,7 +27,7 @@ let keys = null, keysUntil = 0;
 
 function cors(req) {
   const o = req.headers.get('origin') || '';
-  return ORIGIN.test(o) ? { 'access-control-allow-origin': o, 'access-control-allow-methods': 'GET, PUT, DELETE, OPTIONS', 'access-control-allow-headers': 'authorization, content-type, x-firebase-appcheck', 'access-control-max-age': '86400', vary: 'origin' } : {};
+  return ORIGIN.test(o) ? { 'access-control-allow-origin': o, 'access-control-allow-methods': 'GET, PUT, POST, DELETE, OPTIONS', 'access-control-allow-headers': 'authorization, content-type, x-firebase-appcheck', 'access-control-max-age': '86400', vary: 'origin' } : {};
 }
 /** true when the request says its body is bigger than a photo may be (checked before the body is read) */
 const tooBig = req => +(req.headers.get('content-length') || 0) > MAX;
@@ -85,6 +85,167 @@ async function banned(req, token, me) {
     if (!(f.ban && f.ban.booleanValue === true)) return false;
     return !(f.until && f.until.timestampValue && Date.parse(f.until.timestampValue) < Date.now());
   } catch (e) { return false; }
+}
+/* ---------- Push notifications (new message alerts while Flyntro is closed) ----------
+   Web: Web Push (VAPID key made by this Worker and kept in D1, payload encrypted with aes128gcm, RFC 8291).
+   Android: Firebase Cloud Messaging HTTP v1 (needs the Worker secret FCM_SA = a Firebase service account key; without it Android is skipped).
+   Tables (made here on first use): pushsub(id, uid, kind 'w'|'a', data, created), pushpref(uid, pv, name, nat), pushlog(k, at), cfg(k, v).
+   The message text goes into a notification only when the sender AND the receiver both turned on "Show message text" (pv). */
+const PUSH_DEVICES = 10, PUSH_PER_DAY = 1500, NAME_TTL = 86400000;
+const PUSH_HOST = /(^|\.)(fcm\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com|push\.apple\.com)$/;
+const enc = new TextEncoder();
+const b64e = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const cat = (...a) => { const o = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let i = 0; for (const x of a) { o.set(x, i); i += x.length; } return o; };
+const hmac = async (key, data) => new Uint8Array(await crypto.subtle.sign('HMAC', await crypto.subtle.importKey('raw', key, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']), data));
+const sha = async s => b64e(await crypto.subtle.digest('SHA-256', enc.encode(s))).slice(0, 32);
+let tablesOk = false;
+async function pushTables(env) {
+  if (tablesOk) return;
+  await env.DB.batch([
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS pushsub (id TEXT PRIMARY KEY, uid TEXT NOT NULL, kind TEXT NOT NULL, data TEXT NOT NULL, created INTEGER NOT NULL)'),
+    env.DB.prepare('CREATE INDEX IF NOT EXISTS pushsub_uid ON pushsub (uid)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS pushpref (uid TEXT PRIMARY KEY, pv INTEGER NOT NULL DEFAULT 0, name TEXT, nat INTEGER NOT NULL DEFAULT 0)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS pushlog (k TEXT PRIMARY KEY, at INTEGER NOT NULL)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS cfg (k TEXT PRIMARY KEY, v TEXT NOT NULL)')
+  ]);
+  tablesOk = true;
+}
+let vapid = null;
+/** this Worker's own VAPID key pair (made once, kept in D1; the private half never leaves the Worker) */
+async function vapidKeys(env) {
+  if (vapid) return vapid;
+  let row = await env.DB.prepare("SELECT v FROM cfg WHERE k = 'vapid'").first();
+  if (!row) {
+    const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+    const v = JSON.stringify({ jwk: await crypto.subtle.exportKey('jwk', kp.privateKey), pub: b64e(await crypto.subtle.exportKey('raw', kp.publicKey)) });
+    await env.DB.prepare("INSERT OR IGNORE INTO cfg (k, v) VALUES ('vapid', ?1)").bind(v).run();
+    row = await env.DB.prepare("SELECT v FROM cfg WHERE k = 'vapid'").first();   // (two first calls at once: both use the one that was stored)
+  }
+  const v = JSON.parse(row.v);
+  vapid = { pub: v.pub, key: await crypto.subtle.importKey('jwk', v.jwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']) };
+  return vapid;
+}
+/** RFC 8291 + RFC 8188: the body a push service delivers to the browser (only that browser can read it) */
+async function webPushBody(sub, text) {
+  const ua = b64u(sub.keys.p256dh), auth = b64u(sub.keys.auth);
+  const eph = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+  const as = new Uint8Array(await crypto.subtle.exportKey('raw', eph.publicKey));
+  const uaKey = await crypto.subtle.importKey('raw', ua, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+  const ecdh = new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: uaKey }, eph.privateKey, 256));
+  const ikm = await hmac(await hmac(auth, ecdh), cat(enc.encode('WebPush: info\0'), ua, as, new Uint8Array([1])));
+  const salt = crypto.getRandomValues(new Uint8Array(16)), prk = await hmac(salt, ikm);
+  const cek = (await hmac(prk, enc.encode('Content-Encoding: aes128gcm\0\x01'))).slice(0, 16);
+  const nonce = (await hmac(prk, enc.encode('Content-Encoding: nonce\0\x01'))).slice(0, 12);
+  const key = await crypto.subtle.importKey('raw', cek, 'AES-GCM', false, ['encrypt']);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce }, key, cat(enc.encode(text), new Uint8Array([2]))));
+  return cat(salt, new Uint8Array([0, 0, 16, 0, 65]), as, ct);
+}
+/** 'ok', 'gone' (the device unsubscribed: forget it) or 'err' */
+async function sendWeb(env, sub, text) {
+  const u = new URL(sub.endpoint), now = Math.floor(Date.now() / 1000), v = await vapidKeys(env);
+  const h = b64e(enc.encode(JSON.stringify({ typ: 'JWT', alg: 'ES256' }))), p = b64e(enc.encode(JSON.stringify({ aud: u.origin, exp: now + 12 * 3600, sub: 'https://flyntro.com' })));
+  const sig = b64e(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, v.key, enc.encode(h + '.' + p)));
+  const r = await fetch(sub.endpoint, { method: 'POST', body: await webPushBody(sub, text), headers: { authorization: `vapid t=${h}.${p}.${sig}, k=${v.pub}`, 'content-encoding': 'aes128gcm', 'content-type': 'application/octet-stream', ttl: '86400', urgency: 'high' } });
+  return r.ok ? 'ok' : (r.status === 404 || r.status === 410) ? 'gone' : 'err';
+}
+let fcmTok = null, fcmUntil = 0;
+async function fcmAccess(env) {
+  if (fcmTok && Date.now() < fcmUntil) return fcmTok;
+  const sa = JSON.parse(env.FCM_SA), now = Math.floor(Date.now() / 1000);
+  const pem = sa.private_key.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '');
+  const key = await crypto.subtle.importKey('pkcs8', Uint8Array.from(atob(pem), c => c.charCodeAt(0)), { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
+  const h = b64e(enc.encode(JSON.stringify({ alg: 'RS256', typ: 'JWT' }))), p = b64e(enc.encode(JSON.stringify({ iss: sa.client_email, scope: 'https://www.googleapis.com/auth/firebase.messaging', aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600 })));
+  const jwt = h + '.' + p + '.' + b64e(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, enc.encode(h + '.' + p)));
+  const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=' + jwt });
+  const j = await r.json(); if (!j.access_token) throw new Error('fcm auth');
+  fcmTok = j.access_token; fcmUntil = Date.now() + (Math.min(3600, j.expires_in || 3600) - 300) * 1000; return fcmTok;
+}
+async function sendFcm(env, token, data) {
+  if (!env.FCM_SA) return 'err';
+  const r = await fetch(`https://fcm.googleapis.com/v1/projects/${PROJECT}/messages:send`, { method: 'POST', headers: { authorization: 'Bearer ' + await fcmAccess(env), 'content-type': 'application/json' },
+    body: JSON.stringify({ message: { token, data, android: { priority: 'HIGH', ttl: '86400s', collapse_key: 'c-' + data.f } } }) });
+  if (r.ok) return 'ok';
+  const t = await r.text();
+  return (r.status === 404 || /UNREGISTERED|registration token is not a valid/i.test(t)) ? 'gone' : 'err';
+}
+/** Firestore document fields, read with the person's own token (so the database rules decide what they may read) */
+async function fsGet(req, token, path, fields) {
+  const h = { authorization: 'Bearer ' + token }; const ac = req.headers.get('x-firebase-appcheck'); if (ac) h['x-firebase-appcheck'] = ac;
+  const r = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/${path}?` + fields.map(f => 'mask.fieldPaths=' + encodeURIComponent(f)).join('&'), { headers: h });
+  return r.ok ? ((await r.json()).fields || {}) : null;
+}
+const fStr = v => (v && typeof v.stringValue === 'string') ? v.stringValue : '';
+async function pushRoute(req, env, ctx, me, token, seg) {
+  await pushTables(env);
+  if (req.method === 'GET' && seg[2] === 'key' && seg.length === 3) return json(req, 200, { key: (await vapidKeys(env)).pub });
+  if (req.method === 'PUT' && seg.length === 2) {   // {pv, kind 'w'|'a', sub | token, off}
+    let b; try { b = await req.json(); } catch (e) { return json(req, 400, { error: 'bad request' }); }
+    const ops = [];
+    if (typeof b.pv === 'boolean') ops.push(env.DB.prepare('INSERT INTO pushpref (uid, pv) VALUES (?1, ?2) ON CONFLICT (uid) DO UPDATE SET pv = ?2').bind(me, b.pv ? 1 : 0));
+    let data = null;
+    if (b.kind === 'w' && b.sub && typeof b.sub.endpoint === 'string' && b.sub.keys) {
+      let host = ''; try { const u = new URL(b.sub.endpoint); host = u.protocol === 'https:' ? u.hostname : ''; } catch (e) {}
+      const k = b.sub.keys;
+      if (!PUSH_HOST.test(host) || b.sub.endpoint.length > 1000 || typeof k.p256dh !== 'string' || typeof k.auth !== 'string' || k.p256dh.length > 120 || k.auth.length > 40) return json(req, 400, { error: 'bad subscription' });
+      data = JSON.stringify({ endpoint: b.sub.endpoint, keys: { p256dh: k.p256dh, auth: k.auth } });
+    } else if (b.kind === 'a' && typeof b.token === 'string' && b.token.length > 20 && b.token.length < 600) data = b.token;
+    else if (b.kind) return json(req, 400, { error: 'bad device' });
+    if (data) {
+      const id = await sha(b.kind + (b.kind === 'w' ? JSON.parse(data).endpoint : data));
+      if (b.off) ops.push(env.DB.prepare('DELETE FROM pushsub WHERE id = ?1 AND uid = ?2').bind(id, me));
+      else ops.push(env.DB.prepare('INSERT OR REPLACE INTO pushsub (id, uid, kind, data, created) VALUES (?1, ?2, ?3, ?4, ?5)').bind(id, me, b.kind, data, Date.now()),   // (a device that belonged to another account now belongs to me)
+        env.DB.prepare('DELETE FROM pushsub WHERE uid = ?1 AND id NOT IN (SELECT id FROM pushsub WHERE uid = ?1 ORDER BY created DESC LIMIT ?2)').bind(me, PUSH_DEVICES));
+    }
+    if (ops.length) await env.DB.batch(ops);
+    return json(req, 200, { ok: true });
+  }
+  return json(req, 404, { error: 'not found' });
+}
+/** POST /v1/n/{to} {id}: I just sent message `id` to `to`; tell their devices */
+async function notify(req, env, ctx, me, token, to) {
+  await pushTables(env);
+  let b; try { b = await req.json(); } catch (e) { b = {}; }
+  const id = typeof b.id === 'string' ? b.id : '';
+  if (!to || to.length > 128 || to === me || !id || id.length > 64) return json(req, 400, { error: 'bad request' });
+  const subs = (await env.DB.prepare('SELECT id, kind, data FROM pushsub WHERE uid = ?1').bind(to).all()).results;
+  if (!subs.length) return json(req, 200, { ok: true, n: 0 });   // (nothing to send: no Firestore read)
+  const day = 'n' + new Date().toISOString().slice(0, 10);
+  const used = await env.DB.prepare('SELECT n FROM ups WHERE uid = ?1 AND day = ?2').bind(me, day).first();
+  if (used && used.n >= PUSH_PER_DAY) return json(req, 429, { error: 'too many' });
+  // the message must really be mine and the newest (or one of my newest) in our chat, and the chat still open for both
+  const f = await fsGet(req, token, 'chats/' + [me, to].sort().join('_'), ['members', 'lastFrom', 'lastId', 'lastText', 'un', 'fly.st', 'fly.u', 'fly.at', 'r.`' + me + '`']);
+  const members = ((f && f.members && f.members.arrayValue && f.members.arrayValue.values) || []).map(v => v.stringValue);
+  if (!f || !members.includes(me) || !members.includes(to)) return json(req, 403, { error: 'not your chat' });
+  const tv = v => Date.parse((v && v.timestampValue) || '') || 0, mf = v => (v && v.mapValue && v.mapValue.fields) || {};
+  const fl = mf(f.fly), flyAt = fStr(fl.st) === 'ok' ? tv(fl.u) || tv(fl.at) : 0;
+  if (f.un && !(flyAt > tv(mf(f.un).at))) return json(req, 200, { ok: true, n: 0 });   // one of us left the chat (same as chatEnded in the app)
+  let text = null;
+  if (fStr(f.lastFrom) === me && fStr(f.lastId) === id) text = fStr(f.lastText);
+  else {
+    const mine = (f.r && f.r.mapValue && f.r.mapValue.fields && f.r.mapValue.fields[me] && f.r.mapValue.fields[me].arrayValue && f.r.mapValue.fields[me].arrayValue.values) || [];
+    for (const v of mine.slice(-5)) { const m = (v.mapValue && v.mapValue.fields) || {}; if (fStr(m.i) === id) text = fStr(m.t).slice(0, 100); }
+  }
+  if (text === null) return json(req, 403, { error: 'no such message' });
+  const fresh = await env.DB.prepare('INSERT OR IGNORE INTO pushlog (k, at) VALUES (?1, ?2)').bind(to + '|' + me + '|' + id, Date.now()).run();
+  if (!fresh.meta || !fresh.meta.changes) return json(req, 200, { ok: true, n: 0 });   // (already sent)
+  const prefs = (await env.DB.prepare('SELECT uid, pv, name, nat FROM pushpref WHERE uid IN (?1, ?2)').bind(me, to).all()).results;
+  const mp = prefs.find(p => p.uid === me) || {}, tp = prefs.find(p => p.uid === to) || {};
+  let name = mp.name || '';
+  if (!name || !(mp.nat > Date.now() - NAME_TTL)) {   // my first name, from my profile (at most once a day)
+    const u = await fsGet(req, token, 'users/' + me, ['name']);
+    name = (u && fStr(u.name).trim().slice(0, 40)) || name || 'Someone';
+    ctx.waitUntil(env.DB.prepare('INSERT INTO pushpref (uid, name, nat) VALUES (?1, ?2, ?3) ON CONFLICT (uid) DO UPDATE SET name = ?2, nat = ?3').bind(me, name, Date.now()).run());
+  }
+  const both = mp.pv === 1 && tp.pv === 1;
+  const data = { t: 'm', f: me, n: name, x: both ? text : '' };
+  const gone = [];
+  const res = await Promise.all(subs.map(async s => {
+    try { const r = s.kind === 'w' ? await sendWeb(env, JSON.parse(s.data), JSON.stringify(data)) : await sendFcm(env, s.data, data); if (r === 'gone') gone.push(s.id); return r; } catch (e) { return 'err'; }
+  }));
+  const ops = [env.DB.prepare('INSERT INTO ups (uid, day, n) VALUES (?1, ?2, 1) ON CONFLICT (uid, day) DO UPDATE SET n = n + 1').bind(me, day)];
+  for (const g of gone) ops.push(env.DB.prepare('DELETE FROM pushsub WHERE id = ?1').bind(g));
+  ctx.waitUntil(env.DB.batch(ops));
+  return json(req, 200, { ok: true, n: res.filter(r => r === 'ok').length });
 }
 const cleanSnaps = env => env.DB.prepare('DELETE FROM snaps WHERE created < ?1').bind(Date.now() - SNAP_TTL).run();
 const cacheKey = (uid, slot, ver) => new Request(`https://photos.flyntro.com/_c/${encodeURIComponent(uid)}/${slot}/${ver}`);
@@ -184,12 +345,14 @@ export default {
         return json(req, 200, { ok: true });
       }
     }
+    if (seg[1] === 'push') return pushRoute(req, env, ctx, me, token, seg);
+    if (req.method === 'POST' && seg[1] === 'n' && seg.length === 3) return notify(req, env, ctx, me, token, seg[2]);
     if (req.method === 'DELETE' && ((seg[1] === 'p' && seg.length === 3) || (seg[1] === 'me' && seg.length === 2))) {
       const all = seg[1] === 'me', slot = +seg[2];
       if (!all && !(slot >= 0 && slot < SLOTS)) return json(req, 400, { error: 'bad slot' });
       const rows = (await (all ? env.DB.prepare('SELECT slot, ver FROM photos WHERE uid = ?1').bind(me) : env.DB.prepare('SELECT slot, ver FROM photos WHERE uid = ?1 AND slot = ?2').bind(me, slot)).all()).results;
       await (all ? env.DB.prepare('DELETE FROM photos WHERE uid = ?1').bind(me) : env.DB.prepare('DELETE FROM photos WHERE uid = ?1 AND slot = ?2').bind(me, slot)).run();
-      if (all) await env.DB.prepare('DELETE FROM snaps WHERE from_uid = ?1 OR to_uid = ?1').bind(me).run();
+      if (all) { await pushTables(env); await env.DB.batch(['DELETE FROM snaps WHERE from_uid = ?1 OR to_uid = ?1', 'DELETE FROM pushsub WHERE uid = ?1', 'DELETE FROM pushpref WHERE uid = ?1'].map(q => env.DB.prepare(q).bind(me))); }
       ctx.waitUntil(Promise.all(rows.map(r => caches.default.delete(cacheKey(me, r.slot, r.ver)))));
       return json(req, 200, { ok: true });
     }
@@ -198,6 +361,7 @@ export default {
   // hourly (cron trigger): chat photos that were never opened, and old upload counters
   async scheduled(ev, env, ctx) {
     await cleanSnaps(env);
+    await pushTables(env); await env.DB.prepare('DELETE FROM pushlog WHERE at < ?1').bind(Date.now() - 2 * 86400000).run();
     await env.DB.prepare('DELETE FROM ups WHERE day < ?1 OR (day LIKE ?2 AND day < ?3)').bind(new Date(Date.now() - 3 * 86400000).toISOString().slice(0, 10), 's%', 's' + new Date(Date.now() - 3 * 86400000).toISOString().slice(0, 10)).run();
   }
 };

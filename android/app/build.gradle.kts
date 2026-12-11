@@ -19,8 +19,8 @@ android {
         minSdk = 26
         targetSdk = 37
         // CI (Google Play workflow) passes -PversionCode / -PversionName; local builds keep these fixed values
-        versionCode = providers.gradleProperty("versionCode").map { it.toInt() }.getOrElse(69)
-        versionName = providers.gradleProperty("versionName").getOrElse("1.20.24")
+        versionCode = providers.gradleProperty("versionCode").map { it.toInt() }.getOrElse(70)
+        versionName = providers.gradleProperty("versionName").getOrElse("1.20.25")
     }
     signingConfigs {
         create("release") {
@@ -66,6 +66,7 @@ dependencies {
     implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
     implementation("com.google.firebase:firebase-auth")
     implementation("com.google.firebase:firebase-firestore")
+    implementation("com.google.firebase:firebase-messaging")   // notifications while the app is closed (sent by the photos Worker)
     implementation("com.google.firebase:firebase-appcheck-playintegrity")   // App Check: only the real app (from Google Play) may use the database once enforced
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.11.0")
 

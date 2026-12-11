@@ -46,6 +46,19 @@ class MainActivity : ComponentActivity() {
         permWait?.complete(r.values.any { it }); permWait = null
     }
     private var askedOnce = false
+    // notifications permission (Android 13+)
+    private var notifWait: CompletableDeferred<Boolean>? = null
+    private val notifLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> notifWait?.complete(ok); notifWait = null }
+    /** asks for the notifications permission (Android 13+); true when notifications may be shown */
+    suspend fun askNotifPermission(): Boolean {
+        if (android.os.Build.VERSION.SDK_INT < 33 || com.flyntro.app.data.Push.allowed(this)) return com.flyntro.app.data.Push.allowed(this)
+        val d = CompletableDeferred<Boolean>(); notifWait = d
+        return try { notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS); d.await() } catch (e: Exception) { false }
+    }
+    fun openNotifSettings() = try { startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)) } catch (e: Exception) { openAppSettings() }
+    /** a tap on a notification opens that chat */
+    private fun chatFromIntent(i: Intent?) { val u = i?.getStringExtra(com.flyntro.app.data.Push.EXTRA_CHAT) ?: return; i.removeExtra(com.flyntro.app.data.Push.EXTRA_CHAT); model.openFromPush(u) }
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); chatFromIntent(intent) }
     // photo picker (no storage permission needed)
     private var pickCb: ((android.net.Uri?) -> Unit)? = null
     private val pickLauncher = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { u -> pickCb?.invoke(u); pickCb = null }
@@ -80,6 +93,8 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch { snapshotFlow { model.dockShown }.collect { dockShown = it; updateLabelBottom() } }
         lifecycleScope.launch { snapshotFlow { model.chipsBottomDp }.collect { globe.renderer.chipsDp = it } }
         model.start()
+        com.flyntro.app.data.Push.channel(this)
+        if (savedInstanceState == null) chatFromIntent(intent)
     }
 
     /** Default: status bar and the gesture bar stay visible, transparent (only the clock, icons and the home handle over the globe),
@@ -98,8 +113,8 @@ class MainActivity : ComponentActivity() {
     fun setFullscreen(on: Boolean) { getSharedPreferences("flyntro", MODE_PRIVATE).edit().putBoolean("fs2", on).apply(); immersive() }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) { super.onWindowFocusChanged(hasFocus); if (hasFocus) immersive() }
-    override fun onResume() { super.onResume(); globe.onResume(); model.onResume() }
-    override fun onPause() { super.onPause(); globe.onPause(); model.onPause() }
+    override fun onResume() { super.onResume(); com.flyntro.app.data.Push.foreground = true; globe.onResume(); model.onResume() }
+    override fun onPause() { super.onPause(); com.flyntro.app.data.Push.foreground = false; globe.onPause(); model.onPause() }
     override fun onDestroy() { super.onDestroy(); model.dispose() }
 
     fun restart() { model.dispose(); recreate() }

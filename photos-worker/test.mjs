@@ -10,8 +10,18 @@ async function tok(sub, extra = {}) {
   const h = b64(JSON.stringify({ alg: 'RS256', kid: 'k1' })), p = b64(JSON.stringify({ aud: 'flyntro', iss: 'https://securetoken.google.com/flyntro', sub, iat: now, exp: now + 3600, email: sub + '@gmail.com', email_verified: true, ...extra }));
   return h + '.' + p + '.' + b64(await C.subtle.sign('RSASSA-PKCS1-v1_5', kp.privateKey, new TextEncoder().encode(h + '.' + p)));
 }
+// a fake Firebase service account (for Android pushes through FCM)
+const saKp = await C.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
+const saPem = '-----BEGIN PRIVATE KEY-----\n' + Buffer.from(await C.subtle.exportKey('pkcs8', saKp.privateKey)).toString('base64').replace(/(.{64})/g, '$1\n') + '\n-----END PRIVATE KEY-----\n';
+const sent = [];   // what reached the fake push services
+const chatX = {};  // extra fields of the fake alice_bob chat document
 const mf = new Miniflare({ modules: true, script: fs.readFileSync(new URL('./worker.js', import.meta.url), 'utf8'), d1Databases: ['DB'], compatibilityDate: '2024-09-01',
-  outboundService: req => {
+  bindings: { FCM_SA: JSON.stringify({ client_email: 'push@flyntro.iam.gserviceaccount.com', private_key: saPem }) },
+  outboundService: async req => {
+    if (req.url === 'https://oauth2.googleapis.com/token') return new Response(JSON.stringify({ access_token: 'at-1', expires_in: 3600 }));
+    if (req.url.startsWith('https://fcm.googleapis.com/v1/')) { const j = await req.json(); sent.push({ fcm: j.message, auth: req.headers.get('authorization') }); return j.message.token === 'gone-token-000000000000000' ? new Response('{"error":{"status":"NOT_FOUND","details":[{"errorCode":"UNREGISTERED"}]}}', { status: 404 }) : new Response('{}'); }
+    if (req.url.startsWith('https://fcm.googleapis.com/fcm/send/')) { sent.push({ web: req.url, body: new Uint8Array(await req.arrayBuffer()), auth: req.headers.get('authorization'), ce: req.headers.get('content-encoding') }); return new Response(null, { status: req.url.endsWith('/gone') ? 410 : 201 }); }
+    if (req.url.includes('/documents/users/')) return new Response(JSON.stringify({ fields: { name: { stringValue: req.url.includes('/users/alice') ? 'Alice' : 'Bob' } } }));
     if (req.url.includes('/documents/mod/')) {   // fake moderation documents: mallory is closed, paula's pause has ended
       const who = req.url.split('/documents/mod/')[1].split('?')[0];
       if (who === 'mallory') return new Response(JSON.stringify({ fields: { ban: { booleanValue: true } } }));
@@ -21,7 +31,7 @@ const mf = new Miniflare({ modules: true, script: fs.readFileSync(new URL('./wor
     if (req.url.includes('firestore.googleapis.com')) {   // fake chat documents: alice_bob has `chatN` messages from each
       if (!req.url.includes('/chats/alice_bob?')) return new Response('{}', { status: 404 });
       const msgs = n => ({ arrayValue: { values: Array.from({ length: n }, () => ({ mapValue: {} })) } });
-      return new Response(JSON.stringify({ fields: { members: { arrayValue: { values: [{ stringValue: 'alice' }, { stringValue: 'bob' }] } }, r: { mapValue: { fields: { alice: msgs(chatN.alice), bob: msgs(chatN.bob) } } } } }));
+      return new Response(JSON.stringify({ fields: { members: { arrayValue: { values: [{ stringValue: 'alice' }, { stringValue: 'bob' }] } }, r: { mapValue: { fields: { alice: msgs(chatN.alice), bob: msgs(chatN.bob) } } }, ...chatX } }));
     }
     return new Response(JSON.stringify({ keys: [jwk] }), { headers: { 'content-type': 'application/json', 'cache-control': 'max-age=100' } });
   } });
@@ -96,4 +106,58 @@ r = await mf.dispatchFetch(U + `/v1/p/alice/0?v=${v2}`, { headers: { authorizati
 r = await mf.dispatchFetch(U + '/v1/admin/alice', { method: 'DELETE', headers: { authorization: 'Bearer ' + ADM } }); ok(r.status === 200 && !(await db.prepare("SELECT 1 FROM photos WHERE uid='alice'").first()), 'administrator deletes them');
 r = await mf.dispatchFetch(U + '/v1/p/0', { method: 'PUT', body: jpg, headers: { authorization: 'Bearer ' + await tok('mallory') } }); ok(r.status === 403, 'a closed account cannot upload');
 r = await mf.dispatchFetch(U + '/v1/p/0', { method: 'PUT', body: jpg, headers: { authorization: 'Bearer ' + await tok('paula') } }); ok(r.status === 200, 'an ended pause can upload again');
+// push notifications
+const P = (who, body) => mf.dispatchFetch(U + '/v1/push', { method: 'PUT', body: JSON.stringify(body), headers: { authorization: 'Bearer ' + who } });
+const N = (who, to, id) => mf.dispatchFetch(U + '/v1/n/' + to, { method: 'POST', body: JSON.stringify({ id }), headers: { authorization: 'Bearer ' + who } });
+r = await mf.dispatchFetch(U + '/v1/push/key'); ok(r.status === 401, 'push: nothing without an account');
+r = await mf.dispatchFetch(U + '/v1/push/key', { headers: { authorization: 'Bearer ' + B } }); const vkey = (await r.json()).key; ok(r.status === 200 && b64(Buffer.from(vkey, 'base64url')).length > 80 && Buffer.from(vkey, 'base64url').length === 65, 'push: VAPID public key');
+r = await mf.dispatchFetch(U + '/v1/push/key', { headers: { authorization: 'Bearer ' + A } }); ok((await r.json()).key === vkey, 'push: the same key every time');
+const ua = await C.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']), uaPub = new Uint8Array(await C.subtle.exportKey('raw', ua.publicKey)), uaAuth = C.getRandomValues(new Uint8Array(16));
+const wsub = { endpoint: 'https://fcm.googleapis.com/fcm/send/bob-chrome', keys: { p256dh: b64(uaPub), auth: b64(uaAuth) } };
+r = await P(B, { pv: false, kind: 'w', sub: { ...wsub, endpoint: 'https://evil.example/x' } }); ok(r.status === 400, 'push: only real push services');
+r = await P(B, { pv: false, kind: 'w', sub: wsub }); ok(r.status === 200, 'push: bob subscribes (web)');
+r = await P(B, { kind: 'a', token: 'bob-android-token-0000000000' }); ok(r.status === 200, 'push: bob subscribes (android)');
+r = await P(B, { kind: 'a', token: 'gone-token-000000000000000' });
+chatX.lastFrom = { stringValue: 'alice' }; chatX.lastId = { stringValue: 'm1' }; chatX.lastText = { stringValue: 'Hi Bob, how is Tirana?' };
+r = await N(A, 'bob', 'm9'); ok(r.status === 403, 'push: only for my newest message');
+r = await N(B, 'alice', 'm1'); ok(r.status === 403 || (await r.json()).n === 0, 'push: bob cannot send alice\'s message as his');
+r = await N(A, 'carol', 'm1'); ok(r.status === 200 || r.status === 403, 'push: someone without devices costs nothing');
+sent.length = 0;
+r = await N(A, 'bob', 'm1'); let nj = await r.json(); ok(r.status === 200 && nj.n === 2, 'push: sent to bob\'s 2 devices');
+async function openWeb(m) {   // decrypt like the browser does (RFC 8291)
+  const b = m.body, salt = b.slice(0, 16), as = b.slice(21, 86), ct = b.slice(86);
+  const hm = async (k, d) => new Uint8Array(await C.subtle.sign('HMAC', await C.subtle.importKey('raw', k, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']), d));
+  const ecdh = new Uint8Array(await C.subtle.deriveBits({ name: 'ECDH', public: await C.subtle.importKey('raw', as, { name: 'ECDH', namedCurve: 'P-256' }, false, []) }, ua.privateKey, 256));
+  const ikm = await hm(await hm(uaAuth, ecdh), Buffer.concat([Buffer.from('WebPush: info\0'), uaPub, as, Buffer.from([1])]));
+  const prk = await hm(salt, ikm), cek = (await hm(prk, Buffer.from('Content-Encoding: aes128gcm\0\x01'))).slice(0, 16), nonce = (await hm(prk, Buffer.from('Content-Encoding: nonce\0\x01'))).slice(0, 12);
+  const pt = new Uint8Array(await C.subtle.decrypt({ name: 'AES-GCM', iv: nonce }, await C.subtle.importKey('raw', cek, 'AES-GCM', false, ['decrypt']), ct));
+  return JSON.parse(Buffer.from(pt.slice(0, -1)).toString());
+}
+async function vapidOk(m) {
+  const t = /t=([^,]+), k=(.+)$/.exec(m.auth), [h, p, s] = t[1].split('.');
+  const k = await C.subtle.importKey('raw', Buffer.from(t[2], 'base64url'), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+  return t[2] === vkey && JSON.parse(Buffer.from(p, 'base64url')).aud === 'https://fcm.googleapis.com' && await C.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, k, Buffer.from(s, 'base64url'), Buffer.from(h + '.' + p));
+}
+let w = sent.find(m => m.web), a = sent.find(m => m.fcm && m.fcm.token.startsWith('bob'));
+ok(w && w.ce === 'aes128gcm' && await vapidOk(w), 'push: web push signed with the VAPID key');
+let pl = await openWeb(w); ok(pl.n === 'Alice' && pl.f === 'alice' && pl.x === '', 'push (web): only "Alice sent you a message", no text by default');
+ok(a && a.auth === 'Bearer at-1' && a.fcm.data.n === 'Alice' && a.fcm.data.x === '' && a.fcm.android.priority === 'HIGH', 'push (android): FCM, no text by default');
+ok(!(await db.prepare("SELECT 1 FROM pushsub WHERE data = 'gone-token-000000000000000'").first()), 'push: a device that is gone is forgotten');
+sent.length = 0; r = await N(A, 'bob', 'm1'); ok((await r.json()).n === 0 && !sent.length, 'push: the same message is never sent twice');
+await P(B, { pv: true });
+chatX.lastId = { stringValue: 'm2' }; sent.length = 0; await N(A, 'bob', 'm2');
+ok((await openWeb(sent.find(m => m.web))).x === '', 'push: only bob turned on "Show message text": still no text');
+await P(A, { pv: true });
+chatX.lastId = { stringValue: 'm3' }; sent.length = 0; await N(A, 'bob', 'm3');
+ok((await openWeb(sent.find(m => m.web))).x === 'Hi Bob, how is Tirana?' && sent.find(m => m.fcm).fcm.data.x === 'Hi Bob, how is Tirana?', 'push: both turned it on: the text is shown');
+chatX.un = { mapValue: { fields: { by: { stringValue: 'bob' }, at: { timestampValue: '2026-12-01T00:00:00Z' } } } }; chatX.lastId = { stringValue: 'm4' }; sent.length = 0;
+r = await N(A, 'bob', 'm4'); ok((await r.json()).n === 0 && !sent.length, 'push: nothing after one of them left the chat');
+delete chatX.un;
+await P(B, { kind: 'a', token: 'bob-android-token-0000000000', off: true });
+chatX.lastId = { stringValue: 'm5' }; sent.length = 0; await N(A, 'bob', 'm5'); ok(sent.length === 1 && sent[0].web, 'push: a device that turned notifications off gets nothing');
+await P(B, { kind: 'w', sub: { ...wsub, endpoint: 'https://fcm.googleapis.com/fcm/send/gone' } });
+chatX.lastId = { stringValue: 'm6' }; await N(A, 'bob', 'm6'); ok(!(await db.prepare("SELECT 1 FROM pushsub WHERE data LIKE '%/gone%'").first()), 'push: an unsubscribed browser (410) is forgotten');
+await mf.dispatchFetch(U + '/v1/me', { method: 'DELETE', headers: { authorization: 'Bearer ' + B } });
+ok(!(await db.prepare("SELECT 1 FROM pushsub WHERE uid = 'bob'").first()) && !(await db.prepare("SELECT 1 FROM pushpref WHERE uid = 'bob'").first()), 'push: delete account removes the devices');
+r = await mf.dispatchFetch(U + '/v1/n/bob', { method: 'OPTIONS', headers: { origin: 'https://flyntro.com', 'access-control-request-method': 'POST' } }); ok(/POST/.test(r.headers.get('access-control-allow-methods')), 'push: POST allowed by CORS');
 await mf.dispose(); console.log(fails ? fails + ' FAILED' : 'ALL OK'); process.exit(fails ? 1 : 0);

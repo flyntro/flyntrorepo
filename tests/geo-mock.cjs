@@ -13,6 +13,13 @@ module.exports = async function geoMock(ctx) {
     const q = (new URL(route.request().url()).searchParams.get('name') || '').toLowerCase();
     return route.fulfill(json({ results: CITIES.filter(c => c[0].toLowerCase().startsWith(q)).map(c => ({ name: c[0], country_code: c[1], latitude: c[2], longitude: c[3], feature_code: 'PPLA' })) }));
   });
+  // notifications (photos Worker /v1/push, /v1/n): recorded in ctx.pushCalls, never sent to the real Worker
+  ctx.pushCalls = [];
+  const pushRoute = route => { const r = route.request(); if (r.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, PUT, POST, DELETE', 'access-control-allow-headers': 'authorization, content-type' } });
+    let b = null; try { b = r.postDataJSON(); } catch (e) {} ctx.pushCalls.push({ url: r.url(), method: r.method(), body: b });
+    return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: JSON.stringify(r.url().endsWith('/push/key') ? { key: 'BAAA' } : { ok: true, n: 0 }) }); };
+  await ctx.route('https://photos.flyntro.com/v1/push**', pushRoute);
+  await ctx.route('https://photos.flyntro.com/v1/n/**', pushRoute);
   await ctx.route('https://api.open-meteo.com/**', route => {   // time zone of a city (zoneOf)
     const u = new URL(route.request().url()), la = +u.searchParams.get('latitude'), lo = +u.searchParams.get('longitude');
     return route.fulfill(json({ latitude: la, longitude: lo, timezone: near(la, lo)[4] }));

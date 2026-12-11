@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- small notification icon (status bar): the lit edge of the Earth as a crescent, one color (Android tints it) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M12,2 A10,10 0 1,0 22,12 A8,8 0 1,1 12,2 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M15.5,6.2 L20.5,3.5 L19.2,5.4 L21.5,6.4 L20.6,7 L18.3,6.4 L16.6,8.6 L16.2,8.2 L17.1,6.1 Z" />
+</vector>

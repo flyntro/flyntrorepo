@@ -91,6 +91,8 @@ async function user(browser, name, gender, lat, lng) {
     await a.waitForFunction(() => [...document.querySelectorAll('#messages .bubble:not(.mine):not(.sys)')].some(e => e.textContent.includes('greetings from London')), null, { timeout: 20000 });
     check(true, 'A sees the reply');
     const doc = await a.evaluate(async (id) => { const fb = window.__fb, s = await fb.getDocFromServer(fb.doc(fb.db, 'chats', id)), d = s.data(); const m = await fb.getDocsFromServer(fb.collection(fb.db, 'chats', id, 'messages')); return { rs: d.rs, fly: d.fly && d.fly.st, rA: (d.r || {})[window.__T.me.uid], keys: Object.keys(d).sort(), sub: m.size, lastText: d.lastText }; }, [uidA, uidB].sort().join('_'));
+    const nc = a.context().pushCalls.filter(c => c.method === 'POST' && c.url.includes('/v1/n/' + uidB));
+    check(nc.length === 1 && nc[0].body && nc[0].body.id === doc.rA[0].i, 'sending told the notification server (id of the message): ' + nc.length);
     check(doc.rs === true, 'chat document holds the chat (rs: ' + doc.rs + ')');
     check(doc.fly === 'ok', 'fly state ok');
     check(doc.sub === 0, 'no message documents (one write per message): ' + doc.sub);

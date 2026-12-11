@@ -1,5 +1,3 @@
-• Fixed: the app could close right after opening on Android 8.0 and 8.1.
-• Photos taken with older phones now show the right way up.
-• Faster start: your city is remembered while you stay in the same area.
-• Lighter on the battery: the globe rests while a full page is open.
-• Safer chats: only you can write messages in your name.
+• New: notifications for new messages, even when Flyntro is closed. They only say who wrote to you.
+• New: "Show message text" in Settings → Notifications. The text appears only when you both turn it on.
+• Tap a notification to open that chat.

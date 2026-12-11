@@ -444,8 +444,11 @@ private fun SettingsBody(m: AppModel) {
         val nb = remember(m.blockedOpen) { m.store?.blocked?.size ?: 0 }
         SRow("ban", "Blocked people", value = if (nb > 0) nb.toString() else "None") { m.openBlocked() }
     }
-    SGroup("Notifications") {
-        SRow("bell", "New message alerts", sub = "While Flyntro is open", right = { SSwitch(m.alerts) }) { m.setting("alerts", !m.alerts) }
+    SGroup("Notifications", note = if (m.pushText) "Message text is shown only between two people who both turned it on. Otherwise: “Name sent you a message”." else "Notifications only say who wrote to you, never what they wrote.") {
+        val pOn = m.push && m.pushAllowed
+        SRow("bell", "Notifications", sub = if (m.push && !m.pushAllowed) "Turned off in your phone's settings" else "Even when Flyntro is closed", right = { SSwitch(pOn) }) { m.setting("push", !pOn) }
+        SRow("eye", "Show message text", sub = "Only when you both turn it on", right = { SSwitch(m.pushText) }) { m.setting("pushtext", !m.pushText) }
+        SRow("chat", "In-app alerts", sub = "While Flyntro is open", right = { SSwitch(m.alerts) }) { m.setting("alerts", !m.alerts) }
         SRow("vib", "Vibrate", right = { SSwitch(m.vibrate) }) { m.setting("vibrate", !m.vibrate) }
     }
     SGroup("Display") {
@@ -895,6 +898,38 @@ fun BoxScope.LockSheet(m: AppModel) {
             row("You", minOf(m.snapMine, need)); row(m.active?.name ?: "Them", minOf(m.snapTheirs, need))
             Spacer(Modifier.height(12.dp))
             Box(Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(23.dp)).background(Brush.horizontalGradient(listOf(acc, Color(0xFF3A6DF0)))).tap { m.lockOpen = false }, contentAlignment = Alignment.Center) {
+                Text("GOT IT", style = Ui.sans(14.sp, 700, Color(0xFF04121F)).copy(letterSpacing = 1.sp))
+            }
+        }
+    }
+}
+
+/** "Show message text" was turned on: a small sheet explains that it only works when the other person turned it on too (owner, 2026-12-11) */
+@Composable
+fun BoxScope.PvSheet(m: AppModel) {
+    val sw = rememberSwipeDown(m.pvSheet) { m.pvSheet = false }
+    if (m.pvSheet) androidx.activity.compose.BackHandler { m.pvSheet = false }
+    AnimatedVisibility(m.pvSheet, Modifier.matchParentSize(), enter = fadeIn(tween(250)), exit = fadeOut(tween(250))) {
+        Box(Modifier.fillMaxSize().background(Color(0xAA000000)).pointerInput(Unit) { detectTapGestures { m.pvSheet = false } })
+    }
+    AnimatedVisibility(m.pvSheet, Modifier.align(Alignment.BottomCenter), enter = slideInVertically(tween(300)) { it }, exit = slideOutVertically(tween(250)) { it }) {
+        val acc = Color(0xFF28D3FF); val grey = Color(0xFF8AA0B8)
+        Column(Modifier.widthIn(max = 480.dp).fillMaxWidth().swipeDownMove(sw).swipeDownGrip(sw).clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(Color(0xFF0B1626))
+            .border(1.dp, Color(0x5528D3FF), RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).eatTouches().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 22.dp),
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.size(40.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF24364D)))
+            Spacer(Modifier.height(14.dp))
+            Box(Modifier.size(52.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0x3328D3FF), Color(0x333A6DF0)))), contentAlignment = Alignment.Center) { Ic("bell", 26.dp, acc) }
+            Spacer(Modifier.height(10.dp))
+            Text("Message text in notifications", style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 17.sp, color = Ui.text))
+            Spacer(Modifier.height(6.dp))
+            Text("Your notifications can now show what people write to you, without opening Flyntro.", style = Ui.sans(13.sp, 400, grey).copy(lineHeight = 18.sp), textAlign = TextAlign.Center)
+            Spacer(Modifier.height(10.dp))
+            Text("It works only when the other person turned it on too.", style = Ui.sans(13.sp, 700, Ui.text).copy(lineHeight = 18.sp), textAlign = TextAlign.Center)
+            Spacer(Modifier.height(4.dp))
+            Text("If they keep it off, you both just see “Name sent you a message”. Anyone can see notifications on a locked screen, so turn it off if others use your phone.", style = Ui.sans(13.sp, 400, grey).copy(lineHeight = 18.sp), textAlign = TextAlign.Center)
+            Spacer(Modifier.height(14.dp))
+            Box(Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(23.dp)).background(Brush.horizontalGradient(listOf(acc, Color(0xFF3A6DF0)))).tap { m.pvSheet = false }, contentAlignment = Alignment.Center) {
                 Text("GOT IT", style = Ui.sans(14.sp, 700, Color(0xFF04121F)).copy(letterSpacing = 1.sp))
             }
         }
