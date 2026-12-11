@@ -49,6 +49,57 @@ import kotlinx.coroutines.delay
 
 /** the round blue tick of a verified profile (users/{uid}.vf) */
 @Composable
+fun GTick(size: Dp, modifier: Modifier = Modifier) {   // the founder's gold tick (owner, 2026-12-11)
+    Canvas(modifier.size(size)) {
+        val k = this.size.width / 24f
+        drawCircle(Brush.linearGradient(listOf(Color(0xFFFFE08A), Color(0xFFE0A21B)), Offset.Zero, Offset(24f * k, 24f * k)), radius = 11f * k, center = Offset(12f * k, 12f * k))
+        val p = Path().apply { moveTo(7.2f * k, 12.4f * k); lineTo(10.3f * k, 15.5f * k); lineTo(16.9f * k, 8.8f * k) }
+        drawPath(p, Color.White, style = Stroke(2.6f * k, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
+}
+fun isFounder(uid: String?) = uid == com.flyntro.app.Admin.ADMIN_UID
+/** the tick next to a name: gold for the founder, blue for a verified profile, nothing otherwise; a tap explains it (TickSheet) */
+@Composable
+fun NameTick(onTick: (Pair<String, String>) -> Unit, uid: String?, vf: Boolean, name: String, size: Dp, before: Dp = 5.dp) {
+    val f = isFounder(uid); if (!f && !vf) return
+    Spacer(Modifier.width(before))
+    Box(Modifier.clip(CircleShape).tap { onTick((if (f) "f" else "v") to name) }.padding(2.dp)) { if (f) GTick(size) else VTick(size) }
+}
+/** what a tick means: "Founder of Flyntro" (gold) or "Verified profile" (blue) */
+@Composable
+fun BoxScope.TickSheet(m: AppModel) {
+    val info = m.tickInfo
+    val last = remember { mutableStateOf("v" to "") }; if (info != null) last.value = info
+    val (kind, name) = last.value; val f = kind == "f"; val open = info != null
+    val sw = rememberSwipeDown(open) { m.tickInfo = null }
+    if (open) androidx.activity.compose.BackHandler { m.tickInfo = null }
+    AnimatedVisibility(open, Modifier.matchParentSize(), enter = fadeIn(tween(250)), exit = fadeOut(tween(250))) {
+        Box(Modifier.fillMaxSize().background(Color(0xAA000000)).pointerInput(Unit) { detectTapGestures { m.tickInfo = null } })
+    }
+    AnimatedVisibility(open, Modifier.align(Alignment.BottomCenter), enter = slideInVertically(tween(300)) { it }, exit = slideOutVertically(tween(250)) { it }) {
+        val shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+        Column(Modifier.widthIn(max = 480.dp).fillMaxWidth().swipeDownMove(sw).swipeDownGrip(sw).clip(shape).background(Color(0xFF0B1626))
+            .border(1.dp, Color(0x5528D3FF), shape).eatTouches().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 22.dp),
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.size(40.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF24364D)))
+            Spacer(Modifier.height(14.dp))
+            if (f) GTick(46.dp) else VTick(46.dp)
+            Spacer(Modifier.height(10.dp))
+            Text(if (f) "Founder of Flyntro" else "Verified profile", style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 17.sp, color = Ui.text))
+            Spacer(Modifier.height(6.dp))
+            val who = name.ifEmpty { "This person" }
+            Text(if (f) "$who is the founder of Flyntro, the person who created it. Only the founder's account has the gold tick."
+                else "$who verified their profile with a photo: a selfie in a pose Flyntro chose at random, checked against their profile photos. It shows the photos are really them.",
+                style = Ui.sans(13.sp, 400, Color(0xFF8AA0B8)).copy(lineHeight = 18.sp), textAlign = TextAlign.Center)
+            Spacer(Modifier.height(14.dp))
+            Box(Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(23.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF28D3FF), Color(0xFF3A6DF0)))).tap { m.tickInfo = null }, contentAlignment = Alignment.Center) {
+                Text("GOT IT", style = Ui.sans(14.sp, 700, Color(0xFF04121F)).copy(letterSpacing = 1.sp))
+            }
+        }
+    }
+}
+
+@Composable
 fun VTick(size: Dp, modifier: Modifier = Modifier) {
     Canvas(modifier.size(size)) {
         val k = this.size.width / 24f

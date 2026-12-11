@@ -149,7 +149,10 @@ const shot = (p, n) => SHOT ? p.screenshot({ path: path.join(SHOT, n + '.png') }
     await bora.waitForFunction(() => document.getElementById('overlay').classList.contains('hide'), null, { timeout: 60000 });
     await bora.click('#btnSettings'); await bora.waitForSelector('#stBody .stp .vtick', { timeout: 5000 });
     check(/You have the blue tick/.test(await bora.innerText('[data-act="verify"]')), 'Bora sees the tick next to her name in Settings'); await sleep(400); await shot(bora, 'v6-verified');
-    await bora.click('#stBody .stp .nm'); await bora.waitForSelector('#galVf:not([hidden]) .vtick', { timeout: 5000 });
+    await bora.click('#stBody .stp [data-tk="v"]'); await bora.waitForSelector('#tkSheet.open', { timeout: 3000 }); await sleep(400);
+    check(/Verified profile/.test(await bora.textContent('#tkSheet')) && /with a photo/.test(await bora.textContent('#tkSheet')) && !(await bora.$('#gal.open')), 'a tap on the blue tick says the profile was verified with a photo');
+    await bora.click('#tkOk'); await sleep(400);
+    await bora.click('#stBody .stp .nm span'); await bora.waitForSelector('#galVf:not([hidden]) .vtick', { timeout: 5000 });
     check(/Verified/.test(await bora.innerText('#galVf')) && !(await bora.$('#galName .vtick')), 'and on her profile as others see it: "✓ Verified" at the bottom'); await sleep(500); await shot(bora, 'v7-profile');
     await bora.click('#galClose'); await bora.click('#closeSettings').catch(() => {}); await sleep(400);
     check(await bora.evaluate(() => /^FLY$/.test(document.getElementById('flyBtn').innerText.trim())), 'verified: the pill says FLY again');

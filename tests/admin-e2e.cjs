@@ -96,6 +96,13 @@ const shot = (p, n) => SHOT ? p.screenshot({ path: path.join(SHOT, n + '.png') }
     check(await adm.evaluate(() => window.__fb.auth.currentUser.uid) === ADMIN, 'the administrator is signed in');
     // only 1 person reported Arta: not in the list yet; a second, different person reports her: now she is
     await adm.click('#btnSettings'); await adm.waitForSelector('[data-act="admin"]', { timeout: 5000 });
+    // the founder's gold tick next to the name (owner, 2026-12-11); a tap explains it and does not open the profile
+    check(!!(await adm.$('#stBody .stp [data-tk="f"]')), 'Settings: the founder has the gold tick');
+    await adm.click('#stBody .stp [data-tk="f"]'); await adm.waitForSelector('#tkSheet.open', { timeout: 3000 }); await sleep(400);
+    check(/Founder of Flyntro/.test(await adm.textContent('#tkSheet')) && !(await adm.$('#gal.open')), 'tapping it says "Founder of Flyntro"');
+    await adm.screenshot({ path: '/tmp/claude-0/founder-sheet.png' });
+    await adm.click('#tkOk'); await sleep(400);
+    await adm.screenshot({ path: '/tmp/claude-0/founder-settings.png' });
     await adm.click('[data-act="admin"]'); await adm.waitForFunction(() => /No open reports/.test(document.getElementById('adList').innerText), null, { timeout: 15000 });
     check(true, 'reported by 1 person: not in the admin list (warned by itself)');
     await adm.evaluate(() => document.getElementById('adminPanel').classList.remove('open'));

@@ -31,22 +31,16 @@ service cloud.firestore {
     // One account per device: devices/{id} holds the account that owns this phone or browser, priv/{uid}.dev points to it.
     // Only the owner of a device that is not banned can search (FLY). The owner bans a device by adding banned: true in the console.
     function dpath(id) { return /databases/$(database)/documents/devices/$(id); }
-    function myDevice() {
-      let p = get(/databases/$(database)/documents/priv/$(request.auth.uid));
-      let d = get(dpath(p.data.dev));
-      return d.data.uid == request.auth.uid && !('banned' in d.data);
-    }
 
-    function tickOk(n) {
-      return resource == null
-        ? (n.get('vf', false) == false && n.get('vr', null) == null)
-        : ((n.get('vf', false) == resource.data.get('vf', false) && n.get('vr', null) == resource.data.get('vr', null)
-             && (resource.data.get('vf', false) != true || n.get('pics', []) == resource.data.get('pics', [])))
-           || (resource.data.get('vf', false) == true && n.get('vf', false) == false && n.get('vr', null) == request.time
-             && n.get('pics', []) != resource.data.get('pics', [])));
-    }
     // Public profile of every user: first name, age, gender, city and city coordinates, bio, photo, lastSeen
     match /users/{uid} {
+      function tickOk(n) {
+        return (resource == null && n.get('vf', false) == false && n.get('vr', null) == null)
+          || (resource != null && n.get('vf', false) == resource.data.get('vf', false) && n.get('vr', null) == resource.data.get('vr', null)
+              && (resource.data.get('vf', false) != true || n.get('pics', []) == resource.data.get('pics', [])))
+          || (resource != null && resource.data.get('vf', false) == true && n.get('vf', false) == false && n.get('vr', null) == request.time
+              && n.get('pics', []) != resource.data.get('pics', []));
+      }
       allow read: if signedIn();
       allow create, update: if trustedMe(uid)
         && request.resource.data.name is string
@@ -66,13 +60,6 @@ service cloud.firestore {
       allow delete: if isMe(uid);
     }
 
-    // FLY flights (owner, 2026-12-11): 10 without the blue tick, then finding people needs a verified profile
-    function flightsLeft(uid) {
-      return get(/databases/$(database)/documents/users/$(uid)).data.get('vf', false) == true
-        || get(/databases/$(database)/documents/users/$(uid)).data.get('vr', null) != null   // (new photos in review: not asked to verify again)
-        || !exists(/databases/$(database)/documents/flights/$(uid))
-        || get(/databases/$(database)/documents/flights/$(uid)).data.n < 10;
-    }
     // flights/{uid} = {n, at}: the number of FLY flights; it only goes up by one; the person deletes it only with the account (after the profile)
     match /flights/{uid} {
       allow read: if isMe(uid) || isAdmin();
@@ -85,6 +72,18 @@ service cloud.firestore {
     // Live search for FLY: one small document per person who is searching right now (a copy of the public profile and the meeting choices).
     // Removed when the search stops or ends; "at" can only be refreshed every 20 seconds, so nobody can hammer the database.
     match /queue/{uid} {
+      function myDevice() {
+        let p = get(/databases/$(database)/documents/priv/$(request.auth.uid));
+        let d = get(dpath(p.data.dev));
+        return d.data.uid == request.auth.uid && !('banned' in d.data);
+      }
+      // FLY flights (owner, 2026-12-11): 10 without the blue tick, then finding people needs a verified profile
+      function flightsLeft(uid) {
+        return get(/databases/$(database)/documents/users/$(uid)).data.get('vf', false) == true
+          || get(/databases/$(database)/documents/users/$(uid)).data.get('vr', null) != null   // (new photos in review: not asked to verify again)
+          || !exists(/databases/$(database)/documents/flights/$(uid))
+          || get(/databases/$(database)/documents/flights/$(uid)).data.n < 10;
+      }
       allow read: if signedIn();
       allow create: if trustedMe(uid)
         && request.resource.data.name is string
@@ -143,26 +142,26 @@ service cloud.firestore {
     // Each person changes only their own part: r.<uid> (their newest messages), seen.<uid>, h.<uid> (when they deleted the chat), the last
     // message only as their own, and "left the chat" (un) only for themselves, so nobody can write words in the other person's name (2026-12-11).
     // The FLY handshake (fly) follows its steps: a new ask from me; the answer of the person asked (ok within 2 minutes of the ask, or no); my "x".
-    function otherOf(m) { return m[0] == request.auth.uid ? m[1] : m[0]; }
-    function newAsk(f, o) { return f.from == request.auth.uid && f.to == o && f.st == 'ask' && f.at == request.time; }
-    function flyStep(n, d, o) {
-      return n.get('fly', null) == d.get('fly', null)
-        || newAsk(n.fly, o)
-        || (d.get('fly', null) != null && n.fly.aid == d.fly.aid && n.fly.from == d.fly.from && n.fly.to == d.fly.to && (
-             (d.fly.to == request.auth.uid && d.fly.st == 'ask' && n.fly.st == 'ok' && n.fly.u == request.time && request.time < d.fly.at + duration.value(120, 's'))
-             || (d.fly.to == request.auth.uid && n.fly.st == 'no')
-             || (d.fly.from == request.auth.uid && n.fly.st == 'x')));
-    }
-    function ownPartOnly(n, d) {
-      let o = otherOf(d.members);
-      return n.get('r', {}).get(o, null) == d.get('r', {}).get(o, null)
-        && n.get('seen', {}).get(o, null) == d.get('seen', {}).get(o, null)
-        && n.get('h', {}).get(o, null) == d.get('h', {}).get(o, null)
-        && ((n.get('lastText', null) == d.get('lastText', null) && n.get('lastFrom', null) == d.get('lastFrom', null)) || n.get('lastFrom', null) == request.auth.uid)
-        && (n.get('un', null) == d.get('un', null) || n.un.by == request.auth.uid)
-        && flyStep(n, d, o);
-    }
     match /chats/{chatId} {
+      function otherOf(m) { return m[0] == request.auth.uid ? m[1] : m[0]; }
+      function newAsk(f, o) { return f.from == request.auth.uid && f.to == o && f.st == 'ask' && f.at == request.time; }
+      function flyStep(n, d, o) {
+        return n.get('fly', null) == d.get('fly', null)
+          || newAsk(n.fly, o)
+          || (d.get('fly', null) != null && n.fly.aid == d.fly.aid && n.fly.from == d.fly.from && n.fly.to == d.fly.to && (
+               (d.fly.to == request.auth.uid && d.fly.st == 'ask' && n.fly.st == 'ok' && n.fly.u == request.time && request.time < d.fly.at + duration.value(120, 's'))
+               || (d.fly.to == request.auth.uid && n.fly.st == 'no')
+               || (d.fly.from == request.auth.uid && n.fly.st == 'x')));
+      }
+      function ownPartOnly(n, d) {
+        let o = otherOf(d.members);
+        return n.get('r', {}).get(o, null) == d.get('r', {}).get(o, null)
+          && n.get('seen', {}).get(o, null) == d.get('seen', {}).get(o, null)
+          && n.get('h', {}).get(o, null) == d.get('h', {}).get(o, null)
+          && ((n.get('lastText', null) == d.get('lastText', null) && n.get('lastFrom', null) == d.get('lastFrom', null)) || n.get('lastFrom', null) == request.auth.uid)
+          && (n.get('un', null) == d.get('un', null) || n.un.by == request.auth.uid)
+          && flyStep(n, d, o);
+      }
       allow read: if signedIn() && (resource == null || request.auth.uid in resource.data.members);
       allow create: if trusted()
         && request.resource.data.members is list

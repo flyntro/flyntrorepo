@@ -78,6 +78,7 @@ fun AppScreen(m: AppModel) {
         GraceSheet(m)   // a new account: 1 hour to confirm the email
         VerifySheet(m)   // Settings -> Verified profile (the blue tick)
         FeedbackSheet(m)
+        TickSheet(m)
         PvSheet(m)   // (above Settings: it opens when "Show message text" is turned on there)
         Gallery(m)   // (above the profile page: "View my profile")
         if (m.filtersOpen) FiltersModal(m)

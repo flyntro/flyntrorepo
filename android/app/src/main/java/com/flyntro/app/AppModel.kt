@@ -351,6 +351,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     var pushText by mutableStateOf(prefs.getBoolean("pushtext", false))   // the message text in them: only when both people turned it on
     var pushAllowed by mutableStateOf(true)   // (false: notifications are turned off for Flyntro in Android's settings)
     var pvSheet by mutableStateOf(false)
+    var tickInfo by mutableStateOf<Pair<String, String>?>(null)   // a tapped tick: "f" (founder, gold) or "v" (verified, blue) + the name
     // "Report a problem or send feedback" (Settings): feedback/{id}, read by the administrator in Admin → Feedback (owner, 2026-12-11)
     var fbOpen by mutableStateOf(false); var fbKind by mutableStateOf(""); var fbText by mutableStateOf(""); var fbBusy by mutableStateOf(false)
     fun openFeedback() { fbKind = ""; fbText = ""; fbBusy = false; fbOpen = true }

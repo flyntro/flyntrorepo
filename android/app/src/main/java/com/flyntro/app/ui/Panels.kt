@@ -175,8 +175,9 @@ fun BoxScope.ChatSheet(m: AppModel) {
                 Column(Modifier.weight(1f).tap { m.gallery = p }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("${p.name}, ${p.age}", style = Ui.grotesk(17.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false))
-                        if (p.vf) { Spacer(Modifier.width(5.dp)); VTick(16.dp) }
+                        if (!isFounder(p.uid)) NameTick({ m.tickInfo = it }, p.uid, p.vf, p.name, 16.dp)
                         if (Geo.flagUrl(p.country) != null) { Spacer(Modifier.width(6.dp)); Flag(p.country, 13.dp) }
+                        if (isFounder(p.uid)) NameTick({ m.tickInfo = it }, p.uid, p.vf, p.name, 16.dp)
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(8.dp).clip(CircleShape).background(if (online) Color(0xFF3DDC84) else Color(0xFF5C6F84)))
@@ -325,7 +326,7 @@ fun BoxScope.ChatsPanel(m: AppModel) {
                     m.chatFilter == "friends" -> "No friends yet. Open a chat and tap Add friend."
                     else -> "Nobody is online right now."
                 }, style = Ui.sans(14.sp, 400, Ui.muted), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 40.dp))
-                rows.forEachIndexed { i, r -> ChatRowView(r, m.chatWhen(r.t), i == rows.lastIndex, { m.chatMenu = AppModel.ChatMenu(r.p, "", r) }) { m.openChat(r.p, false) } }
+                rows.forEachIndexed { i, r -> ChatRowView(r, m.chatWhen(r.t), i == rows.lastIndex, { m.chatMenu = AppModel.ChatMenu(r.p, "", r) }, { m.tickInfo = it }) { m.openChat(r.p, false) } }
                 if (rows.isNotEmpty()) Text("Press and hold a chat for more options.", style = Ui.sans(11.5.sp, 400, Ui.muted), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 10.dp))
             }
         }
@@ -333,7 +334,7 @@ fun BoxScope.ChatsPanel(m: AppModel) {
 }
 
 @Composable
-fun ChatRowView(r: ChatRow, time: String, last: Boolean, onHold: () -> Unit, onTap: () -> Unit) {
+fun ChatRowView(r: ChatRow, time: String, last: Boolean, onHold: () -> Unit, onTick: (Pair<String, String>) -> Unit = {}, onTap: () -> Unit) {
     val cyan = Color(0xFF28D3FF); val soft = Color(0xFF8AA0B8); val dim = Color(0xFF6F86A0); val new = r.new
     Row(Modifier.fillMaxWidth().tapHold(onHold, onTap).padding(start = 18.dp, end = 18.dp, top = 12.dp)) {
         Box(Modifier.size(50.dp)) {
@@ -350,7 +351,7 @@ fun ChatRowView(r: ChatRow, time: String, last: Boolean, onHold: () -> Unit, onT
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                     Text(r.p.name, style = Ui.sans(16.sp, 600, Color(0xFFE8F1FB)), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 160.dp))
-                    if (r.p.vf) { Spacer(Modifier.width(4.dp)); VTick(15.dp) }
+                    NameTick(onTick, r.p.uid, r.p.vf, r.p.name, 15.dp, 2.dp)
                     if (r.p.city.isNotEmpty()) Text(" · " + r.p.city, style = Ui.sans(14.sp, 500, soft), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Spacer(Modifier.width(6.dp))
@@ -413,8 +414,9 @@ private fun SettingsBody(m: AppModel) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val name = (me?.get("name") as? String) ?: m.sessionName; val age = (me?.get("age") as? Number)?.toInt()
                     Text(name + if (age != null) ", $age" else "", style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 20.sp, color = Ui.text), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false))
-                    if (me?.get("vf") == true) { Spacer(Modifier.width(5.dp)); VTick(18.dp) }
+                    if (!isFounder(m.uid)) NameTick({ m.tickInfo = it }, m.uid, me?.get("vf") == true, name, 18.dp)
                     if (p != null && p.country.isNotEmpty()) { Spacer(Modifier.width(6.dp)); Flag(p.country, 14.dp) }
+                    if (isFounder(m.uid)) NameTick({ m.tickInfo = it }, m.uid, me?.get("vf") == true, name, 18.dp)
                 }
                 val city = me?.get("city") as? String ?: ""; val country = me?.get("country") as? String ?: ""
                 Text(if (city.isNotEmpty()) city + (if (country.isNotEmpty()) ", $country" else "") else "Your profile", style = Ui.sans(13.sp, 400, soft), modifier = Modifier.padding(top = 3.dp))
@@ -734,9 +736,11 @@ fun Gallery(m: AppModel) {
         }
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(start = 18.dp, end = 18.dp, bottom = 20.dp)) {
             // bottom left: the blue tick + "Verified" (owner, 2026-12-11); bottom right: "1 of 4"
-            if (p.vf || list.size > 1) Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (p.vf) Row(Modifier.clip(RoundedCornerShape(99.dp)).background(Color(0xCC0B1626)).border(1.dp, Color(0x551D9BF0), RoundedCornerShape(99.dp)).padding(start = 7.dp, end = 12.dp, top = 5.dp, bottom = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                    VTick(18.dp); Spacer(Modifier.width(6.dp)); Text("Verified", style = Ui.sans(13.sp, 600, Color(0xFFE8F1FB)))
+            val fo = isFounder(p.uid)
+            if (p.vf || fo || list.size > 1) Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (p.vf || fo) Row(Modifier.clip(RoundedCornerShape(99.dp)).background(Color(0xCC0B1626)).border(1.dp, if (fo) Color(0x77E0A21B) else Color(0x551D9BF0), RoundedCornerShape(99.dp))
+                    .tap { m.tickInfo = (if (fo) "f" else "v") to p.name }.padding(start = 7.dp, end = 12.dp, top = 5.dp, bottom = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (fo) GTick(18.dp) else VTick(18.dp); Spacer(Modifier.width(6.dp)); Text(if (fo) "Founder" else "Verified", style = Ui.sans(13.sp, 600, Color(0xFFE8F1FB)))
                 }
                 Spacer(Modifier.weight(1f))
                 if (list.size > 1) Row(Modifier.clip(RoundedCornerShape(99.dp)).background(Color(0xCC0B1626)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(99.dp)).padding(horizontal = 11.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
