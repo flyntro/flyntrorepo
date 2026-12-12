@@ -19,8 +19,8 @@ android {
         minSdk = 26
         targetSdk = 37
         // CI (Google Play workflow) passes -PversionCode / -PversionName; local builds keep these fixed values
-        versionCode = providers.gradleProperty("versionCode").map { it.toInt() }.getOrElse(81)
-        versionName = providers.gradleProperty("versionName").getOrElse("1.20.36")
+        versionCode = providers.gradleProperty("versionCode").map { it.toInt() }.getOrElse(82)
+        versionName = providers.gradleProperty("versionName").getOrElse("1.20.37")
     }
     signingConfigs {
         create("release") {
