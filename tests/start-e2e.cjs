@@ -98,6 +98,15 @@ const GEO = `(() => { const g = navigator.geolocation; if (!g) return; const ori
     await p.click('#flyBtn'); await sleep(400);
     check(p.errs.length === 0, 'no page errors' + (p.errs.length ? ': ' + p.errs.join(' | ') : ''));
 
+    // 2b) the phone gives no position at all, but the internet connection tells the city: the app opens without the lock screen
+    await ctx.route('https://api.bigdatacloud.net/**', route => new URL(route.request().url()).searchParams.get('latitude') ? route.fallback()
+      : route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ latitude: 41.33, longitude: 19.82, city: 'Tirana', locality: 'Tirana', countryCode: 'AL' }) }));
+    await p.evaluate(() => { localStorage.setItem('test_geo', 'never'); localStorage.removeItem('flyntro_geocell'); });
+    await p.reload();
+    await p.waitForFunction(() => window.__T && window.__T.myLoc, null, { timeout: 30000 });
+    const ipl = await p.evaluate(() => ({ l: window.__T.myLoc, gate: !document.getElementById('locGate').hidden, sign: document.getElementById('country').textContent }));
+    check(ipl.l.ip && ipl.l.city === 'Tirana' && !ipl.gate && /Tirana/.test(ipl.sign), 'no position from the phone: the city comes from the internet connection ' + JSON.stringify(ipl));
+    await p.evaluate(() => localStorage.removeItem('test_geo')); await ctx.unroute('https://api.bigdatacloud.net/**');
     // 3) Delete account long after signing in: Firebase would refuse it, so nothing may be removed before; right after a sign-in it works
     const dialogs = []; p.on('dialog', d => { dialogs.push(d.type() + ': ' + d.message()); d.accept(); });
     const userDoc = () => p.evaluate(async () => { const f = window.__fb; return (await f.getDoc(f.doc(f.db, 'users', f.auth.currentUser.uid))).exists(); });

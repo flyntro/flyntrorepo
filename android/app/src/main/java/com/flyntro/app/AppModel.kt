@@ -63,7 +63,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     var phase by mutableStateOf(if (uid == null) "auth" else "loading")   // auth | loading | app
     var loadMsg by mutableStateOf("Loading the 3D Earth…")
     var statusIcon by mutableStateOf("globe"); var statusText by mutableStateOf("")
-    var countryIcon by mutableStateOf("pin"); var countryText by mutableStateOf("Pristina, Kosovo")
+    var countryIcon by mutableStateOf("pin"); var countryText by mutableStateOf("Finding your location…")
     var dockShown by mutableStateOf(false)
     var flyBusy by mutableStateOf(false)
     var toastIcon by mutableStateOf("check"); var toastText by mutableStateOf(""); var toastOn by mutableStateOf(false)
@@ -1204,10 +1204,12 @@ class AppModel(val act: MainActivity) : WorldUi {
             while (true) {
                 try {
                     if (!act.hasLocationPermission()) { if (!act.askLocationPermission()) throw Places.LocError(1) } else act.askPreciseOnce()
-                    if (!Places.gpsOn(act)) throw Places.LocError(4)
-                    val pos = withTimeoutOrNull(35_000) { Places.position(act) } ?: throw Places.LocError(2)   // never wait longer without a word
-                    if (Places.isMock(pos)) throw Places.LocError(3)   // fake GPS apps are not allowed
-                    val place = withTimeoutOrNull(30_000) { Places.placeFromCoords(act, pos.latitude, pos.longitude) } ?: throw Places.LocError(-1)
+                    // the phone's position first; when it gives none (location off, no fix, no city name): the internet connection
+                    val ip = suspend { withTimeoutOrNull(20_000) { Places.ipPlace() } }
+                    val pos = if (!Places.gpsOn(act)) null else withTimeoutOrNull(35_000) { try { Places.position(act) } catch (e: Places.LocError) { if (e.code == 1) throw e; null } }
+                    if (pos != null && Places.isMock(pos)) throw Places.LocError(3)   // fake GPS apps are not allowed
+                    val place = (if (pos != null) withTimeoutOrNull(30_000) { Places.placeFromCoords(act, pos.latitude, pos.longitude) } else null) ?: ip()
+                        ?: throw Places.LocError(if (pos != null) -1 else if (!Places.gpsOn(act)) 4 else 2)
                     myPlace = place; myPlaceAt = System.currentTimeMillis(); gateOn = false; lastLocCheck = myPlaceAt
                     w { placeAt(place.lat, place.lng) }
                     if (world.last == null && (world.mode == "intro" || world.mode == "idle")) country("pin", place.city + if (place.country.isNotEmpty()) ", " + place.country else "")

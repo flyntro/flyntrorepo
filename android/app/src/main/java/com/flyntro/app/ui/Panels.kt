@@ -673,7 +673,7 @@ fun Gallery(m: AppModel) {
                 style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = fs.sp, lineHeight = (fs * 0.92f).sp, letterSpacing = (-2).sp, color = Color(0xFFF4F8FC)))
             // under the name: small labels over the values, so "30" reads as the age (owner chose idea 6, 2026-12-12; no online status here)
             Row(Modifier.padding(start = 18.dp, end = 18.dp, top = 14.dp), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
-                listOf("AGE" to (if (p.age > 0) p.age.toString() else ""), "LIVES IN" to p.country).filter { it.second.isNotEmpty() }.forEach { (l, v) ->
+                listOf("AGE" to (if (p.age > 0) p.age.toString() else ""), "LOCATED IN" to p.country).filter { it.second.isNotEmpty() }.forEach { (l, v) ->
                     Column {
                         Text(l, style = Ui.sans(10.sp, 600, Color(0xFF8AA3BF)).copy(letterSpacing = 2.sp))
                         Text(v, maxLines = 1, modifier = Modifier.padding(top = 3.dp), style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 22.sp, lineHeight = 25.sp, color = Color(0xFFF4F8FC),

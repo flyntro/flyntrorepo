@@ -5,7 +5,6 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -37,6 +36,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.style.TextAlign
@@ -282,22 +282,35 @@ fun StartOverlay(m: AppModel) {
     if (a <= 0.001f) return
     if (m.phase == "auth") {
         var formTop by remember { mutableFloatStateOf(0f) }
-        Box(Modifier.fillMaxSize().alpha(a).background(Ui.bg).eatTouches()) {
+        // typing: the page scrolls so the LOG IN / CREATE ACCOUNT button sits just above the keyboard; Google and the links go under
+        // the keyboard (the page is not cut off above the keyboard, so no empty strip shows there)
+        val dens = LocalDensity.current; val ime = WindowInsets.ime.getBottom(dens)
+        val scroll = rememberScrollState()
+        var typing by remember { mutableIntStateOf(0) }; var btnBottom by remember { mutableFloatStateOf(0f) }; var rootH by remember { mutableIntStateOf(0) }
+        LaunchedEffect(typing, ime) {
+            if (typing > 0 && ime > 0) {
+                kotlinx.coroutines.delay(120)
+                val d = btnBottom - (rootH - ime - 12 * dens.density)
+                if (d > 1f) scroll.animateScrollTo((scroll.value + d).toInt().coerceAtMost(scroll.maxValue))
+            }
+        }
+        Box(Modifier.fillMaxSize().alpha(a).background(Ui.bg).eatTouches().onSizeChanged { rootH = it.height }) {
             LoginEarth(formTop, Modifier.fillMaxSize())
-            BoxWithConstraints(Modifier.fillMaxSize().imePadding()) {
+            BoxWithConstraints(Modifier.fillMaxSize()) {
                 val minH = maxHeight
-                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.fillMaxSize().verticalScroll(scroll), horizontalAlignment = Alignment.CenterHorizontally) {
                     Column(Modifier.widthIn(max = 440.dp).fillMaxWidth().heightIn(min = minH).statusBarsPadding().navigationBarsPadding().padding(start = 22.dp, end = 22.dp, top = 54.dp, bottom = 18.dp),
                         horizontalAlignment = Alignment.CenterHorizontally) {
                         Ticket(30.sp)
                         Text("Meet the world from your window seat.", style = Ui.sans(14.sp, 400, Ui.soft), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
                         Spacer(Modifier.weight(1f).heightIn(min = 200.dp))
-                        Box(Modifier.fillMaxWidth().onGloballyPositioned { formTop = it.positionInRoot().y }) { AuthBox(m) }
+                        Box(Modifier.fillMaxWidth().onGloballyPositioned { formTop = it.positionInRoot().y }) { AuthBox(m, { typing++ }, { btnBottom = it }) }
                         Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                             LinkText("Terms of Service") { m.act.openUrl(AppModel.SITE + "terms.html") }; Text("·", style = Ui.sans(11.sp, 400, Ui.muted))
                             LinkText("Privacy Policy") { m.act.openUrl(AppModel.SITE + "privacy.html") }
                         }
                     }
+                    Spacer(Modifier.height(with(dens) { ime.toDp() }))   // room to scroll the form up over the keyboard
                 }
             }
         }
@@ -344,7 +357,7 @@ fun Loader() {
 }
 
 @Composable
-fun AuthBox(m: AppModel) {
+fun AuthBox(m: AppModel, onType: () -> Unit = {}, onBtn: (Float) -> Unit = {}) {
     var mode by remember { mutableStateOf("login") }
     var name by remember { mutableStateOf("") }; var email by remember { mutableStateOf("") }; var pw by remember { mutableStateOf("") }
     var age by remember { mutableStateOf(false) }; var terms by remember { mutableStateOf(false) }
@@ -369,12 +382,7 @@ fun AuthBox(m: AppModel) {
             catch (e: Exception) { err = m.authErr(e); busy = false }
         }
     }
-    // typing: keep the LOG IN / CREATE ACCOUNT button just above the keyboard (Google and the links may go under it)
-    var typing by remember { mutableStateOf(0) }
-    val btnView = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
-    val imeOn = WindowInsets.ime.getBottom(LocalDensity.current) > 0
-    LaunchedEffect(typing, imeOn) { if (typing > 0 && imeOn) { kotlinx.coroutines.delay(150); btnView.bringIntoView(); kotlinx.coroutines.delay(300); btnView.bringIntoView() } }
-    val onF: (Boolean) -> Unit = { if (it) typing++ }
+    val onF: (Boolean) -> Unit = { if (it) onType() }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (mode == "signup") LineField("user", name, { name = it }, "First name", maxLen = 30, onFocus = onF)
         LineField("mail", email, { email = it }, "Email", keyboard = KeyboardType.Email, onFocus = onF)
@@ -389,7 +397,7 @@ fun AuthBox(m: AppModel) {
             CheckRow(terms, { terms = it }) { LegalText("I have read and agree to the ", { m.act.openUrl(AppModel.SITE + "terms.html") }, { m.act.openUrl(AppModel.SITE + "privacy.html") }) }
         }
         Text(err, style = Ui.sans(12.5.sp, 400, if (errOk) Ui.okc else Ui.err), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 16.dp))
-        FlyButton(if (mode == "signup") "CREATE ACCOUNT" else "LOG IN", null, Modifier.fillMaxWidth().bringIntoViewRequester(btnView), enabled = !busy, dim = !valid) { go() }
+        FlyButton(if (mode == "signup") "CREATE ACCOUNT" else "LOG IN", null, Modifier.fillMaxWidth().onGloballyPositioned { onBtn(it.positionInRoot().y + it.size.height) }, enabled = !busy, dim = !valid) { go() }
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).background(Color.White).alpha(if (busy) 0.6f else 1f).tap(!busy) {
             err = ""; busy = true
             scope.launch {

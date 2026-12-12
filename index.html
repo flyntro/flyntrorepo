@@ -24,7 +24,7 @@
 </script>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261212131303';
+window.APP_VERSION='20261212151104';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -715,7 +715,7 @@ window.__geo2 = function (res, rej, maxAge) {
     if (!localStorage.getItem('flyntro_session') || !navigator.geolocation) return;
     window.__geoEarly = new Promise(function (res, rej) {
       window.__geo2(res, function (e) {
-        var g = document.getElementById('locGate'); if (g) { g.hidden = false; var m = document.getElementById('locMsg'); if (m) m.textContent = e && e.code === 1 ? 'Location is blocked for Flyntro. Allow Location for this site in Chrome (Site settings), then tap the button.' : 'We could not find your location. Turn on your phone\'s location (GPS) and try again.'; }
+        var g = document.getElementById('locGate'); if (g && e && e.code === 1) { g.hidden = false; var m = document.getElementById('locMsg'); if (m) m.textContent = e && e.code === 1 ? 'Location is blocked for Flyntro. Allow Location for this site in Chrome (Site settings), then tap the button.' : 'We could not find your location. Turn on your phone\'s location (GPS) and try again.'; }
         rej(e);
       }, 60000);
     });
@@ -802,7 +802,7 @@ const setIT = (el, ic, text) => { const k = ic + '|' + text; if (el._k === k) re
 
 const toastEl = $('toast'); let toastT;
 function toast(ic, m, ms = 2400) { setIT(toastEl, ic, m); toastEl.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), ms); }
-setIT($('country'), 'pin', 'Pristina, Kosovo');
+setIT($('country'), 'pin', 'Finding your location…');
 $('statusTxt').style.display = 'none';   // (no hint at the start: the top shows only the city)
 
 // start downloading the map right away, in parallel with the 3D library
@@ -1159,7 +1159,7 @@ function openGallery(p) {
   $('galName').style.fontSize = Math.round(Math.max(38, Math.min(76, 330 / (L * 0.66)))) + 'px';
   // under the name: small labels over the values, so "30" reads as the age (owner chose idea 6, 2026-12-12)
   const st = (l, v, cls) => v ? '<div' + (cls ? ' class="' + cls + '"' : '') + '><i>' + l + '</i><b>' + v + '</b></div>' : '';
-  $('galName').innerHTML = esc(n) + '<span class="gstats">' + st('AGE', esc(String(p.age || ''))) + st('LIVES IN', esc(p.country || '')) + '</span>';   // no online status here (owner, 2026-12-12)
+  $('galName').innerHTML = esc(n) + '<span class="gstats">' + st('AGE', esc(String(p.age || ''))) + st('LOCATED IN', esc(p.country || '')) + '</span>';   // no online status here (owner, 2026-12-12)
   $('galBio').textContent = p.bio || ''; $('galBio').hidden = !p.bio;
   const fo = isFounder(p); $('galVf').hidden = !p.vf && !fo; $('galVf').classList.toggle('fo', fo); $('galVf').dataset.tk = fo ? 'f' : 'v'; $('galVf').dataset.n = p.name || ''; if (p.vf || fo) $('galVf').innerHTML = (fo ? gTick() + 'Founder' : vTick() + 'Verified');   // bottom left, next to "1 of 4" (owner, 2026-12-11)
   galPaintActs(); galLines();
@@ -4273,6 +4273,18 @@ async function placeFromCoords(la, lo) {   // city, country and the city's centr
   }
   return place;
 }
+// when the phone gives no position (no GPS fix, network location off or slow): the city from the internet connection
+// (BigDataCloud without coordinates looks at the connection's address); a blocked permission still locks the app
+async function ipPlace() {
+  try {
+    const r = await fetchT('https://api.bigdatacloud.net/data/reverse-geocode-client?localityLanguage=en');
+    const j = r.ok ? await r.json() : {}, name = j.city || j.locality || '', cc = (j.countryCode || '').toLowerCase(), la = +j.latitude, lo = +j.longitude;
+    if (!name || !isFinite(la) || !isFinite(lo) || (!la && !lo)) return null;
+    const country = ISO_NAME[cc] || '', here = ll2v(la, lo);
+    let cl = null; try { cl = (await searchCities(name)).filter(x => !country || x.country === country).sort((a, b) => angDist(here, ll2v(a.lat, a.lng)) - angDist(here, ll2v(b.lat, b.lng)))[0]; } catch (e) {}
+    return cl && angDist(here, ll2v(cl.lat, cl.lng)) < 0.08 ? { city: cl.city, country: country || cl.country, lat: cl.lat, lng: cl.lng, ip: true } : { city: name, country, lat: Math.round(la * 10) / 10, lng: Math.round(lo * 10) / 10, ip: true };
+  } catch (e) { return null; }
+}
 const pokeGate = () => { if (gateResolve) { const f = gateResolve; gateResolve = null; f(); } };
 function showGate(err) {
   const denied = err && err.code === 1;
@@ -4290,7 +4302,10 @@ async function requireLocation() {   // does not return until the person allows 
   locBusy = (async () => {
     for (;;) {
       try {
-        const pos = await softGate(geoPos()), place = await placeFromCoords(pos.coords.latitude, pos.coords.longitude);
+        let pos = null, place = null;
+        try { pos = await softGate(geoPos()); }
+        catch (e) { if (e && e.code === 1) throw e; place = await ipPlace(); if (!place) throw e; }   // no position from the phone: the internet connection
+        if (pos) place = pos.ip || await placeFromCoords(pos.coords.latitude, pos.coords.longitude) || await ipPlace();
         if (!place) throw { code: -1 };
         myLoc = place; myLocAt = Date.now(); if ($('profile').classList.contains('open')) pfPaint(); $('locGate').hidden = true; gateOpen = false; lastLocCheck = Date.now(); placeAt(place.lat, place.lng, place.city + (place.country ? ', ' + place.country : '')); return place;
       } catch (e) { showGate(e); await new Promise(res => { gateResolve = res; }); }
@@ -4305,7 +4320,7 @@ function softGate(p) {
     let done = false;
     const ok = v => { if (!done) { done = true; clearTimeout(t); res(v); } }, bad = e => { if (!done) { done = true; clearTimeout(t); rej(e); } };
     const again = () => { if (done) return; gateResolve = again; geoNow(60000).then(ok, bad); };
-    const t = setTimeout(() => { if (done) return; showGate({ code: 'wait' }); gateResolve = again; }, 12000);
+    const t = setTimeout(async () => { if (done) return; const ip = await ipPlace(); if (done) return; if (ip) return ok({ ip }); showGate({ code: 'wait' }); gateResolve = again; }, 12000);   // still nothing: the internet connection
     p.then(ok, bad);
   });
 }

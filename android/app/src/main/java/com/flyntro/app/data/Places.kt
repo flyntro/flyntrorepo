@@ -139,6 +139,20 @@ object Places {
     private const val CELL_KEY = "geo_cell"
     fun forgetCell(ctx: Context) { ctx.getSharedPreferences("flyntro", Context.MODE_PRIVATE).edit().remove(CELL_KEY).apply() }
 
+    /** when the phone gives no position (no GPS fix, network location off or slow): the city from the internet connection
+     *  (BigDataCloud without coordinates looks at the connection's address) */
+    suspend fun ipPlace(): Place? = try {
+        val j = JSONObject(Net.get("https://api.bigdatacloud.net/data/reverse-geocode-client?localityLanguage=en"))
+        val name = j.optString("city").ifEmpty { j.optString("locality") }; val cc = j.optString("countryCode").lowercase()
+        val la = j.optDouble("latitude", Double.NaN); val lo = j.optDouble("longitude", Double.NaN)
+        if (name.isEmpty() || la.isNaN() || lo.isNaN() || (la == 0.0 && lo == 0.0)) null else {
+            val country = Geo.ISO_NAME[cc] ?: ""; val here = ll2v(la, lo)
+            val cl = try { searchCities(name).filter { country.isEmpty() || it.country == country }.minByOrNull { angDist(here, ll2v(it.lat, it.lng)) } } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
+            if (cl != null && angDist(here, ll2v(cl.lat, cl.lng)) < 0.08) Place(cl.city, country.ifEmpty { cl.country }, cl.lat, cl.lng)
+            else Place(name, country, (la * 10).roundToInt() / 10.0, (lo * 10).roundToInt() / 10.0)
+        }
+    } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
+
     /** city, country and the city's centre (never the exact position) */
     suspend fun placeFromCoords(ctx: Context, la: Double, lo: Double): Place? {
         val here = ll2v(la, lo); var place: Place? = null
