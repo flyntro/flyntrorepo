@@ -73,6 +73,7 @@ fun AppScreen(m: AppModel) {
             onDispose { }
         }
         SettingsPanel(m)
+        ProfilePanel(m)    // Edit profile (the pencil in Settings) and the first profile of a new account: keep it drawn (it went missing on 2026-12-10)
         AdminPanel(m)      // (administrator only: Settings -> Administrator)
         AdmUserPanel(m)
         GraceSheet(m)   // a new account: 1 hour to confirm the email

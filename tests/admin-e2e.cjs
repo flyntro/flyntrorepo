@@ -103,6 +103,10 @@ const shot = (p, n) => SHOT ? p.screenshot({ path: path.join(SHOT, n + '.png') }
     await adm.screenshot({ path: '/tmp/claude-0/founder-sheet.png' });
     await adm.click('#tkOk'); await sleep(400);
     await adm.screenshot({ path: '/tmp/claude-0/founder-settings.png' });
+    // the pencil on the Settings card opens Edit profile (it was lost on Android on 2026-12-10)
+    await adm.click('#stBody .stp .ed'); await adm.waitForSelector('#profile.open', { timeout: 5000 });
+    check(!(await adm.$('#gal.open')), 'the pencil opens Edit profile, not the profile as others see it');
+    await adm.click('#pfClose'); await sleep(500);
     await adm.click('[data-act="admin"]'); await adm.waitForFunction(() => /No open reports/.test(document.getElementById('adList').innerText), null, { timeout: 15000 });
     check(true, 'reported by 1 person: not in the admin list (warned by itself)');
     await adm.evaluate(() => document.getElementById('adminPanel').classList.remove('open'));
