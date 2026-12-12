@@ -155,7 +155,7 @@ earthGrp.add(new THREE.Mesh(new THREE.SphereGeometry(1.1, 96, 64), new THREE.Sha
 
 // the jet (the app's own 3D model) and its contrail
 const jet = new THREE.Group(); earthGrp.add(jet);
-const ORBIT_R = 1.2, ORBIT_N = new THREE.Vector3(0.32, 1, -0.42).normalize();
+const ORBIT_R = 1.12, ORBIT_N = new THREE.Vector3(0.32, 1, -0.42).normalize();
 const OA = new THREE.Vector3(1, 0, 0).projectOnPlane(ORBIT_N).normalize(), OB = new THREE.Vector3().crossVectors(ORBIT_N, OA);
 const TH0 = Math.atan2(OB.z, OA.z) - 0.5;   // starts just before the point nearest to us, so it is seen at once
 const orbit = (th, o) => o.copy(OA).multiplyScalar(Math.cos(th)).addScaledVector(OB, Math.sin(th));
@@ -171,7 +171,7 @@ try {
   const col = new Float32Array(nv * 3); for (let i = 0; i < nv; i++) col.set(J.mats[mid[i]].slice(0, 3), i * 3);
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.35, roughness: 0.38 }));
-  m.scale.setScalar(0.17); jet.add(m);
+  m.scale.setScalar(0.07); jet.add(m);
 } catch (e) { console.warn('jet', e); }
 scene.add(new THREE.AmbientLight(0x8fb4ff, 0.55)); const sunL = new THREE.DirectionalLight(0xffffff, 2.6); sunL.position.copy(SUN); scene.add(sunL);
 const TRN = 90, trPos = new Float32Array(TRN * 3), trCol = new Float32Array(TRN * 4), trGeo = new THREE.BufferGeometry();
