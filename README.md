@@ -1,6 +1,6 @@
 # Flyntro
 
-**Meet someone anywhere in the world.** Spin a 3D globe, choose who you want to meet, tap **FLY**: a private jet flies to a random person, lands on their dot, and a chat opens.
+**Meet people worldwide.** Spin a 3D globe, choose who you want to meet, tap **FLY**: a private jet flies to a random person, lands on their dot, and a chat opens.
 
 Live site (GitHub Pages, served from `main`): https://flyntro.com/ (also https://flyntro.github.io/flyntrorepo/)
 

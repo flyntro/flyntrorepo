@@ -302,7 +302,7 @@ fun StartOverlay(m: AppModel) {
                     Column(Modifier.widthIn(max = 440.dp).fillMaxWidth().heightIn(min = minH).statusBarsPadding().navigationBarsPadding().padding(start = 22.dp, end = 22.dp, top = 54.dp, bottom = 18.dp),
                         horizontalAlignment = Alignment.CenterHorizontally) {
                         Ticket(30.sp)
-                        Text("Meet the world from your window seat.", style = Ui.sans(14.sp, 400, Ui.soft), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
+                        Text("Meet people worldwide.", style = Ui.sans(14.sp, 400, Ui.soft), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
                         Spacer(Modifier.weight(1f).heightIn(min = 200.dp))
                         Box(Modifier.fillMaxWidth().onGloballyPositioned { formTop = it.positionInRoot().y }) { AuthBox(m, { typing++ }, { btnBottom = it }) }
                         Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {

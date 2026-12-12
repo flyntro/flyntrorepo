@@ -8,7 +8,7 @@ Account deletion page: https://flyntro.com/delete-account.html · Contact email:
 **App name (max 30):** Flyntro: Meet People Worldwide
 
 **Short description (max 80):**
-Fly around the globe and meet people from other countries. Chat and make friends.
+Meet people worldwide: fly across the globe, chat and make friends.
 
 **Full description (max 4000):**
 Flyntro turns meeting people into a journey. Tap FLY and your private jet takes off across a real 3D globe and lands in the city of someone new – a person from another country who is looking to chat right now.
