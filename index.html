@@ -24,7 +24,7 @@
 </script>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261212084308';
+window.APP_VERSION='20261212094921';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -456,7 +456,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .intro{max-width:400px;width:100%;text-align:center;display:flex;flex-direction:column;gap:12px}
 .overlay #loginEarth{display:none}
 .overlay.login{display:block;padding:0;overflow:auto;background:#030810}
-.overlay.login #loginEarth{display:block;position:fixed;inset:0;width:100%;height:100%;opacity:0;transition:opacity 1.2s}.overlay.login #loginEarth.on{opacity:1}
+.overlay.login #loginEarth{display:block;position:fixed;left:0;top:0;width:100%;height:100%;opacity:0;transition:opacity 1.2s}.overlay.login #loginEarth.on{opacity:1}
 .overlay.login .intro{position:relative;margin:0 auto;min-height:100%;max-width:440px;padding:calc(54px + env(safe-area-inset-top)) 22px calc(18px + env(safe-area-inset-bottom));gap:0}
 .overlay.login .intro .wm svg{width:210px;height:44px}
 .overlay.login #introP{margin-top:6px;color:#b5c6d8;font-size:14px;text-shadow:0 1px 6px #000}
@@ -915,7 +915,8 @@ function loginEarth() {
     lit = new Float32Array(nl * 3); for (let i = 0; i < nl; i++) { const k = 2 + ns * 4 + i * 2; lit.set(xyz(a[k] / 100, a[k + 1] / 100), i * 3); }
   }).catch(() => {});
   const size = () => {
-    dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr;
+    // the keyboard makes the page shorter: keep the tallest height for the same width, so the Earth does not move up
+    dpr = Math.min(2, devicePixelRatio || 1); if (innerWidth !== W || innerHeight > H) { W = innerWidth; H = innerHeight; } cv.style.height = H + 'px'; cv.width = W * dpr; cv.height = H * dpr;
     let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
     stars = Array.from({ length: 90 }, () => [rnd() * W, rnd() * H * .34, rnd()]);
   };
@@ -946,7 +947,8 @@ function loginEarth() {
     }
     g.strokeStyle = '#6ad8ff'; g.lineWidth = 1.5; g.globalAlpha = .7; g.beginPath(); g.arc(cx, cy, R, Math.PI * 1.08, Math.PI * 1.92); g.stroke(); g.globalAlpha = 1;
     // darker behind the form, so the fields and the text stay easy to read
-    const f = document.getElementById('authBox').getBoundingClientRect().top, y0 = Math.max(top + 40, f - 70);
+    // (from the first field, not the empty space above it; follows the fields when the keyboard pushes them up)
+    const ab = document.getElementById('authBox'), f = ab.getBoundingClientRect().top + (parseFloat(getComputedStyle(ab).paddingTop) || 0), y0 = Math.max(0, f - 70);
     gr = g.createLinearGradient(0, y0, 0, f + 50); gr.addColorStop(0, '#03081000'); gr.addColorStop(1, '#030810e0'); g.fillStyle = gr; g.fillRect(0, y0, W, H - y0);
   };
   Promise.all([cc && at(cc) ? null : trace, lines]).then(() => { requestAnimationFrame(frame); requestAnimationFrame(() => cv.classList.add('on')); });

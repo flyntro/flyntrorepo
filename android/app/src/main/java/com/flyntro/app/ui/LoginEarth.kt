@@ -106,6 +106,7 @@ fun LoginEarth(formTop: Float, modifier: Modifier = Modifier, animate: Boolean =
             i += 3; k++
         }
         drawArc(Color(0xB36AD8FF), 194.4f, 151.2f, false, Offset(cx - R, cy - R), androidx.compose.ui.geometry.Size(R * 2, R * 2), style = Stroke(3f))
-        if (formTop > 0) { val y0 = max(top + 40 * density, formTop - 70 * density); drawRect(Brush.verticalGradient(listOf(Color(0x00030810), Color(0xE0030810)), y0, formTop + 50 * density), Offset(0f, y0), androidx.compose.ui.geometry.Size(W, H - y0)) }
+        // darker behind the form; follows the fields when the keyboard pushes them up
+        if (formTop > 0) { val y0 = max(0f, formTop - 70 * density); drawRect(Brush.verticalGradient(listOf(Color(0x00030810), Color(0xE0030810)), y0, formTop + 50 * density), Offset(0f, y0), androidx.compose.ui.geometry.Size(W, H - y0)) }
     }
 }
