@@ -296,13 +296,20 @@ fun StartOverlay(m: AppModel) {
         }
         Box(Modifier.fillMaxSize().alpha(a).background(Ui.bg).eatTouches().onSizeChanged { rootH = it.height }) {
             LoginEarth(formTop, Modifier.fillMaxSize())
+            // the logo and the slogan stay where they are while typing (owner, 2026-12-12): only the form below moves up over the keyboard
+            Column(Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 54.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Ticket(30.sp)
+                Text("Meet people worldwide.", style = Ui.sans(14.sp, 400, Ui.soft), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
+            }
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val minH = maxHeight
                 Column(Modifier.fillMaxSize().verticalScroll(scroll), horizontalAlignment = Alignment.CenterHorizontally) {
                     Column(Modifier.widthIn(max = 440.dp).fillMaxWidth().heightIn(min = minH).statusBarsPadding().navigationBarsPadding().padding(start = 22.dp, end = 22.dp, top = 54.dp, bottom = 18.dp),
                         horizontalAlignment = Alignment.CenterHorizontally) {
-                        Ticket(30.sp)
-                        Text("Meet people worldwide.", style = Ui.sans(14.sp, 400, Ui.soft), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
+                        Column(Modifier.alpha(0f), horizontalAlignment = Alignment.CenterHorizontally) {   // same room as the fixed logo above (keeps the layout)
+                            Ticket(30.sp)
+                            Text("Meet people worldwide.", style = Ui.sans(14.sp, 400, Ui.soft), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
+                        }
                         Spacer(Modifier.weight(1f).heightIn(min = 200.dp))
                         Box(Modifier.fillMaxWidth().onGloballyPositioned { formTop = it.positionInRoot().y }) { AuthBox(m, { typing++ }, { btnBottom = it }) }
                         Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {

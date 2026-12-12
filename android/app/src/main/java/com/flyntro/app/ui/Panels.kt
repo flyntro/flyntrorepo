@@ -459,7 +459,6 @@ private fun SettingsBody(m: AppModel) {
         SRow("clock", "Clock", right = { SSeg(listOf("12" to "12h", "24" to "24h"), if (m.clock24) "24" else "12") { m.chooseClock24(it == "24") } })
         SRow("ruler", "Distance", right = { SSeg(listOf("mi" to "mi", "km" to "km"), if (m.km) "km" else "mi") { m.setting("km", it == "km") } })
         SRow("map", "City names on the map", right = { SSwitch(m.cities) }) { m.setting("cities", !m.cities) }
-        SRow("full", "Full screen", right = { SSwitch(m.fullscreen) }) { m.setting("full", !m.fullscreen) }
     }
     SGroup("Help and info") {
         SRow("help", "Help and contact") { m.act.openUrl("mailto:mendurb@gmail.com?subject=Flyntro%20help") }

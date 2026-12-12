@@ -24,7 +24,7 @@
 </script>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261212161020';
+window.APP_VERSION='20261212174329';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -547,7 +547,6 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active,.tes
   <div class="acct"><div class="who" id="acctWho"></div>
   <button class="btn primary" id="aInstall" type="button" hidden>Install the Flyntro app</button>
   <button class="btn" id="aEdit" type="button">Edit profile</button>
-  <button class="btn" id="aFull" type="button"><i data-i="globe"></i><span>Full screen</span></button>
   <button class="btn" id="aOut" type="button">Log out</button>
   <button class="btn danger" id="aDel" type="button">Delete account</button>
   <div class="note legal"><a href="terms" target="_blank" rel="noopener">Terms of Service</a>·<a href="privacy" target="_blank" rel="noopener">Privacy Policy</a></div></div></div>
@@ -975,7 +974,7 @@ function loginEarth() {
   // typing: keep the LOG IN / CREATE ACCOUNT button just above the keyboard (Google and the links may go under it)
   const kbFit = () => {
     const a = document.activeElement; if (!a || a.tagName !== 'INPUT' || !$('authBox').contains(a)) return;
-    const ov = $('overlay'), vh = window.visualViewport ? visualViewport.height : innerHeight;
+    const ov = $('overlay'), V = window.visualViewport, vh = V ? Math.min(innerHeight, V.offsetTop + V.height) : innerHeight;   // bottom of what is visible above the keyboard
     const d = $('aSubmit').getBoundingClientRect().bottom + 12 - vh; if (d > 0) ov.scrollTop += d;
   };
   let kbT = 0; const kbSoon = () => { clearTimeout(kbT); kbT = setTimeout(kbFit, 120); };
@@ -2837,7 +2836,6 @@ function stSet(what, on) {
   else if (what === 'pushtext') { if (on) LS.set('flyntro_pushtext', true); else LS.del('flyntro_pushtext'); LS.del('flyntro_pushreg'); pushSync(false); if (on) openPvSheet(); }
   else if (what === 'vibrate') { stFlip('flyntro_novibrate', on); if (on) try { navigator.vibrate && navigator.vibrate(40); } catch (e) {} }
   else if (what === 'cities') stFlip('flyntro_nocities', on);
-  else if (what === 'full') { if (on) { LS.del('flyntro_nofs'); fsEnter(); } else { LS.set('flyntro_nofs', true); fsExit(); } setTimeout(renderSettings, 350); }
   if (chatView) refreshTicks(chatView);
   renderSettings();
 }
@@ -2848,7 +2846,7 @@ function renderSettings() {
   const row = (ic, label, right, act, sub, cls) => '<button class="str' + (cls ? ' ' + cls : '') + '" type="button"' + (act ? ' data-act="' + act + '"' : '') + '>' + icon(ic) + '<span class="t">' + label + (sub ? '<small>' + sub + '</small>' : '') + '</span>' + (right || '') + '</button>';
   const nav = v => (v ? '<span class="v">' + esc(String(v)) + '</span>' : '') + '<svg class="cv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + IC.chev + '</svg>';
   const group = (title, rows, note) => '<div class="stgt">' + title + '</div><div class="stg">' + rows.join('') + '</div>' + (note ? '<div class="stnote">' + note + '</div>' : '');
-  const f = save.filters || {}, fsCan = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
+  const f = save.filters || {};
   const prov = fb && fb.auth && fb.auth.currentUser ? (fb.auth.currentUser.providerData || []).map(x => x.providerId) : [];
   const pwd = !FIREBASE_CONFIG || prov.includes('password');
   const countries = f.mode === 'only' ? 'Only ' + (f.countries || []).length : f.mode === 'except' ? 'All but ' + (f.countries || []).length : 'All';
@@ -2868,7 +2866,7 @@ function renderSettings() {
     row('chat', 'In-app alerts', sw('alerts', PREF.alerts()), '', 'While Flyntro is open'), row('vib', 'Vibrate', sw('vibrate', PREF.vibrate()))],
     PREF.pushText() ? 'Message text is shown only between two people who both turned it on. Otherwise: “Name sent you a message”.' : 'Notifications only say who wrote to you, never what they wrote.');
   h += group('Display', [row('clock', 'Clock', seg('clock', [['12', '12h'], ['24', '24h']], PREF.clock24() ? '24' : '12')), row('ruler', 'Distance', seg('km', [['mi', 'mi'], ['km', 'km']], PREF.km() ? 'km' : 'mi')),
-    row('map', 'City names on the map', sw('cities', PREF.cities()))].concat(fsCan ? [row('full', 'Full screen', sw('full', fsOn()))] : []));
+    row('map', 'City names on the map', sw('cities', PREF.cities()))]);
   h += group('Help and info', (installEvt ? [row('plane', 'Install the Flyntro app', nav(), 'install')] : []).concat([row('help', 'Help and contact', nav(), 'help'), row('flag', 'Community rules', nav(), 'rules'), row('star', 'Rate Flyntro on Google Play', nav(), 'rate'),
     row('share', 'Invite friends', nav(), 'share'), row('bug', 'Report a problem or send feedback', nav(), 'feedback'), row('doc', 'Terms of Service', nav(), 'terms'), row('shield', 'Privacy Policy', nav(), 'privacy')]));
   h += '<div class="stg">' + row('trash', 'Delete account', '', 'delete', '', 'danger') + '</div><div class="stmade">Made with <svg viewBox="0 0 24 24" fill="currentColor" aria-label="heart" role="img"><path d="M12 21s-7.5-4.6-9.6-9.4C.9 8 3.1 4 6.9 4c2.2 0 3.9 1.2 5.1 3 1.2-1.8 2.9-3 5.1-3 3.8 0 6 4 4.5 7.6C19.5 16.4 12 21 12 21z"/></svg> in Kosovo</div><div class="stver">Flyntro web · ' + esc(String(window.APP_VERSION || '')) + '</div>';
@@ -2933,17 +2931,8 @@ async function openBlocked() {
 $('bClose').onclick = () => $('bmodal').classList.remove('open');
 $('bmodal').addEventListener('click', e => { if (e.target === $('bmodal')) $('bmodal').classList.remove('open'); });
 /* ---------- full screen: hides the system bars (status bar + navigation bar) of the phone ---------- */
-const fsOn = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
-function fsEnter() { const el = document.documentElement; try { const p = el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : el.webkitRequestFullscreen && el.webkitRequestFullscreen(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
-function fsExit() { try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) {} }
-function fsLabel() { const b = $('aFull'); if (b) b.querySelector('span').textContent = fsOn() ? 'Exit full screen' : 'Full screen'; }
-document.addEventListener('fullscreenchange', fsLabel); document.addEventListener('webkitfullscreenchange', fsLabel);
-$('aFull').onclick = () => { if (fsOn()) { LS.set('flyntro_nofs', true); fsExit(); } else { LS.del('flyntro_nofs'); fsEnter(); } setTimeout(fsLabel, 300); };
-{ // the first touch in the installed app switches to full screen (the browser only allows it after a tap), unless the person turned it off
-  const standalone = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone;
-  const first = () => { document.removeEventListener('pointerup', first); if (standalone && !fsOn() && !LS.get('flyntro_nofs', false)) fsEnter(); };
-  document.addEventListener('pointerup', first);
-}
+// no full screen mode any more (owner, 2026-12-12): leave it if an old version had switched it on
+try { if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) {}
 // open the globe only when everything is in place: land texture, borders, the exact time (so day and night are right) and two drawn frames
 const clockWait = Promise.race([clockReady.catch(() => {}), new Promise(res => setTimeout(res, 2000))]);
 const locWait = Promise.race([Promise.resolve().then(() => locEarly).catch(() => {}), new Promise(res => setTimeout(res, 6000))]);   // (locEarly is defined further down, so it is read a moment later)

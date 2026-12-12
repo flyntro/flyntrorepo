@@ -111,7 +111,7 @@ class MainActivity : ComponentActivity() {
     }
 
     /** Default: status bar and the gesture bar stay visible, transparent (only the clock, icons and the home handle over the globe),
-     *  so one swipe up leaves the app. "Full screen" in the account panel hides both. */
+     *  so one swipe up leaves the app. (There is no full screen mode any more, owner 2026-12-12: the bars are always shown.) */
     private var navInsetDp = 0f; private var dockShown = false
     /** country / city names keep clear of the dock (about 285 dp with its margin) while it is shown */
     private fun updateLabelBottom() { globe.renderer.bottomDp = navInsetDp + if (dockShown) 140f else 24f }
@@ -120,10 +120,8 @@ class MainActivity : ComponentActivity() {
         val c = WindowInsetsControllerCompat(window, window.decorView)
         c.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         c.isAppearanceLightStatusBars = false; c.isAppearanceLightNavigationBars = false
-        if (isFullscreen()) c.hide(WindowInsetsCompat.Type.systemBars()) else c.show(WindowInsetsCompat.Type.systemBars())
+        c.show(WindowInsetsCompat.Type.systemBars())
     }
-    fun isFullscreen() = getSharedPreferences("flyntro", MODE_PRIVATE).getBoolean("fs2", false)
-    fun setFullscreen(on: Boolean) { getSharedPreferences("flyntro", MODE_PRIVATE).edit().putBoolean("fs2", on).apply(); immersive() }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) { super.onWindowFocusChanged(hasFocus); if (hasFocus) immersive() }
     override fun onResume() { super.onResume(); com.flyntro.app.data.Push.foreground = true; globe.onResume(); model.onResume() }

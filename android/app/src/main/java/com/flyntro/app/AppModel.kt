@@ -367,7 +367,6 @@ class AppModel(val act: MainActivity) : WorldUi {
     }
     var km by mutableStateOf(prefs.getBoolean("km", false))
     var cities by mutableStateOf(!prefs.getBoolean("nocities", false))
-    var fullscreen by mutableStateOf(act.isFullscreen())
     var blockedOpen by mutableStateOf(false)
     val blockedList: SnapshotStateList<Person> = mutableStateListOf()
     fun setting(what: String, on: Boolean) {
@@ -387,7 +386,6 @@ class AppModel(val act: MainActivity) : WorldUi {
             "pushtext" -> { pushText = on; e.putBoolean("pushtext", on); scope.launch { delay(50); Push.sync(act) }; if (on) pvSheet = true }
             "km" -> { km = on; e.putBoolean("km", on); w { this.km = on } }
             "cities" -> { cities = on; e.putBoolean("nocities", !on); w { this.cities = on } }
-            "full" -> { fullscreen = on; act.setFullscreen(on) }
         }
         e.apply(); if (what == "online") chatView?.p?.let { chatHeader(it) }
     }

@@ -34,7 +34,7 @@ class AdminShot {
         a.setContent {
             Box(Modifier.fillMaxSize().background(Color(0xFF06101D))) {
                 Column(Modifier.fillMaxSize().padding(16.dp)) {
-                    AdmTop(listOf("128", "3", "2", "1"), "reports") {}
+                    AdmTop(listOf("128", "3", "2", "1"), "reports", true to "OK, real token") {}
                     SGroup(null) {
                         AdmRowView(arta, "Arta, 30", "Tirana, Albania", listOf("Harassment ×2" to "red", "Spam" to "red"), "", "9:14 PM", 3, true, null, false) {}
                         AdmRowView(leon, "Leon, 27", "Berlin, Germany", listOf("Closed" to "red"), "Insults in chat", "Yesterday", 0, true, null, false) {}
