@@ -375,7 +375,7 @@ class AppModel(val act: MainActivity) : WorldUi {
             "online" -> { showOnline = on; e.putBoolean("hideonline", !on); if (on) { Store.global(act).edit().remove("flyntro_seen_$uid").apply(); scope.launch { delay(100); presence() } } }
             "receipts" -> { receipts = on; e.putBoolean("noreceipts", !on) }
             "alerts" -> { alerts = on; e.putBoolean("noalerts", !on) }
-            "vibrate" -> { vibrate = on; e.putBoolean("novibrate", !on); if (on) buzz() }
+            "vibrate" -> { vibrate = on; e.putBoolean("novibrate", !on); applyHaptics(); if (on) buzz() }
             "push" -> {
                 if (on) scope.launch {
                     e.putBoolean("push_asked", true).apply()
@@ -388,6 +388,11 @@ class AppModel(val act: MainActivity) : WorldUi {
             "cities" -> { cities = on; e.putBoolean("nocities", !on); w { this.cities = on } }
         }
         e.apply(); if (what == "online") chatView?.p?.let { chatHeader(it) }
+    }
+    /** the phone's own tap vibration on buttons follows Settings → Vibrate (owner, 2026-12-12) */
+    fun applyHaptics() {
+        fun walk(v: android.view.View) { v.isHapticFeedbackEnabled = vibrate; if (v is android.view.ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i)) }
+        try { walk(act.window.decorView) } catch (e: Exception) { }
     }
     fun buzz() { try { act.window.decorView.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS, android.view.HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING) } catch (e: Exception) { } }
     fun usesPassword() = auth.currentUser?.providerData?.any { it.providerId == "password" } == true

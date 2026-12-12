@@ -20,6 +20,9 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -287,11 +290,11 @@ fun StartOverlay(m: AppModel) {
         val dens = LocalDensity.current; val ime = WindowInsets.ime.getBottom(dens)
         val scroll = rememberScrollState()
         var typing by remember { mutableIntStateOf(0) }; var btnBottom by remember { mutableFloatStateOf(0f) }; var rootH by remember { mutableIntStateOf(0) }
+        // follows the keyboard frame by frame while it slides up (no waiting, owner 2026-12-12): the form rises together with it
         LaunchedEffect(typing, ime) {
             if (typing > 0 && ime > 0) {
-                kotlinx.coroutines.delay(120)
                 val d = btnBottom - (rootH - ime - 12 * dens.density)
-                if (d > 1f) scroll.animateScrollTo((scroll.value + d).toInt().coerceAtMost(scroll.maxValue))
+                if (d > 1f) scroll.scrollTo((scroll.value + d).toInt().coerceAtMost(scroll.maxValue))
             }
         }
         Box(Modifier.fillMaxSize().alpha(a).background(Ui.bg).eatTouches().onSizeChanged { rootH = it.height }) {
@@ -405,7 +408,14 @@ fun AuthBox(m: AppModel, onType: () -> Unit = {}, onBtn: (Float) -> Unit = {}) {
         }
         Text(err, style = Ui.sans(12.5.sp, 400, if (errOk) Ui.okc else Ui.err), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 16.dp))
         FlyButton(if (mode == "signup") "CREATE ACCOUNT" else "LOG IN", null, Modifier.fillMaxWidth().onGloballyPositioned { onBtn(it.positionInRoot().y + it.size.height) }, enabled = !busy, dim = !valid) { go() }
-        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).background(Color.White).alpha(if (busy) 0.6f else 1f).tap(!busy) {
+        // white face painted in drawBehind (no clip / alpha layer: like the LOG IN button, those layers turned it dark on some phones
+        // after coming back from the Google account picker)
+        val gSrc = remember { MutableInteractionSource() }; val gPressed by gSrc.collectIsPressedAsState()
+        Row(Modifier.fillMaxWidth().drawBehind {
+            val r = androidx.compose.ui.geometry.CornerRadius(13.dp.toPx())
+            drawRoundRect(if (busy) Color(0xFFB9C0C8) else Color.White, cornerRadius = r)
+            if (gPressed) drawRoundRect(Color(0x22000000), cornerRadius = r)
+        }.clickable(interactionSource = gSrc, indication = null, enabled = !busy) {
             err = ""; busy = true
             scope.launch {
                 try { val tok = m.act.googleIdToken(); if (tok != null) { m.google(tok); m.act.restart() } else busy = false }

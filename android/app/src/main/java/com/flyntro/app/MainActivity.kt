@@ -103,6 +103,7 @@ class MainActivity : ComponentActivity() {
             navInsetDp = ins.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom / resources.displayMetrics.density; updateLabelBottom(); ins
         }
         setContentView(root)
+        root.post { model.applyHaptics() }   // Settings → Vibrate off: no vibration on button taps either
         lifecycleScope.launch { snapshotFlow { model.dockShown }.collect { dockShown = it; updateLabelBottom() } }
         lifecycleScope.launch { snapshotFlow { model.chipsBottomDp }.collect { globe.renderer.chipsDp = it } }
         model.start()

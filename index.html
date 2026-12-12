@@ -464,6 +464,8 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .overlay.login #introP{margin-top:6px;color:#b5c6d8;font-size:14px;text-shadow:0 1px 6px #000}
 .overlay.login .auth{margin-top:auto;padding-top:min(30vh,240px);gap:12px}
 .overlay.login .legal{margin-top:14px}
+html.small .hud-top,html.small .status,html.small .dock,html.small .sheet,html.small .panel,html.small .lsheet,html.small .rmodal,html.small .toast,html.small .gal,html.small .gview,html.small .sview,html.small #locGate,html.small #mailGate,html.small #devGate,html.small #banGate{zoom:.88}
+.overlay.login.kb #aGoogle,.overlay.login.kb .aswitch,.overlay.login.kb .legal{display:none}
 .uf{display:flex;align-items:center;gap:11px;border-bottom:1px solid #2c4566;transition:border-color .2s;cursor:text}.uf:focus-within{border-color:var(--acc)}
 .uf .ic{width:18px;height:18px;color:#5d7590;flex:none}.uf:focus-within .ic{color:var(--acc)}
 .auth .uf input{flex:1;min-width:0;background:none!important;border:0!important;border-radius:0!important;padding:13px 0!important;font-size:16px;color:#e8f1fb}
@@ -747,6 +749,7 @@ const IC = {
   out: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
   map: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/>',
   ruler: '<path d="M3 17 17 3l4 4L7 21z"/><path d="m7 13 2 2M10 10l2 2M13 7l2 2"/>',
+  text: '<path d="M3 7V5h11v2M8.5 5v14M6 19h5M13 12h8M17 12v7M15 19h4"/>',
   full: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
   vib: '<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M3 8v8M21 8v8"/>',
   doc: '<path d="M14 3H6v18h12V7zM14 3v4h4M9 13h6M9 17h6"/>',
@@ -977,8 +980,18 @@ function loginEarth() {
     const ov = $('overlay'), V = window.visualViewport, vh = V ? Math.min(innerHeight, V.offsetTop + V.height) : innerHeight;   // bottom of what is visible above the keyboard
     const d = $('aSubmit').getBoundingClientRect().bottom + 12 - vh; if (d > 0) ov.scrollTop += d;
   };
-  let kbT = 0; const kbSoon = () => { clearTimeout(kbT); kbT = setTimeout(kbFit, 120); };
-  $('authBox').addEventListener('focusin', () => { kbSoon(); setTimeout(kbFit, 450); });
+  // while the keyboard is open, Google and everything under it are hidden (owner, 2026-12-12): only the fields and LOG IN show
+  let tallW = 0, tallH = 0;
+  const kbOpen = () => {
+    const V = window.visualViewport, h = V ? V.height : innerHeight;
+    if (innerWidth !== tallW || h > tallH) { tallW = innerWidth; tallH = h; }
+    const a = document.activeElement, typing = !!(a && a.tagName === 'INPUT' && a.type !== 'checkbox' && $('authBox').contains(a)) && tallH - h > 120;
+    $('overlay').classList.toggle('kb', typing);
+  };
+  kbOpen();
+  let kbT = 0; const kbSoon = () => { kbOpen(); kbFit(); clearTimeout(kbT); kbT = setTimeout(() => { kbOpen(); kbFit(); }, 120); };
+  $('authBox').addEventListener('focusin', () => { kbSoon(); setTimeout(kbSoon, 300); });
+  $('authBox').addEventListener('focusout', () => setTimeout(kbOpen, 50));
   addEventListener('resize', kbSoon); if (window.visualViewport) visualViewport.addEventListener('resize', kbSoon);
   let mode = 'login';
   const ok = () => {
@@ -2232,7 +2245,7 @@ function backToChats() {
   closeChatSheet();
 }
 $('closeSheet').onclick = backToChats;
-$('btnChats').onclick = async () => { const r = $('btnChats').getBoundingClientRect(), c = $('chats').style; c.setProperty('--ox', (r.left + r.width / 2) + 'px'); c.setProperty('--oy', (r.top + r.height / 2) + 'px'); await renderChats(); unread = 0; showUnread(); $('chats').classList.add('open'); };   // opens as a circle growing out of the Chats button
+$('btnChats').onclick = async () => { const r = $('btnChats').getBoundingClientRect(), c = $('chats').style; const z = parseFloat(getComputedStyle($('chats')).zoom) || 1; c.setProperty('--ox', (r.left + r.width / 2) / z + 'px'); c.setProperty('--oy', (r.top + r.height / 2) / z + 'px'); await renderChats(); unread = 0; showUnread(); $('chats').classList.add('open'); };   // opens as a circle growing out of the Chats button
 // Chats page: search, filter chips (All / Unread / Friends / Online), one row per chat (flag, online dot, time, ticks, unread count)
 let chatRows = [], chatFilter = 'all';
 function chatWhen(ms) {
@@ -2750,6 +2763,9 @@ function enterApp() {
   setStatus('globe', 'Tap FLY to meet someone new');
 }
 /* ---------- Settings (owner chose idea 5 "glass", 2026-12-08): my profile on top, quick switches, then every setting ---------- */
+// Text size (owner, 2026-12-12): Normal = the usual web size, Small = the size of the Android app; the pages, sheets and bars get a CSS zoom
+function textSize() { document.documentElement.classList.toggle('small', !!LS.get('flyntro_small', false)); }
+textSize();
 const PREF = {   // settings kept on this device
   online: () => !LS.get('flyntro_hideonline', false), receipts: () => !LS.get('flyntro_noreceipts', false),
   alerts: () => !LS.get('flyntro_noalerts', false), vibrate: () => !LS.get('flyntro_novibrate', false),
@@ -2866,7 +2882,7 @@ function renderSettings() {
     row('chat', 'In-app alerts', sw('alerts', PREF.alerts()), '', 'While Flyntro is open'), row('vib', 'Vibrate', sw('vibrate', PREF.vibrate()))],
     PREF.pushText() ? 'Message text is shown only between two people who both turned it on. Otherwise: “Name sent you a message”.' : 'Notifications only say who wrote to you, never what they wrote.');
   h += group('Display', [row('clock', 'Clock', seg('clock', [['12', '12h'], ['24', '24h']], PREF.clock24() ? '24' : '12')), row('ruler', 'Distance', seg('km', [['mi', 'mi'], ['km', 'km']], PREF.km() ? 'km' : 'mi')),
-    row('map', 'City names on the map', sw('cities', PREF.cities()))]);
+    row('map', 'City names on the map', sw('cities', PREF.cities())), row('text', 'Text size', seg('text', [['n', 'Normal'], ['s', 'Small']], LS.get('flyntro_small', false) ? 's' : 'n'))]);
   h += group('Help and info', (installEvt ? [row('plane', 'Install the Flyntro app', nav(), 'install')] : []).concat([row('help', 'Help and contact', nav(), 'help'), row('flag', 'Community rules', nav(), 'rules'), row('star', 'Rate Flyntro on Google Play', nav(), 'rate'),
     row('share', 'Invite friends', nav(), 'share'), row('bug', 'Report a problem or send feedback', nav(), 'feedback'), row('doc', 'Terms of Service', nav(), 'terms'), row('shield', 'Privacy Policy', nav(), 'privacy')]));
   h += '<div class="stg">' + row('trash', 'Delete account', '', 'delete', '', 'danger') + '</div><div class="stmade">Made with <svg viewBox="0 0 24 24" fill="currentColor" aria-label="heart" role="img"><path d="M12 21s-7.5-4.6-9.6-9.4C.9 8 3.1 4 6.9 4c2.2 0 3.9 1.2 5.1 3 1.2-1.8 2.9-3 5.1-3 3.8 0 6 4 4.5 7.6C19.5 16.4 12 21 12 21z"/></svg> in Kosovo</div><div class="stver">Flyntro web · ' + esc(String(window.APP_VERSION || '')) + '</div>';
@@ -2888,6 +2904,7 @@ $('stBody').addEventListener('click', async e => {
     if (what === 'pref') setPref(v);
     else if (what === 'clock') { LS.set('flyntro_clock24', v === '24'); tickClock(); }
     else if (what === 'km') LS.set('flyntro_km', v === 'km');
+    else if (what === 'text') { if (v === 's') LS.set('flyntro_small', true); else LS.del('flyntro_small'); textSize(); }
     return renderSettings();
   }
   if (sw) return stSet(sw.dataset.sw, !sw.classList.contains('on'));
