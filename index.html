@@ -18,7 +18,7 @@
   try {
     var h = location.hostname; if (h === 'localhost' || h === '127.0.0.1') return;
     var touch = navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches;
-    if (!touch && !/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) location.replace('desktop.html');
+    if (!touch && !/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) location.replace('download');
   } catch (e) {}
 })();
 </script>
@@ -549,7 +549,7 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active,.tes
   <button class="btn" id="aFull" type="button"><i data-i="globe"></i><span>Full screen</span></button>
   <button class="btn" id="aOut" type="button">Log out</button>
   <button class="btn danger" id="aDel" type="button">Delete account</button>
-  <div class="note legal"><a href="terms.html" target="_blank" rel="noopener">Terms of Service</a>·<a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a></div></div></div>
+  <div class="note legal"><a href="terms" target="_blank" rel="noopener">Terms of Service</a>·<a href="privacy" target="_blank" rel="noopener">Privacy Policy</a></div></div></div>
 <div class="panel" id="adminPanel"><h3><button class="x" id="closeAdmin" aria-label="Back"><i data-i="back"></i></button><span>Admin</span><span class="adbadge">ONLY YOU</span></h3><div id="adBody"></div></div>
 <div class="panel" id="admUser"><h3><button class="x" id="closeAdmUser" aria-label="Back"><i data-i="back"></i></button><span>Person</span></h3><div id="auBody"></div></div>
 <div class="lsheet" id="admAsk"><div class="sh"><div class="grab"></div><h4 id="aaT"></h4><p id="aaP"></p><div class="adch" id="aaC"></div><textarea id="aaI" class="adta" maxlength="300" rows="3"></textarea><div class="adbtns"><button type="button" id="aaNo">Cancel</button><button type="button" class="go" id="aaOk">OK</button></div></div></div>
@@ -584,7 +584,7 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active,.tes
     <div class="plbl">Trust</div>
     <div class="pcard"><button class="prow" type="button" id="pfVf"><span class="pib"><i data-i="vcheck"></i></span><span class="pt">Verified profile<small id="pfVfS"></small></span><span class="pv" id="pfVfV"></span></button></div>
     <label class="chk" id="pfAgeRow"><input type="checkbox" id="pfAge18"><span>I confirm that I am <b>18 years old or older</b>.</span></label>
-    <label class="chk" id="pfTermsRow"><input type="checkbox" id="pfTerms"><span>I have read and agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of Service</a> and the <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>
+    <label class="chk" id="pfTermsRow"><input type="checkbox" id="pfTerms"><span>I have read and agree to the <a href="terms" target="_blank" rel="noopener">Terms of Service</a> and the <a href="privacy" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>
     <div class="err" id="pfErr"></div>
     <button class="fly" id="pfSave2" type="button"><i data-i="check"></i>SAVE</button>
     <div class="note">Other people who use Flyntro see your first name, age, city, photos and what you write here. Only signed-in Flyntro users can see your photos. Your city is found from your device location and updates by itself when you move. Only your city is shown, never your exact position.</div>
@@ -599,7 +599,7 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active,.tes
   <p>Flyntro shows where people really are, so it needs your location to work. Your exact position is never shown or stored: others only see your city.</p>
   <p id="locMsg" style="color:#ffb3b3"></p>
   <button class="fly" id="locBtn" type="button"><i data-i="pin"></i>ALLOW LOCATION</button>
-  <div class="legal"><a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a></div>
+  <div class="legal"><a href="privacy" target="_blank" rel="noopener">Privacy Policy</a></div>
 </div></div>
 <div class="overlay solid" id="mailGate" hidden style="z-index:31"><div class="intro">
   <div class="mark"><i data-i="check"></i></div>
@@ -621,7 +621,7 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active,.tes
   <p id="banP"></p>
   <p id="banWhy" style="color:#ffb3b3"></p>
   <button class="fly" id="banHelp" type="button"><i data-i="mail"></i>CONTACT US</button>
-  <div class="legal"><a href="terms.html#rules" target="_blank" rel="noopener">Community rules</a> · <a href="#" id="banOut">Log out</a></div>
+  <div class="legal"><a href="terms#rules" target="_blank" rel="noopener">Community rules</a> · <a href="#" id="banOut">Log out</a></div>
 </div></div>
 <div class="toast glass" id="toast"></div>
 <div class="toast glass" id="pinchHint"></div>
@@ -690,14 +690,14 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active,.tes
       <label class="uf"><i data-i="lock"></i><input type="password" id="aPass" placeholder="Password" autocomplete="current-password"></label>
       <button class="linkbtn fgt" id="aForgot" type="button">Forgot password?</button>
       <label class="chk" id="chkAgeRow" hidden><input type="checkbox" id="chkAge"><span>I confirm that I am <b>18 years old or older</b>.</span></label>
-      <label class="chk" id="chkTermsRow" hidden><input type="checkbox" id="chkTerms"><span>I have read and agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of Service</a> and the <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>
+      <label class="chk" id="chkTermsRow" hidden><input type="checkbox" id="chkTerms"><span>I have read and agree to the <a href="terms" target="_blank" rel="noopener">Terms of Service</a> and the <a href="privacy" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>
       <div class="err" id="aErr" role="alert"></div>
       <button class="fly" id="aSubmit" type="button">LOG IN</button>
       <button class="gbtn" id="aGoogle" type="button"><i data-i="google"></i>Continue with Google</button>
       <div class="aswitch"><span id="swLogin">No account? <button id="tabSignup" type="button">Create one</button></span><span id="swSignup" hidden>Have an account? <button id="tabLogin" type="button">Log in</button></span></div>
     </div>
     <div id="loadmsg">Loading the 3D Earth…</div>
-    <div class="legal" id="introLegal"><a href="terms.html" target="_blank" rel="noopener">Terms of Service</a>·<a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a></div>
+    <div class="legal" id="introLegal"><a href="terms" target="_blank" rel="noopener">Terms of Service</a>·<a href="privacy" target="_blank" rel="noopener">Privacy Policy</a></div>
   </div>
 </div>
 
@@ -2902,15 +2902,15 @@ $('stBody').addEventListener('click', async e => {
   else if (a === 'filters') openFilters();
   else if (a === 'blocked') openBlocked();
   else if (a === 'help') location.href = 'mailto:' + CONTACT + '?subject=' + encodeURIComponent('Flyntro help');
-  else if (a === 'rules') window.open('terms.html#rules', '_blank', 'noopener');
+  else if (a === 'rules') window.open('terms#rules', '_blank', 'noopener');
   else if (a === 'rate') window.open(PLAY_URL, '_blank', 'noopener');
   else if (a === 'feedback') openFeedback();
   else if (a === 'share') {
     const data = { title: 'Flyntro', text: 'Fly around the globe and meet people from other countries on Flyntro.', url: 'https://flyntro.com' };
     try { if (navigator.share) await navigator.share(data); else { await navigator.clipboard.writeText(data.url); toast('share', 'Link copied: flyntro.com', 2600); } } catch (x) {}
   }
-  else if (a === 'terms') window.open('terms.html', '_blank', 'noopener');
-  else if (a === 'privacy') window.open('privacy.html', '_blank', 'noopener');
+  else if (a === 'terms') window.open('terms', '_blank', 'noopener');
+  else if (a === 'privacy') window.open('privacy', '_blank', 'noopener');
   else if (a === 'delete') $('aDel').click();
   else if (a === 'install') { $('aInstall').click(); setTimeout(renderSettings, 1500); }
 });

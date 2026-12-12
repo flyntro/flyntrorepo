@@ -463,12 +463,12 @@ private fun SettingsBody(m: AppModel) {
     }
     SGroup("Help and info") {
         SRow("help", "Help and contact") { m.act.openUrl("mailto:mendurb@gmail.com?subject=Flyntro%20help") }
-        SRow("flag", "Community rules") { m.act.openUrl(AppModel.SITE + "terms.html#rules") }
+        SRow("flag", "Community rules") { m.act.openUrl(AppModel.SITE + "terms#rules") }
         SRow("star", "Rate Flyntro on Google Play") { m.act.openUrl("https://play.google.com/store/apps/details?id=com.flyntro.app") }
         SRow("share", "Invite friends") { m.share() }
         SRow("bug", "Report a problem or send feedback") { m.openFeedback() }
-        SRow("doc", "Terms of Service") { m.act.openUrl(AppModel.SITE + "terms.html") }
-        SRow("shield", "Privacy Policy") { m.act.openUrl(AppModel.SITE + "privacy.html") }
+        SRow("doc", "Terms of Service") { m.act.openUrl(AppModel.SITE + "terms") }
+        SRow("shield", "Privacy Policy") { m.act.openUrl(AppModel.SITE + "privacy") }
     }
     SGroup(null) { SRow("trash", "Delete account", chevron = false, danger = true) { m.confirmDelete = true } }
     MadeIn(com.flyntro.app.BuildConfig.VERSION_NAME)

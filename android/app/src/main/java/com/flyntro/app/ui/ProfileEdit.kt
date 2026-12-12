@@ -178,7 +178,7 @@ fun BoxScope.ProfilePanel(m: AppModel) {
                         Spacer(Modifier.height(16.dp))
                         CheckRow(a18, { a18 = it }) { Text(androidx.compose.ui.text.buildAnnotatedString { append("I confirm that I am "); pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold)); append("18 years old or older"); pop(); append(".") }, style = Ui.sans(12.5.sp, 400, Ui.soft)) }
                         Spacer(Modifier.height(10.dp))
-                        CheckRow(terms, { terms = it }) { LegalText("I have read and agree to the ", { m.act.openUrl(AppModel.SITE + "terms.html") }, { m.act.openUrl(AppModel.SITE + "privacy.html") }) }
+                        CheckRow(terms, { terms = it }) { LegalText("I have read and agree to the ", { m.act.openUrl(AppModel.SITE + "terms") }, { m.act.openUrl(AppModel.SITE + "privacy") }) }
                     }
                     val e2 = listOf(err, m.picErr).filter { it.isNotEmpty() }.joinToString("\n")
                     Text(e2, style = Ui.sans(12.5.sp, 400, Ui.err), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp).defaultMinSize(minHeight = 16.dp))

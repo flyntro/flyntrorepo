@@ -306,8 +306,8 @@ fun StartOverlay(m: AppModel) {
                         Spacer(Modifier.weight(1f).heightIn(min = 200.dp))
                         Box(Modifier.fillMaxWidth().onGloballyPositioned { formTop = it.positionInRoot().y }) { AuthBox(m, { typing++ }, { btnBottom = it }) }
                         Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                            LinkText("Terms of Service") { m.act.openUrl(AppModel.SITE + "terms.html") }; Text("·", style = Ui.sans(11.sp, 400, Ui.muted))
-                            LinkText("Privacy Policy") { m.act.openUrl(AppModel.SITE + "privacy.html") }
+                            LinkText("Terms of Service") { m.act.openUrl(AppModel.SITE + "terms") }; Text("·", style = Ui.sans(11.sp, 400, Ui.muted))
+                            LinkText("Privacy Policy") { m.act.openUrl(AppModel.SITE + "privacy") }
                         }
                     }
                     Spacer(Modifier.height(with(dens) { ime.toDp() }))   // room to scroll the form up over the keyboard
@@ -394,7 +394,7 @@ fun AuthBox(m: AppModel, onType: () -> Unit = {}, onBtn: (Float) -> Unit = {}) {
             })
         if (mode == "signup") {
             CheckRow(age, { age = it }) { Text(androidx.compose.ui.text.buildAnnotatedString { append("I confirm that I am "); pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)); append("18 years old or older"); pop(); append(".") }, style = Ui.sans(12.5.sp, 400, Ui.soft)) }
-            CheckRow(terms, { terms = it }) { LegalText("I have read and agree to the ", { m.act.openUrl(AppModel.SITE + "terms.html") }, { m.act.openUrl(AppModel.SITE + "privacy.html") }) }
+            CheckRow(terms, { terms = it }) { LegalText("I have read and agree to the ", { m.act.openUrl(AppModel.SITE + "terms") }, { m.act.openUrl(AppModel.SITE + "privacy") }) }
         }
         Text(err, style = Ui.sans(12.5.sp, 400, if (errOk) Ui.okc else Ui.err), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 16.dp))
         FlyButton(if (mode == "signup") "CREATE ACCOUNT" else "LOG IN", null, Modifier.fillMaxWidth().onGloballyPositioned { onBtn(it.positionInRoot().y + it.size.height) }, enabled = !busy, dim = !valid) { go() }
@@ -424,7 +424,7 @@ fun LocationGate(m: AppModel) {
             Text("Flyntro shows where people really are, so it needs your location to work. Your exact position is never shown or stored: others only see your city.", style = Ui.sans(14.sp, 400, Ui.soft).copy(lineHeight = 21.sp), textAlign = TextAlign.Center)
             if (m.gateMsg.isNotEmpty()) Text(m.gateMsg, style = Ui.sans(14.sp, 400, Color(0xFFFFB3B3)).copy(lineHeight = 21.sp), textAlign = TextAlign.Center)
             FlyButton(m.gateBtn, "pin", Modifier.fillMaxWidth()) { m.gateButton() }
-            LinkText("Privacy Policy") { m.act.openUrl(AppModel.SITE + "privacy.html") }
+            LinkText("Privacy Policy") { m.act.openUrl(AppModel.SITE + "privacy") }
         }
     }
 }

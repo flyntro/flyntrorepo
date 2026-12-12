@@ -326,7 +326,7 @@ fun BanGate(m: AppModel) {
             if (why.isNotEmpty()) Text("Reason: $why", style = Ui.sans(14.sp, 400, Color(0xFFFFB3B3)).copy(lineHeight = 21.sp), textAlign = TextAlign.Center)
             FlyButton("CONTACT US", "mail", Modifier.fillMaxWidth()) { m.act.openUrl("mailto:mendurb@gmail.com?subject=My%20Flyntro%20account") }
             Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                LinkText("Community rules") { m.act.openUrl(AppModel.SITE + "terms.html#rules") }; Text("  ·  ", style = Ui.sans(11.sp, 400, Ui.muted))
+                LinkText("Community rules") { m.act.openUrl(AppModel.SITE + "terms#rules") }; Text("  ·  ", style = Ui.sans(11.sp, 400, Ui.muted))
                 LinkText("Log out") { m.logout() }
             }
         }
