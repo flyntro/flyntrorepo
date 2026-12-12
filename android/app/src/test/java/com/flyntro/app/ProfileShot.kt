@@ -55,10 +55,23 @@ class ProfileShot {
                 Chips(About.byKey(About.LANGS, me.langs))
                 PRow("spark", "Interests", onClick = {}, sep = false) {}
                 Chips(About.byKey(About.INTS, me.ints))
-                TextRow("bulb", "I’d love to talk about", "", last = true) {}
+                TextRow("bulb", "I’d like to talk about", "", last = true) {}
             }
             PfLabel("Trust")
             PfCard { PRow("vcheck", "Verified profile", "One quick selfie gets you the blue tick", onClick = {}, chev = false, sep = false) { AddText() } }
+        }
+    }
+    @Test fun lines() = shot("profile-lines") {
+        val vs = Ui.sans(androidx.compose.ui.unit.TextUnit(14f, androidx.compose.ui.unit.TextUnitType.Sp), 600, Color(0xFFEEF4FB))
+        val txt = @androidx.compose.runtime.Composable { r: androidx.compose.foundation.layout.RowScope, t: String -> with(r) { androidx.compose.material3.Text(t, style = vs, textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.weight(1f, false).padding(start = 16.dp)) } }
+        Column(Modifier.fillMaxSize().background(Color(0xFF05080F)).padding(20.dp)) {
+            GalLine("CITY") { androidx.compose.material3.Text("Gjilan", style = vs) }
+            GalLine("LOCAL TIME") { androidx.compose.material3.Text("1:49 PM", style = vs) }
+            GalLine("HERE TO") { txt(this, "Just chat") }
+            GalLine("INTERESTS") { GalChips(listOf("💻 Tech", "🎮 Games", "🎵 Music")) }
+            GalLine("SPEAKS") { txt(this, "Albanian · English · German · Italian · Turkish") }
+            GalLine("HERE TO") { txt(this, "Make friends · Practice a language · Learn about cultures") }
+            GalLine("INTERESTS") { GalChips(listOf("✈️ Travel", "⚽ Football", "🎵 Music", "📷 Photography", "🍳 Cooking", "☕ Coffee")) }
         }
     }
     @Test fun langs() = shot("profile-langs") {

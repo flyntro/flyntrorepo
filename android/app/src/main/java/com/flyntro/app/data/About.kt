@@ -2,7 +2,7 @@ package com.flyntro.app.data
 
 /**
  * More about me (owner, 2026-12-12; profile page idea 5): where I am from, work, languages, interests, why I am here,
- * the next place I want to see and what I love to talk about. All optional, stored in users/{uid}.
+ * and what I like to talk about. All optional, stored in users/{uid}.
  * The keys are the same as LANGS / INTS / HERE in index.html: never rename one (they are stored).
  */
 object About {

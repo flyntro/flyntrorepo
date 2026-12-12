@@ -578,7 +578,7 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active,.tes
       <button class="prow" type="button" data-f="langs"><span class="pib"><i data-i="lang"></i></span><span class="pt">Languages I speak</span><span class="pv" id="pfLangsV"></span><i data-i="chev" class="pcv"></i></button><div class="pchips" id="pfLangsC"></div>
       <button class="prow" type="button" data-f="ints"><span class="pib"><i data-i="spark"></i></span><span class="pt">Interests</span><span class="pv" id="pfIntsV"></span><i data-i="chev" class="pcv"></i></button><div class="pchips" id="pfIntsC"></div>
       <button class="prow" type="button" data-f="here"><span class="pib"><i data-i="hand"></i></span><span class="pt">Here to</span><span class="pv" id="pfHereV"></span><i data-i="chev" class="pcv"></i></button><div class="pchips" id="pfHereC"></div>
-      <button class="prow" type="button" data-tx="talk"><span class="pib"><i data-i="bulb"></i></span><span class="pt">I&rsquo;d love to talk about<small class="pprev" id="pfTalkP"></small></span><span class="pv" id="pfTalkV"></span><i data-i="chev" class="pcv"></i></button><input type="hidden" id="pfTalk">
+      <button class="prow" type="button" data-tx="talk"><span class="pib"><i data-i="bulb"></i></span><span class="pt">I&rsquo;d like to talk about<small class="pprev" id="pfTalkP"></small></span><span class="pv" id="pfTalkV"></span><i data-i="chev" class="pcv"></i></button><input type="hidden" id="pfTalk">
     </div>
     <div class="plbl">Trust</div>
     <div class="pcard"><button class="prow" type="button" id="pfVf"><span class="pib"><i data-i="vcheck"></i></span><span class="pt">Verified profile<small id="pfVfS"></small></span><span class="pv" id="pfVfV"></span></button></div>
@@ -1178,7 +1178,7 @@ function galLines() {
   h += ln('SPEAKS', esc(byKey(LANGS, p.langs).map(x => x.n).join(' · ')));
   h += ln('HERE TO', esc(byKey(HERE, p.here).map(x => x.n).join(' · ')));
   const ints = byKey(INTS, p.ints); if (ints.length) h += '<div class="gln gints"><span>INTERESTS</span><div>' + ints.map(x => '<i>' + esc(x.e) + ' ' + esc(x.n) + '</i>').join('') + '</div></div>';
-  if (p.talk) h += '<div class="gln gtalk"><span>LOVES TO TALK ABOUT</span><b>' + esc(p.talk) + '</b></div>';
+  if (p.talk) h += '<div class="gln gtalk"><span>LIKES TO TALK ABOUT</span><b>' + esc(p.talk) + '</b></div>';
   $('galLines').innerHTML = h; $('gal').classList.toggle('long', $('galLines').children.length > 4);   // (more lines: the photo gets darker lower down, so they stay easy to read)
 }
 function galPaintActs() {
@@ -4128,11 +4128,11 @@ $('pkOk').onclick = () => { if (pk && !PICK[pk.f].one) { pfx[pk.f] = pk.sel.slic
 $('pkSheet').addEventListener('click', e => { if (e.target === $('pkSheet')) $('pkOk').onclick(); });
 swipeDown(document.querySelector('#pkSheet .grab'), document.querySelector('#pkSheet .sh'), () => $('pkOk').onclick());
 document.querySelectorAll('#profile [data-f]').forEach(b => b.onclick = () => openPick(b.dataset.f));
-// Work or study, About you, I'd love to talk about: typed in their own box in a small sheet (not inside the row)
+// Work or study, About you, I'd like to talk about: typed in their own box in a small sheet (not inside the row)
 const TX = {
   work: { id: 'pfWork', ic: 'work', max: 60, h: 'Work or study', p: 'Your job or what you study, for example: Nurse, Architect, Law student.' },
   bio: { id: 'pfBio', ic: 'chat', max: 160, multi: true, h: 'About you', p: 'A few words about you: what you enjoy, places you have been, what you would like to find here.' },
-  talk: { id: 'pfTalk', ic: 'bulb', max: 80, h: 'I\u2019d love to talk about', p: 'Things you enjoy talking about, for example: old movies, football, food from home.' } };
+  talk: { id: 'pfTalk', ic: 'bulb', max: 80, h: 'I\u2019d like to talk about', p: 'Things you enjoy talking about, for example: old movies, football, food from home.' } };
 let tx = null;
 const txEl = () => tx && tx.multi ? $('txTa') : $('txIn');
 const txCount = () => { $('txN').textContent = txEl().value.length + '/' + tx.max; };

@@ -161,7 +161,7 @@ fun BoxScope.ProfilePanel(m: AppModel) {
                         Chips(About.byKey(About.INTS, about.ints))
                         PRow("hand", "Here to", onClick = { pick = "here" }, sep = about.here.isEmpty()) { if (about.here.isEmpty()) AddText() }
                         Chips(About.byKey(About.HERE, about.here))
-                        TextRow("bulb", "I’d love to talk about", about.talk, last = true) { pick = "talk" }
+                        TextRow("bulb", "I’d like to talk about", about.talk, last = true) { pick = "talk" }
                     }
                     // ---- trust (the blue tick needs a saved profile) ----
                     if (!m.profileFirst) {
@@ -193,7 +193,7 @@ fun BoxScope.ProfilePanel(m: AppModel) {
         when (f) {
             "work" -> TextSheet("work", "Work or study", "Your job or what you study, for example: Nurse, Architect, Law student.", about.work, 60, false, { about = about.copy(work = it) }) { pick = null }
             "bio" -> TextSheet("chat", "About you", "A few words about you: what you enjoy, places you have been, what you would like to find here.", bio, 160, true, { bio = it }) { pick = null }
-            "talk" -> TextSheet("bulb", "I’d love to talk about", "Things you enjoy talking about, for example: old movies, football, food from home.", about.talk, 80, false, { about = about.copy(talk = it) }) { pick = null }
+            "talk" -> TextSheet("bulb", "I’d like to talk about", "Things you enjoy talking about, for example: old movies, football, food from home.", about.talk, 80, false, { about = about.copy(talk = it) }) { pick = null }
             else -> PickSheet(f, about, { about = it }) { pick = null }
         }
     }

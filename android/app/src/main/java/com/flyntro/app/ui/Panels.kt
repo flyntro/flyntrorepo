@@ -688,12 +688,7 @@ fun Gallery(m: AppModel) {
                 }
             }
             if (p.bio.isNotEmpty()) Text(p.bio, style = Ui.sans(14.sp, 400, Color(0xFFDCEAF8)).copy(lineHeight = 20.sp), modifier = Modifier.padding(bottom = 10.dp))
-            val line = @Composable { label: String, value: @Composable RowScope.() -> Unit ->
-                Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x2EFFFFFF)))
-                Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(label, style = Ui.sans(11.sp, 600, Color(0xFF8AA3BF)).copy(letterSpacing = 2.sp)); Spacer(Modifier.weight(1f)); value()
-                }
-            }
+            val line = @Composable { label: String, value: @Composable RowScope.() -> Unit -> GalLine(label, value) }
             val vs = Ui.sans(14.sp, 600, Color(0xFFEEF4FB))
             line("CITY") { Text(p.city, style = vs, maxLines = 1, overflow = TextOverflow.Ellipsis); if (Geo.flagUrl(p.country) != null) { Spacer(Modifier.width(8.dp)); Flag(p.country, 15.dp) } }
             if (zone.isNotEmpty()) runCatching { Tz.localTime(zone, now, m.clock24).substringAfter(' ') }.getOrNull()?.let { t -> line("LOCAL TIME") { Text(t, style = vs) } }
@@ -708,17 +703,10 @@ fun Gallery(m: AppModel) {
             if (ab.work.isNotEmpty()) line("WORK") { txt(ab.work) }
             if (ab.langs.isNotEmpty()) line("SPEAKS") { txt(com.flyntro.app.data.About.byKey(com.flyntro.app.data.About.LANGS, ab.langs).joinToString(" · ") { it.n }) }
             if (ab.here.isNotEmpty()) line("HERE TO") { txt(com.flyntro.app.data.About.byKey(com.flyntro.app.data.About.HERE, ab.here).joinToString(" · ") { it.n }) }
-            if (ab.ints.isNotEmpty()) line("INTERESTS") {
-                @OptIn(ExperimentalLayoutApi::class)
-                FlowRow(Modifier.weight(1f, false).padding(start = 16.dp), horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.End), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    com.flyntro.app.data.About.byKey(com.flyntro.app.data.About.INTS, ab.ints).forEach { x ->
-                        Text(x.e + " " + x.n, style = Ui.sans(12.5.sp, 400, Color(0xFFEEF4FB)), modifier = Modifier.clip(RoundedCornerShape(99.dp)).background(Color(0x14FFFFFF)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(99.dp)).padding(horizontal = 9.dp, vertical = 4.dp))
-                    }
-                }
-            }
+            if (ab.ints.isNotEmpty()) line("INTERESTS") { GalChips(com.flyntro.app.data.About.byKey(com.flyntro.app.data.About.INTS, ab.ints).map { it.e + " " + it.n }) }
             if (ab.talk.isNotEmpty()) {
                 Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x2EFFFFFF)))
-                Text("LOVES TO TALK ABOUT", style = Ui.sans(11.sp, 600, Color(0xFF8AA3BF)).copy(letterSpacing = 2.sp), modifier = Modifier.padding(top = 10.dp))
+                Text("LIKES TO TALK ABOUT", style = Ui.sans(11.sp, 600, Color(0xFF8AA3BF)).copy(letterSpacing = 2.sp), modifier = Modifier.padding(top = 10.dp))
                 Text(ab.talk, style = Ui.sans(14.sp, 500, Color(0xFFDCEAF8)), modifier = Modifier.padding(top = 4.dp, bottom = 10.dp))
             }
             if (inChat) Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -1081,5 +1069,22 @@ fun BoxScope.GraceSheet(m: AppModel) {
                 Text(if (on) "GOT IT" else "GOT IT ($n)", style = Ui.sans(14.sp, 700, Color(0xFF04121F)).copy(letterSpacing = 1.sp))
             }
         }
+    }
+}
+
+/** one line of the profile as others see it: LABEL on the left, the value at the right edge (like the web); a long value wraps onto more lines */
+@Composable internal fun GalLine(label: String, value: @Composable RowScope.() -> Unit) {
+    Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x2EFFFFFF)))
+    Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = Ui.sans(11.sp, 600, Color(0xFF8AA3BF)).copy(letterSpacing = 2.sp))
+        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) { value() }
+    }
+}
+
+/** chips at the right edge: on one line while they fit, else more lines (each line pushed to the right) */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable internal fun RowScope.GalChips(items: List<String>) {
+    FlowRow(Modifier.weight(1f, false).padding(start = 16.dp), horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.End), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        items.forEach { t -> Text(t, style = Ui.sans(12.5.sp, 400, Color(0xFFEEF4FB)), maxLines = 1, modifier = Modifier.clip(RoundedCornerShape(99.dp)).background(Color(0x14FFFFFF)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(99.dp)).padding(horizontal = 9.dp, vertical = 4.dp)) }
     }
 }
