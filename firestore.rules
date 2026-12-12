@@ -152,6 +152,13 @@ service cloud.firestore {
     // Each person changes only their own part: r.<uid> (their newest messages), seen.<uid>, h.<uid> (when they deleted the chat), the last
     // message only as their own, and "left the chat" (un) only for themselves, so nobody can write words in the other person's name (2026-12-11).
     // The FLY handshake (fly) follows its steps: a new ask from me; the answer of the person asked (ok within 2 minutes of the ask, or no); my "x".
+    // my settings, filters and people lists, kept in the account so they come back on any device (owner, 2026-12-12); only I can read or write them
+    match /prefs/{uid} {
+      allow get, delete: if isMe(uid);
+      allow create, update: if isMe(uid) && request.resource.data.keys().hasOnly(['s', 'at'])
+        && request.resource.data.s is map && request.resource.data.at is number;
+    }
+
     match /chats/{chatId} {
       function otherOf(m) { return m[0] == request.auth.uid ? m[1] : m[0]; }
       function newAsk(f, o) { return f.from == request.auth.uid && f.to == o && f.st == 'ask' && f.at == request.time; }

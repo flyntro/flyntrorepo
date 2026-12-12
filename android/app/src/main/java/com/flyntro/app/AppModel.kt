@@ -391,6 +391,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     }
     /** the phone's own tap vibration on buttons follows Settings → Vibrate (owner, 2026-12-12) */
     fun applyHaptics() {
+        com.flyntro.app.ui.Haptic.on = vibrate
         fun walk(v: android.view.View) { v.isHapticFeedbackEnabled = vibrate; if (v is android.view.ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i)) }
         try { walk(act.window.decorView) } catch (e: Exception) { }
     }
@@ -621,11 +622,69 @@ class AppModel(val act: MainActivity) : WorldUi {
     private var started = false
     var visible = true
 
+    // ---------- settings + filters saved in the account (owner, 2026-12-12, same as the web: prefsSnap/prefsApply/prefsPull in index.html) ----------
+    // prefs/{uid} = {s, at}; s = {pref, filters, friends, blocked, pinned, muted, set {hideonline…}}. At start the newer copy wins, then changes are written a few seconds later.
+    private val PSET = listOf("hideonline", "noreceipts", "noalerts", "novibrate", "km", "nocities", "clock24", "pushtext")
+    private var prefsLast = ""; private var prefsOn = false
+    private fun prefsSnap(): Map<String, Any> {
+        val s = store ?: return emptyMap(); val f = s.filters
+        val set = LinkedHashMap<String, Any>()
+        if (!showOnline) set["hideonline"] = true; if (!receipts) set["noreceipts"] = true; if (!alerts) set["noalerts"] = true; if (!vibrate) set["novibrate"] = true
+        if (km) set["km"] = true; if (!cities) set["nocities"] = true; if (clock24) set["clock24"] = true; if (pushText) set["pushtext"] = true
+        if (prefs.getBoolean("small_web", false)) set["small"] = true   // (web only: kept so the web copy keeps it)
+        return mapOf("pref" to s.pref, "filters" to mapOf("ageMin" to f.ageMin.toLong(), "ageMax" to f.ageMax.toLong(), "mode" to f.mode, "countries" to f.countries.takeLast(300)),
+            "friends" to s.friends.takeLast(500), "blocked" to s.blocked.takeLast(500), "pinned" to s.pinned.takeLast(200), "muted" to s.muted.takeLast(200), "set" to set)
+    }
+    private fun prefsKey(v: Any?): String = when (v) {
+        is Map<*, *> -> v.keys.map { it.toString() }.sorted().joinToString(",", "{", "}") { k -> k + ":" + prefsKey(v[k]) }
+        is List<*> -> v.joinToString(",", "[", "]") { prefsKey(it) }
+        is Number -> v.toLong().toString()
+        else -> v.toString()
+    }
+    @Suppress("UNCHECKED_CAST")
+    private fun prefsApply(c: Map<String, Any?>) {
+        val s = store ?: return
+        fun ids(v: Any?) = (v as? List<*>)?.filterIsInstance<String>() ?: emptyList()
+        (c["pref"] as? String)?.takeIf { it in listOf("all", "f", "m") }?.let { s.pref = it; pref = it }
+        (c["filters"] as? Map<String, Any?>)?.let { f -> s.filters = Filters(((f["ageMin"] as? Number)?.toInt() ?: 18).coerceIn(18, 99), ((f["ageMax"] as? Number)?.toInt() ?: 99).coerceIn(18, 99), (f["mode"] as? String) ?: "all", ArrayList(ids(f["countries"]))) }
+        for ((k, l) in listOf("friends" to s.friends, "blocked" to s.blocked, "pinned" to s.pinned, "muted" to s.muted)) { l.clear(); l.addAll(ids(c[k])) }
+        s.persist()
+        val set = (c["set"] as? Map<String, Any?>) ?: emptyMap(); fun on(k: String) = set[k] == true
+        showOnline = !on("hideonline"); receipts = !on("noreceipts"); alerts = !on("noalerts"); vibrate = !on("novibrate"); km = on("km"); cities = !on("nocities"); clock24 = on("clock24"); pushText = on("pushtext")
+        prefs.edit().putBoolean("hideonline", !showOnline).putBoolean("noreceipts", !receipts).putBoolean("noalerts", !alerts).putBoolean("novibrate", !vibrate)
+            .putBoolean("km", km).putBoolean("nocities", !cities).putBoolean("clock24", clock24).putBoolean("pushtext", pushText).putBoolean("small_web", on("small")).apply()
+        applyHaptics(); refreshFilterText()
+        val p = pref; val k = km; val ci = cities
+        w { pref = p; this.km = k; this.cities = ci; blocked = s.blocked.toSet(); highlight() }
+        chatsLiveUpdate()
+    }
+    private suspend fun prefsPull() {
+        val u = uid ?: return; val sk = "flyntro_psync_$u"
+        val d = try { db.collection("prefs").document(u).get(Source.SERVER).await() } catch (e: CancellationException) { throw e } catch (e: Exception) { return }   // (offline: next start)
+        val mine = prefs.getLong(sk, 0L)
+        @Suppress("UNCHECKED_CAST") val cs = if (d.exists()) d.get("s") as? Map<String, Any?> else null
+        val at = (d.get("at") as? Number)?.toLong() ?: 0L
+        if (cs != null && at > mine) { prefsApply(cs); prefsLast = prefsKey(prefsSnap()); prefs.edit().putLong(sk, at).apply() }   // changed on another device
+        else prefsLast = if (cs != null) prefsKey(cs) else ""
+        prefsOn = true
+        scope.launch { while (isActive) { if (visible) prefsPush(); delay(4000) } }
+    }
+    private var prefsBusy = false
+    fun prefsPush() {
+        val u = uid ?: return; if (!prefsOn || prefsBusy || auth.currentUser == null) return
+        val s = prefsSnap(); if (s.isEmpty()) return; val k = prefsKey(s); if (k == prefsLast) return
+        prefsBusy = true; val at = System.currentTimeMillis()
+        db.collection("prefs").document(u).set(mapOf("s" to s, "at" to at))
+            .addOnSuccessListener { prefsLast = k; prefs.edit().putLong("flyntro_psync_$u", at).apply(); prefsBusy = false }
+            .addOnFailureListener { prefsBusy = false }
+    }
+
     private var rtTry = 0; private var rtRetryJob: Job? = null
     private fun realtimeInit() {
         rtRetryJob?.cancel(); rtRetryJob = null
         scope.launch {
             // the profile and the chats load while the location is being found (its lock screen shows when it is needed; FLY waits for both)
+            launch { prefsPull() }   // my settings and filters from my account (any device)
             requireVerified()   // the app stays locked until an email/password account has confirmed its email (the database rules require it too)
             if (admin.watch()) return@launch   // closed or paused by the administrator: only the lock screen (BanGate)
             admin.watchFlag()   // (someone reported me: a warning)
@@ -765,7 +824,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     }
     fun onPause() {
         if (seenFor != null) flushSeen()   // (they were on screen until now)
-        visible = false; flyer?.pause()   // the search pauses (its queue document is removed) and starts again by itself when the app comes back
+        visible = false; prefsPush(); flyer?.pause()   // the search pauses (its queue document is removed) and starts again by itself when the app comes back
     }
 
     /* ----- real chat -----
@@ -1296,7 +1355,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         if (Clock.now() - (u.metadata?.lastSignInTimestamp ?: 0L) > 270_000L) return "For safety, log out, log in again, then delete your account."
         return try {
             stopSearch(); Photos.deleteAll()
-            for (c in listOf("queue", "users", "flights", "priv", "grace")) try { db.collection(c).document(u.uid).delete().await() } catch (e: Exception) { }
+            for (c in listOf("queue", "users", "flights", "priv", "grace", "prefs")) try { db.collection(c).document(u.uid).delete().await() } catch (e: Exception) { }
             prefs.edit().remove("grace_${u.uid}").apply()
             u.delete().await(); store?.wipe(); Places.forgetCell(act); act.restart(); null
         } catch (e: Exception) { authErr(e) }

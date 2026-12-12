@@ -897,7 +897,7 @@ const Auth = {
       const f = await fbInit(); const u = f.auth.currentUser;
       // Firebase deletes an account only within 5 minutes of signing in: check that first, so nothing is removed when the account itself cannot be
       if (u && nowMs() - (Date.parse(u.metadata && u.metadata.lastSignInTime || '') || 0) > 270000) throw { code: 'auth/requires-recent-login' };
-      if (u) { await deleteAllPics(); for (const c of ['queue', 'users', 'flights', 'priv', 'grace']) { try { await f.deleteDoc(f.doc(f.db, c, u.uid)); } catch (e) {} } await f.deleteUser(u); }
+      if (u) { await deleteAllPics(); for (const c of ['queue', 'users', 'flights', 'priv', 'grace', 'prefs']) { try { await f.deleteDoc(f.doc(f.db, c, u.uid)); } catch (e) {} } await f.deleteUser(u); }
     }
     else { const db = LS.get('flyntro_accounts', {}); delete db[SESSION.email.toLowerCase()]; LS.set('flyntro_accounts', db); }
     LS.del('worldfly_v05_' + SESSION.uid); LS.del('flyntro_grace_' + SESSION.uid); LS.del('flyntro_session'); LS.del('flyntro_geocell');
@@ -2815,6 +2815,11 @@ function themeSync() {
   if (themeMeta && c !== thLast) { thLast = c; themeMeta.content = c; }
 }
 setInterval(() => { if (!document.hidden) themeSync(); }, 150);   // follows fades and moving pages; no work while hidden
+// a light vibration when a button is tapped, when Settings → Vibrate is on (owner, 2026-12-12; Android phones, browsers without it do nothing)
+document.addEventListener('click', e => {
+  if (!PREF.vibrate() || !navigator.vibrate || !e.target.closest || !e.target.closest('button,a,label,[data-act],[data-a],.crow,.copt,.prow,.chip,.dbtn')) return;
+  try { navigator.vibrate(8); } catch (er) {}
+}, true);
 function textSize() { document.documentElement.classList.toggle('small', !!LS.get('flyntro_small', false)); }
 textSize();
 const PREF = {   // settings kept on this device
@@ -3021,12 +3026,53 @@ setTimeout(enterApp, 9000);
 // chats/{uidA_uidB}: members, the newest messages of each person (r.<uid>), the last message, "seen" times and the FLY handshake (fly)
 // chats/{id}/messages: every message of chats that older app versions also use; reports: report-and-block reports
 let unsubChats = null, unsubMsgs = null, presenceT = null, rtStarted = false, rtTry = 0, fbFails = 0;
+/* ---------- settings + filters saved in the account (owner, 2026-12-12, web + Android): prefs/{uid} = {s, at}, only I can read or write it.
+   s = {pref, filters, friends, blocked, pinned, muted, set: {hideonline…}} (same shape in AppModel.prefsSnap). At start the newer copy wins
+   (account vs this device); afterwards every change is written a few seconds later (checked every 4 s, nothing is written when nothing changed). */
+const PSET = ['hideonline', 'noreceipts', 'noalerts', 'novibrate', 'km', 'nocities', 'clock24', 'pushtext', 'small'];
+let prefsOn = false, prefsLast = '', prefsBusy = false;
+function prefsSnap() {
+  const set = {}; PSET.forEach(k => { if (LS.get('flyntro_' + k, false)) set[k] = true; });
+  const f = save.filters || {}, ids = (l, n) => (l || []).filter(x => typeof x === 'string').slice(-n);
+  return { pref: save.pref || 'all', filters: { ageMin: +f.ageMin || 18, ageMax: +f.ageMax || 99, mode: f.mode || 'all', countries: ids(f.countries, 300) },
+    friends: ids(save.friends, 500), blocked: ids(save.blocked, 500), pinned: ids(save.pinned, 200), muted: ids(save.muted, 200), set };
+}
+const prefsKey = o => JSON.stringify(o, Object.keys(o).sort()) + JSON.stringify(o.filters, Object.keys(o.filters || {}).sort()) + JSON.stringify(o.set, Object.keys(o.set || {}).sort());
+function prefsApply(c) {
+  const arr = v => Array.isArray(v) ? v.filter(x => typeof x === 'string') : [];
+  save.pref = ['all', 'f', 'm'].includes(c.pref) ? c.pref : save.pref;
+  if (c.filters) save.filters = Object.assign({}, DEF_FILTERS, c.filters, { countries: arr(c.filters.countries) });
+  save.friends = arr(c.friends); save.blocked = arr(c.blocked); save.pinned = arr(c.pinned); save.muted = arr(c.muted);
+  persist();
+  const set = c.set || {}; PSET.forEach(k => { if (set[k]) LS.set('flyntro_' + k, true); else LS.del('flyntro_' + k); });
+  textSize(); refreshFilterText(); document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.g === save.pref));
+  try { if ($('settingsPanel').classList.contains('open')) renderSettings(); if ($('chats').classList.contains('open')) renderChats(); } catch (e) {}
+}
+async function prefsPull(f, uid) {
+  const sk = 'flyntro_psync_' + uid;
+  let d = null;
+  try { const sn = await f.getDoc(f.doc(f.db, 'prefs', uid)); d = sn.exists() ? sn.data() : null; } catch (e) { console.warn('prefs', e); return; }   // (offline: try at the next start)
+  const mine = LS.get(sk, { at: 0, k: '' });
+  if (d && d.s && +d.at > +mine.at) { prefsApply(d.s); prefsLast = prefsKey(prefsSnap()); LS.set(sk, { at: +d.at, k: prefsLast }); }   // changed on another device
+  else prefsLast = d && d.s ? prefsKey(d.s) : '';   // the account has nothing yet, or this device is newer: written below
+  prefsOn = true; prefsPush(f, uid);
+  setInterval(() => { if (!document.hidden) prefsPush(f, uid); }, 4000);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) prefsPush(f, uid); });
+}
+async function prefsPush(f, uid) {
+  if (!prefsOn || prefsBusy || !f.auth.currentUser) return;
+  const s = prefsSnap(), k = prefsKey(s); if (k === prefsLast) return;
+  prefsBusy = true; const at = Date.now();
+  try { await f.setDoc(f.doc(f.db, 'prefs', uid), { s, at }); prefsLast = k; LS.set('flyntro_psync_' + uid, { at, k }); } catch (e) { console.warn('prefs save', e); }
+  prefsBusy = false;
+}
 async function realtimeInit() {
   if (!SESSION || !FIREBASE_CONFIG) return;
   let f;
   try { f = await fbInit(); } catch (e) { console.warn('firebase', e); fbFails++; return rtRetry('Online features could not load. Check your connection.'); }
   const user = await new Promise(res => { const un = f.onAuthStateChanged(f.auth, u => { un(); res(u); }); });
   if (!user || user.uid !== SESSION.uid) { await Auth.logout(); location.reload(); return; }   // old device-only account or expired sign-in
+  prefsPull(f, user.uid);   // my settings and filters from my account (any device)
   // the profile and the chats load while the location is being found (its lock screen shows when it is needed; FLY waits for both)
   await requireVerified(f);   // the app stays locked until an email/password account has confirmed its email (the database rules require it too)
   if (!unsubMod) { if (await watchMod(f)) return; } else if (banActive(modDoc)) return;   // closed or paused by the administrator: only the lock screen

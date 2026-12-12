@@ -70,8 +70,26 @@ object Ui {
 }
 
 /** tappable with a visible press: a soft white ripple inside the element's shape (the clip set before .tap) */
-@Composable fun Modifier.tap(enabled: Boolean = true, onClick: () -> Unit): Modifier =
-    this.clickable(interactionSource = remember { MutableInteractionSource() }, indication = androidx.compose.material3.ripple(color = Color.White), enabled = enabled, onClick = onClick)
+@Composable fun Modifier.tap(enabled: Boolean = true, onClick: () -> Unit): Modifier {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    return this.clickable(interactionSource = remember { MutableInteractionSource() }, indication = androidx.compose.material3.ripple(color = Color.White), enabled = enabled, onClick = { Haptic.tick(ctx); onClick() })
+}
+
+/** a light tick on every button tap while Settings → Vibrate is on (owner, 2026-12-12); the phone's own "touch vibration" setting is often off, so the vibrator is used directly */
+object Haptic {
+    @Volatile var on = true
+    private var last = 0L
+    fun tick(ctx: android.content.Context) {
+        if (!on) return; val t = android.os.SystemClock.uptimeMillis(); if (t - last < 40) return; last = t
+        try {
+            val v = if (android.os.Build.VERSION.SDK_INT >= 31) (ctx.getSystemService(android.os.VibratorManager::class.java))?.defaultVibrator
+                    else @Suppress("DEPRECATION") ctx.getSystemService(android.content.Context.VIBRATOR_SERVICE) as? android.os.Vibrator
+            if (v == null || !v.hasVibrator()) return
+            v.vibrate(if (android.os.Build.VERSION.SDK_INT >= 29) android.os.VibrationEffect.createPredefined(android.os.VibrationEffect.EFFECT_TICK)
+                      else android.os.VibrationEffect.createOneShot(12, 80))
+        } catch (e: Exception) { }
+    }
+}
 
 fun Modifier.glass(r: Dp = 14.dp) = this.clip(RoundedCornerShape(r)).background(Ui.glass).border(1.dp, Ui.line, RoundedCornerShape(r))
 
