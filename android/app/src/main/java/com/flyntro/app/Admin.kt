@@ -295,10 +295,10 @@ class Admin(val m: AppModel) {
     private suspend fun log(uid: String, act: String, note: String) {
         try { db.collection("modlog").add(hashMapOf("by" to m.uid, "uid" to uid, "act" to act, "note" to note, "name" to ((profs[uid]?.d?.get("name") as? String) ?: ""), "at" to FieldValue.serverTimestamp())).await() } catch (e: Exception) { }
     }
-    private suspend fun device(uid: String, banIt: Boolean) {
+    private suspend fun device(uid: String, banIt: Boolean, pauseEnd: Long = 0L) {   // a pause end is kept on the phone too, for its gate
         try {
             val dev = db.collection("priv").document(uid).get(Source.SERVER).await().getString("dev") ?: return
-            db.collection("devices").document(dev).update("banned", if (banIt) true else FieldValue.delete()).await()
+            db.collection("devices").document(dev).update(mapOf("banned" to (if (banIt) true else FieldValue.delete()), "pause" to (if (pauseEnd > 0) Timestamp(java.util.Date(pauseEnd)) else FieldValue.delete()))).await()
         } catch (e: CancellationException) { throw e } catch (e: Exception) { }
     }
     fun act(a: String) {
@@ -327,7 +327,9 @@ class Admin(val m: AppModel) {
                     if (pause) "They cannot chat, search or upload photos until the time ends. They see the reason." else "For good: they cannot chat, search or upload, their photos are hidden and their phone cannot make a new account. You can reopen it later.",
                     if (pause) PAUSES.map { Triple(it.first, it.second, null) } else null, "Reason they will see (optional)", if (pause) "PAUSE" else "CLOSE", red = !pause) ?: return false
                 val pz = PAUSES.firstOrNull { it.first == r.first }
-                mod.set(mapOf("ban" to true, "why" to r.second, "bat" to FieldValue.serverTimestamp(), "until" to (if (pause && pz != null) Timestamp(java.util.Date(Clock.now() + pz.third)) else FieldValue.delete())), SetOptions.merge()).await()
+                val end = Clock.now() + (pz?.third ?: 0L)
+                mod.set(mapOf("ban" to true, "why" to r.second, "bat" to FieldValue.serverTimestamp(), "until" to (if (pause && pz != null) Timestamp(java.util.Date(end)) else FieldValue.delete())), SetOptions.merge()).await()
+                if (pause && pz != null) device(uid, false, end)
                 try { db.collection("queue").document(uid).delete().await() } catch (e: Exception) { }
                 if (!pause) { device(uid, true); try { Photos.admin(uid, "hide"); mod.set(mapOf("ph" to "close"), SetOptions.merge()).await() } catch (e: Exception) { } }
                 log(uid, a, (if (pause) pz?.second ?: "" else "For good") + if (r.second.isNotEmpty()) " · " + r.second else "")

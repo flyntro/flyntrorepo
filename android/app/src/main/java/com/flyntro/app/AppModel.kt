@@ -1170,14 +1170,25 @@ class AppModel(val act: MainActivity) : WorldUi {
     // who owns this phone (owner, 2026-12-12): DevGate says "LOG IN AS <name>" with their small main photo, and a red line when the phone
     // was banned (devices/{id}.banned). Read with the new account's token BEFORE dropNewAccount deletes it (the photo too).
     var devName by mutableStateOf(""); var devPic by mutableStateOf<android.graphics.Bitmap?>(null); var devBanned by mutableStateOf(false)
+    var devLabel by mutableStateOf("LOG IN WITH ANOTHER ACCOUNT"); var devRed by mutableStateOf("")
     private suspend fun devOwner() {
         withTimeoutOrNull(6000) {
             try {
                 val d = db.collection("devices").document(devId()).get(Source.SERVER).await(); if (!d.exists()) return@withTimeoutOrNull
-                devBanned = d.getBoolean("banned") == true
+                val now = Clock.now(); val pz = d.getTimestamp("pause")?.toDate()?.time ?: 0L
+                val closed = d.getBoolean("banned") == true; val paused = !closed && pz > now
+                if (closed) { devLabel = "ACCOUNT CLOSED"; devRed = "The account on this phone was closed for breaking the community rules, so this phone can no longer be used for Flyntro." }
+                else if (paused) {
+                    val h = ((pz - now + 3_599_999L) / 3_600_000L).toInt(); val dd = (h + 23) / 24
+                    val left = if (h < 24) "$h " + (if (h == 1) "HOUR" else "HOURS") else "$dd " + (if (dd == 1) "DAY" else "DAYS")
+                    devLabel = "SUSPENDED · $left LEFT"
+                    devRed = "The account on this phone is suspended for breaking the community rules (${left.lowercase()} left). A new account cannot be made on this phone."
+                }
+                devBanned = closed || paused
                 val o = d.getString("uid") ?: return@withTimeoutOrNull
                 val u = db.collection("users").document(o).get(Source.SERVER).await(); if (!u.exists()) return@withTimeoutOrNull
                 devName = (u.getString("name") ?: "").trim().split(Regex("\\s+")).first().take(20)
+                if (devName.isNotEmpty() && !devBanned) devLabel = "LOG IN AS " + devName.uppercase()
                 com.flyntro.app.data.Photos.main(com.flyntro.app.data.Photos.picsOf(u.get("pics")))?.let { (slot, ver) -> devPic = com.flyntro.app.data.Photos.bitmap(o, slot, ver) }
             } catch (e: CancellationException) { throw e } catch (e: Exception) { }
         }

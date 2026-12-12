@@ -472,29 +472,29 @@ fun DevGate(m: AppModel) {
             Text("ONE ACCOUNT PER DEVICE", style = Ui.grotesk(28.sp, 700, ls = 2.sp), textAlign = TextAlign.Center)
             Text("This phone already has a Flyntro account. To keep Flyntro free of fake profiles, each person can have only one account. Log in with your account, or log in to the other one and delete it first.", style = Ui.sans(14.sp, 400, Ui.soft).copy(lineHeight = 21.sp), textAlign = TextAlign.Center)
             if (m.devNew) Text("The new account was not kept, so nothing about it was saved.", style = Ui.sans(14.sp, 500, Ui.acc).copy(lineHeight = 21.sp), textAlign = TextAlign.Center)
-            if (m.devBanned) Text("The account on this phone was closed for breaking the community rules, so this phone can no longer be used for Flyntro.",
+            if (m.devRed.isNotEmpty()) Text(m.devRed,
                 style = Ui.sans(14.sp, 500, Color(0xFFFF8A8A)).copy(lineHeight = 21.sp), textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0x1AFF4D5A)).border(1.dp, Color(0x55FF4D5A), RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 10.dp))
-            if (m.devName.isEmpty()) FlyButton("LOG IN WITH ANOTHER ACCOUNT", "user", Modifier.fillMaxWidth()) { m.logout() }
+            if (m.devName.isEmpty() && !m.devBanned) FlyButton("LOG IN WITH ANOTHER ACCOUNT", "user", Modifier.fillMaxWidth()) { m.logout() }
             else DevOwnerButton(m) { m.logout() }
         }
     }
 }
 
-/** "LOG IN AS <NAME>" with the owner's small round photo (or first letter); red when the phone is banned */
+/** "LOG IN AS <NAME>" (or ACCOUNT CLOSED / SUSPENDED · N DAYS LEFT, red) with the owner's small round photo (or first letter) at the right edge */
 @Composable
 fun DevOwnerButton(m: AppModel, onClick: () -> Unit) {
     val br = if (m.devBanned) Brush.linearGradient(listOf(Color(0xFFFF6B6B), Color(0xFFE0344A))) else Brush.linearGradient(listOf(Ui.acc, Ui.acc2))
     val fg = if (m.devBanned) Color.White else Color(0xFF03111C)
-    Row(Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(15.dp)).background(br).tap(onClick = onClick).padding(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(30.dp).clip(CircleShape).background(Color(0x2203111C)).border(2.dp, Color(0x3303111C), CircleShape), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(15.dp)).background(br).tap(onClick = onClick)) {
+        Text(m.devLabel, style = Ui.sans(16.sp, 800, fg).copy(letterSpacing = 1.4.sp), maxLines = 1, textAlign = TextAlign.Center,
+            modifier = Modifier.align(Alignment.Center).padding(horizontal = if (m.devName.isNotEmpty()) 54.dp else 16.dp))
+        if (m.devName.isNotEmpty()) Box(Modifier.align(Alignment.CenterEnd).padding(end = 12.dp).size(34.dp).clip(CircleShape)
+            .background(if (m.devBanned) Color(0x22FFFFFF) else Color(0x2203111C)).border(2.dp, if (m.devBanned) Color(0x66FFFFFF) else Color(0x3303111C), CircleShape), contentAlignment = Alignment.Center) {
             val b = m.devPic
             if (b != null) androidx.compose.foundation.Image(b.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
-            else Text(m.devName.take(1).uppercase(), style = Ui.sans(14.sp, 800, fg))
+            else Text(m.devName.take(1).uppercase(), style = Ui.sans(15.sp, 800, fg))
         }
-        Spacer(Modifier.width(10.dp))
-        Text("LOG IN AS " + m.devName.uppercase(), style = Ui.sans(16.sp, 800, fg).copy(letterSpacing = 1.6.sp), maxLines = 1)
     }
 }
 

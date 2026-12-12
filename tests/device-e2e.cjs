@@ -68,17 +68,25 @@ const GEO = `(() => { const g = navigator.geolocation; if (!g) return; const ori
     check(r === 'auth/user-not-found' || r === 'auth/invalid-credential', 'the second account was deleted from sign-in (' + r + ')');
     const r2 = await p.evaluate(async (a) => { const f = window.__fb; try { await f.signInWithEmailAndPassword(f.auth, a, 'password123'); return 'ok'; } catch (e) { return e.code; } }, a);
     check(r2 === 'ok', 'the first account still works');
-    // the admin bans the phone (devices/{id}.banned): a new account then sees the red line and a red button
+    // the admin pauses, then closes the account: devices/{id}.pause / .banned → a new account sees the red line and the reason on a red button
     const dev = await p.evaluate(() => localStorage.getItem('flyntro_dev'));
-    const res = await fetch(`http://127.0.0.1:8080/v1/projects/demo-flyntro/databases/(default)/documents/devices/${dev}?updateMask.fieldPaths=banned`,
-      { method: 'PATCH', headers: { authorization: 'Bearer owner', 'content-type': 'application/json' }, body: JSON.stringify({ fields: { banned: { booleanValue: true } } }) });
-    check(res.ok, 'phone banned in the emulator');
-    await p.evaluate(async () => { await window.__fb.signOut(window.__fb.auth); localStorage.removeItem('flyntro_session'); });
-    await signup('dvc' + Date.now() + '@test.dev', 'Cora'); await geoMock.confirmMail(p).catch(() => {});
-    await p.waitForFunction(() => !document.getElementById('devGate').hidden, null, { timeout: 90000 });
-    await p.waitForFunction(() => !document.getElementById('devBan').hidden, null, { timeout: 15000 }).catch(() => {});
-    check(await p.evaluate(() => !document.getElementById('devBan').hidden && document.getElementById('devOut').classList.contains('ban')), 'banned phone: red line + red button');
-    check(/LOG IN AS ANA/.test(await p.textContent('#devOut')), 'banned phone: still names the owner');
+    const setDev = fields => fetch(`http://127.0.0.1:8080/v1/projects/demo-flyntro/databases/(default)/documents/devices/${dev}?` + Object.keys(fields).map(k => 'updateMask.fieldPaths=' + k).join('&'),
+      { method: 'PATCH', headers: { authorization: 'Bearer owner', 'content-type': 'application/json' }, body: JSON.stringify({ fields }) });
+    const again = async (nm) => {
+      await p.evaluate(async () => { await window.__fb.signOut(window.__fb.auth); localStorage.removeItem('flyntro_session'); });
+      await signup('dv' + nm + Date.now() + '@test.dev', nm); await geoMock.confirmMail(p).catch(() => {});
+      await p.waitForFunction(() => !document.getElementById('devGate').hidden, null, { timeout: 90000 });
+      await p.waitForFunction(() => !document.getElementById('devBan').hidden, null, { timeout: 15000 }).catch(() => {});
+    };
+    check((await setDev({ pause: { timestampValue: new Date(Date.now() + 2.5 * 864e5).toISOString() } })).ok, 'phone paused in the emulator');
+    await again('Cora');
+    check(await p.evaluate(() => !document.getElementById('devBan').hidden && document.getElementById('devOut').classList.contains('ban')), 'paused: red line + red button');
+    check(/SUSPENDED · 3 DAYS LEFT/.test(await p.textContent('#devOut')), 'paused: button says how long (' + (await p.textContent('#devOut')).trim() + ')');
+    await shot(p, 'dev-paused');
+    check((await setDev({ banned: { booleanValue: true } })).ok, 'phone banned in the emulator');
+    await again('Dina');
+    check(/ACCOUNT CLOSED/.test(await p.textContent('#devOut')) && !/LOG IN/.test(await p.textContent('#devOut')), 'closed: button says ACCOUNT CLOSED (' + (await p.textContent('#devOut')).trim() + ')');
+    check(await p.evaluate(() => /closed/.test(document.getElementById('devBan').textContent)), 'closed: the red line says it was closed');
     await shot(p, 'dev-banned');
     check(!p.errs.length, 'no page errors ' + JSON.stringify(p.errs).slice(0, 300));
   } catch (e) { console.log('FAIL ' + e.message); fails++; }

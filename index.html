@@ -481,7 +481,9 @@ html.small .sheet>*,html.small .panel>*,html.small .lsheet>*,html.small .rmodal>
 .intro h1{font:700 30px "Space Grotesk";letter-spacing:2px;margin:0}
 .intro p{color:#bcd2e4;font-size:14px;line-height:1.55;margin:0}
 .devban{color:#ff8a8a!important;background:#ff4d5a1a;border:1px solid #ff4d5a55;border-radius:12px;padding:10px 12px}
-.devav{width:30px;height:30px;border-radius:50%;object-fit:cover;flex:none;border:2px solid #03111b33;background:#03111b22;display:grid;place-items:center;font-size:14px;font-weight:800}
+#devOut{position:relative}#devOut.hasav{padding-left:54px;padding-right:54px}
+.devav{position:absolute;right:12px;top:50%;margin-top:-17px;width:34px;height:34px;border-radius:50%;object-fit:cover;border:2px solid #03111b33;background:#03111b22;display:grid;place-items:center;font-size:15px;font-weight:800;box-sizing:border-box}
+#devOut.ban .devav{border-color:#ffffff66;background:#ffffff22}
 #devOut.ban{background:linear-gradient(100deg,#ff6b6b,#e0344a);box-shadow:0 9px 35px #ff4d5a55;color:#fff}
 #loadmsg{font-size:11px;color:var(--muted);min-height:14px}
 .clabel.city{font:600 11px "DM Sans";letter-spacing:.2px;text-transform:none;color:#fff;text-shadow:0 1px 4px #000,0 0 10px #000a;display:none}
@@ -3130,13 +3132,27 @@ async function dropNewAccount(f, user) {
 async function devOwner(f) {
   const run = (async () => {
     const d = await f.getDoc(f.doc(f.db, 'devices', devId())); if (!d.exists()) return;
-    const dv = d.data() || {}; $('devBan').hidden = !dv.banned; $('devOut').classList.toggle('ban', !!dv.banned);
-    if (!dv.uid) return;
-    const u = await f.getDoc(f.doc(f.db, 'users', dv.uid)); if (!u.exists()) return;
-    const ud = u.data() || {}, nm = String(ud.name || '').trim().split(/\s+/)[0].slice(0, 20); if (!nm) return;
-    const mp = mainPic({ uid: dv.uid, pics: ud.pics }), url = mp ? await picURL(dv.uid, mp.slot, mp.ver) : null;
-    const av = url ? `<img class="devav" alt="" src="${url}">` : `<span class="devav">${esc(nm[0].toUpperCase())}</span>`;
-    $('devOut').innerHTML = av + `<span id="devLbl">LOG IN AS ${esc(nm.toUpperCase())}</span>`;
+    const dv = d.data() || {}, now = nowMs(), pz = dv.pause && dv.pause.toMillis ? dv.pause.toMillis() : 0;
+    const closed = !!dv.banned, paused = !closed && pz > now;
+    let lbl = 'LOG IN WITH ANOTHER ACCOUNT', red = '';
+    if (closed) { lbl = 'ACCOUNT CLOSED'; red = 'The account on this phone was closed for breaking the community rules, so this phone can no longer be used for Flyntro.'; }
+    else if (paused) {
+      const h = Math.ceil((pz - now) / 36e5), left = h < 24 ? h + (h === 1 ? ' HOUR' : ' HOURS') : Math.ceil(h / 24) + (Math.ceil(h / 24) === 1 ? ' DAY' : ' DAYS');
+      lbl = 'SUSPENDED · ' + left + ' LEFT';
+      red = 'The account on this phone is suspended for breaking the community rules (' + left.toLowerCase() + ' left). A new account cannot be made on this phone.';
+    }
+    $('devBan').textContent = red; $('devBan').hidden = !red; $('devOut').classList.toggle('ban', !!red);
+    let av = '';
+    if (dv.uid) {
+      const u = await f.getDoc(f.doc(f.db, 'users', dv.uid)).catch(() => null);
+      const ud = u && u.exists() ? u.data() || {} : {}, nm = String(ud.name || '').trim().split(/\s+/)[0].slice(0, 20);
+      if (nm) {
+        if (!red) lbl = 'LOG IN AS ' + nm.toUpperCase();
+        const mp = mainPic({ uid: dv.uid, pics: ud.pics }), url = mp ? await picURL(dv.uid, mp.slot, mp.ver) : null;
+        av = url ? `<img class="devav" alt="" src="${url}">` : `<span class="devav">${esc(nm[0].toUpperCase())}</span>`;
+      }
+    }
+    $('devOut').innerHTML = `<span id="devLbl">${esc(lbl)}</span>` + av; $('devOut').classList.toggle('hasav', !!av);
   })();
   try { await Promise.race([run, new Promise(r => setTimeout(r, 6000))]); } catch (e) { console.warn('device owner', e); }
 }
@@ -3903,10 +3919,10 @@ async function admPhotos(uid, what) {   // hide | show | delete, on the photos s
   const r = await fetch(`${PHOTOS}/admin/${encodeURIComponent(uid)}` + (what === 'delete' ? '' : '/' + what), { method: what === 'delete' ? 'DELETE' : 'PUT', headers: { authorization: 'Bearer ' + t } });
   if (!r.ok) throw new Error('photos ' + r.status);
 }
-async function admDevice(uid, ban) {   // ban or unban the phone or browser of this account (one account per device)
+async function admDevice(uid, ban, pauseEnd) {   // ban or unban the phone or browser of this account (one account per device); a pause end is kept there too, for the gate on that phone
   try {
     const p = await fb.getDoc(fb.doc(fb.db, 'priv', uid)); const dev = p.exists() && p.data().dev; if (!dev) return;
-    await fb.updateDoc(fb.doc(fb.db, 'devices', dev), { banned: ban ? true : fb.deleteField() });
+    await fb.updateDoc(fb.doc(fb.db, 'devices', dev), { banned: ban ? true : fb.deleteField(), pause: pauseEnd ? fb.Timestamp.fromMillis(pauseEnd) : fb.deleteField() });
   } catch (e) { console.warn('device ban', e); }
 }
 async function openAdmUser(uid) {
@@ -3997,8 +4013,9 @@ async function admAct(a, open) {
   } else if (a === 'pause' || a === 'close') {
     const pause = a === 'pause';
     if (!(r = await admAsk({ title: (pause ? 'Pause ' : 'Close the account of ') + nm + '?', text: pause ? 'They cannot chat, search or upload photos until the time ends. They see the reason.' : 'For good: they cannot chat, search or upload, their photos are hidden and their phone cannot make a new account. You can reopen it later.', choices: pause ? PAUSES.map(([v, l]) => [v, l]) : null, input: 'Reason they will see (optional)', ok: pause ? 'PAUSE' : 'CLOSE', red: !pause }))) return;
-    const ms = pause ? PAUSES.find(x => x[0] === r.pick)[2] : 0;
-    await f.setDoc(modRef(uid), { ban: true, why: r.text, bat: f.serverTimestamp(), until: ms ? f.Timestamp.fromMillis(nowMs() + ms) : f.deleteField() }, { merge: true });
+    const ms = pause ? PAUSES.find(x => x[0] === r.pick)[2] : 0, end = nowMs() + ms;
+    await f.setDoc(modRef(uid), { ban: true, why: r.text, bat: f.serverTimestamp(), until: ms ? f.Timestamp.fromMillis(end) : f.deleteField() }, { merge: true });
+    if (pause) await admDevice(uid, false, end);
     try { await f.deleteDoc(f.doc(f.db, 'queue', uid)); } catch (e) {}
     if (!pause) { await admDevice(uid, true); try { await admPhotos(uid, 'hide'); await f.setDoc(modRef(uid), { ph: 'close' }, { merge: true }); } catch (e) {} }
     await admLog(uid, a, (pause ? PAUSES.find(x => x[0] === r.pick)[1] : 'For good') + (r.text ? ' · ' + r.text : ''));
