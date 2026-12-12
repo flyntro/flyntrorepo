@@ -688,7 +688,7 @@ class AppModel(val act: MainActivity) : WorldUi {
             requireVerified()   // the app stays locked until an email/password account has confirmed its email (the database rules require it too)
             if (admin.watch()) return@launch   // closed or paused by the administrator: only the lock screen (BanGate)
             admin.watchFlag()   // (someone reported me: a warning)
-            if (claimDevice() == "taken") { devGate = true; return@launch }   // one account per device
+            if (claimDevice() == "taken") { dropNewAccount(); devGate = true; return@launch }   // one account per device
             launch { loadFlights() }
             val snap = try { db.collection("users").document(uid!!).get().await() } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
             // never show "create your profile" because of a network error (or an old copy on this phone that says there is none)
@@ -1164,6 +1164,20 @@ class AppModel(val act: MainActivity) : WorldUi {
         return "a-" + h.joinToString("") { "%02x".format(it) }
     }
     /** "ok", "taken" (another account owns this phone, or it is banned) or "later" (no connection) */
+    /** a brand-new account on a phone that already has one is not kept (owner, 2026-12-12, same as the web): no profile yet and made in the
+     *  last 30 minutes → its documents and the sign-in account are deleted, so it never shows up anywhere; DevGate then says so */
+    var devNew by mutableStateOf(false)
+    private suspend fun dropNewAccount() {
+        val user = auth.currentUser ?: return
+        try {
+            val made = user.metadata?.creationTimestamp ?: return
+            if (System.currentTimeMillis() - made > 30 * 60_000L) return
+            if (db.collection("users").document(user.uid).get(Source.SERVER).await().exists()) return
+            prefsOn = false
+            for (c in listOf("prefs", "grace")) try { db.collection(c).document(user.uid).delete().await() } catch (e: CancellationException) { throw e } catch (e: Exception) { }
+            user.delete().await(); devNew = true
+        } catch (e: CancellationException) { throw e } catch (e: Exception) { }
+    }
     private suspend fun claimDevice(): String {
         val u = uid ?: return "later"; val id = devId(); val ref = db.collection("devices").document(id)
         val ok = prefs.getString("devok_$u", null)

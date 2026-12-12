@@ -470,6 +470,7 @@ fun DevGate(m: AppModel) {
             Box(Modifier.size(60.dp).clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(listOf(Ui.acc, Ui.acc2))), contentAlignment = Alignment.Center) { Ic("user", 32.dp, Color(0xFF03111C)) }
             Text("ONE ACCOUNT PER DEVICE", style = Ui.grotesk(28.sp, 700, ls = 2.sp), textAlign = TextAlign.Center)
             Text("This phone already has a Flyntro account. To keep Flyntro free of fake profiles, each person can have only one account. Log in with your account, or log in to the other one and delete it first.", style = Ui.sans(14.sp, 400, Ui.soft).copy(lineHeight = 21.sp), textAlign = TextAlign.Center)
+            if (m.devNew) Text("The new account was not kept, so nothing about it was saved.", style = Ui.sans(14.sp, 500, Ui.acc).copy(lineHeight = 21.sp), textAlign = TextAlign.Center)
             FlyButton("LOG IN WITH ANOTHER ACCOUNT", "user", Modifier.fillMaxWidth()) { m.logout() }
         }
     }

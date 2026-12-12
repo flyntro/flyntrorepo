@@ -618,6 +618,7 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active,.tes
   <div class="mark"><i data-i="user"></i></div>
   <h1>ONE ACCOUNT PER DEVICE</h1>
   <p>This device already has a Flyntro account. To keep Flyntro free of fake profiles, each person can have only one account. Log in with your account, or log in to the other one and delete it first.</p>
+  <p id="devNew" hidden style="color:var(--acc)">The new account was not kept, so nothing about it was saved.</p>
   <button class="fly" id="devOut" type="button"><i data-i="user"></i>LOG IN WITH ANOTHER ACCOUNT</button>
 </div></div>
 <div class="overlay solid" id="banGate" hidden style="z-index:32"><div class="intro">
@@ -3077,7 +3078,7 @@ async function realtimeInit() {
   await requireVerified(f);   // the app stays locked until an email/password account has confirmed its email (the database rules require it too)
   if (!unsubMod) { if (await watchMod(f)) return; } else if (banActive(modDoc)) return;   // closed or paused by the administrator: only the lock screen
   watchFlag(f);   // (someone reported me: a warning)
-  if (await claimDevice(f) === 'taken') { $('devGate').hidden = false; return; }   // one account per device
+  if (await claimDevice(f) === 'taken') { await dropNewAccount(f, user); $('devGate').hidden = false; return; }   // one account per device
   let snap;
   try { snap = await f.getDoc(f.doc(f.db, 'users', user.uid)); }
   catch (e) { console.warn('profile read', e); return rtRetry('Your profile could not load. Check your connection.'); }   // (never show "create your profile" because of a network error)
@@ -3107,6 +3108,18 @@ async function claimDevice(f) {
     try { localStorage.setItem(mk, id); } catch (e) {}
     return 'ok';
   } catch (e) { console.warn('device', e); return e && e.code === 'permission-denied' ? 'taken' : 'later'; }
+}
+// a brand-new account on a phone that already has one is not kept (owner, 2026-12-12): no profile yet and made in the last 30 minutes →
+// its few documents and the sign-in account itself are deleted, so it never shows up anywhere; the gate then says so
+async function dropNewAccount(f, user) {
+  try {
+    if (Date.now() - Date.parse(user.metadata.creationTime || 0) > 30 * 60000) return false;
+    prefsOn = false;
+    const ps = await f.getDoc(f.doc(f.db, 'users', user.uid)); if (ps.exists()) return false;
+    for (const c of ['prefs', 'grace']) { try { await f.deleteDoc(f.doc(f.db, c, user.uid)); } catch (e) {} }
+    await f.deleteUser(user);
+    $('devNew').hidden = false; LS.del('flyntro_session'); return true;
+  } catch (e) { console.warn('drop new account', e); return false; }
 }
 $('devOut').onclick = async () => { await Auth.logout(); location.reload(); };
 // ---------- email verification gate (Google accounts are verified already) ----------
