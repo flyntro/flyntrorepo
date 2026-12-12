@@ -1,5 +1,6 @@
 package com.flyntro.app.ui
 
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -95,8 +96,8 @@ fun BoxScope.ProfilePanel(m: AppModel) {
                 Column(Modifier.weight(1f).verticalScroll(scroll).padding(start = 16.dp, end = 16.dp, bottom = 20.dp)) {
                     // ---- me + Preview + how complete ----
                     val nPics = m.myPics.count { it > 0 }
-                    val steps = listOf(nPics > 0, nPics >= 3, bio.isNotBlank(), about.langs.isNotEmpty(), about.ints.isNotEmpty(), about.here.isNotEmpty(), about.next.isNotEmpty(), d["vf"] == true)
-                    val done = steps.count { it }; val pct = done * 100 / steps.size; val left = steps.size - done
+                    val steps = listOf(nPics > 0, nPics >= 3, bio.isNotBlank(), about.langs.isNotEmpty(), about.ints.isNotEmpty(), about.here.isNotEmpty(), d["vf"] == true)
+                    val done = steps.count { it }; val pct = Math.round(done * 100f / steps.size); val left = steps.size - done
                     PfCard(Modifier.padding(14.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.size(52.dp).clip(CircleShape).background(Color(0xFF142134))) { draft()?.let { Avatar(it, 52.dp) } }
@@ -148,20 +149,19 @@ fun BoxScope.ProfilePanel(m: AppModel) {
                             Spacer(Modifier.width(6.dp)); Ic("lock", 16.dp, DIM)
                         }
                         PRow("home", "From", "Where you grew up (if different)", onClick = { pick = "from" }) { CountryValue(about.from) }
-                        InputRow("work", "Work or study", about.work, { about = about.copy(work = it.take(60)) }, last = true)
+                        PRow("work", "Work or study", onClick = { pick = "work" }, sep = false) { if (about.work.isEmpty()) AddText() else Text(about.work, style = Ui.sans(14.sp, 400, GREY), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 170.dp)) }
                     }
                     // ---- about you ----
                     PfLabel("About you")
                     PfCard {
-                        TextBlock("chat", "About you", bio, { bio = it.take(160) }, 160, "A few words about you", minH = 64)
+                        TextRow("chat", "About you", bio) { pick = "bio" }
                         PRow("lang", "Languages I speak", onClick = { pick = "langs" }, sep = about.langs.isEmpty()) { if (about.langs.isEmpty()) AddText() }
                         Chips(About.byKey(About.LANGS, about.langs))
                         PRow("spark", "Interests", onClick = { pick = "ints" }, sep = about.ints.isEmpty()) { if (about.ints.isEmpty()) AddText() }
                         Chips(About.byKey(About.INTS, about.ints))
                         PRow("hand", "Here to", onClick = { pick = "here" }, sep = about.here.isEmpty()) { if (about.here.isEmpty()) AddText() }
                         Chips(About.byKey(About.HERE, about.here))
-                        PRow("compass", "Next place I want to see", onClick = { pick = "next" }) { CountryValue(about.next) }
-                        TextBlock("bulb", "I’d love to talk about", about.talk, { about = about.copy(talk = it.take(80)) }, 80, "Old movies, football, food from home…", last = true)
+                        TextRow("bulb", "I’d love to talk about", about.talk, last = true) { pick = "talk" }
                     }
                     // ---- trust (the blue tick needs a saved profile) ----
                     if (!m.profileFirst) {
@@ -189,7 +189,14 @@ fun BoxScope.ProfilePanel(m: AppModel) {
             }
         }
     }
-    pick?.let { f -> PickSheet(f, about, { about = it }) { pick = null } }
+    pick?.let { f ->
+        when (f) {
+            "work" -> TextSheet("work", "Work or study", "Your job or what you study, for example: Nurse, Architect, Law student.", about.work, 60, false, { about = about.copy(work = it) }) { pick = null }
+            "bio" -> TextSheet("chat", "About you", "A few words about you: what you enjoy, places you have been, what you would like to find here.", bio, 160, true, { bio = it }) { pick = null }
+            "talk" -> TextSheet("bulb", "I’d love to talk about", "Things you enjoy talking about, for example: old movies, football, food from home.", about.talk, 80, false, { about = about.copy(talk = it) }) { pick = null }
+            else -> PickSheet(f, about, { about = it }) { pick = null }
+        }
+    }
     if (leave) LeaveSheet({ leave = false }) { leave = false; m.profileOpen = false }
 }
 
@@ -228,7 +235,21 @@ fun BoxScope.ProfilePanel(m: AppModel) {
     }
 }
 
-/** a label, then a text box under it (About you, Talk about) */
+/** a line that opens the text sheet: the text (2 lines) under the label, "Add" while empty */
+@Composable internal fun TextRow(ic: String, t: String, v: String, last: Boolean = false, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().defaultMinSize(minHeight = 54.dp).tap { onClick() }.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconBox(ic); Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(t, style = Ui.sans(15.sp, 400, Ui.text))
+            if (v.isNotBlank()) Text(v, style = Ui.sans(13.sp, 400, Color(0xFFC5D3E2)), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
+        }
+        Spacer(Modifier.width(8.dp)); if (v.isBlank()) AddText()
+        Spacer(Modifier.width(6.dp)); Ic("chev", 16.dp, DIM)
+    }
+    if (!last) Sep()
+}
+
+/** a label, then a text box under it (no longer used on the page: the text sheet replaced it) */
 @Composable internal fun TextBlock(ic: String, t: String, v: String, set: (String) -> Unit, max: Int, hint: String, minH: Int = 0, last: Boolean = false) {
     PRow(ic, t, sep = false) { if (v.isNotEmpty() || max == 160) Text("${v.length}/$max", style = Ui.sans(11.sp, 400, Color(0xFF6D8299))) }
     val sh = RoundedCornerShape(12.dp)
@@ -370,6 +391,37 @@ fun BoxScope.ProfilePanel(m: AppModel) {
                     Text("DONE" + if (sel.isNotEmpty()) " · ${sel.size} SELECTED" else "", style = Ui.sans(14.sp, 700, Color(0xFF04121F), 1.sp))
                 }
             }
+        }
+    }
+}
+
+/** Work or study: typed in its own box in a small sheet above the keyboard (not inside the row) */
+@Composable internal fun BoxScope.TextSheet(ic: String, title: String, sub: String, v0: String, max: Int, multi: Boolean, set: (String) -> Unit, close: () -> Unit) {
+    var v by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(v0, androidx.compose.ui.text.TextRange(v0.length))) }
+    val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+    val kb = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    val done = { set((if (multi) v.text.replace(Regex("[ \\t]+"), " ").replace(Regex("\\n{3,}"), "\n\n") else v.text.replace(Regex("\\s+"), " ")).trim().take(max)); kb?.hide(); close() }
+    val sw = rememberSwipeDown(true) { done() }
+    LaunchedEffect(Unit) { kotlinx.coroutines.delay(80); try { focus.requestFocus() } catch (e: Exception) {} }
+    androidx.activity.compose.BackHandler { done() }
+    Box(Modifier.matchParentSize().background(Color(0xAA000000)).pointerInput(Unit) { detectTapGestures { done() } })
+    val shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+    Column(Modifier.align(Alignment.BottomCenter).imePadding().widthIn(max = 480.dp).fillMaxWidth().swipeDownMove(sw).clip(shape).background(CARD).border(1.dp, Color(0x5528D3FF), shape).eatTouches().navigationBarsPadding().padding(start = 18.dp, end = 18.dp, bottom = 20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.fillMaxWidth().swipeDownGrip(sw).padding(top = 10.dp, bottom = 14.dp), contentAlignment = Alignment.Center) { Box(Modifier.size(40.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF24364D))) }
+        Text(title, style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 18.sp, color = Ui.text), textAlign = TextAlign.Center)
+        Text(sub, style = Ui.sans(13.sp, 400, GREY), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp, bottom = 14.dp))
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFF121D2E)).border(1.dp, Color(0x5528D3FF), RoundedCornerShape(14.dp)).padding(horizontal = 12.dp), verticalAlignment = if (multi) Alignment.Top else Alignment.CenterVertically) {
+            Ic(ic, 17.dp, Color(0xFF6D8299), Modifier.padding(top = if (multi) 16.dp else 0.dp)); Spacer(Modifier.width(8.dp))
+            BasicTextField(v, { if (it.text.length <= max) v = it }, Modifier.weight(1f).focusRequester(focus).padding(vertical = 14.dp).then(if (multi) Modifier.heightIn(min = 96.dp) else Modifier), singleLine = !multi,
+                textStyle = Ui.sans(16.sp, 400, Ui.text), cursorBrush = SolidColor(CYAN),
+                keyboardOptions = KeyboardOptions(capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Sentences, imeAction = if (multi) androidx.compose.ui.text.input.ImeAction.Default else androidx.compose.ui.text.input.ImeAction.Done),
+                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { done() }),
+                decorationBox = { inner -> Box { if (v.text.isEmpty()) Text("Type here", style = Ui.sans(16.sp, 400, Color(0xFF5C6F84))); inner() } })
+            Spacer(Modifier.width(8.dp)); Text("${v.text.length}/$max", modifier = Modifier.padding(top = if (multi) 17.dp else 0.dp), style = Ui.sans(11.sp, 400, Color(0xFF6D8299)))
+        }
+        Box(Modifier.padding(top = 14.dp).fillMaxWidth().height(48.dp).clip(RoundedCornerShape(24.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF28D3FF), Color(0xFF3A6DF0)))).tap { done() }, contentAlignment = Alignment.Center) {
+            Text("DONE", style = Ui.sans(14.sp, 700, Color(0xFF04121F), 1.sp))
         }
     }
 }

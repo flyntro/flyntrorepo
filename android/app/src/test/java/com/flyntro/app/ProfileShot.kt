@@ -31,7 +31,7 @@ class ProfileShot {
         val a = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
         Fonts.init(a.assets)
         a.setContent { content() }
-        ShadowLooper.idleMainLooper(); ShadowLooper.idleMainLooper()
+        ShadowLooper.idleMainLooper(); repeat(20) { ShadowLooper.idleMainLooper(50, java.util.concurrent.TimeUnit.MILLISECONDS) }
         val v = a.window.decorView
         val bm = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
         v.draw(Canvas(bm))
@@ -46,21 +46,26 @@ class ProfileShot {
                 InputRow("cake", "Age", "", {})
                 PRow("pin", "City", "From your location, updates by itself") { AddText() }
                 PRow("home", "From", "Where you grew up (if different)", onClick = {}) { CountryValue("") }
-                InputRow("work", "Work or study", me.work, {}, last = true)
+                PRow("work", "Work or study", onClick = {}, sep = false) { androidx.compose.material3.Text(me.work, style = Ui.sans(androidx.compose.ui.unit.TextUnit(14f, androidx.compose.ui.unit.TextUnitType.Sp), 400, Color(0xFF8AA0B8))) }
             }
             PfLabel("About you")
             PfCard {
-                TextBlock("chat", "About you", "I like meeting people from new places.", {}, 160, "A few words about you", minH = 64)
+                TextRow("chat", "About you", "I like meeting people from new places. Coffee, old maps and long walks.") {}
                 PRow("lang", "Languages I speak", onClick = {}, sep = false) {}
                 Chips(About.byKey(About.LANGS, me.langs))
                 PRow("spark", "Interests", onClick = {}, sep = false) {}
                 Chips(About.byKey(About.INTS, me.ints))
-                PRow("compass", "Next place I want to see", onClick = {}) { CountryValue(me.next) }
-                TextBlock("bulb", "I’d love to talk about", me.talk, {}, 80, "Old movies, football, food from home…", last = true)
+                TextRow("bulb", "I’d love to talk about", "", last = true) {}
             }
             PfLabel("Trust")
             PfCard { PRow("vcheck", "Verified profile", "One quick selfie gets you the blue tick", onClick = {}, chev = false, sep = false) { AddText() } }
         }
+    }
+    @Test fun langs() = shot("profile-langs") {
+        Box(Modifier.fillMaxSize().background(Color(0xFF06101D))) { PickSheet("langs", me, {}) {} }
+    }
+    @Test fun work() = shot("profile-work") {
+        Box(Modifier.fillMaxSize().background(Color(0xFF06101D))) { TextSheet("chat", "About you", "A few words about you.", "I like long walks by the sea.\nAnd good coffee.", 160, true, {}) {} }
     }
     @Test fun pick() = shot("profile-pick") {
         Box(Modifier.fillMaxSize().background(Color(0xFF06101D))) { PickSheet("ints", me, {}) {} }

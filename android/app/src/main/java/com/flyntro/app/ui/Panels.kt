@@ -661,7 +661,7 @@ fun Gallery(m: AppModel) {
             if (list.isEmpty()) Box(Modifier.align(Alignment.Center).padding(bottom = 160.dp).size(220.dp)) { Avatar(p, 220.dp) }
             else { val (slot, ver) = list[idx.coerceIn(0, list.size - 1)]; PicImage(p.uid, slot, ver, Modifier.fillMaxSize(), ContentScale.Crop) }
         }
-        val longInfo = p.about.let { a -> listOf(a.from.isNotEmpty() && a.from != p.country, a.work.isNotEmpty(), a.langs.isNotEmpty(), a.here.isNotEmpty(), a.next.isNotEmpty(), a.ints.isNotEmpty(), a.talk.isNotEmpty()).count { it } >= 2 }
+        val longInfo = p.about.let { a -> listOf(a.from.isNotEmpty() && a.from != p.country, a.work.isNotEmpty(), a.langs.isNotEmpty(), a.here.isNotEmpty(), a.ints.isNotEmpty(), a.talk.isNotEmpty()).count { it } >= 2 }
         Box(Modifier.fillMaxSize().background(if (longInfo) Brush.verticalGradient(0f to Color(0xB0020710), 0.26f to Color(0x00020710), 0.34f to Color(0x00020710), 0.56f to Color(0xD9020710), 0.78f to Color(0xFF020710))
             else Brush.verticalGradient(0f to Color(0xB0020710), 0.30f to Color(0x00020710), 0.46f to Color(0x00020710), 0.72f to Color(0xE6020710), 0.88f to Color(0xFF020710))))
         Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars)) {
@@ -708,7 +708,6 @@ fun Gallery(m: AppModel) {
             if (ab.work.isNotEmpty()) line("WORK") { txt(ab.work) }
             if (ab.langs.isNotEmpty()) line("SPEAKS") { txt(com.flyntro.app.data.About.byKey(com.flyntro.app.data.About.LANGS, ab.langs).joinToString(" · ") { it.n }) }
             if (ab.here.isNotEmpty()) line("HERE TO") { txt(com.flyntro.app.data.About.byKey(com.flyntro.app.data.About.HERE, ab.here).joinToString(" · ") { it.n }) }
-            if (ab.next.isNotEmpty()) line("WANTS TO SEE") { txt(ab.next); if (Geo.flagUrl(ab.next) != null) { Spacer(Modifier.width(8.dp)); Flag(ab.next, 15.dp) } }
             if (ab.ints.isNotEmpty()) line("INTERESTS") {
                 @OptIn(ExperimentalLayoutApi::class)
                 FlowRow(Modifier.weight(1f, false).padding(start = 16.dp), horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.End), verticalArrangement = Arrangement.spacedBy(5.dp)) {

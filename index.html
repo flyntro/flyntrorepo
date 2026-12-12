@@ -385,7 +385,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 #pfVf .vtk{width:20px;height:20px}
 .pics{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
 .pic.drag{z-index:5;opacity:.92;transform:scale(1.06);box-shadow:0 8px 24px #000a;transition:none}.pic.drop{outline:2px solid #5fe3ff;outline-offset:2px}
-.pksr{display:flex;align-items:center;gap:8px;background:#121d2e;border:1px solid #ffffff1a;border-radius:14px;padding:0 12px;margin-bottom:8px;color:#6d8299}.pksr[hidden]{display:none}.pksr svg{width:17px;height:17px;flex:none}
+.txb{margin:4px 0 14px!important;align-items:flex-start}.txb .txi,.txb span{padding-top:15px}.txb .txi svg{width:17px;height:17px}.txb textarea{flex:1;min-width:0;padding:14px 0;background:none;border:0;outline:0;resize:none;color:#e8f1fb;font:16px/1.4 "DM Sans",sans-serif}.txb [hidden]{display:none}.pprev{white-space:normal;display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:#c5d3e2!important;font-size:13px!important;margin-top:3px!important}.pprev:empty{display:none!important}.txb input{flex:1;min-width:0;padding:14px 0;background:none;border:0;outline:0;color:#e8f1fb;font:16px "DM Sans",sans-serif}.txb span{font-size:11px;color:#6d8299}.pksr{display:flex;align-items:center;gap:8px;background:#121d2e;border:1px solid #ffffff1a;border-radius:14px;padding:0 12px;margin-bottom:8px;color:#6d8299}.pksr[hidden]{display:none}.pksr svg{width:17px;height:17px;flex:none}
 .pksr input{flex:1;min-width:0;background:none;border:0;outline:0;color:#e8f1fb;font:15px "DM Sans",sans-serif;padding:11px 0;user-select:text;-webkit-user-select:text}
 .pkl{max-height:min(52vh,430px);overflow-y:auto;touch-action:pan-y;text-align:left;margin:0 -4px;padding:0 4px;overscroll-behavior:contain}
 .pkl.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:4px}
@@ -570,16 +570,15 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active,.tes
       <div class="prow"><span class="pib"><i data-i="gender"></i></span><span class="pt">I am</span><div class="seg2" id="pfGender"><button data-v="f" type="button">Woman</button><button data-v="m" type="button">Man</button></div></div>
       <div class="prow"><span class="pib"><i data-i="pin"></i></span><span class="pt">City<small>From your location, updates by itself</small></span><span class="pv" id="pfCityV"></span><i data-i="lock" class="pcv"></i></div>
       <button class="prow" type="button" data-f="from"><span class="pib"><i data-i="home"></i></span><span class="pt">From<small>Where you grew up (if different)</small></span><span class="pv" id="pfFromV"></span><i data-i="chev" class="pcv"></i></button>
-      <label class="prow"><span class="pib"><i data-i="work"></i></span><span class="pt">Work or study</span><input id="pfWork" maxlength="60" placeholder="Add"></label>
+      <button class="prow" type="button" id="pfWorkR" data-tx="work"><span class="pib"><i data-i="work"></i></span><span class="pt">Work or study</span><span class="pv" id="pfWorkV"></span><i data-i="chev" class="pcv"></i></button><input type="hidden" id="pfWork">
     </div>
     <div class="plbl">About you</div>
     <div class="pcard">
-      <label class="pblk"><span class="prow"><span class="pib"><i data-i="chat"></i></span><span class="pt">About you</span><span class="pcnt" id="pfBioN"></span></span><textarea id="pfBio" maxlength="160" rows="2" placeholder="A few words about you"></textarea></label>
+      <button class="prow" type="button" data-tx="bio"><span class="pib"><i data-i="chat"></i></span><span class="pt">About you<small class="pprev" id="pfBioP"></small></span><span class="pv" id="pfBioV"></span><i data-i="chev" class="pcv"></i></button><input type="hidden" id="pfBio">
       <button class="prow" type="button" data-f="langs"><span class="pib"><i data-i="lang"></i></span><span class="pt">Languages I speak</span><span class="pv" id="pfLangsV"></span><i data-i="chev" class="pcv"></i></button><div class="pchips" id="pfLangsC"></div>
       <button class="prow" type="button" data-f="ints"><span class="pib"><i data-i="spark"></i></span><span class="pt">Interests</span><span class="pv" id="pfIntsV"></span><i data-i="chev" class="pcv"></i></button><div class="pchips" id="pfIntsC"></div>
       <button class="prow" type="button" data-f="here"><span class="pib"><i data-i="hand"></i></span><span class="pt">Here to</span><span class="pv" id="pfHereV"></span><i data-i="chev" class="pcv"></i></button><div class="pchips" id="pfHereC"></div>
-      <button class="prow" type="button" data-f="next"><span class="pib"><i data-i="compass"></i></span><span class="pt">Next place I want to see</span><span class="pv" id="pfNextV"></span><i data-i="chev" class="pcv"></i></button>
-      <label class="pblk"><span class="prow"><span class="pib"><i data-i="bulb"></i></span><span class="pt">I&rsquo;d love to talk about</span><span class="pcnt" id="pfTalkN"></span></span><input id="pfTalk" maxlength="80" placeholder="Old movies, football, food from home…"></label>
+      <button class="prow" type="button" data-tx="talk"><span class="pib"><i data-i="bulb"></i></span><span class="pt">I&rsquo;d love to talk about<small class="pprev" id="pfTalkP"></small></span><span class="pv" id="pfTalkV"></span><i data-i="chev" class="pcv"></i></button><input type="hidden" id="pfTalk">
     </div>
     <div class="plbl">Trust</div>
     <div class="pcard"><button class="prow" type="button" id="pfVf"><span class="pib"><i data-i="vcheck"></i></span><span class="pt">Verified profile<small id="pfVfS"></small></span><span class="pv" id="pfVfV"></span></button></div>
@@ -591,6 +590,7 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active,.tes
   </div>
 </div>
 <div class="lsheet" id="pfLeave"><div class="sh"><div class="ico"><i data-i="pen"></i></div><h4>Leave without saving?</h4><p>Your changes to your profile are not saved yet.</p><button class="ok" id="pfStay" type="button">KEEP EDITING</button><button class="pfdrop" id="pfDrop" type="button">Leave without saving</button></div></div>
+<div class="lsheet" id="txSheet"><div class="sh"><div class="grab"></div><h4 id="txH">Work or study</h4><p id="txP"></p><label class="pksr txb"><span class="txi" id="txI"></span><input id="txIn" placeholder="Type here" autocomplete="off" enterkeyhint="done"><textarea id="txTa" rows="4" placeholder="Type here"></textarea><span id="txN">0/60</span></label><button class="ok" id="txOk" type="button">DONE</button></div></div>
 <div class="lsheet" id="pkSheet"><div class="sh"><div class="grab"></div><h4 id="pkH"></h4><p id="pkP"></p><label class="pksr" id="pkSr"><i data-i="search"></i><input id="pkQ" placeholder="Search" autocomplete="off"></label><div class="pkl" id="pkL"></div><button class="ok" id="pkOk" type="button">DONE</button></div></div>
 <div class="overlay solid" id="locGate" hidden style="z-index:30"><div class="intro">
   <div class="mark"><i data-i="pin"></i></div>
@@ -1177,7 +1177,6 @@ function galLines() {
   h += ln('WORK', esc(p.work || ''));
   h += ln('SPEAKS', esc(byKey(LANGS, p.langs).map(x => x.n).join(' · ')));
   h += ln('HERE TO', esc(byKey(HERE, p.here).map(x => x.n).join(' · ')));
-  if (p.next) h += ln('WANTS TO SEE', esc(p.next) + flagImg(p.next));
   const ints = byKey(INTS, p.ints); if (ints.length) h += '<div class="gln gints"><span>INTERESTS</span><div>' + ints.map(x => '<i>' + esc(x.e) + ' ' + esc(x.n) + '</i>').join('') + '</div></div>';
   if (p.talk) h += '<div class="gln gtalk"><span>LOVES TO TALK ABOUT</span><b>' + esc(p.talk) + '</b></div>';
   $('galLines').innerHTML = h; $('gal').classList.toggle('long', $('galLines').children.length > 4);   // (more lines: the photo gets darker lower down, so they stay easy to read)
@@ -4042,7 +4041,7 @@ function pfDraft() {
 // how complete the profile is: 8 small steps
 function pfSteps() {
   const n = pfPics.filter(Boolean).length;
-  return [n > 0, n >= 3, !!$('pfBio').value.trim(), pfx.langs.length > 0, pfx.ints.length > 0, pfx.here.length > 0, !!pfx.next, !!(me && me.vf)];
+  return [n > 0, n >= 3, !!$('pfBio').value.trim(), pfx.langs.length > 0, pfx.ints.length > 0, pfx.here.length > 0, !!(me && me.vf)];
 }
 const chipHTML = x => '<span class="pchip">' + (x.f ? '<img src="' + flagSrc(x.f) + '" alt="" onerror="this.remove()">' : esc(x.e) + ' ') + esc(x.n) + '</span>';
 function pfPaint() {
@@ -4058,18 +4057,18 @@ function pfPaint() {
   $('pfPhHint').textContent = n > 1 ? 'The first photo is your main photo. Press and hold a photo to move it.' : 'The first photo is your main photo. Tap a box to add a photo.';
   const val = (id, v, add = 'Add') => { const e = $(id); e.classList.toggle('add', !v); e.innerHTML = v || add; };
   val('pfFromV', pfx.from ? esc(pfx.from) + flagImg(pfx.from) : '');
-  val('pfNextV', pfx.next ? esc(pfx.next) + flagImg(pfx.next) : '');
+  val('pfWorkV', esc($('pfWork').value.trim()));
+  for (const k of ['Bio', 'Talk']) { const t = $('pf' + k).value.trim(); $('pf' + k + 'P').textContent = t; $('pf' + k + 'V').classList.toggle('add', !t); $('pf' + k + 'V').innerHTML = t ? '' : 'Add'; }
   val('pfLangsV', pfx.langs.length ? '' : '', 'Add'); $('pfLangsV').hidden = pfx.langs.length > 0;
   val('pfIntsV', ''); $('pfIntsV').hidden = pfx.ints.length > 0;
   val('pfHereV', ''); $('pfHereV').hidden = pfx.here.length > 0;
   $('pfLangsC').innerHTML = byKey(LANGS, pfx.langs).map(chipHTML).join('');
   $('pfIntsC').innerHTML = byKey(INTS, pfx.ints).map(chipHTML).join('');
   $('pfHereC').innerHTML = byKey(HERE, pfx.here).map(chipHTML).join('');
-  $('pfBioN').textContent = $('pfBio').value.length + '/160'; $('pfTalkN').textContent = $('pfTalk').value.length ? $('pfTalk').value.length + '/80' : '';
   $('pfVfS').textContent = d.vf ? 'People see the blue tick next to your name' : d.vr ? 'In review: you changed your photos' : 'One quick selfie gets you the blue tick';
   $('pfVfV').classList.toggle('add', !d.vf); $('pfVfV').innerHTML = d.vf ? vTick() : d.vr ? 'In review' : 'Verify';
 }
-for (const id of ['pfName', 'pfAge', 'pfBio', 'pfTalk', 'pfWork']) $(id).addEventListener('input', pfPaint);
+for (const id of ['pfName', 'pfAge']) $(id).addEventListener('input', pfPaint);
 $('pfPrev').onclick = () => openGallery(pfDraft());
 $('pfVf').onclick = () => { if (me && !me.vf) openVerify(); else if (me && me.vf) openTick('v', me.name); };
 // leaving with changes that were not saved: ask first
@@ -4081,7 +4080,6 @@ $('pfLeave').addEventListener('click', e => { if (e.target === $('pfLeave')) $('
 let pk = null;
 const PICK = {
   from: { h: 'Where are you from?', p: 'The country where you grew up, if it is not the one you live in now.', one: true },
-  next: { h: 'Next place I want to see', p: 'A country you dream of visiting. People from there may tell you about it.', one: true },
   langs: { h: 'Languages I speak', p: 'Up to 5. People can find someone to practice with.', max: MAX_LANGS, search: 'Search a language' },
   ints: { h: 'Interests', p: 'Pick up to 6. Good ways to start a chat.', max: MAX_INTS, chips: true },
   here: { h: 'Here to', p: 'Up to 3. What you would like from Flyntro.', max: MAX_HERE, chips: true }
@@ -4130,6 +4128,30 @@ $('pkOk').onclick = () => { if (pk && !PICK[pk.f].one) { pfx[pk.f] = pk.sel.slic
 $('pkSheet').addEventListener('click', e => { if (e.target === $('pkSheet')) $('pkOk').onclick(); });
 swipeDown(document.querySelector('#pkSheet .grab'), document.querySelector('#pkSheet .sh'), () => $('pkOk').onclick());
 document.querySelectorAll('#profile [data-f]').forEach(b => b.onclick = () => openPick(b.dataset.f));
+// Work or study, About you, I'd love to talk about: typed in their own box in a small sheet (not inside the row)
+const TX = {
+  work: { id: 'pfWork', ic: 'work', max: 60, h: 'Work or study', p: 'Your job or what you study, for example: Nurse, Architect, Law student.' },
+  bio: { id: 'pfBio', ic: 'chat', max: 160, multi: true, h: 'About you', p: 'A few words about you: what you enjoy, places you have been, what you would like to find here.' },
+  talk: { id: 'pfTalk', ic: 'bulb', max: 80, h: 'I\u2019d love to talk about', p: 'Things you enjoy talking about, for example: old movies, football, food from home.' } };
+let tx = null;
+const txEl = () => tx && tx.multi ? $('txTa') : $('txIn');
+const txCount = () => { $('txN').textContent = txEl().value.length + '/' + tx.max; };
+const txOpen = k => {
+  tx = TX[k]; $('txH').textContent = tx.h; $('txP').textContent = tx.p; $('txI').innerHTML = icon(tx.ic);
+  $('txIn').hidden = !!tx.multi; $('txTa').hidden = !tx.multi;
+  const el = txEl(); el.maxLength = tx.max; el.value = $(tx.id).value; txCount(); $('txSheet').classList.add('open');
+  setTimeout(() => { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }, 60);
+};
+document.querySelectorAll('#profile [data-tx]').forEach(b => b.onclick = () => txOpen(b.dataset.tx));
+const txDone = () => {
+  if (!tx) return; const v = txEl().value;
+  $(tx.id).value = (tx.multi ? v.replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n') : v.replace(/\s+/g, ' ')).trim().slice(0, tx.max);
+  txEl().blur(); $('txSheet').classList.remove('open'); tx = null; pfPaint();
+};
+$('txOk').onclick = txDone; $('txIn').oninput = txCount; $('txTa').oninput = txCount;
+$('txIn').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); txDone(); } };   // (About you is a textarea: Enter makes a new line)
+$('txSheet').onclick = e => { if (e.target === $('txSheet')) txDone(); };
+swipeDown(document.querySelector('#txSheet .grab'), document.querySelector('#txSheet .sh'), txDone);
 $('pAvatar').onclick = document.querySelector('#sheet .pnm').onclick = () => openGallery(hdrP);
 // my own profile, the way other people see it (with the photos as they are in the form right now)
 // the account button (top right) shows my own profile the way other people see it (owner, 2026-12-08)
@@ -4312,7 +4334,7 @@ async function pfSaveNow() {
   if (pfFirst && !$('pfAge18').checked) { $('pfErr').textContent = 'Please confirm that you are 18 or older.'; return; }
   if (pfFirst && !$('pfTerms').checked) { $('pfErr').textContent = 'Please accept the Terms of Service and Privacy Policy.'; return; }
   const data = { name, age, gender: pfGender, bio: $('pfBio').value.trim().slice(0, 160), city: c.city.slice(0, 60),
-    from: pfx.from === c.country ? '' : pfx.from.slice(0, 60), work: $('pfWork').value.trim().slice(0, 60), next: pfx.next.slice(0, 60), talk: $('pfTalk').value.trim().slice(0, 80),
+    from: pfx.from === c.country ? '' : pfx.from.slice(0, 60), work: $('pfWork').value.trim().slice(0, 60), next: '', talk: $('pfTalk').value.trim().slice(0, 80),
     langs: pfx.langs.slice(0, MAX_LANGS), ints: pfx.ints.slice(0, MAX_INTS), here: pfx.here.slice(0, MAX_HERE),
     country: c.country || '', lat: Math.round(c.lat * 100) / 100, lng: Math.round(c.lng * 100) / 100,
     photo: (fb.auth.currentUser && fb.auth.currentUser.photoURL) || '', pics: pfPics.slice(), lastSeen: fb.serverTimestamp(), updatedAt: fb.serverTimestamp() };

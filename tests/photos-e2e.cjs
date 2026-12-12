@@ -114,8 +114,8 @@ async function photoRoute(ctx) {
       await a.waitForFunction(() => document.querySelector('#pfPics .pic[data-i="0"] small') && document.querySelectorAll('#pfPics .pic.has img').length === 2, null, { timeout: 10000 }).catch(async e => { console.log(await a.evaluate(() => document.getElementById('pfPics').innerHTML.replace(/<svg.*?<\/svg>/g, ''))); throw e; });
       const pics3 = await a.evaluate(async () => { const fb = window.__fb; return (await fb.getDocFromServer(fb.doc(fb.db, 'users', fb.auth.currentUser.uid))).data().pics; });
       check(JSON.stringify(pics3) === JSON.stringify(now), 'the new order is saved in the profile'); }
-    // more about me (idea 5, 2026-12-12): work, languages, interests, here to, next place, talk about
-    await a.fill('#pfWork', 'Architect');
+    // more about me (idea 5, 2026-12-12): work, languages, interests, here to, talk about
+    await a.click('#pfWorkR'); await a.waitForSelector('#txSheet.open'); await a.fill('#txIn', 'Architect'); await a.click('#txOk'); await a.waitForFunction(() => document.getElementById('pfWorkV').textContent === 'Architect');
     await a.click('#profile [data-f="langs"]'); await a.waitForSelector('#pkSheet.open');
     await a.fill('#pkQ', 'alb'); await a.click('#pkL [data-k="sq"]'); await a.fill('#pkQ', ''); await a.click('#pkL [data-k="en"]'); await a.click('#pkL [data-k="de"]');
     check(await a.evaluate(() => document.getElementById('pkOk').textContent === 'DONE · 3 SELECTED'), 'languages: 3 selected');
@@ -126,10 +126,10 @@ async function photoRoute(ctx) {
     check(await a.evaluate(() => document.querySelectorAll('#pkL .pkc.on').length === 3), 'here to: no more than 3');
     await sleep(400); await a.screenshot({ path: path.join(os.tmpdir(), 'pf-here.png') });
     await a.click('#pkOk'); await sleep(350);
-    await a.click('#profile [data-f="next"]'); await a.fill('#pkQ', 'japa'); await a.click('#pkL [data-k="Japan"]'); await sleep(350);
-    check(await a.evaluate(() => !document.getElementById('pkSheet').classList.contains('open') && /Japan/.test(document.getElementById('pfNextV').textContent)), 'next place: one country, the sheet closes');
-    await a.fill('#pfTalk', 'Old movies and food from home');
-    check(await a.evaluate(() => /63 %/.test(document.getElementById('pfPctT').textContent)), 'profile completeness 5 of 8 (2 photos, no bio, not verified): ' + await a.evaluate(() => document.getElementById('pfPctT').textContent));
+    await a.click('[data-tx="talk"]'); await a.waitForSelector('#txSheet.open'); check(await a.evaluate(() => !document.getElementById('txIn').hidden && document.getElementById('txTa').hidden), 'talk about: one line box'); await a.fill('#txIn', 'Old movies and food from home'); await a.click('#txOk');
+    await a.click('[data-tx="bio"]'); await a.waitForSelector('#txSheet.open'); check(await a.evaluate(() => document.getElementById('txIn').hidden && !document.getElementById('txTa').hidden && document.getElementById('txH').textContent === 'About you'), 'about you: a bigger box in the sheet'); await a.click('#txOk'); await sleep(300);
+    check(await a.evaluate(() => document.getElementById('pfTalkP').textContent === 'Old movies and food from home' && document.getElementById('pfBioV').textContent === 'Add'), 'rows show the text or Add');
+    check(await a.evaluate(() => /57 %/.test(document.getElementById('pfPctT').textContent)), 'profile completeness 4 of 7 (2 photos, no bio, not verified): ' + await a.evaluate(() => document.getElementById('pfPctT').textContent));
     await a.screenshot({ path: process.argv[2] || path.join(os.tmpdir(), 'pf.png'), fullPage: true });
     await a.click('#pfClose'); await a.waitForSelector('#pfLeave.open');
     check(true, 'back with changes that are not saved asks first'); await a.click('#pfStay'); await sleep(300);
@@ -138,7 +138,7 @@ async function photoRoute(ctx) {
     await a.click('#galClose');
     await a.click('#pfSave'); await a.waitForFunction(() => !document.getElementById('profile').classList.contains('open'), null, { timeout: 15000 });
     const ext = await a.evaluate(async () => { const fb = window.__fb; const d = (await fb.getDocFromServer(fb.doc(fb.db, 'users', fb.auth.currentUser.uid))).data(); return [d.work, d.langs, d.ints, d.here, d.next, d.talk]; });
-    check(JSON.stringify(ext) === JSON.stringify(['Architect', ['sq', 'en', 'de'], ['travel', 'music', 'coffee'], ['friends', 'practice', 'cultures'], 'Japan', 'Old movies and food from home']), 'saved: ' + JSON.stringify(ext));
+    check(JSON.stringify(ext) === JSON.stringify(['Architect', ['sq', 'en', 'de'], ['travel', 'music', 'coffee'], ['friends', 'practice', 'cultures'], '', 'Old movies and food from home']), 'saved: ' + JSON.stringify(ext));
     // both fly, B lands at A and sees her photo
     await a.click('#flyBtn'); await sleep(700); await b.click('#flyBtn');
     await Promise.all([a, b].map(p => p.waitForSelector('#sheet.open', { timeout: 150000 })));
@@ -147,7 +147,7 @@ async function photoRoute(ctx) {
     await b.click('#pAvatar');
     await b.waitForFunction(() => document.querySelector('#gal.open #galImg img') && document.getElementById('galCnt').textContent.trim() === '1 of 2', null, { timeout: 20000 });
     check(true, 'gallery opens with 2 photos');
-    await b.waitForFunction(() => /Albanian · English · German/.test(document.getElementById('galLines').textContent) && /WANTS TO SEE/.test(document.getElementById('galLines').textContent) && document.querySelectorAll('#galLines .gints i').length === 3, null, { timeout: 15000 }).then(() => check(true, 'B sees what A speaks, her interests and where she wants to go'), () => check(false, 'B sees the new profile lines: ' + b.evaluate(() => document.getElementById('galLines').textContent)));
+    await b.waitForFunction(() => /Albanian · English · German/.test(document.getElementById('galLines').textContent) && !/WANTS TO SEE/.test(document.getElementById('galLines').textContent) && document.querySelectorAll('#galLines .gints i').length === 3, null, { timeout: 15000 }).then(() => check(true, 'B sees what A speaks, her interests and where she wants to go'), () => check(false, 'B sees the new profile lines: ' + b.evaluate(() => document.getElementById('galLines').textContent)));
     await sleep(600); await b.screenshot({ path: process.argv[3] || path.join(os.tmpdir(), 'gal.png') });
     await b.screenshot({ path: path.join(os.tmpdir(), 'gal-more.png') });
     await b.click('#galNext'); await sleep(500);

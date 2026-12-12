@@ -28,6 +28,7 @@ object About {
 
     /** what is saved in users/{uid} (the rules check the sizes) */
     fun data(a: Me, myCountry: String): Map<String, Any> = mapOf(
-        "from" to (if (a.from == myCountry) "" else a.from.take(60)), "work" to a.work.trim().take(60), "next" to a.next.take(60), "talk" to a.talk.trim().take(80),
+        "from" to (if (a.from == myCountry) "" else a.from.take(60)), "work" to a.work.trim().take(60), "next" to "",   // "Next place I want to see" was removed (owner, 2026-12-12): saving clears an old value
+        "talk" to a.talk.trim().take(80),
         "langs" to a.langs.take(MAX_LANGS), "ints" to a.ints.take(MAX_INTS), "here" to a.here.take(MAX_HERE))
 }
