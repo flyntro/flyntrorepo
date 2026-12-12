@@ -2999,8 +2999,16 @@ async function openBlocked() {
 $('bClose').onclick = () => $('bmodal').classList.remove('open');
 $('bmodal').addEventListener('click', e => { if (e.target === $('bmodal')) $('bmodal').classList.remove('open'); });
 /* ---------- full screen: hides the system bars (status bar + navigation bar) of the phone ---------- */
-// no full screen mode any more (owner, 2026-12-12): leave it if an old version had switched it on
-try { if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) {}
+// the installed web app is always full screen, no button or setting (owner, 2026-12-12, web only): the manifest asks for it,
+// and a tap switches it back on whenever the browser left it (it only allows that after a tap)
+{
+  const inApp = () => matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone;
+  const fsOn = () => !!(document.fullscreenElement || document.webkitFullscreenElement) || matchMedia('(display-mode: fullscreen)').matches;
+  document.addEventListener('pointerup', () => {
+    if (!inApp() || fsOn()) return; const el = document.documentElement;
+    try { const p = el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : el.webkitRequestFullscreen && el.webkitRequestFullscreen(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+  }, true);
+}
 // open the globe only when everything is in place: land texture, borders, the exact time (so day and night are right) and two drawn frames
 const clockWait = Promise.race([clockReady.catch(() => {}), new Promise(res => setTimeout(res, 2000))]);
 const locWait = Promise.race([Promise.resolve().then(() => locEarly).catch(() => {}), new Promise(res => setTimeout(res, 6000))]);   // (locEarly is defined further down, so it is read a moment later)
