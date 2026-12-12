@@ -24,7 +24,7 @@
 </script>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261212112725';
+window.APP_VERSION='20261212131303';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -1159,8 +1159,7 @@ function openGallery(p) {
   $('galName').style.fontSize = Math.round(Math.max(38, Math.min(76, 330 / (L * 0.66)))) + 'px';
   // under the name: small labels over the values, so "30" reads as the age (owner chose idea 6, 2026-12-12)
   const st = (l, v, cls) => v ? '<div' + (cls ? ' class="' + cls + '"' : '') + '><i>' + l + '</i><b>' + v + '</b></div>' : '';
-  $('galName').innerHTML = esc(n) + '<span class="gstats">' + st('AGE', esc(String(p.age || ''))) + st('LIVES IN', esc(p.country || ''))
-    + (galMine(p) ? '' : st('STATUS', isOnline(p) ? 'Online' : 'Offline', isOnline(p) ? 'on' : '')) + '</span>';
+  $('galName').innerHTML = esc(n) + '<span class="gstats">' + st('AGE', esc(String(p.age || ''))) + st('LIVES IN', esc(p.country || '')) + '</span>';   // no online status here (owner, 2026-12-12)
   $('galBio').textContent = p.bio || ''; $('galBio').hidden = !p.bio;
   const fo = isFounder(p); $('galVf').hidden = !p.vf && !fo; $('galVf').classList.toggle('fo', fo); $('galVf').dataset.tk = fo ? 'f' : 'v'; $('galVf').dataset.n = p.name || ''; if (p.vf || fo) $('galVf').innerHTML = (fo ? gTick() + 'Founder' : vTick() + 'Verified');   // bottom left, next to "1 of 4" (owner, 2026-12-11)
   galPaintActs(); galLines();

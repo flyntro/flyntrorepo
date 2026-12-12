@@ -671,8 +671,16 @@ fun Gallery(m: AppModel) {
             val n = p.name.trim(); val fs = (330f / (n.length.coerceAtLeast(1) * 0.66f)).coerceIn(38f, 76f)
             Text(n.uppercase(), modifier = Modifier.padding(horizontal = 18.dp),
                 style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = fs.sp, lineHeight = (fs * 0.92f).sp, letterSpacing = (-2).sp, color = Color(0xFFF4F8FC)))
-            val sub = listOfNotNull(p.age.toString(), p.country.uppercase().ifEmpty { null }, if (mine) null else if (m.isOnline(p)) "ONLINE" else "OFFLINE")
-            Text(sub.joinToString(" · "), modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 12.dp), style = Ui.sans(13.sp, 600, Color(0xFF5FE3FF)).copy(letterSpacing = 4.sp))
+            // under the name: small labels over the values, so "30" reads as the age (owner chose idea 6, 2026-12-12; no online status here)
+            Row(Modifier.padding(start = 18.dp, end = 18.dp, top = 14.dp), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+                listOf("AGE" to (if (p.age > 0) p.age.toString() else ""), "LIVES IN" to p.country).filter { it.second.isNotEmpty() }.forEach { (l, v) ->
+                    Column {
+                        Text(l, style = Ui.sans(10.sp, 600, Color(0xFF8AA3BF)).copy(letterSpacing = 2.sp))
+                        Text(v, maxLines = 1, modifier = Modifier.padding(top = 3.dp), style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 22.sp, lineHeight = 25.sp, color = Color(0xFFF4F8FC),
+                            shadow = androidx.compose.ui.graphics.Shadow(Color(0xAA000000), Offset(0f, 1f), 10f)))
+                    }
+                }
+            }
         }
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(0.46f).wrapContentHeight(Alignment.Bottom, unbounded = false).verticalScroll(rememberScrollState(), reverseScrolling = false).navigationBarsPadding().padding(start = 18.dp, end = 18.dp, bottom = 20.dp)) {
             // bottom left: the blue tick + "Verified" (owner, 2026-12-11); bottom right: "1 of 4"
