@@ -464,7 +464,9 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .overlay.login #introP{margin-top:6px;color:#b5c6d8;font-size:14px;text-shadow:0 1px 6px #000}
 .overlay.login .auth{margin-top:auto;padding-top:min(30vh,240px);gap:12px}
 .overlay.login .legal{margin-top:14px}
-html.small .hud-top,html.small .status,html.small .dock,html.small .sheet,html.small .panel,html.small .lsheet,html.small .rmodal,html.small .toast,html.small .gal,html.small .gview,html.small .sview,html.small #locGate,html.small #mailGate,html.small #devGate,html.small #banGate{zoom:.88}
+/* Small text: the bars are zoomed whole; full pages and sheets keep their full size (their vh/% sizes) and only their content is zoomed */
+html.small .hud-top,html.small .status,html.small .dock,html.small .toast{zoom:.88}
+html.small .sheet>*,html.small .panel>*,html.small .lsheet>*,html.small .rmodal>*,html.small .gal>*,html.small .gview>*,html.small .sview>*,html.small #locGate>*,html.small #mailGate>*,html.small #devGate>*,html.small #banGate>*{zoom:.88}
 .overlay.login.kb #aGoogle,.overlay.login.kb .aswitch,.overlay.login.kb .legal{display:none}
 .uf{display:flex;align-items:center;gap:11px;border-bottom:1px solid #2c4566;transition:border-color .2s;cursor:text}.uf:focus-within{border-color:var(--acc)}
 .uf .ic{width:18px;height:18px;color:#5d7590;flex:none}.uf:focus-within .ic{color:var(--acc)}
@@ -2764,6 +2766,17 @@ function enterApp() {
 }
 /* ---------- Settings (owner chose idea 5 "glass", 2026-12-08): my profile on top, quick switches, then every setting ---------- */
 // Text size (owner, 2026-12-12): Normal = the usual web size, Small = the size of the Android app; the pages, sheets and bars get a CSS zoom
+// the phone's status bar takes the colour of whatever is at the top of the screen (globe, Chats, Settings, chat…), owner 2026-12-12
+const themeMeta = document.querySelector('meta[name=theme-color]');
+function themeSync() {
+  let el = document.elementFromPoint(innerWidth / 2, 1), c = '';
+  for (; el && el !== document.documentElement; el = el.parentElement) {
+    const b = getComputedStyle(el).backgroundColor, m = b.match(/[\d.]+/g);
+    if (m && (m.length < 4 || +m[3] > .85)) { c = b; break; }
+  }
+  c = c || '#030810'; if (themeMeta && themeMeta.content !== c) themeMeta.content = c;
+}
+setInterval(() => { if (!document.hidden) themeSync(); }, 300); themeSync();   // cheap: one elementFromPoint, no work while hidden
 function textSize() { document.documentElement.classList.toggle('small', !!LS.get('flyntro_small', false)); }
 textSize();
 const PREF = {   // settings kept on this device
