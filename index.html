@@ -426,6 +426,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 #adminPanel,#admUser{inset:0;width:100%;max-height:none;height:100%;border-radius:0;border:0;padding:calc(16px + env(safe-area-inset-top)) max(16px,calc(50% - 260px)) calc(20px + env(safe-area-inset-bottom));transform:none;opacity:0;visibility:hidden;transition:opacity .22s,visibility 0s .22s;background:radial-gradient(80% 40% at 0% 0%,#3a1630 0%,#06101d 60%) #06101d;z-index:13}
 #admUser{z-index:14}#adminPanel.open,#admUser.open{opacity:1;visibility:visible;transition:opacity .22s}
 #adminPanel h3,#admUser h3{justify-content:flex-start;gap:12px;font:700 24px Manrope,"Space Grotesk",sans-serif;margin-bottom:16px}#adminPanel h3 .x,#admUser h3 .x{margin-left:0;width:42px;height:42px;flex-basis:42px;background:#142134}
+.adac{margin:2px 0 10px;padding:8px 12px;border-radius:12px;font:600 12px/1.4 'DM Sans',sans-serif;color:#7ff0b0;background:#7ff0b014;border:1px solid #7ff0b033;word-break:break-word}.adac.bad{color:#ff9a9a;background:#ff5a5a14;border-color:#ff5a5a44}
 .adbadge{font:700 10px "DM Sans",sans-serif;letter-spacing:1.5px;padding:4px 9px;border-radius:99px;background:#ff4d6d22;color:#ff8aa0;border:1px solid #ff4d6d55}
 .adstats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
 .adstats div{border-radius:14px;background:#ffffff08;border:1px solid #ffffff10;padding:10px 4px;text-align:center;min-width:0}.adstats b{display:block;font:800 19px Manrope,sans-serif}.adstats small{font-size:10.5px;color:#8aa0b8}
@@ -842,12 +843,13 @@ async function hashPw(pw, saltHex) {
   return toHex(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: 150000, hash: 'SHA-256' }, key, 256));
 }
 let fb = null;   // lazy Firebase handle
+let acDiag = null;   // App Check handle, only for the admin's diagnostic line
 async function fbInit() {
   if (fb || !FIREBASE_CONFIG) return fb;
   const V = '10.12.2', base = 'https://www.gstatic.com/firebasejs/' + V + '/';
   const [{ initializeApp }, A, F] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')]);
   const app = initializeApp(FIREBASE_CONFIG);
-  if (APP_CHECK_KEY) { try { const AC = await import(base + 'firebase-app-check.js'); AC.initializeAppCheck(app, { provider: new AC.ReCaptchaEnterpriseProvider(APP_CHECK_KEY), isTokenAutoRefreshEnabled: true }); } catch (e) { console.warn('app check', e); } }
+  if (APP_CHECK_KEY) { try { const AC = await import(base + 'firebase-app-check.js'); acDiag = { ac: AC.initializeAppCheck(app, { provider: new AC.ReCaptchaEnterpriseProvider(APP_CHECK_KEY), isTokenAutoRefreshEnabled: true }), get: AC.getToken }; } catch (e) { console.warn('app check', e); } }
   let db; try { db = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) }); } catch (e) { db = F.getFirestore(app); }   // on-device cache: reopening the app only reads what changed
   fb = Object.assign({ auth: A.getAuth(app), db }, A, F); return fb;
 }
@@ -3606,10 +3608,18 @@ async function openAdmin() {
   $('adminPanel').classList.add('open');
   const B = $('adBody');
   B.innerHTML = '<div class="adstats"><div><b id="asU">…</b><small>People</small></div><div><b id="asQ">…</b><small>Searching</small></div><div><b id="asR">…</b><small>Open reports</small></div><div><b id="asB">…</b><small>Closed</small></div></div>'
+    + '<div class="adac" id="adAC">App Check: checking…</div>'
     + '<div class="adtabs" id="adTabs">' + [['reports', 'Reports'], ['verify', 'Verify'], ['people', 'People'], ['warned', 'Warned'], ['closed', 'Closed'], ['feedback', 'Feedback'], ['log', 'History']].map(([k, l]) => '<button type="button" data-t="' + k + '"' + (k === adm.tab ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div><div id="adList"></div>';
   B.querySelectorAll('#adTabs button').forEach(b => b.onclick = () => { adm.tab = b.dataset.t; B.querySelectorAll('#adTabs button').forEach(x => x.classList.toggle('on', x === b)); admTab(); });
-  admStats(); adm.reps = []; adm.repEnd = null; adm.repMore = true; adm.prof.clear();
+  admAppCheck(); admStats(); adm.reps = []; adm.repEnd = null; adm.repMore = true; adm.prof.clear();
   admTab();
+}
+// App Check diagnostic (admin only): does this device get a real App Check token, or which error?
+async function admAppCheck() {
+  const el = () => $('adAC'), put = (ok, t) => { const e = el(); if (e) { e.textContent = 'App Check (web): ' + t; e.classList.toggle('bad', !ok); } };
+  if (!acDiag) return put(false, 'not started on this device');
+  try { const r = await acDiag.get(acDiag.ac, false); const t = r && r.token || ''; if (r && r.error) return put(false, 'error: ' + (r.error.code || r.error.message || r.error)); if (!t) return put(false, 'no token'); let exp = ''; try { exp = ' · valid until ' + new Date(JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).exp * 1000).toLocaleString(); } catch (e) {} put(true, 'OK, real token' + exp); }
+  catch (e) { put(false, 'error: ' + ((e && (e.code || e.message)) || e)); }
 }
 async function admStats() {
   const f = fb, cnt = q => f.getCountFromServer(q).then(s => s.data().count).catch(e => { console.warn('count', e); return '–'; });

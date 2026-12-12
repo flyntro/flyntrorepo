@@ -113,7 +113,7 @@ internal fun AdmRowView(p: com.flyntro.app.data.Person?, title: String, sub: Str
 }
 /** the four numbers and the tabs on top of the Admin page */
 @Composable
-internal fun AdmTop(stats: List<String>, tab: String, onTab: (String) -> Unit) {
+internal fun AdmTop(stats: List<String>, tab: String, appCheck: Pair<Boolean, String>?, onTab: (String) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf("People", "Searching", "Open reports", "Closed").forEachIndexed { i, l ->
             Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(Color(0x08FFFFFF)).border(1.dp, Color(0x10FFFFFF), RoundedCornerShape(14.dp)).padding(vertical = 10.dp, horizontal = 4.dp),
@@ -123,6 +123,10 @@ internal fun AdmTop(stats: List<String>, tab: String, onTab: (String) -> Unit) {
             }
         }
     }
+    // App Check diagnostic: green = this phone gets a real token, red = the error (Play Integrity code)
+    val ok = appCheck?.first ?: true; val acc = if (ok) Color(0xFF7FF0B0) else Color(0xFFFF9A9A)
+    Text("App Check (Android): " + (appCheck?.second ?: "checking…"), style = Ui.sans(12.sp, 600, acc),
+        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(RoundedCornerShape(12.dp)).background(acc.copy(alpha = .08f)).border(1.dp, acc.copy(alpha = .25f), RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 8.dp))
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         listOf("reports" to "Reports", "verify" to "Verify", "people" to "People", "warned" to "Warned", "closed" to "Closed", "feedback" to "Feedback", "log" to "History").forEach { (k, l) ->
             val on = tab == k
@@ -136,7 +140,7 @@ internal fun AdmTop(stats: List<String>, tab: String, onTab: (String) -> Unit) {
 fun BoxScope.AdminPanel(m: AppModel) {
     val a = m.admin
     AdmPage(a.open, "Admin", true, { a.open = false }) {
-        AdmTop(a.stats, a.tab) { a.pickTab(it) }
+        AdmTop(a.stats, a.tab, a.appCheck) { a.pickTab(it) }
         if (a.tab == "reports") Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
             Text("Show handled and reported once", style = Ui.sans(12.5.sp, 400, soft)); Spacer(Modifier.width(8.dp))
             Box(Modifier.tap { a.toggleDone() }) { SSwitch(a.showDone) }

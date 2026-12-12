@@ -121,6 +121,7 @@ class Admin(val m: AppModel) {
     var open by mutableStateOf(false)
     var tab by mutableStateOf("reports")
     var stats by mutableStateOf(listOf("…", "…", "…", "…"))
+    var appCheck by mutableStateOf<Pair<Boolean, String>?>(null)   // diagnostic line: (ok, text)
     val rows = mutableStateListOf<ARow>()
     var listMsg by mutableStateOf("")
     var showDone by mutableStateOf(false)
@@ -136,7 +137,21 @@ class Admin(val m: AppModel) {
     fun openPage() {
         if (!isMe) return
         open = true; profs.clear(); loading.clear(); reps.clear(); repEnd = null; repMore = true
-        loadStats(); loadTab()
+        loadStats(); loadTab(); checkAppCheck()
+    }
+    /** does this phone get a real App Check token from Play Integrity, or which error? (admin only, to find "invalid" requests) */
+    private fun checkAppCheck() {
+        appCheck = null
+        m.scope.launch {
+            appCheck = if (BuildConfig.DEBUG) false to "debug build: App Check is not installed"
+            else try {
+                val t = com.google.firebase.appcheck.FirebaseAppCheck.getInstance().getAppCheckToken(false).await()
+                if (t.token.isEmpty()) false to "no token"
+                else true to "OK, real token · valid until " + java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT).format(java.util.Date(t.expireTimeMillis))
+            } catch (e: CancellationException) { throw e } catch (e: Exception) {
+                false to "error: " + (e.javaClass.simpleName + ": " + (e.message ?: "")).take(300)
+            }
+        }
     }
     fun pickTab(t: String) { tab = t; loadTab() }
     fun profOf(uid: String): Prof? {
