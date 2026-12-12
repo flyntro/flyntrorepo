@@ -16,35 +16,39 @@
 <style>
 :root{--bg:#030810;--text:#eaf4ff;--soft:#bcd2e4;--muted:#7f93a8;--line:#ffffff1c;--acc:#33d6ff;--acc2:#4c8dff}
 *{box-sizing:border-box}
+/* one fluid size unit: everything is in rem, and the root size follows the screen (from about 1280 px wide up to 4K) */
+html{font-size:clamp(14px,min(calc(2px + .78vw),2.1vh),36px)}
 html,body{margin:0;height:100%}
-body{background:var(--bg);color:var(--text);font:400 16px/1.55 "DM Sans",system-ui,sans-serif;overflow-x:hidden;-webkit-font-smoothing:antialiased}
-.sky{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(1200px 700px at 78% 40%,#0b2a52 0%,#061529 45%,#030810 75%)}
+body{background:var(--bg);color:var(--text);font:400 1rem/1.55 "DM Sans",system-ui,sans-serif;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+.sky{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(70vw 70vh at 74% 50%,#0b2a52 0%,#061529 45%,#030810 78%)}
 #earth,#fly{position:fixed;inset:0;z-index:0;pointer-events:none;width:100%;height:100%;opacity:0;transition:opacity 1.2s}#earth.on,#earth.on+#fly{opacity:1}
-main{position:relative;z-index:1;min-height:100%;display:flex;flex-direction:column;justify-content:center;padding:56px 7vw 40px;max-width:760px}
-.wm svg{display:block;width:230px;height:49px}
-h1{font:700 clamp(30px,3.6vw,56px)/1.08 "Space Grotesk",sans-serif;letter-spacing:-.02em;margin:38px 0 18px}
+.wrap{position:relative;z-index:1;min-height:100%;display:flex;flex-direction:column;padding-left:max(6vw,calc((100vw - 120rem) / 2 + 4rem))}
+main{flex:1;display:flex;flex-direction:column;justify-content:center;padding:2.6rem 0 1.6rem;width:min(40rem,46vw)}
+.wm svg{display:block;width:13rem;height:2.8rem}
+h1{font:700 3.6rem/1.04 "Space Grotesk",sans-serif;letter-spacing:-.02em;margin:2rem 0 1.1rem}
 h1 em,h1 span{display:block;white-space:nowrap;font-style:normal}
 h1 span{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
-.lead{font-size:18px;color:var(--soft);max-width:500px;margin:0 0 30px}
-.get{display:flex;align-items:center;gap:26px;flex-wrap:wrap}
-.badge img{display:block;height:92px;width:auto;margin:-14px}
-.badge{display:inline-block;border-radius:12px;transition:transform .15s,filter .15s}.badge:hover{transform:translateY(-2px);filter:brightness(1.1)}
-.qr{display:flex;align-items:center;gap:14px;padding:12px 16px 12px 12px;border:1px solid var(--line);border-radius:16px;background:#ffffff08}
-.qr svg{width:92px;height:92px;border-radius:8px;display:block}
-.qr p{margin:0;font-size:13px;color:var(--soft);max-width:150px;line-height:1.45}.qr b{color:var(--text)}
-.pts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:42px 0 0;max-width:640px}
-.pt{padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:#ffffff06}
-.pt b{display:block;font:700 15px "Space Grotesk",sans-serif;margin-bottom:4px}.pt span{font-size:13px;color:var(--muted);line-height:1.45;display:block}
-.note{margin-top:34px;font-size:13px;color:var(--muted)}
-footer{position:relative;z-index:1;padding:0 7vw 26px;font-size:13px;color:var(--muted);display:flex;gap:18px;flex-wrap:wrap}
+.lead{font-size:1.12rem;color:var(--soft);max-width:34rem;margin:0 0 2rem}
+.get{display:flex;align-items:center;gap:1.6rem;flex-wrap:nowrap}
+.badge img{display:block;height:5.4rem;width:auto;margin:-.85rem}
+.badge{display:inline-block;flex:none;border-radius:.75rem;transition:transform .15s,filter .15s}.badge:hover{transform:translateY(-2px);filter:brightness(1.1)}
+.qr{display:flex;align-items:center;gap:.9rem;padding:.75rem 1rem .75rem .75rem;border:1px solid var(--line);border-radius:1rem;background:#ffffff08}
+.qr svg{width:5.4rem;height:5.4rem;border-radius:.5rem;display:block;flex:none}
+.qr p{margin:0;font-size:.82rem;color:var(--soft);max-width:9.5rem;line-height:1.45}.qr b{color:var(--text)}
+.pts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.9rem;margin:2.2rem 0 0;max-width:40rem}
+.pt{padding:.9rem 1rem;border:1px solid var(--line);border-radius:.9rem;background:#ffffff06}
+.pt b{display:block;font:700 .95rem "Space Grotesk",sans-serif;margin-bottom:.25rem}.pt span{font-size:.82rem;color:var(--muted);line-height:1.45;display:block}
+.note{margin:1.6rem 0 0;font-size:.82rem;color:var(--muted);max-width:36rem}
+footer{padding:0 0 1.6rem;font-size:.82rem;color:var(--muted);display:flex;gap:1.1rem;flex-wrap:wrap}
 footer a{color:#9fd8ff;text-decoration:none}footer a:hover{text-decoration:underline}
-@media (max-width:900px){#earth.on,#earth.on+#fly{opacity:.35}.pts{grid-template-columns:1fr}}
+@media (max-width:900px){#earth.on,#earth.on+#fly{opacity:.35}main{width:auto;padding-right:6vw}.pts{grid-template-columns:1fr}.get{flex-wrap:wrap}}
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="lgF" x1="20" y1="20" x2="80" y2="80" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#5ff0ff"/><stop offset=".5" stop-color="#3a8bff"/><stop offset="1" stop-color="#5b4bff"/></linearGradient><radialGradient id="lgH" cx="56" cy="50" r="38" gradientUnits="userSpaceOnUse"><stop offset=".7" stop-color="#3a8bff" stop-opacity=".45"/><stop offset="1" stop-color="#3a8bff" stop-opacity="0"/></radialGradient><g id="wmP"><g transform="translate(-588 -2820) scale(42)"><circle cx="56" cy="50" r="38" fill="url(#lgH)"/><circle cx="50" cy="50" r="30" fill="#0a1a38"/><path d="M50 20A30 30 0 0 1 50 80A22 30 0 0 0 50 20Z" fill="url(#lgF)"/><circle cx="50" cy="50" r="30" fill="none" stroke="#5ff0ff" stroke-opacity=".33" stroke-width="1"/><path d="M28 62Q44 54 61 41" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-opacity=".55"/><path d="M71.60 33.22C71.97 33.76 71.25 34.56 70.17 35.28L67.80 36.88L68.20 43.05L67.12 43.77L65.43 38.48L62.63 40.37L62.50 42.50L61.63 43.08L60.72 40.56L58.73 38.77L59.59 38.19L61.61 38.86L64.41 36.97L60.14 33.43L61.22 32.70L66.78 35.37L69.16 33.77C70.23 33.05 71.24 32.68 71.60 33.22Z" fill="#fff"/></g><path transform="translate(3544 0)" d="M140 0V-1440H1020V-1168H412V-856H900V-584H412V0ZM1520 0V-1440H1792V-254H2412V0ZM3234 0V-586L2742 -1440H3060L3372 -898L3684 -1440H4002L3510 -586V0ZM4442 0V-1440H4718L5344 -480V-1440H5620V0H5344L4718 -960V0ZM6534 0V-1186H6080V-1440H7260V-1186H6806V0ZM7720 0V-1440H8328Q8349 -1440 8384.5 -1438.5Q8420 -1437 8448 -1432Q8577 -1412 8659.5 -1347Q8742 -1282 8781 -1183.5Q8820 -1085 8820 -964Q8820 -783 8730 -654.5Q8640 -526 8448 -496L8328 -488H7992V0ZM8532 0 8248 -586 8528 -640 8840 0ZM7992 -742H8316Q8337 -742 8362 -744Q8387 -746 8408 -752Q8463 -767 8493 -802.5Q8523 -838 8534.5 -881.5Q8546 -925 8546 -964Q8546 -1003 8534.5 -1046.5Q8523 -1090 8493 -1125.5Q8463 -1161 8408 -1176Q8387 -1182 8362 -1184Q8337 -1186 8316 -1186H7992ZM9978 30Q9762 30 9605.5 -64Q9449 -158 9364.5 -327Q9280 -496 9280 -720Q9280 -944 9364.5 -1113Q9449 -1282 9605.5 -1376Q9762 -1470 9978 -1470Q10194 -1470 10350.5 -1376Q10507 -1282 10591.5 -1113Q10676 -944 10676 -720Q10676 -496 10591.5 -327Q10507 -158 10350.5 -64Q10194 30 9978 30ZM9978 -226Q10115 -224 10206 -285Q10297 -346 10342.5 -458Q10388 -570 10388 -720Q10388 -870 10342.5 -980Q10297 -1090 10206 -1151Q10115 -1212 9978 -1214Q9841 -1216 9750 -1155Q9659 -1094 9613.5 -982Q9568 -870 9568 -720Q9568 -570 9613.5 -460Q9659 -350 9750 -289Q9841 -228 9978 -226Z" fill="#fff"/></g></defs></svg>
 <div class="sky"></div><canvas id="earth" aria-hidden="true"></canvas><canvas id="fly" aria-hidden="true"></canvas>
-<main>
+<div class="wrap">
+<main id="main">
   <div class="wm" role="img" aria-label="Flyntro"><svg viewBox="0 -2232 14280 3024" aria-hidden="true"><use href="#wmP"/></svg></div>
   <h1><em>Meet people</em><span>worldwide.</span></h1>
   <p class="lead">Tap FLY and your jet takes off over a real 3D globe with real day and night, then lands in the city of a person from another country who is searching at the same moment. Say hello, make friends, practice languages and learn about other cultures.</p>
@@ -60,6 +64,7 @@ footer a{color:#9fd8ff;text-decoration:none}footer a:hover{text-decoration:under
   <p class="note">Flyntro is made for phones. On a computer, use your phone: get the Android app on Google Play, or open flyntro.com in your phone's browser.</p>
 </main>
 <footer><span>© 2026 Flyntro</span><a href="terms">Terms of Service</a><a href="privacy">Privacy Policy</a><a href="delete-account">Delete account</a><a href="mailto:mendurb@gmail.com">Contact</a></footer>
+</div>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
 <script type="module">
 /* a real 3D Earth (same look as the login screen: dark ocean, country lines, gold city lights) lit by the sun from the upper left,
@@ -141,13 +146,14 @@ for (let i = 0; i < NC; i++) {
   cOn[i] = Math.random() < 0.5 ? 1 : 0; cA[i] = cOn[i]; cSz[i] = 3.4 + Math.random() * 2.4;
 }
 const cGeo = new THREE.BufferGeometry(); cGeo.setAttribute('position', new THREE.BufferAttribute(cPos, 3)); cGeo.setAttribute('a', new THREE.BufferAttribute(cA, 1)); cGeo.setAttribute('sz', new THREE.BufferAttribute(cSz, 1));
-spin.add(new THREE.Points(cGeo, new THREE.ShaderMaterial({ uniforms: { sun: { value: SUN }, px: { value: Math.min(2, devicePixelRatio || 1) } }, transparent: true, depthWrite: false,
+const cityMat = new THREE.ShaderMaterial({ uniforms: { sun: { value: SUN }, px: { value: Math.min(2, devicePixelRatio || 1) } }, transparent: true, depthWrite: false,
   blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor,
   vertexShader: `attribute float a; attribute float sz; uniform vec3 sun; uniform float px; varying float vA;
     void main() { vec3 n = normalize(mat3(modelMatrix) * position); vA = a * (1.0 - smoothstep(-0.15, 0.12, dot(n, sun)));
       gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_PointSize = sz * px; }`,
   fragmentShader: `varying float vA; void main() { float r = length(gl_PointCoord - 0.5) * 2.0; float k = smoothstep(1.0, 0.0, r); if (vA * k < 0.01) discard;
-    vec3 c = vec3(1.0, 0.8, 0.42) * k * k * vA * 1.4; gl_FragColor = vec4(c, max(c.r, max(c.g, c.b))); }` })));
+    vec3 c = vec3(1.0, 0.8, 0.42) * k * k * vA * 1.4; gl_FragColor = vec4(c, max(c.r, max(c.g, c.b))); }` });
+spin.add(new THREE.Points(cGeo, cityMat));
 const pick = want => { const ids = []; for (let i = 0; i < NC; i++) if (cOn[i] === want) ids.push(i); return ids.length ? ids[Math.floor(Math.random() * ids.length)] : -1; };
 let cNext = 8;
 const cityTick = (s, dt) => {
@@ -188,7 +194,7 @@ const orbit = (th, o) => o.copy(OA).multiplyScalar(Math.cos(th)).addScaledVector
 const fly = document.getElementById('fly'), fg = fly.getContext('2d');
 const JET = new Path2D('M0 -12C1.3 -12 1.7 -10 1.7 -8L1.7 -2.6L11.5 3.6L11.5 5.6L1.7 2.6L1.5 8.4L4.6 10.8L4.6 12.2L0 11.2L-4.6 12.2L-4.6 10.8L-1.5 8.4L-1.7 2.6L-11.5 5.6L-11.5 3.6L-1.7 -2.6L-1.7 -8C-1.7 -10 -1.3 -12 0 -12Z');
 const wv = new THREE.Vector3(), cam = new THREE.Vector3(), ctr = new THREE.Vector3();
-let W = 0, H = 0, dprF = 1;
+let W = 0, H = 0, dprF = 1, U = 1;   // U: the page's size unit (rem / 16), so the jet, the line and the lights grow on big screens
 // screen point of an orbit position, and whether the Earth hides it
 function screen(o, out) {
   wv.copy(o).multiplyScalar(ORBIT_R).applyMatrix4(earthGrp.matrixWorld);
@@ -200,10 +206,13 @@ function screen(o, out) {
 }
 
 const size = () => {
-  W = innerWidth; H = innerHeight; dprF = Math.min(2, devicePixelRatio || 1); fly.width = W * dprF; fly.height = H * dprF; renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1)); renderer.setSize(W, H, false);
+  W = innerWidth; H = innerHeight; U = (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16; cityMat.uniforms.px.value = Math.min(2, devicePixelRatio || 1) * U; dprF = Math.min(2, devicePixelRatio || 1); fly.width = W * dprF; fly.height = H * dprF; renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1)); renderer.setSize(W, H, false);
   camera.aspect = W / H; camera.updateProjectionMatrix();
   const h = camera.position.z * Math.tan(camera.fov / 2 * D), ppu = H / 2 / h;   // pixels per world unit at the Earth's distance
-  const R = Math.max(150, Math.min(H * .36, W * .19)), cx = W - R * 1.25 - Math.max(40, W * .06);
+  // the Earth fills the space right of the text: as big as the height allows; on narrow screens it may go past the right edge
+  const mr = document.getElementById('main').getBoundingClientRect().right, gap = Math.max(30, W * .03);
+  const R = Math.max(150, Math.min(H * .4, (W - mr) * .42 + H * .08)), room = W - mr - gap;
+  const cx = Math.max(mr + gap + R * 1.15, mr + gap + room / 2);
   earthGrp.scale.setScalar(R / ppu); earthGrp.position.set((cx - W / 2) / ppu, 0, 0);
 };
 size(); addEventListener('resize', size);
@@ -224,12 +233,12 @@ const frame = t => {
   for (let i = 0; i <= N; i++) pts.push(screen(orbit(th - 0.018 - i * 0.011, q), { x: 0, y: 0, hid: false }));
   const head = pts[0], tail = pts[N], tg = fg.createLinearGradient(head.x, head.y, tail.x, tail.y);
   tg.addColorStop(0, 'rgba(230,244,255,0.9)'); tg.addColorStop(0.55, 'rgba(200,230,255,0.35)'); tg.addColorStop(1, 'rgba(200,230,255,0)');
-  fg.strokeStyle = tg; fg.lineWidth = 2.2; fg.lineCap = 'round'; fg.lineJoin = 'round'; fg.beginPath();
+  fg.strokeStyle = tg; fg.lineWidth = 2.2 * U; fg.lineCap = 'round'; fg.lineJoin = 'round'; fg.beginPath();
   let on = false; for (const c of pts) { if (c.hid) { on = false; continue; } on ? fg.lineTo(c.x, c.y) : fg.moveTo(c.x, c.y); on = true; }
   fg.stroke();
   const j = screen(orbit(th, p), { x: 0, y: 0, hid: false }), j2 = screen(orbit(th + 0.01, f), { x: 0, y: 0, hid: false });
   if (!j.hid) {
-    const ang = Math.atan2(j2.y - j.y, j2.x - j.x) + Math.PI / 2, k = Math.max(0.9, Math.min(1.3, earthGrp.scale.x * 0.5));
+    const ang = Math.atan2(j2.y - j.y, j2.x - j.x) + Math.PI / 2, k = 1.05 * U;
     fg.save(); fg.translate(j.x, j.y); fg.rotate(ang); fg.scale(k, k);
     fg.shadowColor = '#5fe3ff'; fg.shadowBlur = 10; fg.fillStyle = '#ffffff'; fg.fill(JET); fg.restore();
   }
