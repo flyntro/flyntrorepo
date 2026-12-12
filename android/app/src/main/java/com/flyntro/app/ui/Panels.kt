@@ -568,68 +568,6 @@ fun BlockedModal(m: AppModel) {
 fun PLabel(t: String) = Text(t.uppercase(), style = Ui.sans(11.sp, 400, Ui.muted, 1.sp))
 
 @Composable
-fun BoxScope.ProfilePanel(m: AppModel) {
-    val d = m.meState.value ?: emptyMap()
-    // a new profile: only the first name from the sign-in name (Google gives the full name; other people see this field)
-    var name by remember(m.profileOpen) { mutableStateOf((d["name"] as? String) ?: (m.auth.currentUser?.displayName ?: "").trim().split(Regex("\\s+")).first().take(40)) }
-    var age by remember(m.profileOpen) { mutableStateOf((d["age"] as? Number)?.toInt()?.toString() ?: "") }
-    var gender by remember(m.profileOpen) { mutableStateOf((d["gender"] as? String) ?: "") }
-    var bio by remember(m.profileOpen) { mutableStateOf((d["bio"] as? String) ?: "") }
-    var a18 by remember(m.profileOpen) { mutableStateOf(false) }; var terms by remember(m.profileOpen) { mutableStateOf(false) }
-    var err by remember(m.profileOpen) { mutableStateOf("") }; var busy by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-    Panel(m.profileOpen, if (m.profileFirst) "Create your profile" else "Your profile", if (m.profileFirst) null else ({ m.profileOpen = false }), 0.88f, full = true) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            PLabel("Photos (up to 4, optional)")
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                val mainSlot = m.myPics.indexOfFirst { it > 0 }
-                for (i in 0 until 4) {
-                    val v = m.myPics[i]
-                    Box(Modifier.weight(1f).aspectRatio(0.75f).clip(RoundedCornerShape(12.dp)).background(Color(0x0AFFFFFF))
-                        .border(1.dp, if (v > 0) Color(0x26FFFFFF) else Color(0x40FFFFFF), RoundedCornerShape(12.dp)).tap { m.pickPic(i) }, contentAlignment = Alignment.Center) {
-                        if (v > 0) {
-                            PicImage(m.uid ?: "", i, v, Modifier.matchParentSize())
-                            Box(Modifier.align(Alignment.TopEnd).padding(4.dp).size(26.dp).clip(CircleShape).background(Color(0xCC020710)).tap { m.removePic(i) }, contentAlignment = Alignment.Center) { Ic("x", 14.dp, Color.White) }
-                            if (i == mainSlot) Text("MAIN", style = Ui.sans(9.sp, 700, Color.White, 1.sp), modifier = Modifier.align(Alignment.BottomStart).padding(5.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xB0020710)).padding(horizontal = 5.dp, vertical = 1.dp))
-                        } else Ic("plus", 22.dp, Color(0xFF9FB3C8))
-                        if (m.picBusy[i]) Box(Modifier.matchParentSize().background(Color(0xA0020710)), contentAlignment = Alignment.Center) { androidx.compose.material3.CircularProgressIndicator(Modifier.size(24.dp), color = Ui.acc, strokeWidth = 2.5.dp) }
-                    }
-                }
-            }
-            if (m.picErr.isNotEmpty()) Text(m.picErr, style = Ui.sans(12.sp, 400, Ui.err))
-            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) { PLabel("First name"); Field(name, { name = it }, "", maxLen = 40, radius = 11.dp, pad = 11.dp) }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) { PLabel("Age"); Field(age, { age = it.filter { c -> c.isDigit() }.take(2) }, "", keyboard = KeyboardType.Number, radius = 11.dp, pad = 11.dp) }
-                Column(Modifier.weight(1.4f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    PLabel("I am")
-                    Toggle3(listOf(Triple("f", "Woman", "female"), Triple("m", "Man", "male")), gender, { k -> if (k == "f") Color(0x33FF6FA8) to Ui.pink else Color(0x334389FF) to Ui.acc2 }) { gender = it }
-                }
-            }
-            PLabel("Your city (from your device location)")
-            m.myPlace?.let { pl ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Ic("pin", 14.dp, Ui.okc); Spacer(Modifier.width(4.dp))
-                    Text(pl.city + if (pl.country.isNotEmpty()) ", " + pl.country else "", style = Ui.sans(13.sp, 400, Ui.okc))
-                    if (Geo.flagUrl(pl.country) != null) { Spacer(Modifier.width(6.dp)); Flag(pl.country, 11.dp) }
-                }
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) { PLabel("About you"); Field(bio, { bio = it }, "A few words about you (optional)", maxLen = 160, singleLine = false, minLines = 2, radius = 11.dp, pad = 11.dp) }
-            if (m.profileFirst) {
-                CheckRow(a18, { a18 = it }) { Text(androidx.compose.ui.text.buildAnnotatedString { append("I confirm that I am "); pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold)); append("18 years old or older"); pop(); append(".") }, style = Ui.sans(12.5.sp, 400, Ui.soft)) }
-                CheckRow(terms, { terms = it }) { LegalText("I have read and agree to the ", { m.act.openUrl(AppModel.SITE + "terms.html") }, { m.act.openUrl(AppModel.SITE + "privacy.html") }) }
-            }
-            Text(err, style = Ui.sans(12.5.sp, 400, Ui.err), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 16.dp))
-            FlyButton("SAVE", "check", Modifier.fillMaxWidth(), enabled = !busy) {
-                busy = true; err = "Saving…"
-                scope.launch { val e = m.saveProfile(name.trim(), age.toIntOrNull(), gender, bio, a18, terms); err = e ?: ""; busy = false; if (e == null) m.act.hideKeyboard() }
-            }
-            Text("Other people who use Flyntro see your first name, age, city, photos and the few words about you. Only signed-in Flyntro users can see your photos. Please use real photos of yourself only: no nudity, no other people's photos, no children. Your city is found from your device location and updates by itself when you move. Only the city is shown on the globe, never your exact position.",
-                style = Ui.sans(10.sp, 400, Color(0xFF7890A5)), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-        }
-    }
-}
-
-@Composable
 fun FiltersModal(m: AppModel) {
     val s = m.store ?: return
     var draft by remember { mutableStateOf(s.filters.copy()) }
@@ -723,7 +661,9 @@ fun Gallery(m: AppModel) {
             if (list.isEmpty()) Box(Modifier.align(Alignment.Center).padding(bottom = 160.dp).size(220.dp)) { Avatar(p, 220.dp) }
             else { val (slot, ver) = list[idx.coerceIn(0, list.size - 1)]; PicImage(p.uid, slot, ver, Modifier.fillMaxSize(), ContentScale.Crop) }
         }
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0xB0020710), 0.30f to Color(0x00020710), 0.46f to Color(0x00020710), 0.72f to Color(0xE6020710), 0.88f to Color(0xFF020710))))
+        val longInfo = p.about.let { a -> listOf(a.from.isNotEmpty() && a.from != p.country, a.work.isNotEmpty(), a.langs.isNotEmpty(), a.here.isNotEmpty(), a.next.isNotEmpty(), a.ints.isNotEmpty(), a.talk.isNotEmpty()).count { it } >= 2 }
+        Box(Modifier.fillMaxSize().background(if (longInfo) Brush.verticalGradient(0f to Color(0xB0020710), 0.26f to Color(0x00020710), 0.34f to Color(0x00020710), 0.56f to Color(0xD9020710), 0.78f to Color(0xFF020710))
+            else Brush.verticalGradient(0f to Color(0xB0020710), 0.30f to Color(0x00020710), 0.46f to Color(0x00020710), 0.72f to Color(0xE6020710), 0.88f to Color(0xFF020710))))
         Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars)) {
             Row(Modifier.fillMaxWidth().height(58.dp).padding(start = 14.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Spacer(Modifier.weight(1f)); RoundX("x") { m.gallery = null }
@@ -734,7 +674,7 @@ fun Gallery(m: AppModel) {
             val sub = listOfNotNull(p.age.toString(), p.country.uppercase().ifEmpty { null }, if (mine) null else if (m.isOnline(p)) "ONLINE" else "OFFLINE")
             Text(sub.joinToString(" · "), modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 12.dp), style = Ui.sans(13.sp, 600, Color(0xFF5FE3FF)).copy(letterSpacing = 4.sp))
         }
-        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(start = 18.dp, end = 18.dp, bottom = 20.dp)) {
+        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(0.46f).wrapContentHeight(Alignment.Bottom, unbounded = false).verticalScroll(rememberScrollState(), reverseScrolling = false).navigationBarsPadding().padding(start = 18.dp, end = 18.dp, bottom = 20.dp)) {
             // bottom left: the blue tick + "Verified" (owner, 2026-12-11); bottom right: "1 of 4"
             val fo = isFounder(p.uid)
             if (p.vf || fo || list.size > 1) Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -760,6 +700,27 @@ fun Gallery(m: AppModel) {
             if (!mine) m.myPlace?.let { me ->
                 val km = com.flyntro.app.gl.ll2v(me.lat, me.lng, 1.0).let { a -> val b = com.flyntro.app.gl.ll2v(p.lat, p.lng, 1.0); kotlin.math.acos((a.x * b.x + a.y * b.y + a.z * b.z).coerceIn(-1.0, 1.0)) * 6371.0 }
                 line("DISTANCE") { Text(String.format(java.util.Locale.US, "%,d", (if (m.km) km else km * 0.621371).roundToLong()) + if (m.km) " km" else " mi", style = vs) }
+            }
+            // more about them (owner, 2026-12-12; the web galLines the same)
+            val ab = p.about
+            val txt = @Composable { t: String -> Text(t, style = vs, textAlign = TextAlign.End, modifier = Modifier.weight(1f, false).padding(start = 16.dp)) }
+            if (ab.from.isNotEmpty() && ab.from != p.country) line("FROM") { txt(ab.from); if (Geo.flagUrl(ab.from) != null) { Spacer(Modifier.width(8.dp)); Flag(ab.from, 15.dp) } }
+            if (ab.work.isNotEmpty()) line("WORK") { txt(ab.work) }
+            if (ab.langs.isNotEmpty()) line("SPEAKS") { txt(com.flyntro.app.data.About.byKey(com.flyntro.app.data.About.LANGS, ab.langs).joinToString(" · ") { it.n }) }
+            if (ab.here.isNotEmpty()) line("HERE TO") { txt(com.flyntro.app.data.About.byKey(com.flyntro.app.data.About.HERE, ab.here).joinToString(" · ") { it.n }) }
+            if (ab.next.isNotEmpty()) line("WANTS TO SEE") { txt(ab.next); if (Geo.flagUrl(ab.next) != null) { Spacer(Modifier.width(8.dp)); Flag(ab.next, 15.dp) } }
+            if (ab.ints.isNotEmpty()) line("INTERESTS") {
+                @OptIn(ExperimentalLayoutApi::class)
+                FlowRow(Modifier.weight(1f, false).padding(start = 16.dp), horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.End), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    com.flyntro.app.data.About.byKey(com.flyntro.app.data.About.INTS, ab.ints).forEach { x ->
+                        Text(x.e + " " + x.n, style = Ui.sans(12.5.sp, 400, Color(0xFFEEF4FB)), modifier = Modifier.clip(RoundedCornerShape(99.dp)).background(Color(0x14FFFFFF)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(99.dp)).padding(horizontal = 9.dp, vertical = 4.dp))
+                    }
+                }
+            }
+            if (ab.talk.isNotEmpty()) {
+                Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x2EFFFFFF)))
+                Text("LOVES TO TALK ABOUT", style = Ui.sans(11.sp, 600, Color(0xFF8AA3BF)).copy(letterSpacing = 2.sp), modifier = Modifier.padding(top = 10.dp))
+                Text(ab.talk, style = Ui.sans(14.sp, 500, Color(0xFFDCEAF8)), modifier = Modifier.padding(top = 4.dp, bottom = 10.dp))
             }
             if (inChat) Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 val fr = m.isFriend; val sh = RoundedCornerShape(99.dp)

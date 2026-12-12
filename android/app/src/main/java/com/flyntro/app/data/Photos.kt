@@ -71,6 +71,13 @@ object Photos {
         if (code !in 200..299) throw Exception(j.optString("error", "upload failed"))
         return j.getLong("ver")
     }
+    /** new order of my photos: order[new slot] = old slot; returns the new list of versions */
+    suspend fun order(order: List<Int>): List<Long> {
+        val (code, txt) = call("POST", "/p/order", JSONObject().put("order", org.json.JSONArray(order)).toString().toByteArray(), "application/json")
+        val j = try { JSONObject(txt) } catch (e: Exception) { JSONObject() }
+        if (code !in 200..299) throw Exception(j.optString("error", "move failed"))
+        val a = j.getJSONArray("pics"); return List(SLOTS) { i -> a.optLong(i, 0L).coerceAtLeast(0L) }
+    }
     suspend fun delete(slot: Int) { val (code, _) = call("DELETE", "/p/$slot"); if (code !in 200..299) throw Exception("delete failed") }
     /** notifications: register / remove this phone, my "Show message text" choice (photos Worker /v1/push) */
     suspend fun push(json: String): Boolean = try { call("PUT", "/push", json.toByteArray(), "application/json").first in 200..299 } catch (e: Exception) { false }

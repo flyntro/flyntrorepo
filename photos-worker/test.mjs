@@ -64,6 +64,11 @@ r = await mf.dispatchFetch(U + '/v1/p/1', { method: 'PUT', body: new Uint8Array(
 r = await mf.dispatchFetch(U + '/v1/p/1', { method: 'PUT', body: new TextEncoder().encode('<svg>hello</svg> not an image at all'), headers: { authorization: 'Bearer ' + A } }); ok(r.status === 415, 'non-image refused');
 const jpg = new Uint8Array(3000); jpg.set([0xff, 0xd8, 0xff]);
 r = await mf.dispatchFetch(U + '/v1/p/1', { method: 'PUT', body: jpg, headers: { authorization: 'Bearer ' + A } }); ok(r.status === 200, 'jpeg accepted in slot 1');
+r = await mf.dispatchFetch(U + '/v1/p/order', { method: 'POST', body: JSON.stringify({ order: [1, 0, 2, 3] }), headers: { authorization: 'Bearer ' + A, 'content-type': 'application/json' } });
+{ const j = await r.json(); ok(r.status === 200 && j.pics[0] > 0 && j.pics[1] === ver, 'order: the jpeg moves to slot 0, the webp to slot 1'); }
+r = await mf.dispatchFetch(U + `/v1/p/alice/1?v=${ver}`, { headers: { authorization: 'Bearer ' + B } }); ok(r.status === 200 && r.headers.get('content-type') === 'image/webp', 'moved photo served from its new slot');
+r = await mf.dispatchFetch(U + '/v1/p/order', { method: 'POST', body: JSON.stringify({ order: [0, 0, 2, 3] }), headers: { authorization: 'Bearer ' + A } }); ok(r.status === 400, 'order must be a permutation');
+r = await mf.dispatchFetch(U + '/v1/p/order', { method: 'POST', body: JSON.stringify({ order: [1, 0, 2, 3] }), headers: { authorization: 'Bearer ' + A } }); ok(r.status === 200, 'order back');
 r = await mf.dispatchFetch(U + '/v1/p/1', { method: 'DELETE', headers: { authorization: 'Bearer ' + A } }); ok(r.status === 200, 'alice removes slot 1');
 r = await mf.dispatchFetch(U + '/v1/p/alice/1', { headers: { authorization: 'Bearer ' + B } }); ok(r.status === 404, 'removed photo is gone');
 await db.prepare("UPDATE photos SET hidden = 1 WHERE uid = 'alice'").run();

@@ -49,7 +49,7 @@ async function user(browser, name, gender, lat, lng, login) {
   }
   await p.fill('#pfAge', '30'); await p.click(`#pfGender button[data-v="${gender}"]`);
   await p.check('#pfAge18'); await p.check('#pfTerms');
-  await p.waitForFunction(() => !document.getElementById('pfPlace').hidden, null, { timeout: 30000 });
+  await p.waitForFunction(() => !/Finding/.test(document.getElementById('pfPlace').textContent), null, { timeout: 30000 });
   await p.click('#pfSave');
   await p.waitForFunction(() => window.__T && window.__T.me && document.getElementById('overlay').classList.contains('hide'), null, { timeout: 120000 });
   p.ctx = ctx; return p;

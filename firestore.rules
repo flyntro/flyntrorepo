@@ -37,9 +37,19 @@ service cloud.firestore {
       function tickOk(n) {
         return (resource == null && n.get('vf', false) == false && n.get('vr', null) == null)
           || (resource != null && n.get('vf', false) == resource.data.get('vf', false) && n.get('vr', null) == resource.data.get('vr', null)
-              && (resource.data.get('vf', false) != true || n.get('pics', []) == resource.data.get('pics', [])))
+              && (resource.data.get('vf', false) != true || n.get('pics', []).toSet() == resource.data.get('pics', []).toSet()))   // (same photos in a new order keep the tick)
           || (resource != null && resource.data.get('vf', false) == true && n.get('vf', false) == false && n.get('vr', null) == request.time
               && n.get('pics', []) != resource.data.get('pics', []));
+      }
+      // more about me (owner, 2026-12-12; all optional): from, work, next (country), talk, langs (language codes), ints (interests), here (reasons)
+      function extrasOk(n) {
+        return n.get('from', '') is string && n.get('from', '').size() <= 60
+          && n.get('work', '') is string && n.get('work', '').size() <= 60
+          && n.get('next', '') is string && n.get('next', '').size() <= 60
+          && n.get('talk', '') is string && n.get('talk', '').size() <= 80
+          && n.get('langs', []) is list && n.get('langs', []).size() <= 5
+          && n.get('ints', []) is list && n.get('ints', []).size() <= 6
+          && n.get('here', []) is list && n.get('here', []).size() <= 3;
       }
       allow read: if signedIn();
       allow create, update: if trustedMe(uid)
@@ -54,7 +64,7 @@ service cloud.firestore {
         && (!('pics' in request.resource.data) || (request.resource.data.pics is list && request.resource.data.pics.size() <= 4))
         // the blue tick (vf = verified profile) is given only by the administrator; a verified person whose photos change loses it
         // (vr = when, "in review") until the administrator has looked at the new photos (owner, 2026-12-11)
-        && tickOk(request.resource.data);
+        && tickOk(request.resource.data) && extrasOk(request.resource.data);
       // the administrator can clear a bio or photos, or remove a profile (moderation)
       allow update, delete: if isAdmin();
       allow delete: if isMe(uid);

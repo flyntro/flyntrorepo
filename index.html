@@ -24,7 +24,7 @@
 </script>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261212075410';
+window.APP_VERSION='20261212084308';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -309,7 +309,10 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .gal .gvf{display:flex;align-items:center;gap:6px;padding:5px 12px 5px 7px;border-radius:99px;background:#0b1626cc;border:1px solid #1d9bf055;font:600 13px "DM Sans",sans-serif;color:#e8f1fb;cursor:pointer}.gal .gvf .vtick{width:18px;height:18px;margin:0}
 .gal .gcnt{margin-left:auto;display:flex;align-items:center;gap:6px;padding:6px 11px;border-radius:99px;background:#0b1626cc;border:1px solid #ffffff22;font:600 12px "DM Sans",sans-serif;color:#e8f1fb;pointer-events:none}
 .gal .gcnt svg{width:14px;height:14px;color:#5fe3ff}
-.gal .gbot{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:0 18px calc(20px + env(safe-area-inset-bottom))}
+.gal .gbot{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:0 18px calc(20px + env(safe-area-inset-bottom));max-height:46%;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:none}.gal .gbot::-webkit-scrollbar{display:none}
+.gal.long .gshade{background:linear-gradient(#020710b0,#02071000 26%,#02071000 34%,#020710d9 56%,#020710 78%)}
+.gal .gints{align-items:flex-start}.gal .gints div{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end}.gal .gints i{font-style:normal;font-size:12.5px;padding:4px 9px;border-radius:99px;background:#ffffff14;border:1px solid #ffffff22}
+.gal .gtalk{flex-direction:column;align-items:flex-start;gap:4px}.gal .gtalk b{text-align:left;font-weight:500;color:#dceaf8}
 .gal .gbio{margin:0 0 10px;color:#dceaf8;font-size:14px;line-height:1.45}
 .gal .gln{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid #ffffff2e;padding:10px 0;font-size:14px;color:#eef4fb}
 .gal .gln span{color:#8aa3bf;letter-spacing:2px;font-size:11px;font-weight:600;flex:none}
@@ -340,18 +343,59 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 #profile,#settingsPanel{inset:0;width:100%;max-height:none;height:100%;border-radius:0;border:0;background:#081321;padding:calc(16px + env(safe-area-inset-top)) max(16px,calc(50% - 260px)) calc(20px + env(safe-area-inset-bottom));transform:none;opacity:0;visibility:hidden;transition:opacity .22s,visibility 0s .22s;z-index:12}
 #profile.open,#settingsPanel.open{opacity:1;visibility:visible;transition:opacity .22s}
 #profile h3,#settingsPanel h3{font-size:20px;margin-bottom:14px}
-.pform{display:flex;flex-direction:column;gap:10px}
-.pform label,.plabel{display:flex;flex-direction:column;gap:5px;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
-.pform input:not([type=checkbox]),.pform select,.pform textarea{font:inherit;font-size:16px;text-transform:none;letter-spacing:0;color:#fff;background:#ffffff0d;border:1px solid var(--line);border-radius:11px;padding:11px;outline:0;user-select:text;-webkit-user-select:text;resize:none;width:100%}
-.pform select option{color:#000}
-.pform .chk{flex-direction:row;gap:9px;align-items:flex-start;font-size:12.5px;line-height:1.45;letter-spacing:0;text-transform:none;color:#bcd2e4}
+.pform{display:flex;flex-direction:column;gap:0}
+.pform .note{margin:16px 4px 0;font-size:11.5px;color:#6d8299;line-height:1.45}
+#profile{background:radial-gradient(120% 40% at 80% 0%,#12305a 0%,#06101d 60%) #06101d}
+.pfh{display:flex;align-items:center;gap:12px;margin-bottom:14px}.pfh h3{flex:1;margin:0!important;font:800 22px Manrope,sans-serif}
+.pfh .x{margin:0;width:42px;height:42px;flex:0 0 42px;background:#142134}
+.pfsave{padding:10px 18px;border-radius:99px;border:0;background:linear-gradient(90deg,#5ff0ff,#3a8bff);color:#04121f;font:800 14px "DM Sans",sans-serif}.pfsave:disabled{opacity:.5}
+.pcard{background:#0b1626;border:1px solid #ffffff12;border-radius:18px;overflow:hidden}.pcard.pad,.pcard.pftop{padding:14px}
+.plbl{font:600 11.5px "DM Sans",sans-serif;letter-spacing:2px;color:#8aa0b8;text-transform:uppercase;margin:20px 4px 8px}
+.pfme{display:flex;align-items:center;gap:12px}.pfav{width:52px;height:52px;border-radius:50%;overflow:hidden;flex:none;background:#142134;display:grid;place-items:center}.pfav .av{width:100%!important;height:100%!important;flex:none;margin:0}.pfav img,.pfav svg{width:100%;height:100%;object-fit:cover;display:block}
+.pfwho{flex:1;min-width:0}.pfwho b{display:flex;align-items:center;gap:4px;font:800 18px Manrope,sans-serif;white-space:nowrap;overflow:hidden}.pfwho span{display:flex;align-items:center;gap:2px;color:#8aa0b8;font-size:13px;margin-top:2px}.pfwho .flag{width:18px;height:12px}
+.pfprev{display:flex;align-items:center;gap:5px;border:0;background:none;color:#5fe3ff;font:600 13px "DM Sans",sans-serif;padding:8px 0 8px 8px;flex:none}.pfprev svg{width:17px;height:17px}
+.pfpct{display:flex;justify-content:space-between;font-size:13px;margin:14px 0 6px;color:#e8f1fb}.pfpct span+span{color:#8aa0b8}
+.pfbar{height:6px;border-radius:3px;background:#1a2a40;overflow:hidden}.pfbar i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#5ff0ff,#3a8bff);transition:width .4s}
+.phint{font-size:12px;color:#8aa0b8;margin:10px 0 8px;line-height:1.4}
+.prule{font-size:12px;color:#ffd47a;display:flex;gap:7px;align-items:flex-start;line-height:1.4}.prule b{color:#ffe7a3}.prule svg{width:16px;height:16px;flex:none;margin-top:1px}
+.prow{display:flex;align-items:center;gap:12px;padding:11px 14px;border:0;border-bottom:1px solid #ffffff0b;width:100%;background:none;color:#e8f1fb;text-align:left;min-height:54px;font:inherit;cursor:pointer}
+.pcard>.prow:last-child,.pcard>.pchips:last-child,.pcard>.pblk:last-child{border-bottom:0}
+.pib{width:32px;height:32px;border-radius:10px;background:#28d3ff1a;color:#5fe3ff;display:grid;place-items:center;flex:none}.pib svg{width:18px;height:18px}
+.pt{flex:1;min-width:0;font-size:15px}.pt small{display:block;color:#8aa0b8;font-size:12px;margin-top:1px}
+.pv{color:#8aa0b8;font-size:14px;text-align:right;max-width:52%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:5px;justify-content:flex-end}.pv .flag{width:20px;height:14px;flex:none}.pv.add{color:#5fe3ff;font-weight:600}
+.pcv{width:16px;height:16px;color:#4d6683;flex:none}
+.prow input{flex:0 1 52%;min-width:0;width:auto!important;text-align:right;background:none!important;border:0!important;padding:6px 0!important;font:15px "DM Sans",sans-serif!important;color:#e8f1fb;outline:0}.prow input::placeholder{color:#5fe3ff;font-weight:600;opacity:1}
+.prow input:focus::placeholder{color:#4d6683;font-weight:400}
+.prow input[type=number]{-moz-appearance:textfield}.prow input::-webkit-inner-spin-button{-webkit-appearance:none}
+.pblk{display:block;border-bottom:1px solid #ffffff0b;cursor:text}.pblk .prow{border:0;padding-bottom:4px;cursor:text}
+.pblk textarea,.pblk>input{display:block;width:calc(100% - 28px)!important;margin:0 14px 12px;font:14px/1.45 "DM Sans",sans-serif!important;color:#c5d3e2;background:#ffffff08!important;border:1px solid #ffffff12!important;border-radius:12px;padding:10px 12px!important;outline:0;resize:none;user-select:text;-webkit-user-select:text}
+.pblk textarea:focus,.pblk>input:focus{border-color:#5fe3ff66!important}.pblk>input::placeholder,.pblk textarea::placeholder{color:#5c6f84}
+.pcnt{font-size:11px;color:#6d8299;flex:none}
+.pchips{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 13px 58px;margin-top:-6px;border-bottom:1px solid #ffffff0b}.pchips:empty{display:none}
+.prow:has(+ .pchips:not(:empty)){border-bottom:0}
+.pchip{padding:5px 10px;border-radius:99px;background:#28d3ff1f;border:1px solid #5fe3ff66;font-size:12.5px;color:#e8f1fb;display:inline-flex;align-items:center;gap:5px}.pchip img{width:16px;height:11px;border-radius:2px}
+.pform .chk{display:flex;flex-direction:row;gap:9px;align-items:flex-start;font-size:12.5px;line-height:1.45;color:#bcd2e4;margin:16px 4px 0;cursor:pointer}
 .pform .chk input{margin-top:2px;width:18px;height:18px;flex:0 0 18px;accent-color:#54e1ff}.pform .chk a{color:#9fd8ff;text-decoration:underline}
-.pform .err{color:#ff9d9d;font-size:12.5px;min-height:16px;text-align:center}
-.two{display:grid;grid-template-columns:1fr 1.4fr;gap:10px}
-.seg2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.seg2 button{display:flex;align-items:center;justify-content:center;gap:5px;padding:11px 4px;border-radius:11px;background:#ffffff0c;border:1px solid var(--line);font-weight:700;font-size:13px;color:#cfe0ee}
-.seg2 button.on[data-v="f"]{background:#ff6fa833;border-color:var(--pink);color:#fff}
-.seg2 button.on[data-v="m"]{background:#4389ff33;border-color:var(--acc2);color:#fff}
+.pform .chk[hidden]{display:none}
+.pform .err{color:#ff9d9d;font-size:12.5px;min-height:16px;text-align:center;margin:12px 0 4px}
+.pform .fly{margin-top:4px}.pform .fly[hidden]{display:none}
+.seg2{display:flex;gap:4px;background:#06101d;border-radius:10px;padding:3px;flex:none}
+.seg2 button{padding:7px 12px;border-radius:8px;background:none;border:0;font:600 13px "DM Sans",sans-serif;color:#8aa0b8}
+.seg2 button.on{background:#28d3ff26;color:#fff;box-shadow:inset 0 0 0 1px #5fe3ff88}
+#pfVf .vtk{width:20px;height:20px}
+.pics{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.pic.drag{z-index:5;opacity:.92;transform:scale(1.06);box-shadow:0 8px 24px #000a;transition:none}.pic.drop{outline:2px solid #5fe3ff;outline-offset:2px}
+.pksr{display:flex;align-items:center;gap:8px;background:#121d2e;border:1px solid #ffffff1a;border-radius:14px;padding:0 12px;margin-bottom:8px;color:#6d8299}.pksr[hidden]{display:none}.pksr svg{width:17px;height:17px;flex:none}
+.pksr input{flex:1;min-width:0;background:none;border:0;outline:0;color:#e8f1fb;font:15px "DM Sans",sans-serif;padding:11px 0;user-select:text;-webkit-user-select:text}
+.pkl{max-height:min(52vh,430px);overflow-y:auto;touch-action:pan-y;text-align:left;margin:0 -4px;padding:0 4px;overscroll-behavior:contain}
+.pkl.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:4px}
+.pkr{display:flex;align-items:center;gap:12px;width:100%;padding:12px 4px;border:0;border-bottom:1px solid #ffffff0b;background:none;color:#e8f1fb;font:15px "DM Sans",sans-serif;text-align:left}
+.pkr small{color:#8aa0b8;font-size:12px}.pkr img{width:22px;height:15px;border-radius:2px;flex:none}.pkr .pkn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pkr .ck{width:22px;height:22px;border-radius:7px;border:1.5px solid #ffffff33;display:grid;place-items:center;flex:none;color:#04121f}.pkr .ck svg{width:14px;height:14px;opacity:0}
+.pkr.on .ck{background:#28d3ff;border-color:#28d3ff}.pkr.on .ck svg{opacity:1}.pkr.off{opacity:.4}
+.pkc{padding:8px 13px;border-radius:99px;background:#121d2e;border:1px solid #ffffff1a;font:14px "DM Sans",sans-serif;color:#e8f1fb}.pkc.on{background:#28d3ff1f;border-color:#5fe3ff88}.pkc.off{opacity:.4}
+.pfdrop{display:block;width:100%;margin-top:10px;padding:12px;border:0;background:none;color:#ff9d9d;font:600 14px "DM Sans",sans-serif}
+.pkl .none{color:#8aa0b8;text-align:center;padding:18px;font-size:13px}
 #stClock button.on{background:#54e1ff22;border-color:var(--acc);color:#fff}
 #settingsPanel{background:radial-gradient(80% 40% at 100% 0%,#173566 0%,#06101d 60%) #06101d}
 #settingsPanel h3{justify-content:flex-start;gap:14px;font:700 24px Manrope,"Space Grotesk",sans-serif;margin-bottom:16px}#settingsPanel h3 .x{margin-left:0;width:42px;height:42px;flex-basis:42px;background:#142134}
@@ -511,27 +555,43 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active,.tes
 <div class="lsheet" id="warnSheet"><div class="sh"><div class="ico" style="background:#ffc94d22;color:#ffd47a"><i data-i="flag"></i></div><h4>A warning from Flyntro</h4><p id="warnT" style="color:#e8f1fb;font-size:14.5px"></p><p id="warnN"></p><button class="ok" id="warnOk" type="button">I UNDERSTAND</button></div></div>
 <div class="panel" id="settingsPanel"><h3><button class="x" id="closeSettings" aria-label="Back"><i data-i="back"></i></button><span>Settings</span></h3><div id="stBody"></div></div>
 <div class="rmodal" id="bmodal"><div class="rbox"><h3 style="margin:0 0 6px">Blocked people</h3><small class="hint" style="display:block;color:var(--muted);font-size:12px;margin-bottom:10px">People you blocked are never met again. Unblock someone to let FLY connect you two again.</small><div id="bList"></div><div class="row"><button class="btn" id="bClose" type="button">Close</button></div></div></div>
-<div class="panel" id="profile"><h3><span id="pfTitle">Your profile</span> <button class="x" id="pfClose"><i data-i="x"></i></button></h3>
+<div class="panel" id="profile"><div class="pfh"><button class="x" id="pfClose" type="button" aria-label="Back"><i data-i="back"></i></button><h3 id="pfTitle">Edit profile</h3><button class="pfsave" id="pfSave" type="button">Save</button></div>
   <div class="pform">
-    <span class="plabel">Photos (up to 4, optional)</span>
-    <div class="pics" id="pfPics"></div>
+    <div class="pcard pftop"><div class="pfme"><div class="pfav"><div id="pfAv"></div></div><div class="pfwho"><b id="pfWho"></b><span id="pfPlace"></span></div><button class="pfprev" id="pfPrev" type="button"><i data-i="eye"></i>Preview</button></div>
+      <div class="pfpct"><span id="pfPctT"></span><span id="pfLeft"></span></div><div class="pfbar"><i id="pfBar"></i></div></div>
+    <div class="plbl" id="pfPhL">Photos</div>
+    <div class="pcard pad"><div class="pics" id="pfPics"></div><p class="phint" id="pfPhHint">The first photo is your main photo. Press and hold a photo to move it.</p>
+      <div class="prule"><i data-i="shield"></i><span><b>Only photos of you.</b> Nobody else may be in them: no friends, no children, no famous people.</span></div></div>
     <input type="file" id="snapFile" accept="image/*" hidden><input type="file" id="pfFile" accept="image/*" hidden>
-    <label>First name<input id="pfName" maxlength="40" autocomplete="given-name"></label>
-    <div class="two">
-      <label>Age<input id="pfAge" type="number" min="18" max="99" inputmode="numeric"></label>
-      <div><span class="plabel">I am</span><div class="seg2" id="pfGender"><button data-v="f" type="button"><i data-i="female"></i>Woman</button><button data-v="m" type="button"><i data-i="male"></i>Man</button></div></div>
+    <div class="plbl">Basics</div>
+    <div class="pcard">
+      <label class="prow"><span class="pib"><i data-i="user"></i></span><span class="pt">First name</span><input id="pfName" maxlength="40" autocomplete="given-name" placeholder="Add"></label>
+      <label class="prow"><span class="pib"><i data-i="cake"></i></span><span class="pt">Age</span><input id="pfAge" type="number" min="18" max="99" inputmode="numeric" placeholder="Add"></label>
+      <div class="prow"><span class="pib"><i data-i="gender"></i></span><span class="pt">I am</span><div class="seg2" id="pfGender"><button data-v="f" type="button">Woman</button><button data-v="m" type="button">Man</button></div></div>
+      <div class="prow"><span class="pib"><i data-i="pin"></i></span><span class="pt">City<small>From your location, updates by itself</small></span><span class="pv" id="pfCityV"></span><i data-i="lock" class="pcv"></i></div>
+      <button class="prow" type="button" data-f="from"><span class="pib"><i data-i="home"></i></span><span class="pt">From<small>Where you grew up (if different)</small></span><span class="pv" id="pfFromV"></span><i data-i="chev" class="pcv"></i></button>
+      <label class="prow"><span class="pib"><i data-i="work"></i></span><span class="pt">Work or study</span><input id="pfWork" maxlength="60" placeholder="Add"></label>
     </div>
-    <span class="plabel">Your city (from your device location)</span>
-    <div class="pplace" id="pfPlace" hidden></div>
-    <input id="pfCity" type="hidden"><div class="sug" id="pfSug" hidden></div>
-    <label>About you<textarea id="pfBio" maxlength="160" rows="2" placeholder="A few words about you (optional)"></textarea></label>
+    <div class="plbl">About you</div>
+    <div class="pcard">
+      <label class="pblk"><span class="prow"><span class="pib"><i data-i="chat"></i></span><span class="pt">About you</span><span class="pcnt" id="pfBioN"></span></span><textarea id="pfBio" maxlength="160" rows="2" placeholder="A few words about you"></textarea></label>
+      <button class="prow" type="button" data-f="langs"><span class="pib"><i data-i="lang"></i></span><span class="pt">Languages I speak</span><span class="pv" id="pfLangsV"></span><i data-i="chev" class="pcv"></i></button><div class="pchips" id="pfLangsC"></div>
+      <button class="prow" type="button" data-f="ints"><span class="pib"><i data-i="spark"></i></span><span class="pt">Interests</span><span class="pv" id="pfIntsV"></span><i data-i="chev" class="pcv"></i></button><div class="pchips" id="pfIntsC"></div>
+      <button class="prow" type="button" data-f="here"><span class="pib"><i data-i="hand"></i></span><span class="pt">Here to</span><span class="pv" id="pfHereV"></span><i data-i="chev" class="pcv"></i></button><div class="pchips" id="pfHereC"></div>
+      <button class="prow" type="button" data-f="next"><span class="pib"><i data-i="compass"></i></span><span class="pt">Next place I want to see</span><span class="pv" id="pfNextV"></span><i data-i="chev" class="pcv"></i></button>
+      <label class="pblk"><span class="prow"><span class="pib"><i data-i="bulb"></i></span><span class="pt">I&rsquo;d love to talk about</span><span class="pcnt" id="pfTalkN"></span></span><input id="pfTalk" maxlength="80" placeholder="Old movies, football, food from home…"></label>
+    </div>
+    <div class="plbl">Trust</div>
+    <div class="pcard"><button class="prow" type="button" id="pfVf"><span class="pib"><i data-i="vcheck"></i></span><span class="pt">Verified profile<small id="pfVfS"></small></span><span class="pv" id="pfVfV"></span></button></div>
     <label class="chk" id="pfAgeRow"><input type="checkbox" id="pfAge18"><span>I confirm that I am <b>18 years old or older</b>.</span></label>
     <label class="chk" id="pfTermsRow"><input type="checkbox" id="pfTerms"><span>I have read and agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of Service</a> and the <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>
     <div class="err" id="pfErr"></div>
-    <button class="fly" id="pfSave" type="button"><i data-i="check"></i>SAVE</button>
-    <div class="note">Other people who use Flyntro see your first name, age, city, photos and the few words about you. Only signed-in Flyntro users can see your photos. Please use real photos of yourself only: no nudity, no other people's photos, no children. Your city is found from your device location and updates by itself when you move. Only the city is shown on the globe, never your exact position.</div>
+    <button class="fly" id="pfSave2" type="button"><i data-i="check"></i>SAVE</button>
+    <div class="note">Other people who use Flyntro see your first name, age, city, photos and what you write here. Only signed-in Flyntro users can see your photos. Your city is found from your device location and updates by itself when you move. Only your city is shown, never your exact position.</div>
   </div>
 </div>
+<div class="lsheet" id="pfLeave"><div class="sh"><div class="ico"><i data-i="pen"></i></div><h4>Leave without saving?</h4><p>Your changes to your profile are not saved yet.</p><button class="ok" id="pfStay" type="button">KEEP EDITING</button><button class="pfdrop" id="pfDrop" type="button">Leave without saving</button></div></div>
+<div class="lsheet" id="pkSheet"><div class="sh"><div class="grab"></div><h4 id="pkH"></h4><p id="pkP"></p><label class="pksr" id="pkSr"><i data-i="search"></i><input id="pkQ" placeholder="Search" autocomplete="off"></label><div class="pkl" id="pkL"></div><button class="ok" id="pkOk" type="button">DONE</button></div></div>
 <div class="overlay solid" id="locGate" hidden style="z-index:30"><div class="intro">
   <div class="mark"><i data-i="pin"></i></div>
   <h1>LOCATION REQUIRED</h1>
@@ -713,6 +773,15 @@ const IC = {
   ucheck: '<circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1"/><path d="m16 11 2 2 4-4"/>',
   userx: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m17 8 5 5M22 8l-5 5"/>',
   back: '<path d="M19 12H5M12 19l-7-7 7-7"/>',
+  cake: '<path d="M4 21h16v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2z"/><path d="M4 16c2 1.5 4 1.5 5.3 0 1.4 1.5 4 1.5 5.4 0 1.3 1.5 3.3 1.5 5.3 0M12 11V7"/><path d="M12 7c-1-1-1-2.5 0-4 1 1.5 1 3 0 4z"/>',
+  lang: '<path d="M4 5h9M8.5 3v2M6 5c1 4 3.5 7 7 8.5M11 5c-1 4-4 7.5-7 8.5"/><path d="M13 21l4-9 4 9M14.5 18h5"/>',
+  spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 17l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/>',
+  compass: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
+  work: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 12h18"/>',
+  gender: '<circle cx="10" cy="12" r="4.5"/><path d="M13.2 8.8 19 3M15 3h4v4M10 16.5V22M7.5 19.5h5"/>',
+  hand: '<path d="M7 11V6a1.5 1.5 0 0 1 3 0v4M10 10V4.5a1.5 1.5 0 0 1 3 0V10M13 10V5.5a1.5 1.5 0 0 1 3 0V12M16 9.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7L4.3 14a1.5 1.5 0 0 1 2.5-1.7L7 13"/>',
+  home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
+  bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
   send: '<path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
@@ -759,7 +828,7 @@ const FIREBASE_CONFIG = {
 };
 // Firebase App Check (blocks bots and copies of the app from using your quota): reCAPTCHA Enterprise (Fraud Defense) site key, registered in Firebase console -> App Check -> Flyntro Web. Not enforced yet.
 const APP_CHECK_KEY = '6LdCqD8uAAAAAFA8dBlt1eydkOmPnFguIDNkuKg2';
-const LEGAL_VERSION = '2026-12-11';   // change this date every time terms.html or privacy.html change
+const LEGAL_VERSION = '2026-12-12';   // change this date every time terms.html or privacy.html change
 // throwaway email services are not allowed (the same list is in firestore.rules and android Accounts.kt)
 const TEMP_MAIL = /@([a-z0-9-]+\.)*(mailinator\.com|guerrillamail\.com|guerrillamail\.net|guerrillamail\.org|guerrillamailblock\.com|sharklasers\.com|grr\.la|10minutemail\.com|10minutemail\.net|temp-mail\.org|temp-mail\.io|tempmail\.com|tempmail\.net|tempmail\.dev|tempmailo\.com|tmpmail\.org|tmpmail\.net|throwawaymail\.com|yopmail\.com|yopmail\.net|yopmail\.fr|getnada\.com|nada\.email|trashmail\.com|trashmail\.de|dispostable\.com|maildrop\.cc|mailnesia\.com|mohmal\.com|emailondeck\.com|fakeinbox\.com|tempail\.com|mintemail\.com|mailcatch\.com|spamgourmet\.com|1secmail\.com|1secmail\.org|1secmail\.net|minuteinbox\.com|burnermail\.io|moakt\.com|tempr\.email|discard\.email|mail\.tm|inboxkitten\.com|emailfake\.com|crazymailing\.com|mytemp\.email|dropmail\.me|tempinbox\.com|spambox\.us|getairmail\.com|mailpoof\.com|tempmailaddress\.com|fakemail\.net|emailtemporanea\.com|luxusmail\.org|internxt\.com|byom\.de|mail7\.io|33mail\.com|anonaddy\.me|mailsac\.com)$/i;
 const LS = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
@@ -1034,6 +1103,7 @@ function picURL(uid, slot, ver) {
       const t = await picToken(); if (!t) return null;
       const r = await fetch(`${PHOTOS}/p/${encodeURIComponent(uid)}/${slot}?v=${ver}`, { headers: { authorization: 'Bearer ' + t } });
       if (!r.ok) return null;
+      const xv = r.headers.get('x-photo-ver'); if (xv && xv !== String(ver)) return null;   // (an older or newer photo in that place: never kept under this version)
       return URL.createObjectURL(await r.blob());
     } catch (e) { return null; }
   })();
@@ -1090,7 +1160,16 @@ function galLines() {
   let h = '<div class="gln"><span>CITY</span><b>' + esc(p.city || '') + flagImg(p.country) + '</b></div>';
   if (galZone) { try { h += '<div class="gln"><span>LOCAL TIME</span><b>' + esc(localTime(galZone).replace(/^\w+ /, '')) + '</b></div>'; } catch (e) {} }
   if (!galMine(p) && here && p.lat != null) h += '<div class="gln"><span>DISTANCE</span><b>' + esc(distTxt(angDist(ll2v(here.lat, here.lng), ll2v(p.lat, p.lng)) * 6371)) + '</b></div>';
-  $('galLines').innerHTML = h;
+  // more about them (owner, 2026-12-12)
+  const ln = (k, v) => v ? '<div class="gln"><span>' + k + '</span><b>' + v + '</b></div>' : '';
+  if (p.from && p.from !== p.country) h += ln('FROM', esc(p.from) + flagImg(p.from));
+  h += ln('WORK', esc(p.work || ''));
+  h += ln('SPEAKS', esc(byKey(LANGS, p.langs).map(x => x.n).join(' · ')));
+  h += ln('HERE TO', esc(byKey(HERE, p.here).map(x => x.n).join(' · ')));
+  if (p.next) h += ln('WANTS TO SEE', esc(p.next) + flagImg(p.next));
+  const ints = byKey(INTS, p.ints); if (ints.length) h += '<div class="gln gints"><span>INTERESTS</span><div>' + ints.map(x => '<i>' + esc(x.e) + ' ' + esc(x.n) + '</i>').join('') + '</div></div>';
+  if (p.talk) h += '<div class="gln gtalk"><span>LOVES TO TALK ABOUT</span><b>' + esc(p.talk) + '</b></div>';
+  $('galLines').innerHTML = h; $('gal').classList.toggle('long', $('galLines').children.length > 4);   // (more lines: the photo gets darker lower down, so they stay easy to read)
 }
 function galPaintActs() {
   const p = galP, on = galInChat(p), fr = on && save.friends.includes(p.id);
@@ -3006,8 +3085,21 @@ function setMe(d) {
 function toPerson(uid, d) {
   return { id: 'u_' + uid, uid, real: true, g: d.gender, name: d.name, age: d.age, city: d.city || '', country: canon(d.country || ''),
     lat: d.lat, lng: d.lng, bio: d.bio || '', photo: d.photo || '', pics: picsOf(d), skin: SKIN[uid.charCodeAt(0) % SKIN.length], hair: HAIR[uid.charCodeAt(1) % HAIR.length],
-    vf: d.vf === true, seen: d.lastSeen && d.lastSeen.toMillis ? d.lastSeen.toMillis() : nowMs() };   // (no lastSeen: the copy came from a live search, so they are online now)
+    vf: d.vf === true, ...aboutOf(d), seen: d.lastSeen && d.lastSeen.toMillis ? d.lastSeen.toMillis() : nowMs() };   // (no lastSeen: the copy came from a live search, so they are online now)
 }
+// more about me: the keys are the same in the Android app (data/About.kt); never rename one (they are stored in users/{uid})
+const LANGS = 'sq Albanian|Shqip|al;en English||gb;de German|Deutsch|de;it Italian|Italiano|it;fr French|Français|fr;es Spanish|Español|es;pt Portuguese|Português|pt;tr Turkish|Türkçe|tr;ar Arabic|العربية|sa;ru Russian|Русский|ru;uk Ukrainian|Українська|ua;pl Polish|Polski|pl;nl Dutch|Nederlands|nl;sv Swedish|Svenska|se;no Norwegian|Norsk|no;da Danish|Dansk|dk;fi Finnish|Suomi|fi;el Greek|Ελληνικά|gr;sr Serbian|Srpski|rs;hr Croatian|Hrvatski|hr;bs Bosnian|Bosanski|ba;mk Macedonian|Македонски|mk;bg Bulgarian|Български|bg;ro Romanian|Română|ro;hu Hungarian|Magyar|hu;cs Czech|Čeština|cz;sk Slovak|Slovenčina|sk;sl Slovenian|Slovenščina|si;et Estonian|Eesti|ee;lv Latvian|Latviešu|lv;lt Lithuanian|Lietuvių|lt;is Icelandic|Íslenska|is;ga Irish|Gaeilge|ie;ca Catalan|Català|ad;zh Chinese|中文|cn;ja Japanese|日本語|jp;ko Korean|한국어|kr;hi Hindi|हिन्दी|in;bn Bengali|বাংলা|bd;pa Punjabi|ਪੰਜਾਬੀ|in;ta Tamil|தமிழ்|in;ur Urdu|اردو|pk;fa Persian|فارسی|ir;ps Pashto|پښتو|af;ku Kurdish|Kurdî|iq;he Hebrew|עברית|il;id Indonesian|Bahasa Indonesia|id;ms Malay|Bahasa Melayu|my;tl Filipino|Filipino|ph;th Thai|ไทย|th;vi Vietnamese|Tiếng Việt|vn;sw Swahili|Kiswahili|ke;am Amharic|አማርኛ|et;ha Hausa|Hausa|ng;yo Yoruba|Yorùbá|ng;ka Georgian|ქართული|ge;hy Armenian|Հայերեն|am;az Azerbaijani|Azərbaycan|az;kk Kazakh|Қазақ|kz;uz Uzbek|Oʻzbek|uz'
+  .split(';').map(r => { const i = r.indexOf(' '), [n, nat, f] = r.slice(i + 1).split('|'); return { k: r.slice(0, i), n, nat, f }; });
+const INTS = 'travel ✈️ Travel;football ⚽ Football;music 🎵 Music;photo 📷 Photography;cooking 🍳 Cooking;books 📚 Books;games 🎮 Games;fitness 🏋️ Fitness;movies 🎬 Movies;art 🎨 Art;hiking 🏔️ Hiking;tech 💻 Tech;animals 🐶 Animals;coffee ☕ Coffee;history 🏛️ History;languages 🗣️ Languages;dance 💃 Dance;nature 🌿 Nature;food 🍜 Food;fashion 👗 Fashion;cars 🚗 Cars;science 🔬 Science;basketball 🏀 Basketball;beach 🏖️ Beach'
+  .split(';').map(r => { const [k, e, ...n] = r.split(' '); return { k, e, n: n.join(' ') }; });
+const HERE = 'friends 🤝 Make friends;practice 🗣️ Practice languages;cultures 🌍 Learn about cultures;tips 🧭 Travel tips;chat 💬 Just chat'
+  .split(';').map(r => { const [k, e, ...n] = r.split(' '); return { k, e, n: n.join(' ') }; });
+const MAX_LANGS = 5, MAX_INTS = 6, MAX_HERE = 3;
+const byKey = (list, ks) => (Array.isArray(ks) ? ks : []).map(k => list.find(x => x.k === k)).filter(Boolean);
+const flagSrc = c => 'https://flagcdn.com/w40/' + c + '.png';
+// what other people see of these (the profile as others see it)
+const aboutOf = d => ({ from: typeof d.from === 'string' ? d.from : '', work: typeof d.work === 'string' ? d.work : '', next: typeof d.next === 'string' ? d.next : '', talk: typeof d.talk === 'string' ? d.talk : '',
+  langs: byKey(LANGS, d.langs).map(x => x.k).slice(0, MAX_LANGS), ints: byKey(INTS, d.ints).map(x => x.k).slice(0, MAX_INTS), here: byKey(HERE, d.here).map(x => x.k).slice(0, MAX_HERE) });
 function upsertReal(uid, d) {   // a person met through FLY (their place is where the jet flies to)
   if (uid === SESSION.uid) return;
   let p = realById.get(uid); const n = toPerson(uid, d);
@@ -3032,7 +3124,7 @@ async function freshProfile(p) {   // the chat header (name, city, "Online"): th
   try {
     const s = await fb.getDoc(fb.doc(fb.db, 'users', p.uid)); if (!s.exists()) return;
     const n = toPerson(p.uid, s.data());
-    for (const k of ['name', 'age', 'g', 'bio', 'photo', 'seen', 'city', 'country', 'vf']) p[k] = n[k];   // (not the coordinates: the jet may be on its way there)
+    for (const k of ['name', 'age', 'g', 'bio', 'photo', 'pics', 'seen', 'city', 'country', 'vf', 'from', 'work', 'next', 'talk', 'langs', 'ints', 'here']) p[k] = n[k];   // (not the coordinates: the jet may be on its way there)
     if (active === p && sheetEl.classList.contains('open')) chatHeader(p);
   } catch (e) { freshAt.delete(p.uid); }
 }
@@ -3906,53 +3998,195 @@ $('vFile').onchange = async () => {
 swipeDown(document.querySelector('#vSheet .grab'), document.querySelector('#vSheet .sh'), () => { $('vSheet').classList.remove('open'); clearInterval(vTimer); });
 $('vSheet').addEventListener('click', e => { if (e.target === $('vSheet')) { $('vSheet').classList.remove('open'); clearInterval(vTimer); } });
 
-/* ----- profile form ----- */
-let pfGender = '', pfFirst = false;
-document.querySelectorAll('#pfGender button').forEach(b => b.onclick = () => { pfGender = b.dataset.v; document.querySelectorAll('#pfGender button').forEach(x => x.classList.toggle('on', x === b)); });
+/* ----- profile form = idea 5 "Settings-style list" (owner, 2026-12-12; Android ProfilePanel the same) ----- */
+let pfGender = '', pfFirst = false, pfx = aboutOf({}), pfStart = '';
+document.querySelectorAll('#pfGender button').forEach(b => b.onclick = () => { pfGender = b.dataset.v; document.querySelectorAll('#pfGender button').forEach(x => x.classList.toggle('on', x === b)); pfPaint(); });
+const pfState = () => JSON.stringify([$('pfName').value.trim(), $('pfAge').value, pfGender, $('pfBio').value.trim(), $('pfWork').value.trim(), $('pfTalk').value.trim(), pfx]);
 function openProfile(first) {
   pfFirst = first; const d = me || {};
-  $('pfTitle').textContent = first ? 'Create your profile' : 'Your profile';
+  $('pfTitle').textContent = first ? 'Create your profile' : 'Edit profile';
   // a new profile: only the first name from the sign-in name (Google gives the full name; other people see this field)
   $('pfName').value = d.name || (SESSION && SESSION.name || '').trim().split(/\s+/)[0].slice(0, 40);
   $('pfAge').value = d.age || '';
   pfGender = d.gender || ''; document.querySelectorAll('#pfGender button').forEach(x => x.classList.toggle('on', x.dataset.v === pfGender));
-  setPlace(myLoc);
+  pfx = aboutOf(d); $('pfWork').value = pfx.work; $('pfTalk').value = pfx.talk;
   $('pfBio').value = d.bio || ''; $('pfErr').textContent = '';
   pfPics = picsOf(d); paintPfPics();
   for (const id of ['pfAgeRow', 'pfTermsRow']) $(id).hidden = !first;
   $('pfAge18').checked = false; $('pfTerms').checked = false;
   $('pfClose').style.display = first ? 'none' : '';
-  $('acctPanel').classList.remove('open'); $('profile').classList.add('open');
+  $('pfSave2').hidden = !first; $('pfSave2').innerHTML = icon('check') + 'CREATE MY PROFILE';
+  $('pfVf').parentElement.hidden = $('pfVf').parentElement.previousElementSibling.hidden = first;   // (the blue tick needs a saved profile)
+  $('acctPanel').classList.remove('open'); $('profile').classList.add('open'); $('profile').scrollTop = 0;
+  pfPaint(); pfStart = pfState();
 }
 window.openProfile = openProfile;
-$('pfClose').onclick = () => $('profile').classList.remove('open');
+// the draft as a person (my profile the way others will see it, before saving)
+function pfDraft() {
+  const d = Object.assign({}, me || {}, { name: $('pfName').value.trim() || 'You', age: parseInt($('pfAge').value, 10) || '', gender: pfGender || (me && me.gender) || 'm', bio: $('pfBio').value.trim(), pics: pfPics.slice(),
+    work: $('pfWork').value.trim(), talk: $('pfTalk').value.trim(), from: pfx.from, next: pfx.next, langs: pfx.langs, ints: pfx.ints, here: pfx.here });
+  if (myLoc) Object.assign(d, { city: myLoc.city, country: myLoc.country || '', lat: myLoc.lat, lng: myLoc.lng });
+  return toPerson(SESSION.uid, d);
+}
+// how complete the profile is: 8 small steps
+function pfSteps() {
+  const n = pfPics.filter(Boolean).length;
+  return [n > 0, n >= 3, !!$('pfBio').value.trim(), pfx.langs.length > 0, pfx.ints.length > 0, pfx.here.length > 0, !!pfx.next, !!(me && me.vf)];
+}
+const chipHTML = x => '<span class="pchip">' + (x.f ? '<img src="' + flagSrc(x.f) + '" alt="" onerror="this.remove()">' : esc(x.e) + ' ') + esc(x.n) + '</span>';
+function pfPaint() {
+  const p = pfDraft(), d = me || {};
+  setAv($('pfAv'), p);
+  $('pfWho').innerHTML = '<span>' + esc($('pfName').value.trim() || 'Your name') + ($('pfAge').value ? ', ' + esc($('pfAge').value) : '') + '</span>' + (d.vf ? tickFor(p) : '');
+  $('pfPlace').innerHTML = myLoc ? esc(myLoc.city + (myLoc.country ? ', ' + myLoc.country : '')) + flagImg(myLoc.country) : 'Finding your city…';
+  $('pfCityV').innerHTML = myLoc ? esc(myLoc.city) + flagImg(myLoc.country) : '…';
+  const st = pfSteps(), done = st.filter(Boolean).length, pct = Math.round(done / st.length * 100), left = st.length - done;
+  $('pfPctT').innerHTML = 'Profile <b>' + pct + ' %</b> complete'; $('pfLeft').textContent = left ? left + (left === 1 ? ' thing' : ' things') + ' left' : 'All done';
+  $('pfBar').style.width = Math.max(4, pct) + '%';
+  const n = pfPics.filter(Boolean).length; $('pfPhL').textContent = 'Photos · ' + n + ' of 4';
+  $('pfPhHint').textContent = n > 1 ? 'The first photo is your main photo. Press and hold a photo to move it.' : 'The first photo is your main photo. Tap a box to add a photo.';
+  const val = (id, v, add = 'Add') => { const e = $(id); e.classList.toggle('add', !v); e.innerHTML = v || add; };
+  val('pfFromV', pfx.from ? esc(pfx.from) + flagImg(pfx.from) : '');
+  val('pfNextV', pfx.next ? esc(pfx.next) + flagImg(pfx.next) : '');
+  val('pfLangsV', pfx.langs.length ? '' : '', 'Add'); $('pfLangsV').hidden = pfx.langs.length > 0;
+  val('pfIntsV', ''); $('pfIntsV').hidden = pfx.ints.length > 0;
+  val('pfHereV', ''); $('pfHereV').hidden = pfx.here.length > 0;
+  $('pfLangsC').innerHTML = byKey(LANGS, pfx.langs).map(chipHTML).join('');
+  $('pfIntsC').innerHTML = byKey(INTS, pfx.ints).map(chipHTML).join('');
+  $('pfHereC').innerHTML = byKey(HERE, pfx.here).map(chipHTML).join('');
+  $('pfBioN').textContent = $('pfBio').value.length + '/160'; $('pfTalkN').textContent = $('pfTalk').value.length ? $('pfTalk').value.length + '/80' : '';
+  $('pfVfS').textContent = d.vf ? 'People see the blue tick next to your name' : d.vr ? 'In review: you changed your photos' : 'One quick selfie gets you the blue tick';
+  $('pfVfV').classList.toggle('add', !d.vf); $('pfVfV').innerHTML = d.vf ? vTick() : d.vr ? 'In review' : 'Verify';
+}
+for (const id of ['pfName', 'pfAge', 'pfBio', 'pfTalk', 'pfWork']) $(id).addEventListener('input', pfPaint);
+$('pfPrev').onclick = () => openGallery(pfDraft());
+$('pfVf').onclick = () => { if (me && !me.vf) openVerify(); else if (me && me.vf) openTick('v', me.name); };
+// leaving with changes that were not saved: ask first
+$('pfClose').onclick = () => { if (!pfFirst && pfState() !== pfStart) { $('pfLeave').classList.add('open'); return; } $('profile').classList.remove('open'); };
+$('pfStay').onclick = () => $('pfLeave').classList.remove('open');
+$('pfDrop').onclick = () => { $('pfLeave').classList.remove('open'); $('profile').classList.remove('open'); };
+$('pfLeave').addEventListener('click', e => { if (e.target === $('pfLeave')) $('pfLeave').classList.remove('open'); });
+/* the picker sheet: countries (one), languages (up to 5, with search), interests (up to 6), here to (up to 3) */
+let pk = null;
+const PICK = {
+  from: { h: 'Where are you from?', p: 'The country where you grew up, if it is not the one you live in now.', one: true },
+  next: { h: 'Next place I want to see', p: 'A country you dream of visiting. People from there may tell you about it.', one: true },
+  langs: { h: 'Languages I speak', p: 'Up to 5. People can find someone to practice with.', max: MAX_LANGS, search: 'Search a language' },
+  ints: { h: 'Interests', p: 'Pick up to 6. Good ways to start a chat.', max: MAX_INTS, chips: true },
+  here: { h: 'Here to', p: 'Up to 3. What you would like from Flyntro.', max: MAX_HERE, chips: true }
+};
+function openPick(f) {
+  const c = PICK[f]; pk = { f, sel: c.one ? [pfx[f]].filter(Boolean) : pfx[f].slice() };
+  $('pkH').textContent = c.h; $('pkP').textContent = c.p;
+  $('pkSr').hidden = !!c.chips; $('pkQ').value = ''; $('pkQ').placeholder = c.search || 'Search a country';
+  $('pkOk').hidden = !!c.one; $('pkL').className = 'pkl' + (c.chips ? ' chips' : '');
+  pkPaint(); $('pkSheet').classList.add('open'); $('pkL').scrollTop = 0;
+}
+function pkItems() {
+  const f = pk.f, q = $('pkQ').value.trim().toLowerCase();
+  if (f === 'from' || f === 'next') {
+    const all = COUNTRY_LIST.split(';').map(r => r.slice(r.indexOf(' ') + 1)).sort((a, b) => a.localeCompare(b));
+    return all.filter(n => !q || n.toLowerCase().includes(q)).map(n => ({ k: n, n, f: ISO[n] }));
+  }
+  const list = f === 'langs' ? LANGS : f === 'ints' ? INTS : HERE;
+  return list.filter(x => !q || (x.n + ' ' + (x.nat || '')).toLowerCase().includes(q));
+}
+function pkPaint() {
+  const c = PICK[pk.f], items = pkItems(), full = c.max && pk.sel.length >= c.max;
+  let h = '';
+  if (c.one && pk.sel.length && !$('pkQ').value.trim()) h += '<button class="pkr" type="button" data-k=""><span class="pkn" style="color:#ff9d9d">Remove</span></button>';
+  for (const x of items) {
+    const on = pk.sel.includes(x.k), off = !on && full;
+    if (c.chips) h += '<button class="pkc' + (on ? ' on' : '') + (off ? ' off' : '') + '" type="button" data-k="' + esc(x.k) + '">' + esc(x.e) + ' ' + esc(x.n) + '</button>';
+    else h += '<button class="pkr' + (on ? ' on' : '') + (off ? ' off' : '') + '" type="button" data-k="' + esc(x.k) + '">' + (x.f ? '<img src="' + flagSrc(x.f) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">' : '') + '<span class="pkn">' + esc(x.n) + (x.nat && x.nat !== x.n ? ' <small>' + esc(x.nat) + '</small>' : '') + '</span><span class="ck">' + icon('check') + '</span></button>';
+  }
+  $('pkL').innerHTML = h || '<div class="none">Nothing found</div>';
+  $('pkOk').textContent = c.max ? 'DONE' + (pk.sel.length ? ' · ' + pk.sel.length + ' SELECTED' : '') : 'DONE';
+}
+$('pkL').onclick = e => {
+  const b = e.target.closest('[data-k]'); if (!b || !pk) return;
+  const c = PICK[pk.f], k = b.dataset.k;
+  if (c.one) { pfx[pk.f] = k; closePick(); pfPaint(); return; }
+  const i = pk.sel.indexOf(k);
+  if (i >= 0) pk.sel.splice(i, 1);
+  else if (pk.sel.length >= c.max) { toast('x', 'Up to ' + c.max + '. Remove one first.', 2000); return; }
+  else pk.sel.push(k);
+  const top = $('pkL').scrollTop; pkPaint(); $('pkL').scrollTop = top;
+};
+$('pkQ').addEventListener('input', () => { pkPaint(); $('pkL').scrollTop = 0; });
+function closePick() { $('pkSheet').classList.remove('open'); $('pkQ').blur(); }
+$('pkOk').onclick = () => { if (pk && !PICK[pk.f].one) { pfx[pk.f] = pk.sel.slice(); pfPaint(); } closePick(); };
+$('pkSheet').addEventListener('click', e => { if (e.target === $('pkSheet')) $('pkOk').onclick(); });
+swipeDown(document.querySelector('#pkSheet .grab'), document.querySelector('#pkSheet .sh'), () => $('pkOk').onclick());
+document.querySelectorAll('#profile [data-f]').forEach(b => b.onclick = () => openPick(b.dataset.f));
 $('pAvatar').onclick = document.querySelector('#sheet .pnm').onclick = () => openGallery(hdrP);
 // my own profile, the way other people see it (with the photos as they are in the form right now)
 // the account button (top right) shows my own profile the way other people see it (owner, 2026-12-08)
 $('btnAcct').onclick = () => { if (!me || !me.name) { toast('user', 'Save your profile first', 2400); return; } openGallery(toPerson(SESSION.uid, me)); };
 // profile form: up to 4 photos, each uploaded at once (the list of photo versions is saved in the profile as "pics")
-let pfPics = [0, 0, 0, 0], pfSlot = -1;
+let pfPics = [0, 0, 0, 0], pfSlot = -1, pfDrag = null;
 function paintPfPics() {
   const box = $('pfPics'); box.innerHTML = '';
   pfPics.forEach((v, i) => {
     const b = document.createElement('div'); b.className = 'pic' + (v ? ' has' : ''); b.dataset.i = i;
     b.innerHTML = v ? '<button class="rm" type="button" title="Remove photo">' + icon('x') + '</button>' + (i === pfPics.findIndex(x => x) ? '<small>MAIN</small>' : '') : icon('plus');
-    if (v) picURL(SESSION.uid, i, v).then(u => { if (u && pfPics[i] === v) b.insertAdjacentHTML('afterbegin', '<img src="' + u + '" alt="">'); });
+    if (v) picURL(SESSION.uid, i, v).then(u => { if (u && pfPics[i] === v) b.insertAdjacentHTML('afterbegin', '<img src="' + u + '" alt="" draggable="false">'); });
     b.onclick = e => {
-      if (b.classList.contains('busy')) return;
+      if (b.classList.contains('busy') || pfDrag || Date.now() - (box._moved || 0) < 400) return;
       if (e.target.closest('.rm')) { removePfPic(i); return; }
       pfSlot = i; $('pfFile').value = ''; $('pfFile').click();
     };
     box.appendChild(b);
   });
+  if ($('profile').classList.contains('open')) pfPaint();
+}
+// press and hold a photo, then move it to another place (the first one is the main photo); the photos Worker moves them
+(() => {
+  const box = $('pfPics'); let t = 0, x0 = 0, y0 = 0;
+  const tiles = () => [...box.children];
+  const at = x => { const r = tiles().map(e => e.getBoundingClientRect()); let k = r.findIndex(q => x < q.right + 3); return k < 0 ? r.length - 1 : k; };
+  const stop = () => { clearTimeout(t); t = 0; };
+  box.addEventListener('pointerdown', e => {
+    const el = e.target.closest('.pic.has'); if (!el || e.target.closest('.rm') || el.classList.contains('busy') || pfPics.filter(Boolean).length < 2) return;
+    x0 = e.clientX; y0 = e.clientY; stop();
+    t = setTimeout(() => { t = 0; pfDrag = { el, from: +el.dataset.i, to: +el.dataset.i, id: e.pointerId }; el.classList.add('drag'); try { navigator.vibrate && navigator.vibrate(15); } catch (x) {} try { box.setPointerCapture(e.pointerId); } catch (x) {} }, 380);
+  });
+  box.addEventListener('pointermove', e => {
+    if (t && Math.hypot(e.clientX - x0, e.clientY - y0) > 10) stop();
+    if (!pfDrag) return;
+    pfDrag.el.style.transform = 'translate(' + (e.clientX - x0) + 'px,' + (e.clientY - y0) + 'px) scale(1.06)';
+    pfDrag.to = Math.min(at(e.clientX), pfPics.filter(Boolean).length - 1);
+    tiles().forEach((q, i) => q.classList.toggle('drop', i === pfDrag.to && i !== pfDrag.from));
+  });
+  box.addEventListener('touchmove', e => { if (pfDrag) e.preventDefault(); }, { passive: false });   // (no page scroll while a photo is moved)
+  box.addEventListener('contextmenu', e => e.preventDefault());
+  const end = () => {
+    stop(); if (!pfDrag) return; const { el, from, to } = pfDrag; pfDrag = null; box._moved = Date.now();
+    el.classList.remove('drag'); el.style.transform = ''; tiles().forEach(q => q.classList.remove('drop'));
+    if (from !== to) movePfPic(from, to);
+  };
+  box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
+})();
+async function movePfPic(from, to) {
+  const order = [0, 1, 2, 3]; order.splice(to, 0, order.splice(from, 1)[0]);   // order[new place] = old place
+  const old = pfPics.slice(), tiles = [...$('pfPics').children]; tiles.forEach(e => e.classList.add('busy'));   // (painted again only when the Worker has moved them)
+  try {
+    const t = await picToken(); if (!t) throw Error('signed out');
+    const r = await fetch(`${PHOTOS}/p/order`, { method: 'POST', headers: { authorization: 'Bearer ' + t, 'content-type': 'application/json' }, body: JSON.stringify({ order }) });
+    const j = await r.json().catch(() => ({})); if (!r.ok || !Array.isArray(j.pics)) throw Error(j.error || 'move failed');
+    pfPics = picsOf(j); paintPfPics(); await savePics();
+  } catch (e) { console.warn('move photo', e); pfPics = old; paintPfPics(); toast('x', 'Could not move the photo. Try again.', 3000); }
+  tiles.forEach(e => e.classList.remove('busy'));
 }
 // a verified profile whose photos change: the tick is hidden (vr = in review) until the administrator has looked at the new photos (owner, 2026-12-11)
+// (the same photos in a new order are not new photos)
+const sameSet = (a, b) => a.slice().sort().join() === b.slice().sort().join();
 function tickPatch(next) {
-  const was = picsOf(me || {}), ch = next.some((v, i) => v !== was[i]);
+  const was = picsOf(me || {}), ch = !sameSet(next, was);
   return me && me.vf === true && ch ? { vf: false, vr: fb.serverTimestamp() } : {};
 }
 function tickApplied(patch) { if (patch.vr) { me.vf = false; me.vr = Date.now(); toast('vcheck', 'New photos: your blue tick is in review', 3200); renderSettings(); } }
-async function savePics() { if (me) { const tp = tickPatch(pfPics); try { await fb.updateDoc(fb.doc(fb.db, 'users', SESSION.uid), Object.assign({ pics: pfPics.slice() }, tp)); me.pics = pfPics.slice(); tickApplied(tp); } catch (e) { console.warn('pics', e); } } }
+async function savePics() { if (me) { const tp = tickPatch(pfPics); try { await fb.updateDoc(fb.doc(fb.db, 'users', SESSION.uid), Object.assign({ pics: pfPics.slice() }, tp)); me.pics = pfPics.slice(); tickApplied(tp); renderSettings(); } catch (e) { console.warn('pics', e); } } }
 async function removePfPic(i) {
   const old = pfPics[i]; pfPics[i] = 0; paintPfPics();
   try { await deletePic(i); await savePics(); } catch (e) { pfPics[i] = old; paintPfPics(); toast('x', 'Could not remove the photo. Try again.', 3000); }
@@ -4004,10 +4238,6 @@ async function placeFromCoords(la, lo) {   // city, country and the city's centr
   }
   return place;
 }
-function setPlace(p) {
-  const el = $('pfPlace');
-  if (p) { el.innerHTML = icon('pin') + esc(p.city + (p.country ? ', ' + p.country : '')) + flagImg(p.country); el.hidden = false; } else el.hidden = true;
-}
 const pokeGate = () => { if (gateResolve) { const f = gateResolve; gateResolve = null; f(); } };
 function showGate(err) {
   const denied = err && err.code === 1;
@@ -4027,7 +4257,7 @@ async function requireLocation() {   // does not return until the person allows 
       try {
         const pos = await softGate(geoPos()), place = await placeFromCoords(pos.coords.latitude, pos.coords.longitude);
         if (!place) throw { code: -1 };
-        myLoc = place; myLocAt = Date.now(); $('locGate').hidden = true; gateOpen = false; lastLocCheck = Date.now(); placeAt(place.lat, place.lng, place.city + (place.country ? ', ' + place.country : '')); return place;
+        myLoc = place; myLocAt = Date.now(); if ($('profile').classList.contains('open')) pfPaint(); $('locGate').hidden = true; gateOpen = false; lastLocCheck = Date.now(); placeAt(place.lat, place.lng, place.city + (place.country ? ', ' + place.country : '')); return place;
       } catch (e) { showGate(e); await new Promise(res => { gateResolve = res; }); }
     }
   })().finally(() => { locBusy = null; });
@@ -4060,7 +4290,8 @@ document.addEventListener('visibilitychange', () => {
   if (me && Date.now() - lastLocCheck > 60000) { lastLocCheck = Date.now(); geoPos(300000).then(() => syncLocation(), () => syncLocation()); }
 });
 if (navigator.permissions && navigator.permissions.query) navigator.permissions.query({ name: 'geolocation' }).then(st => { st.onchange = () => { if (st.state === 'granted') pokeGate(); else if (st.state === 'denied' && SESSION && FIREBASE_CONFIG && me) syncLocation(); }; }).catch(() => {});
-$('pfSave').onclick = async () => {
+$('pfSave').onclick = async () => { await pfSaveNow(); if ($('pfErr').textContent && $('pfErr').textContent !== 'Saving…') $('pfErr').scrollIntoView({ block: 'center', behavior: 'smooth' }); };
+async function pfSaveNow() {
   $('pfErr').style.color = '';
   const name = $('pfName').value.trim().slice(0, 40), age = parseInt($('pfAge').value, 10), c = myLoc;
   if (!name) { $('pfErr').textContent = 'Please type your first name.'; return; }
@@ -4070,18 +4301,21 @@ $('pfSave').onclick = async () => {
   if (pfFirst && !$('pfAge18').checked) { $('pfErr').textContent = 'Please confirm that you are 18 or older.'; return; }
   if (pfFirst && !$('pfTerms').checked) { $('pfErr').textContent = 'Please accept the Terms of Service and Privacy Policy.'; return; }
   const data = { name, age, gender: pfGender, bio: $('pfBio').value.trim().slice(0, 160), city: c.city.slice(0, 60),
+    from: pfx.from === c.country ? '' : pfx.from.slice(0, 60), work: $('pfWork').value.trim().slice(0, 60), next: pfx.next.slice(0, 60), talk: $('pfTalk').value.trim().slice(0, 80),
+    langs: pfx.langs.slice(0, MAX_LANGS), ints: pfx.ints.slice(0, MAX_INTS), here: pfx.here.slice(0, MAX_HERE),
     country: c.country || '', lat: Math.round(c.lat * 100) / 100, lng: Math.round(c.lng * 100) / 100,
     photo: (fb.auth.currentUser && fb.auth.currentUser.photoURL) || '', pics: pfPics.slice(), lastSeen: fb.serverTimestamp(), updatedAt: fb.serverTimestamp() };
   if (pfFirst) data.accepted = { terms: LEGAL_VERSION, age18: true, at: new Date().toISOString() };
   const tp = tickPatch(data.pics); Object.assign(data, tp);
-  $('pfSave').disabled = true; $('pfErr').textContent = 'Saving…';
+  $('pfSave').disabled = $('pfSave2').disabled = true; $('pfErr').textContent = 'Saving…';
   try {
     await fb.setDoc(fb.doc(fb.db, 'users', SESSION.uid), data, { merge: true });
     setMe(Object.assign({}, me, data, tp.vr ? { vr: Date.now() } : {})); tickApplied(tp); $('profile').classList.remove('open'); startRealtime();
     LS.set('flyntro_session', Object.assign({}, SESSION, { name })); toast('check', 'Profile saved', 2400);
   } catch (e) { console.warn('save profile', e); $('pfErr').textContent = 'Could not save. Check your connection and try again.'; }
-  finally { $('pfSave').disabled = false; }
-};
+  finally { $('pfSave').disabled = $('pfSave2').disabled = false; }
+}
+$('pfSave2').onclick = () => $('pfSave').onclick();
 realtimeInit();
 
 /* ---------- installable web app (Chrome: Install app) ---------- */

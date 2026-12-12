@@ -45,7 +45,7 @@ async function user(browser, name, gender, lat, lng) {
   await p.waitForSelector('#profile.open', { timeout: 90000 });
   await p.fill('#pfAge', '30'); await p.click(`#pfGender button[data-v="${gender}"]`);
   await p.check('#pfAge18'); await p.check('#pfTerms');
-  await p.waitForFunction(() => !document.getElementById('pfPlace').hidden, null, { timeout: 30000 });
+  await p.waitForFunction(() => !/Finding/.test(document.getElementById('pfPlace').textContent), null, { timeout: 30000 });
   await p.click('#pfSave');
   await p.waitForFunction(() => window.__T && window.__T.me && document.getElementById('overlay').classList.contains('hide'), null, { timeout: 120000 });
   p.ctx = ctx; return p;
@@ -59,7 +59,7 @@ async function photoRoute(ctx) {
   await ctx.route('https://photos.flyntro.com/**', async route => {
     const q = route.request(), u = new URL(q.url()), seg = u.pathname.split('/').filter(Boolean), me = subOf(q.headers()['authorization']);
     if (seg[1] === 'push' || seg[1] === 'n') return route.fallback();   // (notifications: the fake in geo-mock.cjs)
-    const cors = { 'access-control-allow-origin': 'http://127.0.0.1:' + PORT, 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, PUT, DELETE, OPTIONS' };
+    const cors = { 'access-control-allow-origin': 'http://127.0.0.1:' + PORT, 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, PUT, POST, DELETE, OPTIONS' };
     if (q.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
     if (!me) { calls.noAuth++; return route.fulfill({ status: 401, headers: cors, body: '{}' }); }
     if (seg[1] === 's') {   // chat photos: view once (the real Worker also checks the 5 + 5 messages; see photos-worker/test.mjs)
@@ -69,6 +69,11 @@ async function photoRoute(ctx) {
       if (!x || x.to !== me) return route.fulfill({ status: 404, headers: { ...cors, 'content-type': 'application/json' }, body: '{}' });
       snaps.delete(seg[2]); calls.snapGet++;
       return route.fulfill({ status: 200, headers: { ...cors, 'content-type': x.type, 'x-snap-secs': String(x.secs), 'access-control-expose-headers': 'x-snap-secs' }, body: x.body });
+    }
+    if (q.method() === 'POST' && seg[2] === 'order') {   // new order of my photos: order[new slot] = old slot
+      const o = JSON.parse(q.postData()).order, old = [0, 1, 2, 3].map(i => store.get(me + '/' + i));
+      o.forEach((from, to) => { if (old[from]) store.set(me + '/' + to, old[from]); else store.delete(me + '/' + to); }); calls.order = (calls.order || 0) + 1;
+      return route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify({ pics: [0, 1, 2, 3].map(i => (store.get(me + '/' + i) || {}).ver || 0) }) });
     }
     if (q.method() === 'PUT') { calls.put++; const ver = Date.now(); store.set(me + '/' + seg[2], { ver, body: q.postDataBuffer(), type: q.headers()['content-type'] }); return route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify({ ver }) }); }
     if (q.method() === 'DELETE') { if (seg[1] === 'me') { for (const k of [...store.keys()]) if (k.startsWith(me + '/')) store.delete(k); } else store.delete(me + '/' + seg[2]); return route.fulfill({ status: 200, headers: cors, body: '{}' }); }
@@ -98,8 +103,42 @@ async function photoRoute(ctx) {
     check([...store.values()].every(x => /image\/(webp|jpeg)/.test(x.type)), 'sent as WebP/JPEG');
     const pics = await a.evaluate(async () => { const fb = window.__fb; return (await fb.getDocFromServer(fb.doc(fb.db, 'users', fb.auth.currentUser.uid))).data().pics; });
     check(Array.isArray(pics) && pics[0] > 0 && pics[1] === 0 && pics[2] > 0 && pics[3] === 0, 'profile keeps the photo list: ' + JSON.stringify(pics));
-    await a.screenshot({ path: process.argv[2] || path.join(os.tmpdir(), 'pf.png') });
-    await a.click('#pfClose');
+    await sleep(500); await a.screenshot({ path: path.join(os.tmpdir(), 'pf-top.png') });
+    // press and hold the photo in slot 2 and move it to the first place: it becomes the main photo
+    { const t2 = await (await a.$('#pfPics .pic[data-i="2"]')).boundingBox(), t0 = await (await a.$('#pfPics .pic[data-i="0"]')).boundingBox();
+      await a.mouse.move(t2.x + t2.width / 2, t2.y + t2.height / 2); await a.mouse.down(); await sleep(650);
+      await a.mouse.move(t0.x + 8, t0.y + t0.height / 2, { steps: 8 }); await a.mouse.up();
+      await a.waitForFunction(v => window.__T.me.pics[0] === v, pics[2], { timeout: 10000 }).catch(() => {});
+      const now = await a.evaluate(() => window.__T.me.pics);
+      check(calls.order === 1 && now[0] === pics[2] && now[1] === pics[0] && calls.put === 2, 'press, hold and move: the photo from slot 2 is now the main photo ' + JSON.stringify(now));
+      await a.waitForFunction(() => document.querySelector('#pfPics .pic[data-i="0"] small') && document.querySelectorAll('#pfPics .pic.has img').length === 2, null, { timeout: 10000 }).catch(async e => { console.log(await a.evaluate(() => document.getElementById('pfPics').innerHTML.replace(/<svg.*?<\/svg>/g, ''))); throw e; });
+      const pics3 = await a.evaluate(async () => { const fb = window.__fb; return (await fb.getDocFromServer(fb.doc(fb.db, 'users', fb.auth.currentUser.uid))).data().pics; });
+      check(JSON.stringify(pics3) === JSON.stringify(now), 'the new order is saved in the profile'); }
+    // more about me (idea 5, 2026-12-12): work, languages, interests, here to, next place, talk about
+    await a.fill('#pfWork', 'Architect');
+    await a.click('#profile [data-f="langs"]'); await a.waitForSelector('#pkSheet.open');
+    await a.fill('#pkQ', 'alb'); await a.click('#pkL [data-k="sq"]'); await a.fill('#pkQ', ''); await a.click('#pkL [data-k="en"]'); await a.click('#pkL [data-k="de"]');
+    check(await a.evaluate(() => document.getElementById('pkOk').textContent === 'DONE · 3 SELECTED'), 'languages: 3 selected');
+    await sleep(400); await a.screenshot({ path: path.join(os.tmpdir(), 'pf-langs.png') });
+    await a.click('#pkOk'); await sleep(350);
+    await a.click('#profile [data-f="ints"]'); for (const k of ['travel', 'music', 'coffee']) await a.click(`#pkL [data-k="${k}"]`); await a.click('#pkOk'); await sleep(350);
+    await a.click('#profile [data-f="here"]'); for (const k of ['friends', 'practice', 'cultures', 'tips']) await a.click(`#pkL [data-k="${k}"]`);
+    check(await a.evaluate(() => document.querySelectorAll('#pkL .pkc.on').length === 3), 'here to: no more than 3');
+    await sleep(400); await a.screenshot({ path: path.join(os.tmpdir(), 'pf-here.png') });
+    await a.click('#pkOk'); await sleep(350);
+    await a.click('#profile [data-f="next"]'); await a.fill('#pkQ', 'japa'); await a.click('#pkL [data-k="Japan"]'); await sleep(350);
+    check(await a.evaluate(() => !document.getElementById('pkSheet').classList.contains('open') && /Japan/.test(document.getElementById('pfNextV').textContent)), 'next place: one country, the sheet closes');
+    await a.fill('#pfTalk', 'Old movies and food from home');
+    check(await a.evaluate(() => /63 %/.test(document.getElementById('pfPctT').textContent)), 'profile completeness 5 of 8 (2 photos, no bio, not verified): ' + await a.evaluate(() => document.getElementById('pfPctT').textContent));
+    await a.screenshot({ path: process.argv[2] || path.join(os.tmpdir(), 'pf.png'), fullPage: true });
+    await a.click('#pfClose'); await a.waitForSelector('#pfLeave.open');
+    check(true, 'back with changes that are not saved asks first'); await a.click('#pfStay'); await sleep(300);
+    await a.click('#pfPrev'); await a.waitForSelector('#gal.open');
+    check(await a.evaluate(() => /SPEAKS/.test(document.getElementById('galLines').textContent) && /Architect/.test(document.getElementById('galLines').textContent)), 'Preview shows the draft as others will see it');
+    await a.click('#galClose');
+    await a.click('#pfSave'); await a.waitForFunction(() => !document.getElementById('profile').classList.contains('open'), null, { timeout: 15000 });
+    const ext = await a.evaluate(async () => { const fb = window.__fb; const d = (await fb.getDocFromServer(fb.doc(fb.db, 'users', fb.auth.currentUser.uid))).data(); return [d.work, d.langs, d.ints, d.here, d.next, d.talk]; });
+    check(JSON.stringify(ext) === JSON.stringify(['Architect', ['sq', 'en', 'de'], ['travel', 'music', 'coffee'], ['friends', 'practice', 'cultures'], 'Japan', 'Old movies and food from home']), 'saved: ' + JSON.stringify(ext));
     // both fly, B lands at A and sees her photo
     await a.click('#flyBtn'); await sleep(700); await b.click('#flyBtn');
     await Promise.all([a, b].map(p => p.waitForSelector('#sheet.open', { timeout: 150000 })));
@@ -108,7 +147,9 @@ async function photoRoute(ctx) {
     await b.click('#pAvatar');
     await b.waitForFunction(() => document.querySelector('#gal.open #galImg img') && document.getElementById('galCnt').textContent.trim() === '1 of 2', null, { timeout: 20000 });
     check(true, 'gallery opens with 2 photos');
+    await b.waitForFunction(() => /Albanian · English · German/.test(document.getElementById('galLines').textContent) && /WANTS TO SEE/.test(document.getElementById('galLines').textContent) && document.querySelectorAll('#galLines .gints i').length === 3, null, { timeout: 15000 }).then(() => check(true, 'B sees what A speaks, her interests and where she wants to go'), () => check(false, 'B sees the new profile lines: ' + b.evaluate(() => document.getElementById('galLines').textContent)));
     await sleep(600); await b.screenshot({ path: process.argv[3] || path.join(os.tmpdir(), 'gal.png') });
+    await b.screenshot({ path: path.join(os.tmpdir(), 'gal-more.png') });
     await b.click('#galNext'); await sleep(500);
     check(await b.evaluate(() => document.getElementById('galCnt').textContent.trim() === '2 of 2'), 'next photo');
     check(await b.isVisible('#galAdd') && await b.isVisible('#galRep'), 'Add friend + Report in the profile of the open chat');
@@ -151,11 +192,11 @@ async function photoRoute(ctx) {
     check(await b.evaluate(() => !!document.querySelector('#messages .bubble.snap.gone')), 'B sees "Photo opened" and cannot open it again');
     // A removes a photo
     await a.click('#closeSheet'); await a.evaluate(() => window.openProfile(false));
-    await a.click('#pfPics .pic[data-i="2"] .rm');
-    await a.waitForFunction(() => !document.querySelector('#pfPics .pic[data-i="2"]').classList.contains('has'), null, { timeout: 10000 });
+    await a.click('#pfPics .pic[data-i="1"] .rm');
+    await a.waitForFunction(() => !document.querySelector('#pfPics .pic[data-i="1"]').classList.contains('has'), null, { timeout: 10000 });
     await sleep(800);
     const pics2 = await a.evaluate(async () => { const fb = window.__fb; return (await fb.getDocFromServer(fb.doc(fb.db, 'users', fb.auth.currentUser.uid))).data().pics; });
-    check(pics2[2] === 0 && store.size === 1, 'removing a photo deletes it: ' + JSON.stringify(pics2));
+    check(pics2[1] === 0 && store.size === 1, 'removing a photo deletes it: ' + JSON.stringify(pics2));
     for (const p of [a, b]) if (p.errs.filter(e => !/bigdatacloud|open-meteo/.test(e)).length) console.log('errors:', p.errs);
   } catch (e) { check(false, String(e && e.stack || e)); }
   finally { await browser.close(); srv.close(); console.log(fails ? fails + ' FAILED' : 'ALL OK'); process.exit(fails ? 1 : 0); }

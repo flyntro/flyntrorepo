@@ -41,7 +41,7 @@ class ChatRow(val p: Person, val text: String, val t: Long, val n: Int, val mine
 /** Everything the web app's script does outside the 3D scene: accounts, profile, location, FLY pairing, chats. */
 class AppModel(val act: MainActivity) : WorldUi {
     companion object {
-        const val LEGAL_VERSION = "2026-12-11"
+        const val LEGAL_VERSION = "2026-12-12"
         const val SITE = "https://flyntro.com/"
         /** "Online" = active in the last 25 minutes (the profile's lastSeen is written at most every 20 minutes while the app is open) */
         const val ONLINE_MS = 25 * 60 * 1000L; const val PRESENCE_EVERY = 20 * 60 * 1000L
@@ -655,7 +655,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     fun toPerson(u: String, d: Map<String, Any?>): Person {
         val p = Person("u_$u", d["gender"] as? String ?: "m", d["name"] as? String ?: "Traveler", num(d["age"]).toInt(), d["city"] as? String ?: "", Geo.canon(d["country"] as? String ?: ""),
             num(d["lat"]), num(d["lng"]), Demo.SKIN[u[0].code % Demo.SKIN.size], Demo.HAIR[u.getOrElse(1) { 'a' }.code % Demo.HAIR.size], d["bio"] as? String ?: "", real = true, uid = u,
-            photo = d["photo"] as? String ?: "", pics = Photos.picsOf(d["pics"]), vf = d["vf"] == true, seen = ChatDoc.tms(d["lastSeen"]).takeIf { it > 0 } ?: Clock.now())   // (no lastSeen: the copy came from a live search, so they are online now)
+            photo = d["photo"] as? String ?: "", pics = Photos.picsOf(d["pics"]), vf = d["vf"] == true, about = About.of(d), seen = ChatDoc.tms(d["lastSeen"]).takeIf { it > 0 } ?: Clock.now())   // (no lastSeen: the copy came from a live search, so they are online now)
         return p
     }
     /** a person met through FLY (their place is where the jet flies to) */
@@ -689,7 +689,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         freshAt[p.uid] = System.currentTimeMillis()
         db.collection("users").document(p.uid).get().addOnSuccessListener { s ->
             val d = s.data ?: return@addOnSuccessListener; val n = toPerson(p.uid, d)
-            w { p.name = n.name; p.age = n.age; p.g = n.g; p.bio = n.bio; p.photo = n.photo; p.pics = n.pics; p.seen = n.seen; p.city = n.city; p.country = n.country; p.vf = n.vf }   // (not the coordinates: the jet may be on its way there)
+            w { p.name = n.name; p.age = n.age; p.g = n.g; p.bio = n.bio; p.photo = n.photo; p.pics = n.pics; p.seen = n.seen; p.city = n.city; p.country = n.country; p.vf = n.vf; p.about = n.about }   // (not the coordinates: the jet may be on its way there)
             if (active === p && chatOpen) chatHeader(p)
         }.addOnFailureListener { freshAt.remove(p.uid) }
     }
@@ -1000,7 +1000,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     var gallery by mutableStateOf<Person?>(null)
     /** a verified profile whose photos change: the tick is hidden (vr = in review) until the administrator has looked at the new photos (owner, 2026-12-11) */
     private fun tickPatch(next: List<Long>): Map<String, Any> =
-        if (me?.get("vf") == true && next != Photos.picsOf(me?.get("pics"))) mapOf("vf" to false, "vr" to FieldValue.serverTimestamp()) else emptyMap()
+        if (me?.get("vf") == true && next.sorted() != Photos.picsOf(me?.get("pics")).sorted()) mapOf("vf" to false, "vr" to FieldValue.serverTimestamp()) else emptyMap()
     private fun tickApplied(patch: Map<String, Any>, n: HashMap<String, Any?>) {
         if (patch.containsKey("vr")) { n["vf"] = false; n["vr"] = Timestamp.now(); toast("vcheck", "New photos: your blue tick is in review", 3200) }
     }
@@ -1052,6 +1052,17 @@ class AppModel(val act: MainActivity) : WorldUi {
             }
         }
     }
+    /** press and hold a photo, then move it (owner, 2026-12-12): the photos Worker moves them, the new list is saved in the profile */
+    fun movePic(from: Int, to: Int) {
+        if (from == to || picBusy.any { it }) return
+        val order = (0 until 4).toMutableList().also { it.add(to, it.removeAt(from)) }   // order[new place] = old place
+        for (i in 0 until 4) picBusy[i] = true
+        scope.launch {
+            try { val np = Photos.order(order); np.forEachIndexed { i, v -> myPics[i] = v }; savePics() }
+            catch (e: CancellationException) { throw e } catch (e: Exception) { toast("x", "Could not move the photo. Try again.", 3000) }
+            finally { for (i in 0 until 4) picBusy[i] = false }
+        }
+    }
     fun removePic(slot: Int) {
         val old = myPics[slot]; if (old == 0L || picBusy[slot]) return
         myPics[slot] = 0L; picBusy[slot] = true
@@ -1060,7 +1071,7 @@ class AppModel(val act: MainActivity) : WorldUi {
             finally { picBusy[slot] = false }
         }
     }
-    suspend fun saveProfile(name: String, age: Int?, gender: String, bio: String, age18: Boolean, terms: Boolean): String? {
+    suspend fun saveProfile(name: String, age: Int?, gender: String, bio: String, about: About.Me, age18: Boolean, terms: Boolean): String? {
         val c = myPlace
         if (name.isEmpty()) return "Please type your first name."
         if (age == null || age < 18 || age > 99) return "You must be between 18 and 99 years old."
@@ -1071,6 +1082,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         val data = hashMapOf<String, Any>("name" to name.take(40), "age" to age, "gender" to gender, "bio" to bio.trim().take(160), "city" to c.city.take(60),
             "country" to c.country, "lat" to Math.round(c.lat * 100) / 100.0, "lng" to Math.round(c.lng * 100) / 100.0,
             "photo" to (auth.currentUser?.photoUrl?.toString() ?: ""), "pics" to myPics.toList(), "lastSeen" to FieldValue.serverTimestamp(), "updatedAt" to FieldValue.serverTimestamp())
+        data.putAll(About.data(about, c.country))
         if (profileFirst) data["accepted"] = mapOf("terms" to LEGAL_VERSION, "age18" to true, "at" to java.time.Instant.now().toString(), "app" to "android")
         val tp = tickPatch(myPics.toList()); data.putAll(tp)
         return try {

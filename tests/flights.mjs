@@ -42,6 +42,16 @@ await fetch(`http://127.0.0.1:8080/v1/projects/${PROJECT}/databases/(default)/do
 check(await search(), 'verified (blue tick): searching works again');
 // blue tick + new photos (2026-12-11): changing photos must drop vf and set vr = server time; vf/vr cannot be set by the person
 const ud = () => F.doc(a.db, 'users', a.uid);
+await fetch(`http://127.0.0.1:8080/v1/projects/${PROJECT}/databases/(default)/documents/users/${a.uid}?updateMask.fieldPaths=pics`, { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ fields: { pics: { arrayValue: { values: [{ integerValue: '5' }, { integerValue: '6' }, { integerValue: '0' }, { integerValue: '0' }] } } } }) });
+check(await can(F.updateDoc(ud(), { pics: [6, 5, 0, 0] })), 'verified: the same photos in a new order keep the tick');
+check((await F.getDoc(ud())).data().vf === true, 'still verified after the new order');
+// more about me (2026-12-12): optional fields with size limits
+check(await can(F.updateDoc(ud(), { from: 'Kosovo', work: 'Teacher', next: 'Japan', talk: 'Old movies', langs: ['sq', 'en'], ints: ['travel'], here: ['friends'] })), 'more about me: accepted');
+check(!(await can(F.updateDoc(ud(), { langs: ['a', 'b', 'c', 'd', 'e', 'f'] }))), 'more than 5 languages refused');
+check(!(await can(F.updateDoc(ud(), { ints: [1, 2, 3, 4, 5, 6, 7] }))), 'more than 6 interests refused');
+check(!(await can(F.updateDoc(ud(), { here: ['a', 'b', 'c', 'd'] }))), 'more than 3 reasons refused');
+check(!(await can(F.updateDoc(ud(), { talk: 'x'.repeat(81) }))), 'talk longer than 80 refused');
+check(!(await can(F.updateDoc(ud(), { work: 5 }))), 'work must be text');
 check(!(await can(F.updateDoc(ud(), { pics: [3, 0, 0, 0] }))), 'verified: new photos without giving the tick back are refused');
 check(!(await can(F.updateDoc(ud(), { pics: [3, 0, 0, 0], vf: false }))), 'new photos need vr = server time');
 check(!(await can(F.updateDoc(ud(), { vr: F.serverTimestamp() }))), 'vr only together with new photos');

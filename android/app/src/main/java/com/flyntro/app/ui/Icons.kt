@@ -23,6 +23,16 @@ object Icons {
     val map: Map<String, List<El>> = mapOf(
         "heart" to listOf(El("M12 21s-7.5-4.6-9.6-9.4C.9 8 3.1 4 6.9 4c2.2 0 3.9 1.2 5.1 3 1.2-1.8 2.9-3 5.1-3 3.8 0 6 4 4.5 7.6C19.5 16.4 12 21 12 21z", filled = true)),
         "pen" to listOf(El("M4 20h4L19 9l-4-4L4 16zM14 6l4 4")),
+        // profile page idea 5 (2026-12-12)
+        "cake" to listOf(El("M4 21h16v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2z"), El("M4 16c2 1.5 4 1.5 5.3 0 1.4 1.5 4 1.5 5.4 0 1.3 1.5 3.3 1.5 5.3 0M12 11V7"), El("M12 7c-1-1-1-2.5 0-4 1 1.5 1 3 0 4z")),
+        "lang" to listOf(El("M4 5h9M8.5 3v2M6 5c1 4 3.5 7 7 8.5M11 5c-1 4-4 7.5-7 8.5"), El("M13 21l4-9 4 9M14.5 18h5")),
+        "spark" to listOf(El("M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"), El("M19 17l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z")),
+        "compass" to listOf(El(c(12.0, 12.0, 9.0)), El("M15.5 8.5l-2 5-5 2 2-5z")),
+        "work" to listOf(El("M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"), El("M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 12h18")),
+        "gender" to listOf(El(c(10.0, 12.0, 4.5)), El("M13.2 8.8L19 3M15 3h4v4M10 16.5V22M7.5 19.5h5")),
+        "hand" to listOf(El("M7 11V6a1.5 1.5 0 0 1 3 0v4M10 10V4.5a1.5 1.5 0 0 1 3 0V10M13 10V5.5a1.5 1.5 0 0 1 3 0V12M16 9.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7L4.3 14a1.5 1.5 0 0 1 2.5-1.7L7 13")),
+        "home" to listOf(El("M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z")),
+        "bulb" to listOf(El("M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z")),
         "bellx" to listOf(El("M8.7 3A6 6 0 0 1 18 8c0 2.8.5 4.8 1.1 6.2M17 17H3s3-2 3-9c0-.5 0-1 .1-1.4M10 21h4M2 2l20 20")),
         "tack" to listOf(El("M12 17v5M9 3h6l-1 6 3 3v2H7v-2l3-3z")),
         "bell" to listOf(El("M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4")),

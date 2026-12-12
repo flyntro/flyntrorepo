@@ -5,6 +5,7 @@
 //   GET    /v1/p/{uid}/{slot}?v={ver}   one photo (image/webp or image/jpeg)
 //   PUT    /v1/p/{slot}                 upload my photo in slot 0-3 (body = the image, max 400 KB) -> {ver}
 //   DELETE /v1/p/{slot}                 remove my photo in that slot
+//   POST   /v1/p/order {order}          new order of my photos: order[newSlot] = oldSlot (a permutation of 0-3; versions move with the photos)
 //   DELETE /v1/me                       remove all my photos and chat photos (account deletion)
 //   PUT    /v1/s/{toUid}?secs=N         a chat photo for one person (view once, shown N seconds). Allowed only after 5 messages from each
 //                                       person in that chat (checked by reading the chat document from Firestore with the sender's own token) -> {id}
@@ -377,6 +378,17 @@ export default {
       const hdr = { 'content-type': row.type, 'cache-control': exact ? 'private, max-age=31536000, immutable' : all ? 'no-store' : 'private, max-age=60', 'x-photo-ver': String(row.ver), 'access-control-expose-headers': 'x-photo-ver' };
       if (exact) ctx.waitUntil(cache.put(cacheKey(uid, slot, row.ver), new Response(body, { headers: { ...hdr, 'cache-control': 'public, max-age=86400' } })));
       return new Response(body, { headers: { ...hdr, ...cors(req) } });
+    }
+    if (req.method === 'POST' && seg[1] === 'p' && seg[2] === 'order' && seg.length === 3) {   // press and hold a photo to move it (owner, 2026-12-12)
+      const b = await req.json().catch(() => null), o = b && b.order;
+      if (!Array.isArray(o) || o.length !== SLOTS || o.map(Number).sort().join() !== '0,1,2,3') return json(req, 400, { error: 'bad order' });
+      if (await banned(req, token, me)) return json(req, 403, { error: 'Your account is closed' });
+      const rows = (await env.DB.prepare('SELECT slot, ver FROM photos WHERE uid = ?1').bind(me).all()).results;
+      await env.DB.batch([env.DB.prepare('UPDATE photos SET slot = slot + 100 WHERE uid = ?1').bind(me),
+        ...o.map((old, nw) => env.DB.prepare('UPDATE photos SET slot = ?2 WHERE uid = ?1 AND slot = ?3').bind(me, nw, +old + 100))]);
+      ctx.waitUntil(Promise.all(rows.map(r => caches.default.delete(cacheKey(me, r.slot, r.ver)))));
+      const pics = [0, 0, 0, 0]; for (const r of rows) pics[o.map(Number).indexOf(r.slot)] = r.ver;
+      return json(req, 200, { pics });
     }
     if (req.method === 'PUT' && seg[1] === 'p' && seg.length === 3) {
       const slot = +seg[2]; if (!(slot >= 0 && slot < SLOTS)) return json(req, 400, { error: 'bad slot' });

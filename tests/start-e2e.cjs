@@ -55,7 +55,7 @@ const GEO = `(() => { const g = navigator.geolocation; if (!g) return; const ori
     check(await p.evaluate(() => document.getElementById('mailGate').hidden), 'the app is not locked during the first hour');
     await p.waitForSelector('#profile.open', { timeout: 90000 });
     await p.fill('#pfAge', '30'); await p.click('#pfGender button[data-v="f"]'); await p.check('#pfAge18'); await p.check('#pfTerms');
-    await p.waitForFunction(() => !document.getElementById('pfPlace').hidden, null, { timeout: 30000 });
+    await p.waitForFunction(() => !/Finding/.test(document.getElementById('pfPlace').textContent), null, { timeout: 30000 });
     await p.click('#pfSave');
     await p.waitForFunction(() => window.__T && window.__T.me && document.getElementById('overlay').classList.contains('hide'), null, { timeout: 120000 });
     check(true, 'signed up with a profile');
