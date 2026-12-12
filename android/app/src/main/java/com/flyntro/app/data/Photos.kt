@@ -113,6 +113,13 @@ object Photos {
         val (code, txt) = call("GET", "/vadm")
         if (code !in 200..299) null else JSONObject(txt).optJSONArray("list")?.let { a -> List(a.length()) { i -> a.getJSONObject(i).let { VReq(it.optString("uid"), it.optInt("pose"), it.optLong("at"), it.optString("status", "pending")) } } } ?: emptyList()
     } catch (e: Exception) { null }
+    /** one profile photo as a bitmap (kept in memory; used when the account asking is about to be deleted) */
+    suspend fun bitmap(uid: String, slot: Int, ver: Long): Bitmap? = withContext(Dispatchers.IO) {
+        val t = token() ?: return@withContext null
+        val c = URL(url(uid, slot, ver)).openConnection() as HttpURLConnection
+        c.connectTimeout = 8000; c.readTimeout = 10000; c.setRequestProperty("Authorization", "Bearer $t")
+        try { if (c.responseCode != 200) null else c.inputStream.use { it.readBytes() }.let { BitmapFactory.decodeByteArray(it, 0, it.size) } } catch (e: Exception) { null } finally { c.disconnect() }
+    }
     suspend fun vadmSelfie(uid: String): Bitmap? = withContext(Dispatchers.IO) {
         val t = token() ?: return@withContext null
         val c = URL("$BASE/vadm/${Uri.encode(uid)}").openConnection() as HttpURLConnection

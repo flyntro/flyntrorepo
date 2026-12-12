@@ -688,7 +688,7 @@ class AppModel(val act: MainActivity) : WorldUi {
             requireVerified()   // the app stays locked until an email/password account has confirmed its email (the database rules require it too)
             if (admin.watch()) return@launch   // closed or paused by the administrator: only the lock screen (BanGate)
             admin.watchFlag()   // (someone reported me: a warning)
-            if (claimDevice() == "taken") { dropNewAccount(); devGate = true; return@launch }   // one account per device
+            if (claimDevice() == "taken") { devOwner(); dropNewAccount(); graceSheet = false; graceJob?.cancel(); graceJob = null; devGate = true; return@launch }   // one account per device
             launch { loadFlights() }
             val snap = try { db.collection("users").document(uid!!).get().await() } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
             // never show "create your profile" because of a network error (or an old copy on this phone that says there is none)
@@ -1167,6 +1167,21 @@ class AppModel(val act: MainActivity) : WorldUi {
     /** a brand-new account on a phone that already has one is not kept (owner, 2026-12-12, same as the web): no profile yet and made in the
      *  last 30 minutes → its documents and the sign-in account are deleted, so it never shows up anywhere; DevGate then says so */
     var devNew by mutableStateOf(false)
+    // who owns this phone (owner, 2026-12-12): DevGate says "LOG IN AS <name>" with their small main photo, and a red line when the phone
+    // was banned (devices/{id}.banned). Read with the new account's token BEFORE dropNewAccount deletes it (the photo too).
+    var devName by mutableStateOf(""); var devPic by mutableStateOf<android.graphics.Bitmap?>(null); var devBanned by mutableStateOf(false)
+    private suspend fun devOwner() {
+        withTimeoutOrNull(6000) {
+            try {
+                val d = db.collection("devices").document(devId()).get(Source.SERVER).await(); if (!d.exists()) return@withTimeoutOrNull
+                devBanned = d.getBoolean("banned") == true
+                val o = d.getString("uid") ?: return@withTimeoutOrNull
+                val u = db.collection("users").document(o).get(Source.SERVER).await(); if (!u.exists()) return@withTimeoutOrNull
+                devName = (u.getString("name") ?: "").trim().split(Regex("\\s+")).first().take(20)
+                com.flyntro.app.data.Photos.main(com.flyntro.app.data.Photos.picsOf(u.get("pics")))?.let { (slot, ver) -> devPic = com.flyntro.app.data.Photos.bitmap(o, slot, ver) }
+            } catch (e: CancellationException) { throw e } catch (e: Exception) { }
+        }
+    }
     private suspend fun dropNewAccount() {
         val user = auth.currentUser ?: return
         try {

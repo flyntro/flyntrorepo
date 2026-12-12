@@ -60,10 +60,26 @@ const GEO = `(() => { const g = navigator.geolocation; if (!g) return; const ori
     await p.waitForFunction(() => !document.getElementById('devGate').hidden, null, { timeout: 90000 });
     await p.waitForFunction(() => !document.getElementById('devNew').hidden, null, { timeout: 20000 }).catch(() => {});
     check(await p.evaluate(() => !document.getElementById('devNew').hidden), 'the gate says the new account was not kept');
+    await p.waitForFunction(() => /LOG IN AS ANA/.test(document.getElementById('devOut').textContent), null, { timeout: 10000 }).catch(() => {});
+    check(/LOG IN AS ANA/.test(await p.textContent('#devOut')), 'the button names the account that owns the phone (' + (await p.textContent('#devOut')).trim() + ')');
+    check(await p.evaluate(() => document.getElementById('devBan').hidden), 'no red ban line while the phone is not banned');
+    await shot(p, 'dev-owner');
     const r = await p.evaluate(async (b) => { const f = window.__fb; try { await f.signInWithEmailAndPassword(f.auth, b, 'password123'); return 'still there'; } catch (e) { return e.code; } }, b);
     check(r === 'auth/user-not-found' || r === 'auth/invalid-credential', 'the second account was deleted from sign-in (' + r + ')');
     const r2 = await p.evaluate(async (a) => { const f = window.__fb; try { await f.signInWithEmailAndPassword(f.auth, a, 'password123'); return 'ok'; } catch (e) { return e.code; } }, a);
     check(r2 === 'ok', 'the first account still works');
+    // the admin bans the phone (devices/{id}.banned): a new account then sees the red line and a red button
+    const dev = await p.evaluate(() => localStorage.getItem('flyntro_dev'));
+    const res = await fetch(`http://127.0.0.1:8080/v1/projects/demo-flyntro/databases/(default)/documents/devices/${dev}?updateMask.fieldPaths=banned`,
+      { method: 'PATCH', headers: { authorization: 'Bearer owner', 'content-type': 'application/json' }, body: JSON.stringify({ fields: { banned: { booleanValue: true } } }) });
+    check(res.ok, 'phone banned in the emulator');
+    await p.evaluate(async () => { await window.__fb.signOut(window.__fb.auth); localStorage.removeItem('flyntro_session'); });
+    await signup('dvc' + Date.now() + '@test.dev', 'Cora'); await geoMock.confirmMail(p).catch(() => {});
+    await p.waitForFunction(() => !document.getElementById('devGate').hidden, null, { timeout: 90000 });
+    await p.waitForFunction(() => !document.getElementById('devBan').hidden, null, { timeout: 15000 }).catch(() => {});
+    check(await p.evaluate(() => !document.getElementById('devBan').hidden && document.getElementById('devOut').classList.contains('ban')), 'banned phone: red line + red button');
+    check(/LOG IN AS ANA/.test(await p.textContent('#devOut')), 'banned phone: still names the owner');
+    await shot(p, 'dev-banned');
     check(!p.errs.length, 'no page errors ' + JSON.stringify(p.errs).slice(0, 300));
   } catch (e) { console.log('FAIL ' + e.message); fails++; }
   await browser.close(); srv.close();
