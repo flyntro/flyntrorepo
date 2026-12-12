@@ -351,9 +351,12 @@ fun BoxScope.ProfilePanel(m: AppModel) {
                             if (one) { if (Geo.flagUrl(x.k) != null) Flag(x.k, 15.dp) else Spacer(Modifier.width(22.dp)) }
                             else AsyncImage("https://flagcdn.com/w40/${x.flag}.png", null, Modifier.size(22.dp, 15.dp).clip(RoundedCornerShape(2.dp)), contentScale = ContentScale.Crop)
                             Spacer(Modifier.width(12.dp))
-                            Text(x.n, style = Ui.sans(15.sp, 400, Ui.text), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false))
-                            if (x.nat.isNotEmpty() && x.nat != x.n) { Spacer(Modifier.width(6.dp)); Text(x.nat, style = Ui.sans(12.sp, 400, GREY), maxLines = 1) }
-                            Spacer(Modifier.weight(1f))
+                            // name (+ native name) take the free space, so every box sits at the same place on the right
+                            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                                Text(x.n, style = Ui.sans(15.sp, 400, Ui.text), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false))
+                                if (x.nat.isNotEmpty() && x.nat != x.n) { Spacer(Modifier.width(6.dp)); Text(x.nat, style = Ui.sans(12.sp, 400, GREY), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false)) }
+                            }
+                            Spacer(Modifier.width(12.dp))
                             val sh = RoundedCornerShape(7.dp)
                             Box(Modifier.size(22.dp).clip(sh).background(if (on) Color(0xFF28D3FF) else Color.Transparent).border(1.5.dp, if (on) Color(0xFF28D3FF) else Color(0x33FFFFFF), sh), contentAlignment = Alignment.Center) { if (on) Ic("check", 14.dp, Color(0xFF04121F)) }
                         }

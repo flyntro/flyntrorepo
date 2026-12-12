@@ -969,6 +969,15 @@ function loginEarth() {
   }
   $('btnAcct').hidden = true; $('btnSettings').hidden = true; $('loadmsg').hidden = true; $('loginEarth').hidden = false;   // signed out: just the login, no loading text behind it
   $('authBox').hidden = false;
+  // typing: keep the LOG IN / CREATE ACCOUNT button just above the keyboard (Google and the links may go under it)
+  const kbFit = () => {
+    const a = document.activeElement; if (!a || a.tagName !== 'INPUT' || !$('authBox').contains(a)) return;
+    const ov = $('overlay'), vh = window.visualViewport ? visualViewport.height : innerHeight;
+    const d = $('aSubmit').getBoundingClientRect().bottom + 12 - vh; if (d > 0) ov.scrollTop += d;
+  };
+  let kbT = 0; const kbSoon = () => { clearTimeout(kbT); kbT = setTimeout(kbFit, 120); };
+  $('authBox').addEventListener('focusin', () => { kbSoon(); setTimeout(kbFit, 450); });
+  addEventListener('resize', kbSoon); if (window.visualViewport) visualViewport.addEventListener('resize', kbSoon);
   let mode = 'login';
   const ok = () => {
     const email = $('aEmail').value.trim(), pw = $('aPass').value;

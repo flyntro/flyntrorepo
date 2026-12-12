@@ -5,6 +5,8 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.semantics.contentDescription
@@ -313,12 +315,12 @@ fun StartOverlay(m: AppModel) {
 
 /** login field: icon + text on a thin line (no box) */
 @Composable
-fun LineField(icon: String, value: String, onChange: (String) -> Unit, placeholder: String, password: Boolean = false, keyboard: KeyboardType = KeyboardType.Text, maxLen: Int = 200, onDone: (() -> Unit)? = null) {
+fun LineField(icon: String, value: String, onChange: (String) -> Unit, placeholder: String, password: Boolean = false, keyboard: KeyboardType = KeyboardType.Text, maxLen: Int = 200, onDone: (() -> Unit)? = null, onFocus: (Boolean) -> Unit = {}) {
     var focused by remember { mutableStateOf(false) }
     val c = if (focused) Ui.acc else Color(0xFF2C4566)
     Row(Modifier.fillMaxWidth().drawBehind { drawRect(c, Offset(0f, size.height - density), androidx.compose.ui.geometry.Size(size.width, density)) }, verticalAlignment = Alignment.CenterVertically) {
         Ic(icon, 18.dp, if (focused) Ui.acc else Color(0xFF5D7590)); Spacer(Modifier.width(11.dp))
-        BasicTextField(value, { onChange(it.take(maxLen)) }, Modifier.weight(1f).onFocusChanged { focused = it.isFocused }.padding(vertical = 13.dp),
+        BasicTextField(value, { onChange(it.take(maxLen)) }, Modifier.weight(1f).onFocusChanged { focused = it.isFocused; onFocus(it.isFocused) }.padding(vertical = 13.dp),
             textStyle = Ui.sans(16.sp, 400, Color.White), singleLine = true,
             visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,
             keyboardOptions = KeyboardOptions(keyboardType = if (password) KeyboardType.Password else keyboard, imeAction = if (onDone != null) ImeAction.Send else ImeAction.Next),
@@ -367,10 +369,16 @@ fun AuthBox(m: AppModel) {
             catch (e: Exception) { err = m.authErr(e); busy = false }
         }
     }
+    // typing: keep the LOG IN / CREATE ACCOUNT button just above the keyboard (Google and the links may go under it)
+    var typing by remember { mutableStateOf(0) }
+    val btnView = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+    val imeOn = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    LaunchedEffect(typing, imeOn) { if (typing > 0 && imeOn) { kotlinx.coroutines.delay(150); btnView.bringIntoView(); kotlinx.coroutines.delay(300); btnView.bringIntoView() } }
+    val onF: (Boolean) -> Unit = { if (it) typing++ }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (mode == "signup") LineField("user", name, { name = it }, "First name", maxLen = 30)
-        LineField("mail", email, { email = it }, "Email", keyboard = KeyboardType.Email)
-        LineField("lock", pw, { pw = it }, if (mode == "signup") "Password (8+ characters)" else "Password", password = true, onDone = { go() })
+        if (mode == "signup") LineField("user", name, { name = it }, "First name", maxLen = 30, onFocus = onF)
+        LineField("mail", email, { email = it }, "Email", keyboard = KeyboardType.Email, onFocus = onF)
+        LineField("lock", pw, { pw = it }, if (mode == "signup") "Password (8+ characters)" else "Password", password = true, onDone = { go() }, onFocus = onF)
         if (mode == "login") Text("Forgot password?", style = Ui.sans(12.5.sp, 400, Ui.link), textAlign = TextAlign.End,
             modifier = Modifier.fillMaxWidth().offset(y = (-4).dp).tap {
                 if (!emailOk) { errOk = false; err = "Type your email first."; return@tap }
@@ -381,7 +389,7 @@ fun AuthBox(m: AppModel) {
             CheckRow(terms, { terms = it }) { LegalText("I have read and agree to the ", { m.act.openUrl(AppModel.SITE + "terms.html") }, { m.act.openUrl(AppModel.SITE + "privacy.html") }) }
         }
         Text(err, style = Ui.sans(12.5.sp, 400, if (errOk) Ui.okc else Ui.err), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 16.dp))
-        FlyButton(if (mode == "signup") "CREATE ACCOUNT" else "LOG IN", null, Modifier.fillMaxWidth(), enabled = !busy, dim = !valid) { go() }
+        FlyButton(if (mode == "signup") "CREATE ACCOUNT" else "LOG IN", null, Modifier.fillMaxWidth().bringIntoViewRequester(btnView), enabled = !busy, dim = !valid) { go() }
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).background(Color.White).alpha(if (busy) 0.6f else 1f).tap(!busy) {
             err = ""; busy = true
             scope.launch {
