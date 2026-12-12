@@ -304,6 +304,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .gal .gnav{position:absolute;top:0;bottom:0;width:16%;z-index:1;background:none;border:0}
 .gal .gnav.l{left:0}.gal .gnav.r{right:0}
 .gal .gname{position:absolute;left:18px;right:18px;top:calc(56px + env(safe-area-inset-top));z-index:2;pointer-events:none;font:800 76px/.92 Manrope,sans-serif;letter-spacing:-2px;text-transform:uppercase;color:#f4f8fc;overflow-wrap:anywhere;text-shadow:0 2px 24px #0006}
+.gal .gstats{display:flex;gap:22px;margin-top:14px;text-transform:none;letter-spacing:0;text-shadow:0 1px 10px #000a}.gal .gstats i{display:block;font:600 10px "DM Sans",sans-serif;letter-spacing:2px;color:#8aa3bf;font-style:normal}.gal .gstats b{display:flex;align-items:center;gap:6px;font:800 22px/1.15 Manrope,sans-serif;color:#f4f8fc;margin-top:3px;white-space:nowrap}.gal .gstats .on b:before{content:"";width:8px;height:8px;border-radius:50%;background:#35d07f;box-shadow:0 0 8px #35d07f}
 .gal .gname small{display:block;font:600 13px "DM Sans",sans-serif;letter-spacing:4px;margin-top:12px;color:#5fe3ff;text-shadow:none}
 .gal .gtop{display:flex;align-items:center;gap:10px;margin-bottom:12px}.gal .gtop:has(> :not([hidden])){min-height:30px}.gal .gtop:not(:has(> :not([hidden]))){display:none}
 .gal .gvf{display:flex;align-items:center;gap:6px;padding:5px 12px 5px 7px;border-radius:99px;background:#0b1626cc;border:1px solid #1d9bf055;font:600 13px "DM Sans",sans-serif;color:#e8f1fb;cursor:pointer}.gal .gvf .vtick{width:18px;height:18px;margin:0}
@@ -1156,8 +1157,10 @@ function openGallery(p) {
   galP = p; galList = picsOf(p).map((v, i) => v ? { slot: i, ver: v } : null).filter(Boolean); galI = 0; galZone = '';
   const n = String(p.name || '').trim(), L = Math.max(1, n.length);
   $('galName').style.fontSize = Math.round(Math.max(38, Math.min(76, 330 / (L * 0.66)))) + 'px';
-  const sub = [p.age, String(p.country || '').toUpperCase()]; if (!galMine(p)) sub.push(isOnline(p) ? 'ONLINE' : 'OFFLINE');
-  $('galName').innerHTML = esc(n) + '<small>' + esc(sub.filter(Boolean).join(' · ')) + '</small>';
+  // under the name: small labels over the values, so "30" reads as the age (owner chose idea 6, 2026-12-12)
+  const st = (l, v, cls) => v ? '<div' + (cls ? ' class="' + cls + '"' : '') + '><i>' + l + '</i><b>' + v + '</b></div>' : '';
+  $('galName').innerHTML = esc(n) + '<span class="gstats">' + st('AGE', esc(String(p.age || ''))) + st('LIVES IN', esc(p.country || ''))
+    + (galMine(p) ? '' : st('STATUS', isOnline(p) ? 'Online' : 'Offline', isOnline(p) ? 'on' : '')) + '</span>';
   $('galBio').textContent = p.bio || ''; $('galBio').hidden = !p.bio;
   const fo = isFounder(p); $('galVf').hidden = !p.vf && !fo; $('galVf').classList.toggle('fo', fo); $('galVf').dataset.tk = fo ? 'f' : 'v'; $('galVf').dataset.n = p.name || ''; if (p.vf || fo) $('galVf').innerHTML = (fo ? gTick() + 'Founder' : vTick() + 'Verified');   // bottom left, next to "1 of 4" (owner, 2026-12-11)
   galPaintActs(); galLines();
