@@ -190,7 +190,7 @@ async function photoRoute(ctx) {
     await b.screenshot({ path: path.join(os.tmpdir(), 'snap-view.png') });
     await b.waitForFunction(() => !document.getElementById('sview').classList.contains('open'), null, { timeout: 8000 });
     check(true, 'the viewer closes by itself after 3 s');
-    check(await b.evaluate(() => !!document.querySelector('#messages .bubble.snap.gone')), 'B sees "Photo opened" and cannot open it again');
+    check(await b.evaluate(() => { const e = document.querySelector('#messages .bubble.snap.gone'); return !!e && e.textContent.trim() === 'Opened'; }), 'B sees "Opened" and cannot open it again');
     await a.waitForFunction(() => [...document.querySelectorAll('#messages .bubble.snap.mine')].some(e => e.textContent.trim() === 'Opened'), null, { timeout: 10000 });
     check(true, 'A sees just "Opened"');
     if (process.env.SHOTS) { await a.screenshot({ path: path.join(process.env.SHOTS, 'snap-opened-a.png') }); await b.screenshot({ path: path.join(process.env.SHOTS, 'snap-opened-b.png') }); }

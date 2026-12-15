@@ -3745,7 +3745,7 @@ function snapBubble(el, m, cv) {
     el.classList.toggle('view', !mine && !gone); el.classList.toggle('gone', gone);
     const op = mine && cv.opened && cv.opened.has(m.snap);   // (they opened it: they write the id into op.<them> in the chat document)
     el.classList.toggle('gone', gone || op);
-    el.innerHTML = icon('camera') + '<span>' + (mine ? (op ? 'Opened' : 'Photo · ' + m.secs + ' s · view once') : gone ? 'Photo opened' : 'Tap to view photo') + '</span>';
+    el.innerHTML = icon('camera') + '<span>' + (mine ? (op ? 'Opened' : 'Photo · ' + m.secs + ' s · view once') : gone ? 'Opened' : 'Tap to view photo') + '</span>';
   };
   if (mine) el._sp = paint;
   paint(); if (!mine) el.onclick = () => { if (!snapSeen(m.snap)) openSnap(m, cv.p, paint); };

@@ -343,7 +343,7 @@ fun BubbleBody(it: ChatItem, m: AppModel) {
                 } else mod = if (mine) mod.background(Color(0x2228D3FF)).border(1.dp, Color(0x885FE3FF), shape) else mod.background(Color(0x14FFFFFF))
                 Row(mod.padding(horizontal = 11.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Ic("camera", 17.dp, Color.White); Spacer(Modifier.width(8.dp))
-                    Text(if (mine) (if (op) "Opened" else "Photo · ${it.secs} s · view once") else if (gone) "Photo opened" else "Tap to view photo", style = Ui.sans(13.sp, if (gone || op) 400 else 600))
+                    Text(if (mine) (if (op) "Opened" else "Photo · ${it.secs} s · view once") else if (gone) "Opened" else "Tap to view photo", style = Ui.sans(13.sp, if (gone || op) 400 else 600))
                 }
             }
         }
