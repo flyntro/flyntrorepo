@@ -7,6 +7,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -82,9 +85,9 @@ fun PullIndicator(st: PullState) {
     if (st.busy) LaunchedEffect(Unit) { var last = 0L; while (true) { withFrameNanos { n -> if (last != 0L) st.rot += (n - last) / 1e9f * 1.1f; last = n } } }
     val h = with(d) { st.pull.toDp() }
     if (st.pull <= 0.5f) return
-    Box(Modifier.fillMaxWidth().height(h), contentAlignment = Alignment.BottomCenter) {
+    Box(Modifier.fillMaxWidth().height(h).clipToBounds()) {   // (nothing may show outside the pulled gap: the Earth drew under the search box, owner 2026-12-15)
         val p = (st.pull / (MAX_DP * d.density)).coerceIn(0f, 1f); val rot = st.rot
-        Canvas(Modifier.requiredSize(120.dp, 64.dp).graphicsLayer { alpha = min(1f, p * 1.5f); val s = .55f + .45f * p; scaleX = s; scaleY = s }) {
+        Canvas(Modifier.align(Alignment.BottomCenter).wrapContentHeight(Alignment.Bottom, unbounded = true).size(120.dp, 64.dp).clipToBounds().graphicsLayer { alpha = min(1f, p * 1.5f); val s = .55f + .45f * p; scaleX = s; scaleY = s; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(.5f, 1f) }) {
             scale(d.density, d.density, pivot = Offset.Zero) {
                 val W = 120f; val H = 64f; val cx = W / 2; val R = 44f; val cy = H + 10; val tilt = .62f
                 val RR = R + 12; val ja = (-PI / 2 + .22).toFloat(); val N = 46
