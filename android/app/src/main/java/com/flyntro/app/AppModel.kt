@@ -46,7 +46,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         const val LEGAL_VERSION = "2026-12-15"
         const val SITE = "https://flyntro.com/"
         /** "Online" = active in the last 25 minutes (the profile's lastSeen is written at most every 20 minutes while the app is open) */
-        const val ONLINE_MS = 25 * 60 * 1000L; const val PRESENCE_EVERY = 20 * 60 * 1000L
+        const val ONLINE_MS = 25 * 60 * 1000L; const val RECENT_MS = 24 * 3600 * 1000L; const val PRESENCE_EVERY = 20 * 60 * 1000L
         const val GRACE_MS = 60 * 60 * 1000L   // a new account may use the app for 1 hour before its email is confirmed
         const val CHATS_LIMIT = 50L; const val CHAT_PAGE = 40L
     }
@@ -90,6 +90,8 @@ class AppModel(val act: MainActivity) : WorldUi {
     var isFriend by mutableStateOf(false)
     var moreBtn by mutableStateOf(false); var moreBusy by mutableStateOf(false)
     var seenOther by mutableLongStateOf(0L)
+    /** the ids of my chat photos the other person opened (they write op.<them> in the chat document, owner 2026-12-15) */
+    val snapOpened: SnapshotStateList<String> = mutableStateListOf()
     var scrollToEnd by mutableIntStateOf(0)
     // the chat follows the newest message unless you scrolled up to read (ChatSheet); forceEnd = my own message: always to the end
     var forceEnd by mutableIntStateOf(0)
@@ -261,8 +263,8 @@ class AppModel(val act: MainActivity) : WorldUi {
     }
 
     fun fly(test: Boolean) {
-        if (!test) pushAskOnce()
         val mode = world.mode
+        if (!test && !searching() && flyWaitJob == null && mode != "searching" && mode != "flying" && notifGate()) return
         if (mode == "searching" || mode == "flying") return
         if (searching() || flyWaitJob != null) { stopSearch(); stopFlyWait(); if (!test) { setStatus("globe", "Tap FLY to meet someone new"); toast("search", "Search stopped", 1800); return } }
         if (test) { val t = pickDemo(); if (t == null) { toast("search", "No demo profile fits your filters.", 3200); return }; flyTo(t); return }   // TEST button only: demo profiles
@@ -360,6 +362,24 @@ class AppModel(val act: MainActivity) : WorldUi {
     var pushText by mutableStateOf(prefs.getBoolean("pushtext", false))   // the message text in them: only when both people turned it on
     var pushAllowed by mutableStateOf(true)   // (false: notifications are turned off for Flyntro in Android's settings)
     var pvSheet by mutableStateOf(false)
+    /** FLY asks for notifications when they are off (owner, 2026-12-15): ALLOW NOTIFICATIONS; "Not now" = not again for a day */
+    var nfSheet by mutableStateOf(false)
+    private fun nfSnooze() = prefs.edit().putLong("nf_snooze", System.currentTimeMillis() + 86_400_000L).apply()
+    private fun notifGate(): Boolean {
+        if (me == null || uid == null || (push && Push.allowed(act)) || prefs.getLong("nf_snooze", 0L) > System.currentTimeMillis()) return false
+        nfSheet = true; return true
+    }
+    fun nfAllow() {
+        nfSheet = false; nfSnooze()
+        scope.launch {
+            prefs.edit().putBoolean("push_asked", true).putBoolean("nopush", false).apply(); push = true
+            val ok = act.askNotifPermission()   // (Android 13+: the system question; after two "Don't allow" Android stops asking, so the settings open)
+            pushAllowed = ok
+            if (ok) Push.sync(act, true) else act.openNotifSettings()
+            fly(false)
+        }
+    }
+    fun nfLater() { nfSheet = false; nfSnooze(); fly(false) }
     var tickInfo by mutableStateOf<Pair<String, String>?>(null)   // a tapped tick: "f" (founder, gold) or "v" (verified, blue) + the name
     // "Report a problem or send feedback" (Settings): feedback/{id}, read by the administrator in Admin → Feedback (owner, 2026-12-11)
     var fbOpen by mutableStateOf(false); var fbKind by mutableStateOf(""); var fbText by mutableStateOf(""); var fbBusy by mutableStateOf(false)
@@ -466,17 +486,25 @@ class AppModel(val act: MainActivity) : WorldUi {
         if (d != null) { t = maxOf(t, ChatDoc.tms((d["seen"] as? Map<*, *>)?.get(p.uid))); if (d["lastFrom"] == p.uid) t = maxOf(t, ChatDoc.msgTime(d)) }
         return Clock.now() - t < ONLINE_MS
     }
+    /** chat header (owner, 2026-12-15): 2 = Online (green), 1 = Active recently (orange, in the last 24 h), 0 = Offline */
+    fun onlineLevel(p: Person): Int {
+        if (isOnline(p)) return 2
+        if (p.demo || !showOnline) return 0
+        var t = p.seen; val d = if (uid != null) realChats[chatIdOf(p.uid)]?.d else null
+        if (d != null) { t = maxOf(t, ChatDoc.tms((d["seen"] as? Map<*, *>)?.get(p.uid))); if (d["lastFrom"] == p.uid) t = maxOf(t, ChatDoc.msgTime(d)) }
+        return if (t > 0 && Clock.now() - t < RECENT_MS) 1 else 0
+    }
     /** the chat header (name, age, city, Online) is drawn again when these change */
-    var headerOnline by mutableStateOf(false)
+    var headerOnline by mutableIntStateOf(0)
     var headerTick by mutableIntStateOf(0)
-    private fun chatHeader(p: Person) { headerOnline = isOnline(p); headerTick++ }
+    private fun chatHeader(p: Person) { headerOnline = onlineLevel(p); headerTick++ }
 
     fun openChat(p: Person, isNew: Boolean) {
         store?.let { s -> if (s.munread.remove(p.id)) { s.persist(); showUnread() } }
         active = p; isFriend = store?.friends?.contains(p.id) == true; typing = ""; chatLeft = ""; replyTo = null
         chatOpen = true; dockShown = false; chatHeader(p)
         if (p.real) { Push.clear(act, p.uid); openRealChat(p, isNew); return }
-        stopRealChat(); messages.clear(); moreBtn = false; seenOther = 0
+        stopRealChat(); messages.clear(); moreBtn = false; seenOther = 0; snapOpened.clear()
         messages.add(ChatItem("sys", "You met in ${p.city}", "sys"))
         chatOf(p).forEachIndexed { i, m -> messages.add(ChatItem("#d$i", m.t, if (m.w == "me") "me" else "them")) }
         scrollToEnd++
@@ -866,7 +894,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         stopRealChat()
         val id = chatIdOf(p.uid); val hello = "You landed in ${p.city.ifEmpty { "their city" }}. Say hi to ${p.name}!"
         val cv = ChatView(id, p, isNew, hello); chatView = cv
-        messages.clear(); seenOther = 0
+        messages.clear(); seenOther = 0; snapOpened.clear()
         messages.add(ChatItem("sys", if (isNew) hello else "Chat with ${p.name}", "sys"))
         if (me == null) return
         if (realChats.containsKey(id)) { showChat(cv); return }
@@ -918,7 +946,9 @@ class AppModel(val act: MainActivity) : WorldUi {
             if (d["lastFrom"] == other) theirs = maxOf(theirs, ChatDoc.msgTime(d))
             if (theirs > cv.seenUpTo) { cv.seenUpTo = theirs; markSeen(cv) }
         }
-        if (active === cv.p && headerOnline != isOnline(cv.p)) chatHeader(cv.p)
+        val op = ((d["op"] as? Map<*, *>)?.get(other) as? List<*>)?.mapNotNull { it as? String } ?: emptyList()   // chat photos of mine that they opened
+        if (op != snapOpened.toList()) { snapOpened.clear(); snapOpened.addAll(op) }
+        if (active === cv.p && headerOnline != onlineLevel(cv.p)) chatHeader(cv.p)
     }
     private fun startSubChat(cv: ChatView) {
         cv.sub = true; var first = true
@@ -1043,6 +1073,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     fun openSnap(it: ChatItem) {
         val id = it.snap ?: return; if (it.who == "me" || id in snapSeen || snapShow != null) return
         markSnap(id)   // once asked, it is gone from the server either way
+        active?.let { p -> snapOpenedWrite(p, id) }
         scope.launch {
             val r = try { Photos.snapOpen(id) } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
             if (r == null) { toast("camera", "This photo was already opened or has expired.", 3000); return@launch }
@@ -1054,6 +1085,13 @@ class AppModel(val act: MainActivity) : WorldUi {
         val u = uid ?: return; val d = HashMap<String, Any?>(me ?: emptyMap()); if (profileOpen) d["pics"] = myPics.toList()
         if ((d["name"] as? String).isNullOrEmpty()) { toast("user", "Save your profile first", 2400); return }
         gallery = toPerson(u, d)
+    }
+    /** tell the sender that the photo was opened: my own field op.<me> = the newest 30 opened photo ids */
+    private fun snapOpenedWrite(p: Person, id: String) {
+        val me0 = uid ?: return; if (!p.real) return
+        val cid = chatIdOf(p.uid); val d = realChats[cid]?.d
+        val a = (((d?.get("op") as? Map<*, *>)?.get(me0) as? List<*>)?.mapNotNull { it as? String } ?: emptyList()).filter { it != id } + id
+        db.collection("chats").document(cid).update("op.$me0", a.takeLast(30)).addOnFailureListener { }
     }
     fun closeSnap() { snapShow?.bmp?.recycle(); snapShow = null }
 

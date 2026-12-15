@@ -205,7 +205,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .grab{width:40px;height:4px;border-radius:2px;background:#ffffff30;margin:0 auto -2px}
 .person{display:flex;align-items:center;gap:10px;margin:-2px -2px 0}
 .person strong{display:block;font:700 17px "Space Grotesk";white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.person small{display:flex;align-items:center;gap:5px;color:var(--muted);font-size:12px}
-.person .pnm{min-width:0;flex:1;cursor:pointer}.person .pnm small i{width:8px;height:8px;border-radius:50%;background:#5c6f84;flex:none}.person .pnm small.on{color:#7ee8a6}.person .pnm small.on i{background:#3ddc84;box-shadow:0 0 6px #3ddc84aa}
+.person .pnm{min-width:0;flex:1;cursor:pointer}.person .pnm small i{width:8px;height:8px;border-radius:50%;background:#5c6f84;flex:none}.person .pnm small.on{color:#7ee8a6}.person .pnm small.on i{background:#3ddc84;box-shadow:0 0 6px #3ddc84aa}.person .pnm small.rec{color:#ffb566}.person .pnm small.rec i{background:#ffa63d}
 .person .x{margin:0;width:40px;height:40px;flex:0 0 40px;background:#142134}.person .x.rep{color:#ff8a8a}
 .lstrip{display:flex;align-items:center;justify-content:center;gap:6px;margin:0 -14px;padding:7px 10px;font-size:12px;color:#9fe6ff;background:#28d3ff12;border-top:1px solid #ffffff0d;border-bottom:1px solid #ffffff0d;white-space:nowrap;overflow:hidden}.lstrip svg{width:13px;height:13px;flex:none}.lstrip span{opacity:.4}.lstrip b{font-weight:500;overflow:hidden;text-overflow:ellipsis}
 .x{margin-left:auto;width:36px;height:36px;border-radius:50%;background:#ffffff10;flex:0 0 36px;display:grid;place-items:center}
@@ -681,6 +681,7 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active,.tes
   <div class="gl"><i data-i="help"></i><span>No email? Check your spam folder, or <a href="#" id="gResend">send it again</a>.</span></div>
   <p id="gMsg" class="gmsg"></p>
   <button class="ok" id="gOk" type="button" disabled>GOT IT</button></div></div>
+<div class="lsheet" id="nfSheet"><div class="sh"><div class="grab"></div><div class="ico"><i data-i="bell"></i></div><h4 id="nfTitle">Turn on notifications</h4><p id="nfText"></p><button class="ok" id="nfOk" type="button">ALLOW NOTIFICATIONS</button><button class="flater" id="nfLater" type="button">Not now, fly</button></div></div>
 <div class="lsheet" id="flySheet"><div class="sh"><div class="grab"></div><div class="fltk"><i data-i="vcheck"></i></div><h4 id="flsTitle"></h4><p id="flsText"></p><div class="r"><span>Flights</span><b class="ldots fdots" id="flsDots"></b></div><p class="flsafe">For safety, verification is required.</p><button class="ok" id="flsVerify" type="button">VERIFY MY PROFILE</button><button class="flater" id="flsLater" type="button">Not now, fly</button></div></div>
 <div class="lsheet" id="lockSheet"><div class="sh"><div class="grab"></div><div class="ico"><i data-i="camera"></i></div><h4>Photos are locked for now</h4><p id="lsText"></p><div class="r"><span>You</span><b class="ldots" id="lsMe"></b></div><div class="r"><span id="lsName"></span><b class="ldots" id="lsThem"></b></div><button class="ok" id="lsOk" type="button">GOT IT</button></div></div>
 <div class="rmodal" id="smodal"><div class="rbox">
@@ -2112,7 +2113,7 @@ function startFlight() {
   toast('users', 'Found someone! Taking off…');   // who it is stays a surprise until the chat opens
   setTimeout(showPinchHint, 2400);
 }
-$('flyBtn').onclick = () => { pushAskOnce(); fly(false); }; $('testBtn').onclick = () => fly(true);   // (a search that is already running goes on)
+$('flyBtn').onclick = () => { if (!finding && !flyWaitT && notifGate()) return; fly(false); }; $('testBtn').onclick = () => fly(true);   // (a search that is already running goes on)
 
 /* ---------- chat ---------- */
 let active = null, typingT = null, unread = 0;
@@ -2204,12 +2205,20 @@ function isOnline(p) {
   if (d) { t = Math.max(t, tms(d.seen && d.seen[p.uid])); if (d.lastFrom === p.uid) t = Math.max(t, msgTime(d)); }
   return nowMs() - t < ONLINE_MS;
 }
-let hdrP = null;
+// chat header (owner, 2026-12-15): 2 = Online (green), 1 = Active recently (orange, in the last 24 h), 0 = Offline
+const ACTIVE_MS = 24 * 3600 * 1000;
+function onlineLevel(p) {
+  if (isOnline(p)) return 2;
+  if (p.demo || !PREF.online()) return 0;
+  const c = realChats.get(chatIdOf(p.uid)), d = c && c.d; let t = p.seen || 0;
+  if (d) { t = Math.max(t, tms(d.seen && d.seen[p.uid])); if (d.lastFrom === p.uid) t = Math.max(t, msgTime(d)); }
+  return t > 0 && nowMs() - t < ACTIVE_MS ? 1 : 0;
+}
+let hdrP = null, hdrLv = -1;
 function chatHeader(p) {
-  hdrP = p; const on = isOnline(p); setAv($('pAvatar'), p);
+  hdrP = p; const lv = hdrLv = onlineLevel(p); setAv($('pAvatar'), p);
   $('pName').innerHTML = esc(p.name + ', ' + p.age) + (isFounder(p) ? flagImg(p.country) + tickFor(p) : tickFor(p) + flagImg(p.country));
-  $('pLoc').innerHTML = '<i></i>' + (on ? 'Online' : 'Offline'); $('pLoc').classList.toggle('on', on);
-  $('pAvatar').parentElement.classList.toggle('online', on);
+  $('pLoc').innerHTML = '<i></i>' + ['Offline', 'Active recently', 'Online'][lv]; $('pLoc').classList.toggle('on', lv === 2); $('pLoc').classList.toggle('rec', lv === 1);   // (no green dot on the photo: the status is under the name)
   stripFor(p);
 }
 // the strip under the chat header: their city · their local time · how far away they are (like a travel card)
@@ -2919,7 +2928,7 @@ function pushSync(ask) {
   const run = async () => {
     const pv = PREF.pushText();
     if (!pushCan()) { await pushApi('/push', 'PUT', { pv }).catch(() => {}); return; }
-    const reg = await navigator.serviceWorker.ready;
+    const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((_, no) => setTimeout(() => no(new Error('no service worker')), 10000))]);
     let sub = await reg.pushManager.getSubscription().catch(() => null);
     if (!PREF.push()) { await pushApi('/push', 'PUT', sub ? { pv, kind: 'w', sub: sub.toJSON(), off: true } : { pv }).catch(() => {}); if (sub) await sub.unsubscribe().catch(() => {}); LS.del('flyntro_pushreg'); return; }
     if (Notification.permission === 'default' && ask) { LS.set('flyntro_pushasked', true); await Notification.requestPermission().catch(() => {}); renderSettings(); }
@@ -2943,7 +2952,40 @@ async function pushOff() {
   await pushApi('/push', 'PUT', { kind: 'w', sub: sub.toJSON(), off: true }).catch(() => {}); await sub.unsubscribe().catch(() => {});
 }
 // asked once, on a tap (FLY or Send): browsers only show the question after the person did something
-function pushAskOnce() { if (me && PREF.push() && pushPerm() === 'default' && !LS.get('flyntro_pushasked', false)) pushSync(true); }
+// FLY asks for notifications when they are off (owner, 2026-12-15): a sheet with ALLOW NOTIFICATIONS; "Not now" = not again for a day
+function notifState() {
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const inst = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone === true;
+  if (!pushCan()) return ios && !inst ? 'ios' : 'none';
+  const pp = Notification.permission;
+  if (pp === 'denied') return 'blocked';
+  if (pp !== 'granted') return 'ask';
+  return PREF.push() ? 'on' : 'off';
+}
+function notifGate() {
+  if (!me || !SESSION || !FIREBASE_CONFIG) return false;
+  const st = notifState(); if (st === 'on' || st === 'none' || LS.get('flyntro_nfsnooze', 0) > Date.now()) return false;
+  $('nfText').textContent = st === 'ios' ? 'On iPhone, notifications work once Flyntro is on your Home Screen: tap Share, then “Add to Home Screen”, and open Flyntro from there.'
+    : st === 'blocked' ? 'Notifications are blocked for Flyntro. Tap the lock or ⋮ next to the address, open Site settings and allow Notifications.'
+    : 'So you know when someone writes to you, even when Flyntro is closed.';
+  $('nfOk').textContent = st === 'ios' || st === 'blocked' ? 'GOT IT' : 'ALLOW NOTIFICATIONS';
+  $('nfSheet').dataset.st = st; $('nfSheet').classList.add('open'); return true;
+}
+const nfClose = () => $('nfSheet').classList.remove('open');
+$('nfOk').onclick = () => {
+  const st = $('nfSheet').dataset.st; nfClose();
+  if (st === 'ask') {   // (asked right inside the tap: browsers refuse the question after a wait)
+    LS.set('flyntro_pushasked', true); LS.del('flyntro_nopush'); LS.set('flyntro_nfsnooze', Date.now() + 864e5); pushAskNow();
+  } else if (st === 'off') { LS.del('flyntro_nopush'); pushSync(false); renderSettings(); }
+  else LS.set('flyntro_nfsnooze', Date.now() + 864e5);
+  fly(false);
+};
+$('nfLater').onclick = () => { LS.set('flyntro_nfsnooze', Date.now() + 864e5); nfClose(); fly(false); };
+swipeDown(document.querySelector('#nfSheet .sh'), document.querySelector('#nfSheet .sh'), () => { LS.set('flyntro_nfsnooze', Date.now() + 864e5); nfClose(); });
+$('nfSheet').addEventListener('click', e => { if (e.target === $('nfSheet')) { LS.set('flyntro_nfsnooze', Date.now() + 864e5); nfClose(); } });
+function pushAskOnce() { if (me && PREF.push() && pushPerm() === 'default' && !LS.get('flyntro_pushasked', false)) { LS.set('flyntro_pushasked', true); pushAskNow(); } }
+// the browser's question, asked right inside the tap (Safari and others refuse it after an await), then this browser is told to the Worker
+function pushAskNow() { let q; try { q = Notification.requestPermission(); } catch (e) { q = null; } Promise.resolve(q).catch(() => {}).then(() => { renderSettings(); pushSync(false); }); }
 // I sent message `id` to `uid`: the Worker checks it in our chat and tells their phone or browser
 function pushNotify(uid, id) { if (FIREBASE_CONFIG) pushApi('/n/' + encodeURIComponent(uid), 'POST', { id }).catch(() => {}); }
 // muted chats get no notification: the service worker reads this list (person ids) from its own little cache
@@ -2975,7 +3017,8 @@ function stSet(what, on) {
   else if (what === 'push') {
     if (on && pushPerm() === 'denied') { toast('bell', 'Notifications are blocked for Flyntro in your browser settings. Allow them there first.', 4600); return; }
     if (on && pushPerm() === 'unsupported') { toast('bell', 'This browser cannot show notifications. Get the Flyntro app from Google Play.', 4200); return; }
-    stFlip('flyntro_nopush', on); LS.set('flyntro_pushasked', true); pushSync(on);
+    stFlip('flyntro_nopush', on); LS.set('flyntro_pushasked', true);
+    if (on && pushPerm() === 'default') pushAskNow(); else pushSync(on);
   }
   else if (what === 'pushtext') { if (on) LS.set('flyntro_pushtext', true); else LS.del('flyntro_pushtext'); LS.del('flyntro_pushreg'); pushSync(false); if (on) openPvSheet(); }
   else if (what === 'vibrate') { stFlip('flyntro_novibrate', on); if (on) try { navigator.vibrate && navigator.vibrate(40); } catch (e) {} }
@@ -3490,7 +3533,9 @@ function chatFromDoc(cv) {
     if (d.lastFrom === other) theirs = Math.max(theirs, msgTime(d));
     if (theirs > cv.seenUpTo) { cv.seenUpTo = theirs; markSeen(cv); }
   }
-  if (active === cv.p) { const on = isOnline(cv.p), el = $('pAvatar').parentElement; if (el.classList.contains('online') !== on) chatHeader(cv.p); }
+  cv.opened = new Set(Array.isArray(d.op && d.op[other]) ? d.op[other] : []);   // chat photos of mine that they opened
+  cv.els.forEach(el => { if (el._sp) el._sp(); });
+  if (active === cv.p && hdrLv !== onlineLevel(cv.p)) chatHeader(cv.p);
 }
 function startSubChat(cv) {
   cv.sub = true;
@@ -3618,8 +3663,11 @@ function snapBubble(el, m, cv) {
   const paint = () => {
     const gone = !mine && snapSeen(m.snap);
     el.classList.toggle('view', !mine && !gone); el.classList.toggle('gone', gone);
-    el.innerHTML = icon('camera') + '<span>' + (mine ? 'Photo · ' + m.secs + ' s · view once' : gone ? 'Photo opened' : 'Tap to view photo · ' + m.secs + ' s') + '</span>';
+    const op = mine && cv.opened && cv.opened.has(m.snap);   // (they opened it: they write the id into op.<them> in the chat document)
+    el.classList.toggle('gone', gone || op);
+    el.innerHTML = icon('camera') + '<span>' + (mine ? (op ? 'Photo · Opened' : 'Photo · ' + m.secs + ' s · view once') : gone ? 'Photo opened' : 'Tap to view photo') + '</span>';
   };
+  if (mine) el._sp = paint;
   paint(); if (!mine) el.onclick = () => { if (!snapSeen(m.snap)) openSnap(m, cv.p, paint); };
 }
 // chat photos still locked: a small sheet from below explains why, with dots for both people (owner chose idea 5, 2026-12-08)
@@ -3704,6 +3752,7 @@ async function openSnap(m, p, repaint) {
   if (sv) return;
   const t = await picToken(); if (!t) return;
   snapMark(m.snap); repaint();   // once asked, it is gone from the server either way
+  snapOpened(p, m.snap);
   let r; try { r = await fetch(`${PHOTOS}/s/${m.snap}`, { headers: { authorization: 'Bearer ' + t } }); } catch (e) { toast('x', 'Could not load the photo.', 2600); return; }
   if (!r.ok) { toast('camera', 'This photo was already opened or has expired.', 3000); return; }
   const url = URL.createObjectURL(await r.blob()), secs = +r.headers.get('x-snap-secs') || m.secs || 5;
@@ -3720,6 +3769,13 @@ async function openSnap(m, p, repaint) {
     if (left <= 0) closeSnap(); else sv.raf = requestAnimationFrame(tick);
   };
   tick();
+}
+// tell the sender that the photo was opened (owner, 2026-12-15): my own field op.<me> in the chat document = the newest 30 opened photo ids
+function snapOpened(p, id) {
+  if (!p || !p.uid || !SESSION.uid) return;
+  const cid = chatIdOf(p.uid), c = realChats.get(cid), d = c && c.d;
+  const a = (d && d.op && Array.isArray(d.op[SESSION.uid]) ? d.op[SESSION.uid] : []).filter(x => x !== id); a.push(id);
+  fb.updateDoc(fb.doc(fb.db, 'chats', cid), { ['op.' + SESSION.uid]: a.slice(-30) }).catch(() => {});
 }
 function closeSnap() {
   if (!sv) return; cancelAnimationFrame(sv.raf); URL.revokeObjectURL(sv.url); sv = null;

@@ -180,7 +180,7 @@ fun BoxScope.ChatSheet(m: AppModel) {
         Column(Modifier.fillMaxSize().background(Color(0xFF081321)).eatTouches().windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).imePadding().navigationBarsPadding().padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {   // no handle: the chat closes only with X
                 RoundX("back", size = 40.dp, bg = Color(0xFF142134)) { m.backToChats() }   // back to the Chats page (not straight to the globe)
-                Box(Modifier.tap { m.gallery = p }) { Avatar(p, 44.dp, online) }
+                Box(Modifier.tap { m.gallery = p }) { Avatar(p, 44.dp, false) }   // (no green dot on the photo: the status is under the name)
                 Column(Modifier.weight(1f).tap { m.gallery = p }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("${p.name}, ${p.age}", style = Ui.grotesk(17.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false))
@@ -189,9 +189,10 @@ fun BoxScope.ChatSheet(m: AppModel) {
                         if (isFounder(p.uid)) NameTick({ m.tickInfo = it }, p.uid, p.vf, p.name, 16.dp)
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(8.dp).clip(CircleShape).background(if (online) Color(0xFF3DDC84) else Color(0xFF5C6F84)))
+                        val dot = when (online) { 2 -> Color(0xFF3DDC84); 1 -> Color(0xFFFFA63D); else -> Color(0xFF5C6F84) }
+                        Box(Modifier.size(8.dp).clip(CircleShape).background(dot))
                         Spacer(Modifier.width(5.dp))
-                        Text(if (online) "Online" else "Offline", style = Ui.sans(12.sp, 400, if (online) Color(0xFF7EE8A6) else Ui.muted), maxLines = 1)
+                        Text(when (online) { 2 -> "Online"; 1 -> "Active recently"; else -> "Offline" }, style = Ui.sans(12.sp, 400, when (online) { 2 -> Color(0xFF7EE8A6); 1 -> Color(0xFFFFB566); else -> Ui.muted }), maxLines = 1)
                     }
                 }
                 // Add friend (owner chose idea 1, 2026-12-09): person + plus; a friend = person + check (same color); tapping it then asks "Unfriend …?"
@@ -236,7 +237,7 @@ fun BoxScope.ChatSheet(m: AppModel) {
                 Box(Modifier.padding(6.dp).size(32.dp).clip(CircleShape).background(Color(0x10FFFFFF)).tap { m.replyTo = null }, contentAlignment = Alignment.Center) { Ic("x", 16.dp, Color(0xFFC9D8E6)) }
             }
             if (m.chatLeft.isEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.height(IntrinsicSize.Min)) {
-                if (p.real) Box(Modifier.width(44.dp).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(Color(0x12FFFFFF)).border(1.dp, Ui.line, RoundedCornerShape(12.dp)).tap { m.snapButton() }, contentAlignment = Alignment.Center) {
+                if (p.real) Box(Modifier.size(46.dp).align(Alignment.CenterVertically).clip(CircleShape).background(Color(0x12FFFFFF)).border(1.dp, Ui.line, CircleShape).tap { m.snapButton() }, contentAlignment = Alignment.Center) {   // round, like the web (owner, 2026-12-15)
                     Ic("camera", 20.dp, if (m.snapOk) Color(0xFFDCEFFF) else Color(0xFF7F93A8))
                 }
                 Field(m.msgInput, { m.msgInput = it }, "Write a message…", Modifier.weight(1f), maxLen = 300, onDone = { m.send() }, radius = 23.dp)
@@ -303,15 +304,15 @@ fun BubbleBody(it: ChatItem, m: AppModel) {
     when {
         it.who == "sys" -> Text(it.text, style = Ui.sans(11.sp, 400, Ui.muted), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         it.snap != null -> {   // a chat photo: view once
-            val mine = it.who == "me"; val gone = !mine && it.snap in m.snapSeen
+            val mine = it.who == "me"; val gone = !mine && it.snap in m.snapSeen; val op = mine && it.snap in m.snapOpened
             BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = if (mine) Alignment.CenterEnd else Alignment.CenterStart) {
                 val shape = RoundedCornerShape(18.dp)
-                var mod = Modifier.widthIn(max = maxWidth * 0.82f).alpha(if (it.pending || gone) 0.6f else 1f).clip(shape)
+                var mod = Modifier.widthIn(max = maxWidth * 0.82f).alpha(if (it.pending || gone || op) 0.6f else 1f).clip(shape)
                 mod = if (mine) mod.background(Color(0x2228D3FF)).border(1.dp, Color(0x885FE3FF), shape) else if (gone) mod.background(Color(0x14FFFFFF))
                     else mod.background(Brush.linearGradient(listOf(Color(0x3333D6FF), Color(0x334C8DFF)))).border(1.dp, Color(0x6666C8FF), shape).tap { m.openSnap(it) }
                 Row(mod.padding(horizontal = 11.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Ic("camera", 17.dp, Color.White); Spacer(Modifier.width(8.dp))
-                    Text(if (mine) "Photo · ${it.secs} s · view once" else if (gone) "Photo opened" else "Tap to view photo · ${it.secs} s", style = Ui.sans(13.sp, if (gone) 400 else 600))
+                    Text(if (mine) (if (op) "Photo · Opened" else "Photo · ${it.secs} s · view once") else if (gone) "Photo opened" else "Tap to view photo", style = Ui.sans(13.sp, if (gone || op) 400 else 600))
                 }
             }
         }
@@ -966,6 +967,34 @@ fun BoxScope.FlightSheet(m: AppModel) {
 }
 
 /** "Show message text" was turned on: a small sheet explains that it only works when the other person turned it on too (owner, 2026-12-11) */
+@Composable
+fun BoxScope.NotifSheet(m: AppModel) {
+    val sw = rememberSwipeDown(m.nfSheet) { m.nfLater() }
+    if (m.nfSheet) androidx.activity.compose.BackHandler { m.nfLater() }
+    AnimatedVisibility(m.nfSheet, Modifier.matchParentSize(), enter = fadeIn(tween(250)), exit = fadeOut(tween(250))) {
+        Box(Modifier.fillMaxSize().background(Color(0xAA000000)).pointerInput(Unit) { detectTapGestures { m.nfLater() } })
+    }
+    AnimatedVisibility(m.nfSheet, Modifier.align(Alignment.BottomCenter), enter = slideInVertically(tween(300)) { it }, exit = slideOutVertically(tween(250)) { it }) {
+        val acc = Color(0xFF28D3FF); val grey = Color(0xFF8AA0B8)
+        Column(Modifier.widthIn(max = 480.dp).fillMaxWidth().swipeDownMove(sw).swipeDownGrip(sw).clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(Color(0xFF0B1626))
+            .border(1.dp, Color(0x5528D3FF), RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).eatTouches().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 22.dp),
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.size(40.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF24364D)))
+            Spacer(Modifier.height(14.dp))
+            Box(Modifier.size(52.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0x3328D3FF), Color(0x333A6DF0)))), contentAlignment = Alignment.Center) { Ic("bell", 26.dp, acc) }
+            Spacer(Modifier.height(10.dp))
+            Text("Turn on notifications", style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 17.sp, color = Ui.text))
+            Spacer(Modifier.height(6.dp))
+            Text("So you know when someone writes to you, even when Flyntro is closed.", style = Ui.sans(13.sp, 400, grey).copy(lineHeight = 18.sp), textAlign = TextAlign.Center)
+            Spacer(Modifier.height(14.dp))
+            Box(Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(23.dp)).background(Brush.horizontalGradient(listOf(acc, Color(0xFF3A6DF0)))).tap { m.nfAllow() }, contentAlignment = Alignment.Center) {
+                Text("ALLOW NOTIFICATIONS", style = Ui.sans(14.sp, 700, Color(0xFF04121F)).copy(letterSpacing = 1.sp))
+            }
+            Text("Not now, fly", style = Ui.sans(13.sp, 600, grey), modifier = Modifier.padding(top = 8.dp).tap { m.nfLater() }.padding(8.dp))
+        }
+    }
+}
+
 @Composable
 fun BoxScope.PvSheet(m: AppModel) {
     val sw = rememberSwipeDown(m.pvSheet) { m.pvSheet = false }
