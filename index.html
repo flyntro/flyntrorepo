@@ -3540,9 +3540,9 @@ function ptrPaint(c, W, H, p, rot, t) {   // (Android draws the same in ui/PullR
   c.clearRect(0, 0, W, H); if (p <= 0) return;
   c.save(); c.globalAlpha = Math.min(1, p * 1.5);
   const cx = W / 2, R = 44, cy = H + 10, TAU = Math.PI * 2, tilt = .62;
-  // the jet flies over the top of the Earth and moves a little back and forth; its contrail comes out from behind the Earth
+  // the jet stays still over the top of the Earth (owner, 2026-12-15); its contrail comes out from behind the Earth
   // (drawn first, from inside the Earth's edge, so the Earth hides its start) and gets brighter towards the jet
-  const RR = R + 12, ja = -Math.PI / 2 + .22 + .13 * Math.sin(t * 1.1), N = 46;
+  const RR = R + 12, ja = -Math.PI / 2 + .22, N = 46;   // (the jet stays still, owner 2026-12-15)
   for (let i = 0; i < N; i++) { const u = i / (N - 1), a = ja - 1.5 * (1 - u), rr = R - 6 + (RR - R + 6) * Math.pow(u, .7);
     c.fillStyle = 'rgba(255,255,255,' + (.05 + .55 * u * u).toFixed(3) + ')'; c.beginPath(); c.arc(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, .55 + .45 * u, 0, TAU); c.fill(); }
   const g = c.createRadialGradient(cx, cy - R * .6, 4, cx, cy, R); g.addColorStop(0, '#14335f'); g.addColorStop(1, '#071530');
