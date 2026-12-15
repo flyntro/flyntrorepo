@@ -773,11 +773,11 @@ fun Gallery(m: AppModel) {
             val fo = isFounder(p.uid)
             if (p.vf || fo || list.size > 1) Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (p.vf || fo) Row(Modifier.clip(RoundedCornerShape(99.dp)).background(Color(0xCC0B1626)).border(1.dp, if (fo) Color(0x77E0A21B) else Color(0x551D9BF0), RoundedCornerShape(99.dp))
-                    .tap { m.tickInfo = (if (fo) "f" else "v") to p.name }.padding(start = 7.dp, end = 12.dp, top = 5.dp, bottom = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (fo) GTick(18.dp) else VTick(18.dp); Spacer(Modifier.width(6.dp)); Text(if (fo) "Founder" else "Verified", style = Ui.sans(13.sp, 600, Color(0xFFE8F1FB)))
+                    .tap { m.tickInfo = (if (fo) "f" else "v") to p.name }.height(28.dp).padding(start = 6.dp, end = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (fo) GTick(16.dp) else VTick(16.dp); Spacer(Modifier.width(6.dp)); Text(if (fo) "Founder" else "Verified", style = Ui.sans(12.sp, 600, Color(0xFFE8F1FB)))
                 }
                 Spacer(Modifier.weight(1f))
-                if (list.size > 1) Row(Modifier.clip(RoundedCornerShape(99.dp)).background(Color(0xCC0B1626)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(99.dp)).padding(horizontal = 11.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (list.size > 1) Row(Modifier.clip(RoundedCornerShape(99.dp)).background(Color(0xCC0B1626)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(99.dp)).height(28.dp).padding(horizontal = 11.dp), verticalAlignment = Alignment.CenterVertically) {
                     Ic("camera", 14.dp, Color(0xFF5FE3FF)); Spacer(Modifier.width(6.dp)); Text("${idx + 1} of ${list.size}", style = Ui.sans(12.sp, 600, Color(0xFFE8F1FB)))
                 }
             }
