@@ -531,6 +531,8 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active,.tes
 .panel>h3.ctitle,.pfh.ctitle h3{font:800 30px Manrope,sans-serif!important;justify-content:flex-start;gap:12px}
 .panel>h3.ctitle{margin:2px 4px 16px!important}.pfh.ctitle{margin:2px 4px 16px}
 html.small .panel>.cbar{zoom:1}html.small .cbar>*{zoom:.88}
+/* pull to refresh on Chats (owner chose idea 15 + half Earth, 2026-12-15) */
+.ptr{height:0;overflow:hidden;display:flex;justify-content:center;align-items:center}.ptr canvas{width:120px;height:64px;flex:none}
 </style>
 </head>
 <body class="docked"><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="lgF" x1="20" y1="20" x2="80" y2="80" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#5ff0ff"/><stop offset=".5" stop-color="#3a8bff"/><stop offset="1" stop-color="#5b4bff"/></linearGradient><radialGradient id="lgH" cx="56" cy="50" r="38" gradientUnits="userSpaceOnUse"><stop offset=".7" stop-color="#3a8bff" stop-opacity=".45"/><stop offset="1" stop-color="#3a8bff" stop-opacity="0"/></radialGradient><g id="wmP"><g transform="translate(-588 -2820) scale(42)"><circle cx="56" cy="50" r="38" fill="url(#lgH)"/><circle cx="50" cy="50" r="30" fill="#0a1a38"/><path d="M50 20A30 30 0 0 1 50 80A22 30 0 0 0 50 20Z" fill="url(#lgF)"/><circle cx="50" cy="50" r="30" fill="none" stroke="#5ff0ff" stroke-opacity=".33" stroke-width="1"/><path d="M28 62Q44 54 61 41" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-opacity=".55"/><path d="M71.60 33.22C71.97 33.76 71.25 34.56 70.17 35.28L67.80 36.88L68.20 43.05L67.12 43.77L65.43 38.48L62.63 40.37L62.50 42.50L61.63 43.08L60.72 40.56L58.73 38.77L59.59 38.19L61.61 38.86L64.41 36.97L60.14 33.43L61.22 32.70L66.78 35.37L69.16 33.77C70.23 33.05 71.24 32.68 71.60 33.22Z" fill="#fff"/></g><path transform="translate(3544 0)" d="M140 0V-1440H1020V-1168H412V-856H900V-584H412V0ZM1520 0V-1440H1792V-254H2412V0ZM3234 0V-586L2742 -1440H3060L3372 -898L3684 -1440H4002L3510 -586V0ZM4442 0V-1440H4718L5344 -480V-1440H5620V0H5344L4718 -960V0ZM6534 0V-1186H6080V-1440H7260V-1186H6806V0ZM7720 0V-1440H8328Q8349 -1440 8384.5 -1438.5Q8420 -1437 8448 -1432Q8577 -1412 8659.5 -1347Q8742 -1282 8781 -1183.5Q8820 -1085 8820 -964Q8820 -783 8730 -654.5Q8640 -526 8448 -496L8328 -488H7992V0ZM8532 0 8248 -586 8528 -640 8840 0ZM7992 -742H8316Q8337 -742 8362 -744Q8387 -746 8408 -752Q8463 -767 8493 -802.5Q8523 -838 8534.5 -881.5Q8546 -925 8546 -964Q8546 -1003 8534.5 -1046.5Q8523 -1090 8493 -1125.5Q8463 -1161 8408 -1176Q8387 -1182 8362 -1184Q8337 -1186 8316 -1186H7992ZM9978 30Q9762 30 9605.5 -64Q9449 -158 9364.5 -327Q9280 -496 9280 -720Q9280 -944 9364.5 -1113Q9449 -1282 9605.5 -1376Q9762 -1470 9978 -1470Q10194 -1470 10350.5 -1376Q10507 -1282 10591.5 -1113Q10676 -944 10676 -720Q10676 -496 10591.5 -327Q10507 -158 10350.5 -64Q10194 30 9978 30ZM9978 -226Q10115 -224 10206 -285Q10297 -346 10342.5 -458Q10388 -570 10388 -720Q10388 -870 10342.5 -980Q10297 -1090 10206 -1151Q10115 -1212 9978 -1214Q9841 -1216 9750 -1155Q9659 -1094 9613.5 -982Q9568 -870 9568 -720Q9568 -570 9613.5 -460Q9659 -350 9750 -289Q9841 -228 9978 -226Z" fill="#fff"/></g></defs></svg>
@@ -583,7 +585,7 @@ html.small .panel>.cbar{zoom:1}html.small .cbar>*{zoom:.88}
   <div class="note" id="sheetNote">Profiles and chats are demos, not real people.</div>
 </div>
 
-<div class="panel" id="chats"><h3><button class="x" id="closeChats" aria-label="Back"><i data-i="back"></i></button><span>Chats</span></h3><label class="csearch"><i data-i="search"></i><input id="chatSearch" type="search" placeholder="Search people or cities" autocomplete="off" enterkeyhint="search"></label><div class="cchips" id="chatChips"><button data-f="all" class="on">All</button><button data-f="unread">Unread</button><button data-f="friends">Friends</button><button data-f="online">Online</button></div><div id="chatList"></div><small class="hint chint">Press and hold a chat for more options.</small></div>
+<div class="panel" id="chats"><h3><button class="x" id="closeChats" aria-label="Back"><i data-i="back"></i></button><span>Chats</span></h3><div class="ptr" id="ptr"><canvas id="ptrCv" width="240" height="128"></canvas></div><label class="csearch"><i data-i="search"></i><input id="chatSearch" type="search" placeholder="Search people or cities" autocomplete="off" enterkeyhint="search"></label><div class="cchips" id="chatChips"><button data-f="all" class="on">All</button><button data-f="unread">Unread</button><button data-f="friends">Friends</button><button data-f="online">Online</button></div><div id="chatList"></div><small class="hint chint">Press and hold a chat for more options.</small></div>
 <div class="panel" id="acctPanel"><h3>Account <button class="x" id="closeAcct"><i data-i="x"></i></button></h3>
   <div class="acct"><div class="who" id="acctWho"></div>
   <button class="btn primary" id="aInstall" type="button" hidden>Install the Flyntro app</button>
@@ -3520,8 +3522,71 @@ function listenChats(indexed) {
     setTimeout(() => { if (!unsubChats && me) listenChats(indexed); }, Math.min(60000, 3000 * 2 ** chatsRetry++));
   });
 }
+/* ----- pull to refresh on the Chats page (owner chose idea 15 with half of the Earth, 2026-12-15): the jet flies on the spot while the top of
+   the Earth turns under it (land as dots). Pulling turns the Earth with your finger, letting go keeps it turning (no restart, no jump).
+   Refresh = reconnect to the database (listeners resume and read only what changed) and wait for the server's answer. ----- */
+let chatsLiveWait = null;
+async function refreshChats() {
+  if (!fb || !fb.db || typeof fb.disableNetwork !== 'function') { await new Promise(r => setTimeout(r, 900)); return; }
+  const got = new Promise(r => { chatsLiveWait = r; });
+  try { await fb.disableNetwork(fb.db); await fb.enableNetwork(fb.db); } catch (e) {}
+  await Promise.race([got, new Promise(r => setTimeout(r, 8000))]); chatsLiveWait = null;
+  if ($('chats').classList.contains('open')) renderChats();
+}
+const PTR_LAND = (() => { let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647, out = [];
+  for (let k = 0; k < 9; k++) { const lo = rnd() * 6.283, la = (rnd() - .35) * 1.6, n = 10 + rnd() * 16; for (let i = 0; i < n; i++) out.push([lo + (rnd() - .5) * .9, la + (rnd() - .5) * .6]); }
+  return out; })();
+function ptrPaint(c, W, H, p, rot, t) {   // (Android draws the same in ui/PullRefresh.kt)
+  c.clearRect(0, 0, W, H); if (p <= 0) return;
+  c.save(); c.globalAlpha = Math.min(1, p * 1.5);
+  const cx = W / 2, R = 44, cy = H + 10, TAU = Math.PI * 2, tilt = .62;
+  const g = c.createRadialGradient(cx, cy - R * .6, 4, cx, cy, R); g.addColorStop(0, '#14335f'); g.addColorStop(1, '#071530');
+  c.fillStyle = g; c.beginPath(); c.arc(cx, cy, R, 0, TAU); c.fill();
+  for (const [lo, la] of PTR_LAND) {   // dots of land on the turning Earth, seen a little from above
+    const l = lo + rot, x = Math.cos(la) * Math.sin(l), y0 = Math.sin(la), z0 = Math.cos(la) * Math.cos(l);
+    const y = y0 * Math.cos(tilt) - z0 * Math.sin(tilt), z = y0 * Math.sin(tilt) + z0 * Math.cos(tilt); if (z <= 0) continue;
+    c.fillStyle = 'rgba(95,227,255,' + (.3 + .65 * z).toFixed(3) + ')'; c.beginPath(); c.arc(cx + x * R, cy - y * R, 1.1, 0, TAU); c.fill();
+  }
+  c.strokeStyle = 'rgba(95,227,255,.6)'; c.lineWidth = 1; c.beginPath(); c.arc(cx, cy, R, 0, TAU); c.stroke();
+  const h = c.createRadialGradient(cx, cy, R, cx, cy, R + 9); h.addColorStop(0, 'rgba(58,139,255,.35)'); h.addColorStop(1, 'rgba(58,139,255,0)'); c.fillStyle = h; c.beginPath(); c.arc(cx, cy, R + 9, 0, TAU); c.fill();
+  const jy = cy - R - 12 + Math.sin(t * 2) * 1.3, jx = cx + 4;
+  for (let i = 1; i < 16; i++) { c.fillStyle = 'rgba(255,255,255,' + (.4 * (1 - i / 16)).toFixed(3) + ')'; c.beginPath(); c.arc(jx - 6 - i * 2.2, jy, .75, 0, TAU); c.fill(); }
+  c.translate(jx, jy); c.scale(.85, .85); c.fillStyle = '#fff'; c.beginPath();
+  [[7,0],[3,-1.1],[-1,-6.5],[-2.6,-6.5],[-.6,-1.2],[-4.5,-1.1],[-6.2,-3.3],[-7.2,-3.3],[-6.2,0],[-7.2,3.3],[-6.2,3.3],[-4.5,1.1],[-.6,1.2],[-2.6,6.5],[-1,6.5],[3,1.1]].forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]));
+  c.closePath(); c.fill(); c.restore();
+}
+(function chatsPull() {
+  const pn = $('chats'), box = $('ptr'), cv = $('ptrCv'), c = cv.getContext('2d'), MAX = 64; c.scale(2, 2);
+  let y0 = null, pull = 0, busy = false, raf = 0, rot = 0, tl = 0, an = null;
+  const frame = now => {
+    const dt = tl ? Math.min(.05, (now - tl) / 1000) : 0; tl = now;
+    if (an) { const k = Math.min(1, (now - an.t) / 260), e = 1 - (1 - k) ** 3; pull = an.f + (an.to - an.f) * e; box.style.height = pull + 'px'; if (k >= 1) an = null; }
+    if (busy) rot += dt * 1.1;
+    ptrPaint(c, 120, 64, pull / MAX, rot, now / 1000);
+    raf = pull > .5 || busy || an ? requestAnimationFrame(frame) : (tl = 0, 0);
+  };
+  const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
+  const set = h => { rot += (h - pull) * .02; pull = h; box.style.height = h + 'px'; kick(); };   // (pulling turns the Earth with the finger)
+  const to = h => { an = { f: pull, to: h, t: performance.now() }; kick(); };
+  pn.addEventListener('touchstart', e => { if (busy || pn.scrollTop > 0 || e.touches.length > 1) return; y0 = e.touches[0].clientY; }, { passive: true });
+  pn.addEventListener('touchmove', e => {
+    if (y0 == null) return; const d = e.touches[0].clientY - y0;
+    if (d <= 0 || pn.scrollTop > 0) { if (pull) set(0); return; }
+    if (e.cancelable) e.preventDefault(); set(Math.min(MAX * 1.3, d * .5));
+  }, { passive: false });
+  const end = async () => {
+    if (y0 == null) return; y0 = null;
+    if (pull < MAX) { to(0); return; }
+    busy = true; to(MAX); if (navigator.vibrate && PREF.vibrate && PREF.vibrate()) try { navigator.vibrate(8); } catch (e) {}
+    const s0 = Date.now(); try { await refreshChats(); } catch (e) {}
+    setTimeout(() => { busy = false; to(0); }, Math.max(0, 1300 - (Date.now() - s0)));
+  };
+  pn.addEventListener('touchend', end); pn.addEventListener('touchcancel', end);
+  window.__ptr = { set, end: () => { y0 = 0; return end(); }, state: () => ({ pull, busy }) };   // (tests)
+})();
 function onChats(snap) {
   const live = !snap.metadata.fromCache; let changed = false;
+  if (live && chatsLiveWait) { const w = chatsLiveWait; chatsLiveWait = null; setTimeout(w, 0); }
   snap.docChanges({ includeMetadataChanges: true }).forEach(ch => {
     const id = ch.doc.id;
     if (ch.type === 'removed') { realChats.delete(id); return; }
