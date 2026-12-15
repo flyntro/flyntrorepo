@@ -26,7 +26,7 @@ self.addEventListener('push', e => {
     let muted = []; try { const r = await (await caches.open('flyntro-push')).match('./__muted'); if (r) muted = await r.json(); } catch (x) {}
     if (muted.includes('u_' + d.f)) return;
     const name = String(d.n || 'Someone').slice(0, 40), text = String(d.x || '').slice(0, 120);
-    return self.registration.showNotification(text ? name : 'Flyntro', { body: text || name + ' sent you a message', tag: 'c-' + d.f, renotify: true, icon: 'icons/icon-192.png', data: { f: d.f } });
+    return self.registration.showNotification(text ? name : 'Flyntro', { body: text || name + ' sent you a message', tag: 'c-' + d.f, renotify: true, icon: 'icons/icon-192.png', badge: 'icons/badge-96.png', data: { f: d.f } });
   })());
 });
 self.addEventListener('notificationclick', e => {
