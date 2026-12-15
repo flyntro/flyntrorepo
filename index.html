@@ -519,6 +519,18 @@ body.flying .status{opacity:0}   /* no chips while the jet flies: only the globe
 /* visible press on every button (phones show no hover) */
 button,[role=button],.pic,.chatb,.testb,.dbtn{-webkit-tap-highlight-color:transparent;transition:transform .08s,filter .08s}
 button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active,.testb:active{transform:scale(.96);filter:brightness(.82)}
+/* header idea 4 "title shrinks" (owner, 2026-12-15; Android CollapsePage): back (+ Save) in a small sticky bar, the big title scrolls away, then the bar turns solid with the title small in the middle */
+#settingsPanel,#profile,#adminPanel,#admUser{--px:max(16px,calc(50vw - 260px))}#chats{--px:16px}
+#settingsPanel,#profile,#adminPanel,#admUser,#chats{padding-top:0!important}
+.cbar{position:sticky;top:0;z-index:6;display:flex;align-items:center;height:calc(58px + env(safe-area-inset-top));padding:env(safe-area-inset-top) var(--px) 0;margin:0 calc(-1 * var(--px));border-bottom:1px solid transparent;transition:background .18s,border-color .18s}
+.cbar>.x{margin:0!important;width:40px;height:40px;flex:0 0 40px;background:#142134}
+.cbar>b{position:absolute;left:96px;right:96px;bottom:0;height:58px;text-align:center;font:700 17px/58px Manrope,sans-serif;color:#e8f1fb;opacity:0;transition:opacity .18s;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cbar>.pfsave{margin-left:auto}
+.cbar.on{background:#0a1830f7;border-bottom-color:#ffffff14}.cbar.on>b{opacity:1}
+#chats .cbar.on{background:#0a1626f7}#adminPanel .cbar.on,#admUser .cbar.on{background:#1a0f22f7}
+.panel>h3.ctitle,.pfh.ctitle h3{font:800 30px Manrope,sans-serif!important;justify-content:flex-start;gap:12px}
+.panel>h3.ctitle{margin:2px 4px 16px!important}.pfh.ctitle{margin:2px 4px 16px}
+html.small .panel>.cbar{zoom:1}html.small .cbar>*{zoom:.88}
 </style>
 </head>
 <body class="docked"><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="lgF" x1="20" y1="20" x2="80" y2="80" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#5ff0ff"/><stop offset=".5" stop-color="#3a8bff"/><stop offset="1" stop-color="#5b4bff"/></linearGradient><radialGradient id="lgH" cx="56" cy="50" r="38" gradientUnits="userSpaceOnUse"><stop offset=".7" stop-color="#3a8bff" stop-opacity=".45"/><stop offset="1" stop-color="#3a8bff" stop-opacity="0"/></radialGradient><g id="wmP"><g transform="translate(-588 -2820) scale(42)"><circle cx="56" cy="50" r="38" fill="url(#lgH)"/><circle cx="50" cy="50" r="30" fill="#0a1a38"/><path d="M50 20A30 30 0 0 1 50 80A22 30 0 0 0 50 20Z" fill="url(#lgF)"/><circle cx="50" cy="50" r="30" fill="none" stroke="#5ff0ff" stroke-opacity=".33" stroke-width="1"/><path d="M28 62Q44 54 61 41" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-opacity=".55"/><path d="M71.60 33.22C71.97 33.76 71.25 34.56 70.17 35.28L67.80 36.88L68.20 43.05L67.12 43.77L65.43 38.48L62.63 40.37L62.50 42.50L61.63 43.08L60.72 40.56L58.73 38.77L59.59 38.19L61.61 38.86L64.41 36.97L60.14 33.43L61.22 32.70L66.78 35.37L69.16 33.77C70.23 33.05 71.24 32.68 71.60 33.22Z" fill="#fff"/></g><path transform="translate(3544 0)" d="M140 0V-1440H1020V-1168H412V-856H900V-584H412V0ZM1520 0V-1440H1792V-254H2412V0ZM3234 0V-586L2742 -1440H3060L3372 -898L3684 -1440H4002L3510 -586V0ZM4442 0V-1440H4718L5344 -480V-1440H5620V0H5344L4718 -960V0ZM6534 0V-1186H6080V-1440H7260V-1186H6806V0ZM7720 0V-1440H8328Q8349 -1440 8384.5 -1438.5Q8420 -1437 8448 -1432Q8577 -1412 8659.5 -1347Q8742 -1282 8781 -1183.5Q8820 -1085 8820 -964Q8820 -783 8730 -654.5Q8640 -526 8448 -496L8328 -488H7992V0ZM8532 0 8248 -586 8528 -640 8840 0ZM7992 -742H8316Q8337 -742 8362 -744Q8387 -746 8408 -752Q8463 -767 8493 -802.5Q8523 -838 8534.5 -881.5Q8546 -925 8546 -964Q8546 -1003 8534.5 -1046.5Q8523 -1090 8493 -1125.5Q8463 -1161 8408 -1176Q8387 -1182 8362 -1184Q8337 -1186 8316 -1186H7992ZM9978 30Q9762 30 9605.5 -64Q9449 -158 9364.5 -327Q9280 -496 9280 -720Q9280 -944 9364.5 -1113Q9449 -1282 9605.5 -1376Q9762 -1470 9978 -1470Q10194 -1470 10350.5 -1376Q10507 -1282 10591.5 -1113Q10676 -944 10676 -720Q10676 -496 10591.5 -327Q10507 -158 10350.5 -64Q10194 30 9978 30ZM9978 -226Q10115 -224 10206 -285Q10297 -346 10342.5 -458Q10388 -570 10388 -720Q10388 -870 10342.5 -980Q10297 -1090 10206 -1151Q10115 -1212 9978 -1214Q9841 -1216 9750 -1155Q9659 -1094 9613.5 -982Q9568 -870 9568 -720Q9568 -570 9613.5 -460Q9659 -350 9750 -289Q9841 -228 9978 -226Z" fill="#fff"/></g></defs></svg>
@@ -759,6 +771,18 @@ window.__geo2 = function (res, rej, maxAge) {
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
 <script type="module">
 const $ = id => document.getElementById(id);
+/* header idea 4 (owner, 2026-12-15; Android CollapsePage): move back (+ Save) into a sticky bar; the big title stays in the page and scrolls away */
+function collapseHead(pid) {
+  const pn = $(pid), hd = pn && pn.querySelector(':scope > h3, :scope > .pfh'); if (!hd) return;
+  const big = hd.matches('.pfh') ? hd.querySelector('h3') : hd;
+  const bar = document.createElement('div'), t = document.createElement('b'); bar.className = 'cbar';
+  const bk = hd.querySelector('.x'), sv = hd.querySelector('.pfsave');
+  if (bk) bar.appendChild(bk); bar.appendChild(t); if (sv) bar.appendChild(sv);
+  pn.insertBefore(bar, pn.firstChild); hd.classList.add('ctitle');
+  const up = () => { const on = pn.scrollTop > 40; if (on) t.textContent = (big.querySelector('span') || big).textContent; bar.classList.toggle('on', on); };
+  pn.addEventListener('scroll', up, { passive: true }); new MutationObserver(up).observe(big, { childList: true, subtree: true, characterData: true });
+}
+['settingsPanel', 'chats', 'adminPanel', 'admUser', 'profile'].forEach(collapseHead);
 
 /* ---------- SVG icons ---------- */
 const IC = {

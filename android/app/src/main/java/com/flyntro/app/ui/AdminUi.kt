@@ -59,16 +59,10 @@ private fun AdmPage(open: Boolean, title: String, badge: Boolean, onBack: () -> 
         androidx.activity.compose.BackHandler(open) { onBack() }
         Box(Modifier.fillMaxSize().background(Color(0xFF06101D)).background(Brush.radialGradient(listOf(Color(0xFF3A1630), Color.Transparent), center = Offset(0f, 0f), radius = 1400f)).eatTouches()) {
             Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).navigationBarsPadding().imePadding()) {
-                Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(42.dp).clip(CircleShape).background(Color(0xFF142134)).tap(onClick = onBack), contentAlignment = Alignment.Center) { Ic("back", 20.dp, Ui.text) }
+                CollapsePage(title, onBack, Modifier.weight(1f), barColor = Color(0xFF1A0F22), titleExtra = if (!badge) null else ({
                     Spacer(Modifier.width(12.dp))
-                    Text(title, style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(700), fontSize = 24.sp, color = Ui.text))
-                    if (badge) {
-                        Spacer(Modifier.width(12.dp))
-                        Text("ONLY YOU", style = Ui.sans(10.sp, 700, Color(0xFFFF8AA0), 1.5.sp), modifier = Modifier.clip(RoundedCornerShape(99.dp)).background(Color(0x22FF4D6D)).border(1.dp, Color(0x55FF4D6D), RoundedCornerShape(99.dp)).padding(horizontal = 9.dp, vertical = 4.dp))
-                    }
-                }
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), content = content)
+                    Text("ONLY YOU", style = Ui.sans(10.sp, 700, Color(0xFFFF8AA0), 1.5.sp), modifier = Modifier.clip(RoundedCornerShape(99.dp)).background(Color(0x22FF4D6D)).border(1.dp, Color(0x55FF4D6D), RoundedCornerShape(99.dp)).padding(horizontal = 9.dp, vertical = 4.dp))
+                }), content = content)
             }
         }
     }

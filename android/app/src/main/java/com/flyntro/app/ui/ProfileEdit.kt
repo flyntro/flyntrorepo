@@ -87,13 +87,10 @@ fun BoxScope.ProfilePanel(m: AppModel) {
     AnimatedVisibility(open, Modifier.fillMaxSize(), enter = fadeIn(tween(220)), exit = fadeOut(tween(200))) {
         Box(Modifier.fillMaxSize().background(Color(0xFF06101D)).background(Brush.radialGradient(listOf(Color(0xFF12305A), Color.Transparent), center = Offset(1300f, 0f), radius = 1500f)).eatTouches(), contentAlignment = Alignment.TopCenter) {
             Column(Modifier.widthIn(max = 520.dp).fillMaxSize().windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).imePadding().navigationBarsPadding()) {
-                Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (!m.profileFirst) { Box(Modifier.size(42.dp).clip(CircleShape).background(Color(0xFF142134)).tap { close() }, contentAlignment = Alignment.Center) { Ic("back", 20.dp, Ui.text) }; Spacer(Modifier.width(12.dp)) }
-                    Text(if (m.profileFirst) "Create your profile" else "Edit profile", style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 22.sp, color = Ui.text), modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                CollapsePage(if (m.profileFirst) "Create your profile" else "Edit profile", if (m.profileFirst) null else ({ close() }), Modifier.weight(1f), scroll = scroll, bottomPad = 20.dp, right = {
                     Box(Modifier.clip(RoundedCornerShape(99.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF5FF0FF), Color(0xFF3A8BFF)))).graphicsLayer { alpha = if (busy) 0.5f else 1f }
                         .tap(!busy) { save() }.padding(horizontal = 18.dp, vertical = 10.dp)) { Text("Save", style = Ui.sans(14.sp, 800, Color(0xFF04121F))) }
-                }
-                Column(Modifier.weight(1f).verticalScroll(scroll).padding(start = 16.dp, end = 16.dp, bottom = 20.dp)) {
+                }) {
                     // ---- me + Preview + how complete ----
                     val nPics = m.myPics.count { it > 0 }
                     val steps = listOf(nPics > 0, nPics >= 3, bio.isNotBlank(), about.langs.isNotEmpty(), about.ints.isNotEmpty(), about.here.isNotEmpty(), d["vf"] == true)

@@ -376,12 +376,8 @@ fun BoxScope.ChatsPanel(m: AppModel) {
     if (rev > 0f) Box(Modifier.fillMaxSize().graphicsLayer { translationX = -0.25f * size.width * under }.clip(RevealShape(rev, navB))
         .drawWithContent { drawContent(); if (under > 0f) drawRect(Color.Black.copy(alpha = 0.5f * under)) }) {
         val bg = Color(0xFF06101D); val box = Color(0xFF111D2E)
-        Column(Modifier.fillMaxSize().background(bg).eatTouches().windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).navigationBarsPadding().padding(top = 14.dp)) {
-            Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(42.dp).clip(CircleShape).background(Color(0xFF142134)).tap { m.chatsOpen = false }, contentAlignment = Alignment.Center) { Ic("back", 20.dp, Ui.text) }
-                Spacer(Modifier.width(14.dp))
-                Text("Chats", style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(700), fontSize = 24.sp, color = Ui.text), modifier = Modifier.weight(1f))
-            }
+        Column(Modifier.fillMaxSize().background(bg).eatTouches().windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).navigationBarsPadding()) {
+          CollapsePage("Chats", { m.chatsOpen = false }, Modifier.weight(1f), hpad = 0.dp, barColor = Color(0xFF0A1626)) {
             // search
             Row(Modifier.padding(horizontal = 18.dp).fillMaxWidth().height(44.dp).clip(RoundedCornerShape(22.dp)).background(box).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Ic("search", 18.dp, Color(0xFF6F86A0)); Spacer(Modifier.width(10.dp))
@@ -405,7 +401,7 @@ fun BoxScope.ChatsPanel(m: AppModel) {
                 (m.chatFilter == "all" || (m.chatFilter == "unread" && r.new) || (m.chatFilter == "friends" && r.friend) || (m.chatFilter == "online" && r.online)) &&
                     (q.isEmpty() || "${r.p.name} ${r.p.city} ${r.p.country}".lowercase().contains(q))
             }
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            Column {
                 if (rows.isEmpty()) Text(when {
                     m.chatRows.isEmpty() -> "No chats yet. Tap FLY to meet someone."
                     q.isNotEmpty() -> "No one found for \u201C${m.chatSearch.trim()}\u201D."
@@ -416,6 +412,7 @@ fun BoxScope.ChatsPanel(m: AppModel) {
                 rows.forEachIndexed { i, r -> ChatRowView(r, m.chatWhen(r.t), i == rows.lastIndex, { m.chatMenu = AppModel.ChatMenu(r.p, "", r) }, { m.tickInfo = it }) { m.openChat(r.p, false) } }
                 if (rows.isNotEmpty()) Text("Press and hold a chat for more options.", style = Ui.sans(11.5.sp, 400, Ui.muted), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 10.dp))
             }
+          }
         }
     }
 }
@@ -475,14 +472,7 @@ fun BoxScope.SettingsPanel(m: AppModel) {
         val bg = Color(0xFF06101D)
         Box(Modifier.fillMaxSize().background(bg).background(Brush.radialGradient(listOf(Color(0xFF173566), Color.Transparent), center = androidx.compose.ui.geometry.Offset(1400f, 0f), radius = 1400f)).eatTouches()) {
             Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).navigationBarsPadding()) {
-                Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(42.dp).clip(CircleShape).background(Color(0xFF142134)).tap { m.settingsOpen = false }, contentAlignment = Alignment.Center) { Ic("back", 20.dp, Ui.text) }
-                    Spacer(Modifier.width(14.dp))
-                    Text("Settings", style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(700), fontSize = 24.sp, color = Ui.text))
-                }
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-                    SettingsBody(m)
-                }
+                CollapsePage("Settings", { m.settingsOpen = false }, Modifier.weight(1f)) { SettingsBody(m) }
             }
         }
     }
