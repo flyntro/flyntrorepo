@@ -334,11 +334,16 @@ fun BubbleBody(it: ChatItem, m: AppModel) {
             BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = if (mine) Alignment.CenterEnd else Alignment.CenterStart) {
                 val shape = RoundedCornerShape(18.dp)
                 var mod = Modifier.widthIn(max = maxWidth * 0.82f).alpha(if (it.pending || gone || op) 0.6f else 1f).clip(shape)
-                mod = if (mine) mod.background(Color(0x2228D3FF)).border(1.dp, Color(0x885FE3FF), shape) else if (gone) mod.background(Color(0x14FFFFFF))
-                    else mod.background(Brush.linearGradient(listOf(Color(0x3333D6FF), Color(0x334C8DFF)))).border(1.dp, Color(0x6666C8FF), shape).tap { m.openSnap(it) }
+                val fresh = !mine && !gone   // a photo I have not opened yet: the LED light runs around it (owner, 2026-12-15), gone once it is opened
+                if (fresh) {
+                    val spin by rememberInfiniteTransition(label = "snapLed").animateFloat(0f, 360f, infiniteRepeatable(tween(3600, easing = LinearEasing)), label = "snapLedA")
+                    val dim = Color(0xFF1B2A44); val led = remember { Brush.sweepGradient(listOf(dim, dim, Color(0xFF3A6DF0), Color(0xFF28D3FF), Color.White, Color(0xFF28D3FF), dim, dim, Color(0xFF3A6DF0), Color(0xFF28D3FF), Color.White, Color(0xFF28D3FF), dim)) }
+                    mod = mod.background(dim).drawBehind { rotate(spin) { drawCircle(led, radius = kotlin.math.hypot(size.width, size.height), center = center) } }.padding(2.dp)
+                        .clip(RoundedCornerShape(16.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF0F2B47), Color(0xFF13284F)))).tap { m.openSnap(it) }
+                } else mod = if (mine) mod.background(Color(0x2228D3FF)).border(1.dp, Color(0x885FE3FF), shape) else mod.background(Color(0x14FFFFFF))
                 Row(mod.padding(horizontal = 11.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Ic("camera", 17.dp, Color.White); Spacer(Modifier.width(8.dp))
-                    Text(if (mine) (if (op) "Photo · Opened" else "Photo · ${it.secs} s · view once") else if (gone) "Photo opened" else "Tap to view photo", style = Ui.sans(13.sp, if (gone || op) 400 else 600))
+                    Text(if (mine) (if (op) "Opened" else "Photo · ${it.secs} s · view once") else if (gone) "Photo opened" else "Tap to view photo", style = Ui.sans(13.sp, if (gone || op) 400 else 600))
                 }
             }
         }

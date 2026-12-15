@@ -246,7 +246,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .send button.snapb{width:44px;height:44px;background:#ffffff12;color:#dcefff;border:1px solid var(--line);position:relative}.send button.snapb.locked{color:#7f93a8}
 .send button.snapb .lk{position:absolute;right:3px;bottom:3px;width:15px;height:15px;border-radius:50%;background:#0a1a2c;display:grid;place-items:center}.send button.snapb .lk svg{width:10px;height:10px}
 .bubble.snap{display:flex;align-items:center;gap:8px;font-weight:600}.bubble.snap svg{width:17px;height:17px;flex:none}
-.bubble.snap.view{cursor:pointer;background:linear-gradient(90deg,#33d6ff33,#4c8dff33);border:1px solid #66c8ff66}.bubble.snap.gone{opacity:.6;font-weight:400}
+.bubble.snap.view{cursor:pointer;position:relative;overflow:hidden;isolation:isolate;background:#1b2a44;border:0;padding:10px 14px}.bubble.snap.view:before{content:"";position:absolute;left:50%;top:50%;width:150%;aspect-ratio:1;z-index:-2;background:conic-gradient(#1b2a44 0 8%,#3a6df0 22%,#28d3ff 30%,#fff 33%,#28d3ff 36%,#1b2a44 48% 58%,#3a6df0 72%,#28d3ff 80%,#fff 83%,#28d3ff 86%,#1b2a44 98%);transform:translate(-50%,-50%);animation:led 3.6s linear infinite}.bubble.snap.view:after{content:"";position:absolute;inset:2px;border-radius:16px;background:linear-gradient(90deg,#0f2b47,#13284f);z-index:-1}   /* a photo I have not opened yet: the LED light runs around it (owner, 2026-12-15) */.bubble.snap.gone{opacity:.6;font-weight:400}
 .snapsecs{display:flex;gap:6px;flex-wrap:wrap}.snapsecs button{flex:1;min-width:48px;padding:10px 0;border-radius:10px;border:1px solid var(--line);background:#ffffff0a;color:#dcefff;font-weight:700}.snapsecs button.on{background:#4c9cff;color:#06111e;border-color:#4c9cff}
 .snapprev{width:100%;max-height:38vh;object-fit:contain;border-radius:12px;background:#000}
 .sview{position:fixed;inset:0;z-index:60;background:#000;display:none;flex-direction:column;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -3745,7 +3745,7 @@ function snapBubble(el, m, cv) {
     el.classList.toggle('view', !mine && !gone); el.classList.toggle('gone', gone);
     const op = mine && cv.opened && cv.opened.has(m.snap);   // (they opened it: they write the id into op.<them> in the chat document)
     el.classList.toggle('gone', gone || op);
-    el.innerHTML = icon('camera') + '<span>' + (mine ? (op ? 'Photo · Opened' : 'Photo · ' + m.secs + ' s · view once') : gone ? 'Photo opened' : 'Tap to view photo') + '</span>';
+    el.innerHTML = icon('camera') + '<span>' + (mine ? (op ? 'Opened' : 'Photo · ' + m.secs + ' s · view once') : gone ? 'Photo opened' : 'Tap to view photo') + '</span>';
   };
   if (mine) el._sp = paint;
   paint(); if (!mine) el.onclick = () => { if (!snapSeen(m.snap)) openSnap(m, cv.p, paint); };

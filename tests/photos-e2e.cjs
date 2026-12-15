@@ -182,6 +182,7 @@ async function photoRoute(ctx) {
     check(true, 'A sees "Photo · 3 s · view once"');
     await b.waitForSelector('#messages .bubble.snap.view', { timeout: 20000 });
     check(await b.evaluate(() => !/\d+ s/.test(document.querySelector('#messages .bubble.snap.view').textContent)), 'B sees "Tap to view photo" without the seconds');
+    if (process.env.SHOTS) { await sleep(1200); await (await b.$('#messages .bubble.snap.view')).screenshot({ path: path.join(process.env.SHOTS, 'snap-new.png') }); await sleep(900); await (await b.$('#messages .bubble.snap.view')).screenshot({ path: path.join(process.env.SHOTS, 'snap-new2.png') }); }
     await b.click('#messages .bubble.snap.view');
     await b.waitForSelector('#sview.open #sImg img', { timeout: 10000 });
     check(snaps.size === 0, 'the photo is deleted from the server as soon as B opens it');
@@ -190,8 +191,9 @@ async function photoRoute(ctx) {
     await b.waitForFunction(() => !document.getElementById('sview').classList.contains('open'), null, { timeout: 8000 });
     check(true, 'the viewer closes by itself after 3 s');
     check(await b.evaluate(() => !!document.querySelector('#messages .bubble.snap.gone')), 'B sees "Photo opened" and cannot open it again');
-    await a.waitForFunction(() => [...document.querySelectorAll('#messages .bubble.snap.mine')].some(e => /Opened/.test(e.textContent)), null, { timeout: 10000 });
-    check(true, 'A sees "Photo · Opened"');
+    await a.waitForFunction(() => [...document.querySelectorAll('#messages .bubble.snap.mine')].some(e => e.textContent.trim() === 'Opened'), null, { timeout: 10000 });
+    check(true, 'A sees just "Opened"');
+    if (process.env.SHOTS) { await a.screenshot({ path: path.join(process.env.SHOTS, 'snap-opened-a.png') }); await b.screenshot({ path: path.join(process.env.SHOTS, 'snap-opened-b.png') }); }
     // A removes a photo
     await a.click('#closeSheet'); await a.evaluate(() => window.openProfile(false));
     await a.click('#pfPics .pic[data-i="1"] .rm');
