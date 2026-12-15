@@ -3540,6 +3540,11 @@ function ptrPaint(c, W, H, p, rot, t) {   // (Android draws the same in ui/PullR
   c.clearRect(0, 0, W, H); if (p <= 0) return;
   c.save(); c.globalAlpha = Math.min(1, p * 1.5);
   const cx = W / 2, R = 44, cy = H + 10, TAU = Math.PI * 2, tilt = .62;
+  // the jet flies over the top of the Earth and moves a little back and forth; its contrail comes out from behind the Earth
+  // (drawn first, from inside the Earth's edge, so the Earth hides its start) and gets brighter towards the jet
+  const RR = R + 12, ja = -Math.PI / 2 + .22 + .13 * Math.sin(t * 1.1), N = 46;
+  for (let i = 0; i < N; i++) { const u = i / (N - 1), a = ja - 1.5 * (1 - u), rr = R - 6 + (RR - R + 6) * Math.pow(u, .7);
+    c.fillStyle = 'rgba(255,255,255,' + (.05 + .55 * u * u).toFixed(3) + ')'; c.beginPath(); c.arc(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, .55 + .45 * u, 0, TAU); c.fill(); }
   const g = c.createRadialGradient(cx, cy - R * .6, 4, cx, cy, R); g.addColorStop(0, '#14335f'); g.addColorStop(1, '#071530');
   c.fillStyle = g; c.beginPath(); c.arc(cx, cy, R, 0, TAU); c.fill();
   for (const [lo, la] of PTR_LAND) {   // dots of land on the turning Earth, seen a little from above
@@ -3549,9 +3554,8 @@ function ptrPaint(c, W, H, p, rot, t) {   // (Android draws the same in ui/PullR
   }
   c.strokeStyle = 'rgba(95,227,255,.6)'; c.lineWidth = 1; c.beginPath(); c.arc(cx, cy, R, 0, TAU); c.stroke();
   const h = c.createRadialGradient(cx, cy, R, cx, cy, R + 9); h.addColorStop(0, 'rgba(58,139,255,.35)'); h.addColorStop(1, 'rgba(58,139,255,0)'); c.fillStyle = h; c.beginPath(); c.arc(cx, cy, R + 9, 0, TAU); c.fill();
-  const jy = cy - R - 12 + Math.sin(t * 2) * 1.3, jx = cx + 4;
-  for (let i = 1; i < 16; i++) { c.fillStyle = 'rgba(255,255,255,' + (.4 * (1 - i / 16)).toFixed(3) + ')'; c.beginPath(); c.arc(jx - 6 - i * 2.2, jy, .75, 0, TAU); c.fill(); }
-  c.translate(jx, jy); c.scale(.85, .85); c.fillStyle = '#fff'; c.beginPath();
+  const jx = cx + Math.cos(ja) * RR, jy = cy + Math.sin(ja) * RR;
+  c.translate(jx, jy); c.rotate(ja + Math.PI / 2); c.scale(.85, .85); c.fillStyle = '#fff'; c.beginPath();
   [[7,0],[3,-1.1],[-1,-6.5],[-2.6,-6.5],[-.6,-1.2],[-4.5,-1.1],[-6.2,-3.3],[-7.2,-3.3],[-6.2,0],[-7.2,3.3],[-6.2,3.3],[-4.5,1.1],[-.6,1.2],[-2.6,6.5],[-1,6.5],[3,1.1]].forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]));
   c.closePath(); c.fill(); c.restore();
 }
