@@ -28,9 +28,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * Header idea 4 "title shrinks" (owner, 2026-12-15; same as the web `.cbar`): the back button stays in a small bar at the top,
- * the big title scrolls away with the page, and once it is gone the bar turns solid with the title small in the middle,
- * so nothing shows half cut under the header.
+ * Page header 4b (owner, 2026-12-15; same as the web `.cbar`): the back button (a chevron) and the title sit in one bar at the top,
+ * the title always in the middle (no big title under it). As soon as the page moves, the bar turns solid and its colour also
+ * fills the status bar above it, so nothing shows through.
  */
 @Composable
 fun CollapsePage(
@@ -41,27 +41,26 @@ fun CollapsePage(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val barH = 58.dp
-    val limit = with(LocalDensity.current) { 40.dp.toPx() }
-    val shown by animateFloatAsState(if (scroll.value > limit) 1f else 0f, tween(180), label = "bar")
+    val d = LocalDensity.current
+    val topInset = WindowInsets.statusBars.union(WindowInsets.displayCutout).getTop(d).toFloat()   // (the status bar above: the parent pads it away)
+    val shown by animateFloatAsState(if (scroll.value > with(d) { 4.dp.toPx() }) 1f else 0f, tween(180), label = "bar")
     Box(modifier) {
         Column(Modifier.fillMaxSize().let { if (nested != null) it.nestedScroll(nested) else it }.verticalScroll(scroll).padding(bottom = bottomPad)) {
-            Spacer(Modifier.height(barH))
-            Row(Modifier.padding(start = hpad + 4.dp, end = hpad, top = 2.dp, bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(title, style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 30.sp, color = Ui.text), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                titleExtra?.invoke(this)
-            }
+            Spacer(Modifier.height(barH + 8.dp))
             belowTitle?.invoke()
             Column(Modifier.padding(horizontal = hpad), content = content)
         }
         Box(Modifier.fillMaxWidth().height(barH).drawBehind {
             if (shown > 0f) {
-                drawRect(barColor.copy(alpha = 0.97f * shown))
+                drawRect(barColor.copy(alpha = shown), topLeft = Offset(0f, -topInset), size = androidx.compose.ui.geometry.Size(size.width, size.height + topInset))
                 drawLine(Color.White.copy(alpha = 0.08f * shown), Offset(0f, size.height - 0.5f), Offset(size.width, size.height - 0.5f), 1f)
             }
         }) {
-            Text(title, style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(700), fontSize = 17.sp, color = Ui.text), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.align(Alignment.Center).padding(horizontal = 110.dp).graphicsLayer { alpha = shown })
-            if (onBack != null) Box(Modifier.align(Alignment.CenterStart).padding(start = 16.dp).size(40.dp).clip(CircleShape).background(Color(0xFF142134)).tap(onClick = onBack), contentAlignment = Alignment.Center) { Ic("back", 20.dp, Ui.text) }
+            Row(Modifier.align(Alignment.Center).padding(horizontal = 72.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(title, style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 20.sp, color = Ui.text), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                titleExtra?.invoke(this)
+            }
+            if (onBack != null) Box(Modifier.align(Alignment.CenterStart).padding(start = 16.dp).size(40.dp).clip(CircleShape).background(Color(0xFF142134)).tap(onClick = onBack), contentAlignment = Alignment.Center) { Ic("back", 22.dp, Ui.text) }
             if (right != null) Box(Modifier.align(Alignment.CenterEnd).padding(end = 16.dp)) { right() }
         }
     }

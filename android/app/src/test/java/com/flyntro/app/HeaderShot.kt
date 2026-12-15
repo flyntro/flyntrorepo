@@ -20,7 +20,7 @@ import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowLooper
 import java.io.File
 
-/** header idea 4 (build/header-top.png, build/header-scrolled.png): big title at the top; scrolled = small solid bar with the title in the middle */
+/** header 4b (build/header-top.png, build/header-scrolled.png): chevron + title in the bar; scrolled = the bar turns solid */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w420dp-h800dp-xhdpi")

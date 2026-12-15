@@ -79,7 +79,7 @@ object Icons {
         "female" to listOf(El(c(12.0, 9.0, 5.0)), El("M12 14v8M9 19h6")),
         "male" to listOf(El(c(10.0, 14.0, 5.0)), El("M14 10l6-6M15 4h5v5")),
         "x" to listOf(El("M18 6 6 18M6 6l12 12")),
-        "back" to listOf(El("M19 12H5M12 19l-7-7 7-7")),
+        "back" to listOf(El("M14.5 5.5L8 12l6.5 6.5")),   // chevron (owner, 2026-12-15)
         "reply" to listOf(El("M9 14 4 9l5-5"), El("M4 9h10.5a5.5 5.5 0 0 1 0 11H11")),
         "send" to listOf(El("M22 2 11 13M22 2l-7 20-4-9-9-4z")),
         "plus" to listOf(El("M12 5v14M5 12h14")),
