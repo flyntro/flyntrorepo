@@ -140,6 +140,19 @@ async function user(browser, name, gender, lat, lng) {
     await b.click('#closeSheet'); await sleep(500);
     await a.fill('#msg', 'came while B was on the list'); await a.press('#msg', 'Enter');
     await b.waitForFunction(() => /came while B was on the list/.test(document.getElementById('chatList').textContent), null, { timeout: 20000 });
+    // pull the Chats list down = refresh (owner, 2026-12-15): the network reconnects, the list stays and keeps updating
+    const t0 = Date.now();
+    const pr = b.evaluate(() => { __ptr.set(64); return __ptr.end(); });
+    await sleep(200);
+    check(await b.evaluate(() => __ptr.state().busy && document.getElementById('ptr').offsetHeight > 40), 'pull to refresh: the jet + Earth shows while refreshing');
+    await pr;
+    check(Date.now() - t0 < 10000, 'refresh ends (' + (Date.now() - t0) + ' ms)');
+    await sleep(1800);
+    check(await b.evaluate(() => !__ptr.state().busy && document.getElementById('ptr').offsetHeight === 0), 'after refresh the drawing is gone');
+    check(await b.evaluate(() => /came while B was on the list/.test(document.getElementById('chatList').textContent)), 'after refresh the chat is still in the list');
+    await a.fill('#msg', 'after the refresh'); await a.press('#msg', 'Enter');
+    await b.waitForFunction(() => /after the refresh/.test(document.getElementById('chatList').textContent), null, { timeout: 20000 });
+    check(true, 'after refresh new messages still arrive live');
     await b.click('#chatList .crow'); await sleep(700);
     check(await atEnd(b), 'reopened from the list: at the newest message');
     await b.click('#closeSheet'); await sleep(400); await b.click('#chatList .crow'); await sleep(700);

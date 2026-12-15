@@ -885,9 +885,19 @@ class AppModel(val act: MainActivity) : WorldUi {
             main.postDelayed({ if (!disposed && unsubChats == null && me != null) listenChats(indexed) }, wait)
         }
     }
+    /** pull to refresh on Chats: reconnect to the database (listeners resume and read only what changed) and wait for the server's answer */
+    private var chatsLiveWait: kotlinx.coroutines.CompletableDeferred<Unit>? = null
+    suspend fun refreshChats() {
+        if (me == null && uid == null) { delay(900); return }
+        val w = kotlinx.coroutines.CompletableDeferred<Unit>(); chatsLiveWait = w
+        try { db.disableNetwork().await(); db.enableNetwork().await() } catch (_: Exception) {}
+        kotlinx.coroutines.withTimeoutOrNull(8000) { w.await() }; chatsLiveWait = null
+        chatsLiveUpdate()
+    }
     private fun onChats(snap: QuerySnapshot) {
         val s = store ?: return; val mine = uid ?: return
         val live = !snap.metadata.isFromCache; var changed = false
+        if (live) chatsLiveWait?.let { chatsLiveWait = null; it.complete(Unit) }
         for (ch in snap.getDocumentChanges(MetadataChanges.INCLUDE)) {
             val doc = ch.document; val id = doc.id
             if (ch.type == DocumentChange.Type.REMOVED) { realChats.remove(id); continue }

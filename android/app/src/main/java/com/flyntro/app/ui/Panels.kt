@@ -392,7 +392,8 @@ fun BoxScope.ChatsPanel(m: AppModel) {
         .drawWithContent { drawContent(); if (under > 0f) drawRect(Color.Black.copy(alpha = 0.5f * under)) }) {
         val bg = Color(0xFF06101D); val box = Color(0xFF111D2E)
         Column(Modifier.fillMaxSize().background(bg).eatTouches().windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).navigationBarsPadding()) {
-          CollapsePage("Chats", { m.chatsOpen = false }, Modifier.weight(1f), hpad = 0.dp, barColor = Color(0xFF0A1626)) {
+          val (ptr, ptrConn) = rememberPullRefresh { m.refreshChats() }   // pull the list down = refresh (owner, 2026-12-15)
+          CollapsePage("Chats", { m.chatsOpen = false }, Modifier.weight(1f), hpad = 0.dp, barColor = Color(0xFF0A1626), nested = ptrConn, belowTitle = { PullIndicator(ptr) }) {
             // search
             Row(Modifier.padding(horizontal = 18.dp).fillMaxWidth().height(44.dp).clip(RoundedCornerShape(22.dp)).background(box).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Ic("search", 18.dp, Color(0xFF6F86A0)); Spacer(Modifier.width(10.dp))

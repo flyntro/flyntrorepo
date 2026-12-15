@@ -18,6 +18,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -36,18 +37,20 @@ fun CollapsePage(
     title: String, onBack: (() -> Unit)?, modifier: Modifier = Modifier, scroll: ScrollState = rememberScrollState(),
     hpad: Dp = 16.dp, bottomPad: Dp = 0.dp, barColor: Color = Color(0xFF0A1830),
     right: (@Composable () -> Unit)? = null, titleExtra: (@Composable RowScope.() -> Unit)? = null,
+    nested: androidx.compose.ui.input.nestedscroll.NestedScrollConnection? = null, belowTitle: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val barH = 58.dp
     val limit = with(LocalDensity.current) { 40.dp.toPx() }
     val shown by animateFloatAsState(if (scroll.value > limit) 1f else 0f, tween(180), label = "bar")
     Box(modifier) {
-        Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(bottom = bottomPad)) {
+        Column(Modifier.fillMaxSize().let { if (nested != null) it.nestedScroll(nested) else it }.verticalScroll(scroll).padding(bottom = bottomPad)) {
             Spacer(Modifier.height(barH))
             Row(Modifier.padding(start = hpad + 4.dp, end = hpad, top = 2.dp, bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(title, style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 30.sp, color = Ui.text), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 titleExtra?.invoke(this)
             }
+            belowTitle?.invoke()
             Column(Modifier.padding(horizontal = hpad), content = content)
         }
         Box(Modifier.fillMaxWidth().height(barH).drawBehind {
