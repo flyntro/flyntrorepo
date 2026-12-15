@@ -155,6 +155,12 @@ async function user(browser, name, gender, lat, lng) {
     if (process.env.SHOTS) { await sleep(400); await a.screenshot({ path: require('path').join(process.env.SHOTS, 'reply-seen.png') }); }
     const rq = await a.evaluate(async (id) => { const fb = window.__fb, d = (await fb.getDocFromServer(fb.doc(fb.db, 'chats', id))).data(); const it = Object.values(d.r).flat().find(x => x.q); return it && it.q; }, [uidA, uidB].sort().join('_'));
     check(rq && rq.t === 'n5' && rq.w === uidA && typeof rq.i === 'string', 'the message keeps q = {i, t, w} in the chat document');
+    await sleep(2500);
+    const dl = await a.evaluate(async (id) => { const fb = window.__fb, d = (await fb.getDocFromServer(fb.doc(fb.db, 'chats', id))).data(); return { dl: d.dl, last: d.lastId, from: d.lastFrom }; }, [uidA, uidB].sort().join('_'));
+    check(dl.from === uidB && dl.dl && dl.dl[uidA] === dl.last, 'delivered: A\'s app wrote dl.<A> = the newest message id of B');
+    await a.fill('#msg', 'tick test'); await a.press('#msg', 'Enter');
+    await a.waitForFunction(() => { const t = document.querySelector('#messages .tkline'); return t && t.classList.contains('seen'); }, null, { timeout: 20000 });
+    check(true, 'A: two blue ticks (seen) under the newest message');
     // no connection to the database: the chats come from this browser's copy at once
     await b.route(/127\.0\.0\.1:8080/, r => r.abort());
     await b.reload();

@@ -33,9 +33,9 @@ class ChatItem(val id: String, val text: String, val who: String, at: Long = 0L,
 }
 /** one of my chats, as the chats listener last saw it (d = the chat document, mt = time of the newest message, ok = FLY paired us) */
 class RealChat(val id: String, val other: String, val d: Map<String, Any?>, val pend: Boolean, val mt: Long, val last: String, val lastFrom: String,
-               val t: Long, val seenOther: Long, val seenMe: Long, val ok: Boolean) { var unread = false }
+               val t: Long, val seenOther: Long, val seenMe: Long, val ok: Boolean, val dlOther: Long = 0L) { var unread = false }
 /** one row of the Chats page: [n] = new messages, [mine] = the last message is mine ([seen] = they saw it), [gone] = one of us left */
-class ChatRow(val p: Person, val text: String, val t: Long, val n: Int, val mine: Boolean, val seen: Boolean, val gone: Boolean, val friend: Boolean, val online: Boolean, val c: RealChat? = null) {
+class ChatRow(val p: Person, val text: String, val t: Long, val n: Int, val mine: Boolean, val seen: Boolean, val gone: Boolean, val friend: Boolean, val online: Boolean, val c: RealChat? = null, val dl: Boolean = false) {
     var pin = false; var mute = false; var mu = false   // pinned, alerts muted, marked unread by hand
     val new get() = n > 0 || mu
 }
@@ -90,6 +90,8 @@ class AppModel(val act: MainActivity) : WorldUi {
     var isFriend by mutableStateOf(false)
     var moreBtn by mutableStateOf(false); var moreBusy by mutableStateOf(false)
     var seenOther by mutableLongStateOf(0L)
+    /** ✓ sent, ✓✓ delivered, ✓✓ blue seen (owner, 2026-12-15): the time of my newest message their phone got */
+    var dlOther by mutableLongStateOf(0L)
     /** the ids of my chat photos the other person opened (they write op.<them> in the chat document, owner 2026-12-15) */
     val snapOpened: SnapshotStateList<String> = mutableStateListOf()
     var scrollToEnd by mutableIntStateOf(0)
@@ -501,10 +503,10 @@ class AppModel(val act: MainActivity) : WorldUi {
 
     fun openChat(p: Person, isNew: Boolean) {
         store?.let { s -> if (s.munread.remove(p.id)) { s.persist(); showUnread() } }
-        active = p; isFriend = store?.friends?.contains(p.id) == true; typing = ""; chatLeft = ""; replyTo = null
+        active = p; isFriend = store?.friends?.contains(p.id) == true; typing = ""; chatLeft = ""; replyTo = null; frSt = if (isFriend) "friend" else frState(p)
         chatOpen = true; dockShown = false; chatHeader(p)
         if (p.real) { Push.clear(act, p.uid); openRealChat(p, isNew); return }
-        stopRealChat(); messages.clear(); moreBtn = false; seenOther = 0; snapOpened.clear()
+        stopRealChat(); messages.clear(); moreBtn = false; seenOther = 0; dlOther = 0; snapOpened.clear()
         messages.add(ChatItem("sys", "You met in ${p.city}", "sys"))
         chatOf(p).forEachIndexed { i, m -> messages.add(ChatItem("#d$i", m.t, if (m.w == "me") "me" else "them")) }
         scrollToEnd++
@@ -527,9 +529,70 @@ class AppModel(val act: MainActivity) : WorldUi {
         chatOf(p).add(Msg("me", v, System.currentTimeMillis())); store!!.persist(); messages.add(ChatItem("#d${messages.size}", v, "me", still = false)); msgInput = ""; scrollToEnd++; forceEnd++
         theyWrite(p, Demo.fill(Demo.replies.random(), p), (900 + Math.random() * 1500).toLong())
     }
-    fun addFriend() {
-        val p = active ?: return; val s = store ?: return; if (s.friends.contains(p.id)) return
-        s.friends.add(p.id); s.persist(); isFriend = true; toast("users", "${p.name} was added to your friends")
+    fun addFriend() { active?.let { friendAsk(it) } }
+    // ---------- friend requests (owner, 2026-12-15): Add friend asks the other person inside the chat, they Accept or Decline ----------
+    // chat document fr = {f: the uid it is about (who asked; for 'un' who unfriended), st: 'ask' | 'ok' | 'no' | 'un', at}
+    /** for the open chat: "friend", "sent" (my request waits), "got" (they asked me) or "" */
+    var frSt by mutableStateOf("")
+    private fun frOf(p: Person): Map<*, *>? = if (!p.real) null else realChats[chatIdOf(p.uid)]?.d?.get("fr") as? Map<*, *>
+    fun frState(p: Person): String {
+        if (store?.friends?.contains(p.id) == true) return "friend"
+        val f = frOf(p) ?: return ""; if (f["st"] != "ask") return ""
+        return if (f["f"] == uid) "sent" else if (f["f"] == p.uid) "got" else ""
+    }
+    private fun frPaint() { val p = active ?: return; isFriend = store?.friends?.contains(p.id) == true; val st = if (chatLeft.isNotEmpty()) (if (isFriend) "friend" else "") else frState(p); if (frSt != st) { frSt = st; scrollToEnd++ } }
+    fun friendAsk(p: Person) {
+        val s = store ?: return
+        if (!p.real) { if (!s.friends.contains(p.id)) { s.friends.add(p.id); s.persist(); toast("users", "${p.name} was added to your friends", 2200) }; frPaint(); return }
+        when (frState(p)) {
+            "friend" -> return
+            "got" -> { friendAnswer(p, true); return }
+            "sent" -> { toast("users", "Friend request sent. Waiting for ${p.name}.", 2600); return }
+        }
+        val id = chatIdOf(p.uid); val c = realChats[id]
+        if (c == null || ChatDoc.ended(c.d)) { toast("userx", "You can add friends only in an open chat.", 2600); return }
+        prefs.edit().putBoolean("frask_${uid}_${p.uid}", true).apply()
+        db.collection("chats").document(id).update("fr", mapOf("f" to uid, "st" to "ask", "at" to FieldValue.serverTimestamp()))
+            .addOnSuccessListener { toast("users", "Friend request sent to ${p.name}", 2400) }
+            .addOnFailureListener { toast("x", "Could not send the friend request. Check your connection.", 3000) }
+    }
+    fun friendAnswer(p: Person, yes: Boolean) {
+        db.collection("chats").document(chatIdOf(p.uid)).update("fr", mapOf("f" to p.uid, "st" to if (yes) "ok" else "no", "at" to FieldValue.serverTimestamp()))
+            .addOnSuccessListener {
+                val s = store ?: return@addOnSuccessListener
+                if (yes && !s.friends.contains(p.id)) { s.friends.add(p.id); s.persist(); toast("users", "${p.name} is now your friend", 2400) }
+                frPaint(); chatsLiveUpdate()
+            }
+            .addOnFailureListener { toast("x", "Could not answer. Check your connection.", 3000) }
+    }
+    /** what the other person did: my request was accepted (only if this phone sent it), or they unfriended me */
+    private fun frEvent(id: String, d: Map<String, Any?>, other: String) {
+        val f = d["fr"] as? Map<*, *> ?: return; val s = store ?: return
+        val t = ChatDoc.tms(f["at"]); val k = "frseen_${uid}_$id"
+        if (t > 0 && prefs.getLong(k, 0L) < t) {
+            prefs.edit().putLong(k, t).apply(); val pid = "u_$other"
+            if (f["st"] == "ok" && f["f"] == uid && prefs.getBoolean("frask_${uid}_$other", false) && !s.friends.contains(pid)) {
+                s.friends.add(pid); s.persist(); val p = realById[other] ?: profiles[other]; toast("users", (p?.name ?: "Someone") + " accepted your friend request", 2800)
+            }
+            if (f["st"] == "un" && f["f"] == other && s.friends.remove(pid)) s.persist()
+        }
+        if (chatView?.id == id) frPaint()
+    }
+    // ✓✓ delivered: my app writes dl.<me> = the id of the newest message it got from them (only when it changed; once per burst)
+    private val dlWant = HashMap<String, String>(); private val dlSent = HashMap<String, String>(); private var dlJob: Job? = null
+    private fun delivered(id: String, d: Map<String, Any?>) {
+        val mine = uid ?: return; val last = d["lastId"] as? String ?: return
+        if ((d["dl"] as? Map<*, *>)?.get(mine) == last || dlSent[id] == last) return
+        dlWant[id] = last; dlJob?.cancel()
+        dlJob = scope.launch { delay(1200); for ((k, v) in dlWant) { dlSent[k] = v; db.collection("chats").document(k).update("dl.$mine", v).addOnFailureListener { } }; dlWant.clear() }
+    }
+    /** the time (by the sender's clock) of the newest of the sender's messages that `who`'s phone received */
+    private fun dlTime(d: Map<String, Any?>, who: String): Long {
+        val id = (d["dl"] as? Map<*, *>)?.get(who) as? String ?: return 0L
+        val sender = (d["members"] as? List<*>)?.map { it.toString() }?.firstOrNull { it != who } ?: return 0L
+        val it = ((d["r"] as? Map<*, *>)?.get(sender) as? List<*>)?.firstOrNull { (it as? Map<*, *>)?.get("i") == id } as? Map<*, *>
+        if (it != null) return (it["a"] as? Number)?.toLong() ?: 0L
+        return if (id == d["lastId"]) ChatDoc.msgTime(d) else 0L
     }
     /** the back arrow in the chat: always back to the Chats page (it is opened at once under the chat if it was not open) */
     var chatsInstant by mutableStateOf(false)
@@ -573,7 +636,7 @@ class AppModel(val act: MainActivity) : WorldUi {
             "read" -> { flip(s.munread, false); cm.r?.c?.let { c -> if (c.mt > (s.read[c.id] ?: 0L)) s.read[c.id] = c.mt; c.unread = false; s.persist() }; showUnread() }
             "unread" -> { flip(s.munread, true); showUnread() }
             "mute" -> { val on = !s.muted.contains(p.id); flip(s.muted, on); toast(if (on) "bellx" else "bell", if (on) "No alerts from ${p.name}" else "Alerts from ${p.name} are on", 2200) }
-            "friend" -> if (!s.friends.contains(p.id)) { s.friends.add(p.id); s.persist(); if (active?.id == p.id) isFriend = true; toast("users", "${p.name} was added to your friends", 2200) }
+            "friend" -> friendAsk(p)
             "report" -> { openChat(p, false); reportOpen = true; return }
         }
         scope.launch { buildChatRows() }
@@ -603,6 +666,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     private suspend fun unfriend(p: Person): Boolean {
         val s = store ?: return false
         if (!p.real) { s.chats.remove(p.id); s.friends.remove(p.id); s.persist(); isFriend = false; return true }
+        db.collection("chats").document(chatIdOf(p.uid)).update("fr", mapOf("f" to uid, "st" to "un", "at" to FieldValue.serverTimestamp())).addOnFailureListener { }   // (they stop counting me as a friend too)
         if (!deleteChat(p)) return false
         s.friends.remove(p.id); s.persist(); isFriend = false; return true
     }
@@ -627,7 +691,8 @@ class AppModel(val act: MainActivity) : WorldUi {
                 val arr = ((c.d["r"] as? Map<*, *>)?.get(c.other) as? List<*>) ?: emptyList<Any?>()
                 n = maxOf(1, arr.count { ((it as? Map<*, *>)?.get("a") as? Number)?.toLong()?.let { a -> a > after } == true })
             }
-            rows.add(ChatRow(p, if (gone) "${p.name} left the chat" else if (has) c.last else "Say hi!", c.t, n, my, my && c.seenOther >= c.mt && receipts, gone, s.friends.contains(p.id), !gone && isOnline(p), c))
+            val frGot = !s.friends.contains(p.id) && (c.d["fr"] as? Map<*, *>)?.let { it["st"] == "ask" && it["f"] == p.uid } == true
+            rows.add(ChatRow(p, if (gone) "${p.name} left the chat" else if (frGot) "Sent you a friend request" else if (has) c.last else "Say hi!", c.t, n, my, my && c.seenOther >= c.mt && receipts, gone, s.friends.contains(p.id), !gone && isOnline(p), c, my && c.dlOther >= c.mt))
         }
         s.chats.keys.toList().reversed().forEach { id ->
             val l = s.chats[id] ?: return@forEach; if (l.isEmpty()) return@forEach
@@ -828,13 +893,15 @@ class AppModel(val act: MainActivity) : WorldUi {
             val other = (d["members"] as? List<*>)?.map { it.toString() }?.firstOrNull { it != mine } ?: mine
             val prev = realChats[id]; val mt = ChatDoc.msgTime(d); val sm = d["seen"] as? Map<*, *>; val pend = doc.metadata.hasPendingWrites()
             val c = RealChat(id, other, d, pend, mt, d["lastText"] as? String ?: "", d["lastFrom"] as? String ?: "", if (mt > 0) mt else ChatDoc.tms(d["updatedAt"]),
-                ChatDoc.tms(sm?.get(other)), ChatDoc.tms(sm?.get(mine)), (d["fly"] as? Map<*, *>)?.get("st") == "ok")
+                ChatDoc.tms(sm?.get(other)), ChatDoc.tms(sm?.get(mine)), (d["fly"] as? Map<*, *>)?.get("st") == "ok", dlTime(d, other))
             val cv = chatView; val isOpen = cv != null && cv.id == id && chatOpen && visible; val read = s.read[id] ?: 0L
             c.unread = !isOpen && c.lastFrom.isNotEmpty() && c.lastFrom != mine && mt > read && mt > ChatDoc.hidAt(d, mine) && !ChatDoc.ended(d) && !s.blocked.contains("u_$other")
             if (ChatDoc.ended(d) && !pend) s.addUnf(other, ChatDoc.unAt(d))   // one of us left: FLY does not pair us again for a day
             if (isOpen && mt > read) { s.read[id] = mt; changed = true }
             if (c.unread && live && chatsLive && mt > (prev?.mt ?: 0L)) { val p = realById[other] ?: profiles[other]; if (alerts && !s.muted.contains("u_$other")) { toast("chat", "New message from " + (p?.name ?: "someone"), 3000); if (vibrate) buzz() } }
             realChats[id] = c
+            if (live && !pend && d["lastFrom"] == other && (d["lastId"] as? String).orEmpty().isNotEmpty() && !ChatDoc.ended(d) && !s.blocked.contains("u_$other")) delivered(id, d)
+            if (!pend) frEvent(id, d, other)
             if (!pend && live) flyer?.onFly(d)   // asks for me, and answers to my own ask
             if (cv != null && cv.id == id) chatFromDoc(cv)
         }
@@ -894,7 +961,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         stopRealChat()
         val id = chatIdOf(p.uid); val hello = "You landed in ${p.city.ifEmpty { "their city" }}. Say hi to ${p.name}!"
         val cv = ChatView(id, p, isNew, hello); chatView = cv
-        messages.clear(); seenOther = 0; snapOpened.clear()
+        messages.clear(); seenOther = 0; dlOther = 0; snapOpened.clear()
         messages.add(ChatItem("sys", if (isNew) hello else "Chat with ${p.name}", "sys"))
         if (me == null) return
         if (realChats.containsKey(id)) { showChat(cv); return }
@@ -949,6 +1016,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         val op = ((d["op"] as? Map<*, *>)?.get(other) as? List<*>)?.mapNotNull { it as? String } ?: emptyList()   // chat photos of mine that they opened
         if (op != snapOpened.toList()) { snapOpened.clear(); snapOpened.addAll(op) }
         if (active === cv.p && headerOnline != onlineLevel(cv.p)) chatHeader(cv.p)
+        frPaint()
     }
     private fun startSubChat(cv: ChatView) {
         cv.sub = true; var first = true
@@ -1010,6 +1078,8 @@ class AppModel(val act: MainActivity) : WorldUi {
     private fun refreshTicks(cv: ChatView) {
         val so = realChats[cv.id]?.seenOther ?: ChatDoc.tms((cv.d0?.get("seen") as? Map<*, *>)?.get(cv.p.uid))
         if (seenOther != so) seenOther = so
+        val dl = realChats[cv.id]?.dlOther ?: (cv.d0?.let { dlTime(it, cv.p.uid) } ?: 0L)
+        if (dlOther != dl) dlOther = dl
     }
     /** "seen" for the other person: one small write per burst of messages, only while the chat is on screen */
     private fun markSeen(cv: ChatView) { if (seenFor != null) return; seenFor = cv; seenJob = scope.launch { delay(2500); flushSeen() } }

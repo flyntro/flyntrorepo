@@ -196,7 +196,7 @@ fun BoxScope.ChatSheet(m: AppModel) {
                     }
                 }
                 // Add friend (owner chose idea 1, 2026-12-09): person + plus; a friend = person + check (same color); tapping it then asks "Unfriend …?"
-                RoundX(if (m.isFriend) "ucheck" else "uplus", Ui.text, 40.dp, Color(0xFF142134)) { if (m.isFriend) m.chatMenu = AppModel.ChatMenu(p, "unf") else m.addFriend() }
+                Box(Modifier.alpha(if (m.frSt == "sent") 0.55f else 1f)) { RoundX(if (m.isFriend) "ucheck" else "uplus", Ui.text, 40.dp, Color(0xFF142134)) { if (m.isFriend) m.chatMenu = AppModel.ChatMenu(p, "unf") else m.addFriend() } }
                 RoundX("flag", Color(0xFFFF8A8A), 40.dp, Color(0xFF142134)) { m.reportOpen = true }
             }
             LocalStrip(m, p)
@@ -208,8 +208,9 @@ fun BoxScope.ChatSheet(m: AppModel) {
                     item(key = it.id) { Bubble(it, m) }
                     if (i == lastMine) item(key = "__ticks") {
                         val seen = m.receipts && m.seenOther > 0 && it.at > 0 && it.at <= m.seenOther   // (read receipts off in Settings: not shown for others either)
+                        val dl = seen || (m.dlOther > 0 && it.at > 0 && it.at <= m.dlOther)   // ✓ sent, ✓✓ delivered, ✓✓ blue seen (owner, 2026-12-15)
                         Box(Modifier.fillMaxWidth().padding(end = 6.dp).offset(y = (-3).dp), contentAlignment = Alignment.CenterEnd) {
-                            Ic(if (seen) "ticks" else "check", 16.dp, if (seen) Ui.acc else Ui.text, Modifier.alpha(if (seen) 1f else 0.55f).padding(end = 2.dp))   // (the same icon as Read receipts in Settings)
+                            Ic(if (dl) "ticks" else "check", 16.dp, if (seen) Color(0xFF3D9BFF) else Ui.text, Modifier.alpha(if (seen) 1f else if (dl) 0.6f else 0.55f).padding(end = 2.dp))   // (the same icon as Read receipts in Settings)
                         }
                     }
                     if (i == 0 && m.moreBtn) item(key = "__more") {
@@ -220,6 +221,7 @@ fun BoxScope.ChatSheet(m: AppModel) {
                     }
                 }
                 if (m.typing.isNotEmpty()) item(key = "__typing") { TypingRow(p) }   // their small photo + three jumping dots (idea 2, owner 2026-12-09)
+                if (m.frSt == "got" || m.frSt == "sent") item(key = "__fr" + m.frSt) { FriendCard(m, p) }
                 if (m.chatLeft.isNotEmpty()) item(key = "__left") {   // the other person deleted (left) the chat
                     Box(Modifier.fillMaxWidth().padding(top = 6.dp), contentAlignment = Alignment.Center) {
                         Text("${m.chatLeft} left the chat", style = Ui.sans(12.5.sp, 400, Color(0xFFFFC9C9)), modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0x14FF8A8A)).border(1.dp, Color(0x44FF8A8A), RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 8.dp))
@@ -298,6 +300,30 @@ fun QuoteBox(q: Quote, m: AppModel) {
 
 @Composable
 fun Bubble(it: ChatItem, m: AppModel) = SwipeReply(it, m) { BubbleBody(it, m) }
+
+/** a friend request at the end of the chat: theirs with Decline / Accept, mine as a small line (owner, 2026-12-15) */
+@Composable
+fun FriendCard(m: AppModel, p: Person) {
+    Box(Modifier.fillMaxWidth().padding(top = 6.dp), contentAlignment = Alignment.Center) {
+        if (m.frSt == "sent") Row(Modifier.clip(RoundedCornerShape(14.dp)).background(Color(0x08FFFFFF)).border(1.dp, Color(0x1AFFFFFF), RoundedCornerShape(14.dp)).padding(horizontal = 12.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+            Ic("uplus", 15.dp, Color(0xFF7F9AB4)); Spacer(Modifier.width(7.dp)); Text("Friend request sent", style = Ui.sans(12.sp, 400, Color(0xFF9FB6CC)))
+        } else Column(Modifier.fillMaxWidth(0.92f).clip(RoundedCornerShape(16.dp)).background(Brush.linearGradient(listOf(Color(0x1F28D3FF), Color(0x1F3A6DF0)))).border(1.dp, Color(0x555FE3FF), RoundedCornerShape(16.dp)).padding(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Ic("uplus", 20.dp, Color(0xFF5FE3FF)); Spacer(Modifier.width(9.dp))
+                Text(androidx.compose.ui.text.buildAnnotatedString { pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight(700))); append(p.name); pop(); append(" wants to add you as a friend") }, style = Ui.sans(13.5.sp, 400, Color(0xFFE6F6FF)))
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.weight(1f).height(38.dp).clip(RoundedCornerShape(19.dp)).background(Color(0x0DFFFFFF)).border(1.dp, Color(0x2AFFFFFF), RoundedCornerShape(19.dp)).tap { m.friendAnswer(p, false) }, contentAlignment = Alignment.Center) {
+                    Text("Decline", style = Ui.sans(13.sp, 700, Color(0xFFDCE9F6)))
+                }
+                Box(Modifier.weight(1f).height(38.dp).clip(RoundedCornerShape(19.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF28D3FF), Color(0xFF3A6DF0)))).tap { m.friendAnswer(p, true) }, contentAlignment = Alignment.Center) {
+                    Text("Accept", style = Ui.sans(13.sp, 700, Color(0xFF04121F)))
+                }
+            }
+        }
+    }
+}
 
 @Composable
 fun BubbleBody(it: ChatItem, m: AppModel) {
@@ -417,7 +443,7 @@ fun ChatRowView(r: ChatRow, time: String, last: Boolean, onHold: () -> Unit, onT
             Spacer(Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                    if (r.mine && !r.gone) { Ic(if (r.seen) "ticks" else "check", 17.dp, if (r.seen) cyan else dim); Spacer(Modifier.width(5.dp)) }
+                    if (r.mine && !r.gone) { Ic(if (r.seen || r.dl) "ticks" else "check", 17.dp, if (r.seen) Color(0xFF3D9BFF) else dim); Spacer(Modifier.width(5.dp)) }
                     Text(r.text, style = Ui.sans(14.sp, if (new) 600 else 400, if (r.gone) Color(0xFFFFB0B0) else if (new) Color(0xFFE8F1FB) else soft), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 if (r.friend) { Spacer(Modifier.width(8.dp)); Ic("users", 14.dp, soft) }
@@ -777,7 +803,7 @@ fun Gallery(m: AppModel) {
                 Row(Modifier.weight(1f).height(50.dp).clip(sh).then(if (fr) Modifier.background(Color(0x14FFFFFF)).border(1.dp, Color(0x2EFFFFFF), sh) else Modifier.background(Brush.horizontalGradient(listOf(Color(0xFF3FD8FF), Color(0xFF3A6DFF)))))
                     .tap { if (fr) m.chatMenu = AppModel.ChatMenu(p, "unf") else m.addFriend() }, horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                     val c = if (fr) Color(0xFFEEF4FB) else Color(0xFF04121F)
-                    Ic(if (fr) "ucheck" else "uplus", 18.dp, c); Spacer(Modifier.width(8.dp)); Text(if (fr) "Friends" else "Add friend", style = Ui.sans(15.sp, 700, c))
+                    Ic(if (fr) "ucheck" else "uplus", 18.dp, c); Spacer(Modifier.width(8.dp)); Text(if (fr) "Friends" else when (m.frSt) { "sent" -> "Request sent"; "got" -> "Accept request"; else -> "Add friend" }, style = Ui.sans(15.sp, 700, c))
                 }
                 Spacer(Modifier.width(10.dp))
                 Box(Modifier.size(50.dp).clip(CircleShape).background(Color(0x1FFF4D5A)).border(1.dp, Color(0x55FF4D5A), CircleShape).tap { m.gallery = null; m.reportOpen = true }, contentAlignment = Alignment.Center) { Ic("flag", 18.dp, Color(0xFFFF6B75)) }

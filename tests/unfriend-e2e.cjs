@@ -80,7 +80,16 @@ const bubbles = p => p.evaluate(() => [...document.querySelectorAll('#messages .
     await a.mouse.click(210, 40); await a.waitForTimeout(400);   // (tap outside the sheet closes it)
     // add as friend, then Unfriend shows (menu + profile view in the chat)
     await a.click('#chatList .crow'); await a.waitForSelector('#sheet.open'); await sleep(600);
-    await a.click('#addFriend'); await sleep(300);
+    await a.click('#addFriend');
+    await a.waitForSelector('#messages .frq.mine', { timeout: 10000 });
+    check(!(await a.evaluate(() => window.__T && false)) && /Friend request sent/.test(await a.textContent('#messages .frq.mine')), 'A: "Friend request sent" in the chat');
+    await b.waitForSelector('#messages .frq .yes', { timeout: 15000 });
+    check(/Arta wants to add you as a friend/.test(await b.textContent('#messages .frq')), 'B: "Arta wants to add you as a friend" with Accept / Decline');
+    await shot(b, 'friend-request');
+    await b.click('#messages .frq .yes');
+    await b.waitForFunction(() => !document.querySelector('#messages .frq'), null, { timeout: 10000 });
+    await a.waitForFunction(() => !document.querySelector('#messages .frq'), null, { timeout: 15000 });
+    check(await a.evaluate(() => document.getElementById('addFriend').title.startsWith('Friends')) && await b.evaluate(() => document.getElementById('addFriend').title.startsWith('Friends')), 'both are friends after Accept');
     await a.click('#pAvatar'); await a.waitForSelector('#gal.open');
     check(await a.evaluate(() => document.getElementById('galAdd').textContent.trim() === 'Friends' && !document.getElementById('galActs').hidden), 'friend: the profile view says Friends (tap = unfriend)');
     await a.click('#galClose'); await a.click('#closeSheet'); await sleep(700);   // (back from a chat always goes to the Chats page)
@@ -104,7 +113,7 @@ const bubbles = p => p.evaluate(() => [...document.querySelectorAll('#messages .
     await shot(b, 'list-left');
     // B deletes it too: gone for B, no Unfriend (B never added Arta)
     await hold(b, '#chatList .crow'); await b.waitForSelector('#cmodal.open', { timeout: 3000 });
-    check(!(await b.isVisible('#cPick [data-a=unf]')), 'B: no Unfriend (not a friend)');
+    check(await b.isVisible('#cPick [data-a=unf]'), 'B: Unfriend too (B accepted the request)');
     await b.click('#cPick [data-a=del]'); await b.click('#cDo');
     await b.waitForFunction(() => /No chats yet/.test(document.getElementById('chatList').innerText), null, { timeout: 15000 });
     check(true, 'B: chat gone after B deletes it too');

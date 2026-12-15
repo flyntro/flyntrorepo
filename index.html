@@ -216,7 +216,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .btn:disabled{opacity:.45}
 .messages{flex:1;min-height:80px;overflow:auto;display:flex;flex-direction:column;gap:5px;padding:10px;border-radius:16px;background:radial-gradient(ellipse 120% 70% at 70% 118%,#1d4d8f 0,#0d2547 42%,#071120 78%),#071120;touch-action:pan-y;user-select:text;-webkit-user-select:text}
 .moremsg{align-self:center;padding:6px 12px;border-radius:999px;background:#ffffff12;border:1px solid var(--line);font-size:12px;color:#bcd2e4}
-.tkline{align-self:flex-end;margin:-2px 8px 0 0;line-height:0;opacity:.55}.tkline svg{width:16px;height:16px}.tkline.seen{color:#54e1ff;opacity:1}
+.tkline{align-self:flex-end;margin:-2px 8px 0 0;line-height:0;opacity:.55}.tkline svg{width:16px;height:16px}.tkline.seen{color:#3d9bff;opacity:1}.tkline.dl{opacity:.6}
 .bubble.still{animation:none}.bubble.pending{opacity:.6}
 .messages{position:relative}
 .bubble .rq{display:block;margin:-2px -5px 6px;padding:5px 9px;border-left:3px solid #5fe3ff;border-radius:10px;background:#00000038;font-size:12.5px;line-height:1.3;cursor:pointer;user-select:none;-webkit-user-select:none}
@@ -281,13 +281,14 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .crow .l1 .tm{flex:none;font:500 12px "DM Sans",sans-serif;color:#6f86a0}.crow.new .l1 .tm{color:#28d3ff}
 .crow .l2{display:flex;align-items:center;gap:8px;margin-top:4px;font-size:14px;color:#8aa0b8;min-width:0}
 .crow .l2 .tx{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.crow.new .l2 .tx{color:#e8f1fb;font-weight:600}
-.crow .l2 .tk{color:#6f86a0;margin-right:5px;display:inline-flex;vertical-align:-3px}.crow .l2 .tk svg{width:17px;height:17px}.crow .l2 .tk.seen{color:#28d3ff}.crow .l2 .gone{color:#ffb0b0}
+.crow .l2 .tk{color:#6f86a0;margin-right:5px;display:inline-flex;vertical-align:-3px}.crow .l2 .tk svg{width:17px;height:17px}.crow .l2 .tk.seen{color:#3d9bff}.crow .l2 .gone{color:#ffb0b0}
 .crow .l2 .fr{width:14px;height:14px;color:#8aa0b8;flex:none}
 .cbadge{flex:none;min-width:22px;height:22px;padding:0 7px;border-radius:11px;background:linear-gradient(90deg,#28d3ff,#3a6df0);font:700 12px "DM Sans",sans-serif;color:#04101e;display:grid;place-items:center}
 .crow.held{background:#ffffff10}
 #chatList .empty{text-align:center;color:var(--muted);font-size:14px;padding:40px 16px}
 .item.held{background:#ffffff16}
-.sheet.left .send{display:none}.bubble.leftmsg{align-self:center;background:#ff8a8a14;border:1px solid #ff8a8a44;color:#ffc9c9;font-size:12.5px;border-radius:12px;padding:8px 12px;margin-top:6px}
+.sheet.left .send{display:none}.frq{align-self:center;margin:8px 0 2px;padding:12px 14px;border-radius:16px;background:linear-gradient(135deg,#28d3ff1f,#3a6df01f);border:1px solid #5fe3ff55;color:#e6f6ff;font-size:13.5px;max-width:92%;animation:pop .25s}.frq .frt{display:flex;gap:9px;align-items:center}.frq svg{width:20px;height:20px;color:#5fe3ff;flex:none}.frq .frb{display:flex;gap:8px;margin-top:10px}.frq .frb button{flex:1;height:38px;border-radius:19px;border:1px solid #ffffff2a;background:#ffffff0d;color:#dce9f6;font:700 13px "DM Sans",sans-serif}.frq .frb .yes{border:0;background:linear-gradient(90deg,#28d3ff,#3a6df0);color:#04121f}.frq.mine{display:flex;gap:7px;align-items:center;padding:7px 12px;font-size:12px;color:#9fb6cc;background:#ffffff08;border-color:#ffffff1a}.frq.mine svg{width:15px;height:15px;color:#7f9ab4}#addFriend.pend{opacity:.55}
+.bubble.leftmsg{align-self:center;background:#ff8a8a14;border:1px solid #ff8a8a44;color:#ffc9c9;font-size:12.5px;border-radius:12px;padding:8px 12px;margin-top:6px}
 .cmenu .btn{justify-content:center;gap:10px;width:100%}.cmenu .btn svg{width:18px;height:18px}
 .lsheet .sh.cmenu{text-align:left;max-height:88vh;overflow:auto;padding-bottom:calc(14px + env(safe-area-inset-bottom))}   /* chat menu = sheet from below (owner chose idea 1, 2026-12-08) */
 .cwho{display:flex;gap:12px;align-items:center;padding-bottom:12px;border-bottom:1px solid #ffffff0c}.cwho .av{width:46px;height:46px;flex:none}.cwho h3{margin:0;font:800 16px Manrope,sans-serif}.cwho p{margin:2px 0 0;font-size:12.5px;color:#8aa0b8;line-height:1.4}
@@ -1231,7 +1232,7 @@ function galLines() {
 function galPaintActs() {
   const p = galP, on = galInChat(p), fr = on && save.friends.includes(p.id);
   $('galActs').hidden = !on; $('galUnf').hidden = !fr;
-  if (on) { $('galAdd').classList.toggle('fr', fr); $('galAdd').innerHTML = icon(fr ? 'ucheck' : 'uplus') + (fr ? 'Friends' : 'Add friend'); }
+  if (on) { const st = frState(p); $('galAdd').classList.toggle('fr', fr); $('galAdd').innerHTML = icon(fr ? 'ucheck' : 'uplus') + (fr ? 'Friends' : st === 'sent' ? 'Request sent' : st === 'got' ? 'Accept request' : 'Add friend'); }
 }
 function galShow() {
   const box = $('galImg'); box.querySelectorAll('img,svg.big').forEach(x => x.remove());
@@ -2190,7 +2191,7 @@ function theyWrite(p, text, delay) {
   }, delay);
 }
 // Add friend button (owner chose idea 1, 2026-12-09): person + plus; a friend = person + check (same color); tapping it then asks "Unfriend …?" (No / Yes)
-function friendBtn(p) { const fr = save.friends.includes(p.id); $('addFriend').innerHTML = icon(fr ? 'ucheck' : 'uplus'); $('addFriend').title = fr ? 'Friends · tap to unfriend' : 'Add friend'; }
+function friendBtn(p) { const st = frState(p), fr = st === 'friend'; $('addFriend').innerHTML = icon(fr ? 'ucheck' : 'uplus'); $('addFriend').classList.toggle('pend', st === 'sent'); $('addFriend').title = fr ? 'Friends · tap to unfriend' : st === 'sent' ? 'Friend request sent' : st === 'got' ? 'Accept friend request' : 'Add friend'; }
 const COUNTRY_LIST = 'AF Afghanistan;AX Åland Islands;AL Albania;DZ Algeria;AS American Samoa;AD Andorra;AO Angola;AI Anguilla;AG Antigua and Barbuda;AR Argentina;AM Armenia;AW Aruba;AU Australia;AT Austria;AZ Azerbaijan;BS Bahamas;BH Bahrain;BD Bangladesh;BB Barbados;BY Belarus;BE Belgium;BZ Belize;BJ Benin;BM Bermuda;BT Bhutan;BO Bolivia;BA Bosnia and Herzegovina;BW Botswana;BR Brazil;VG British Virgin Islands;BN Brunei;BG Bulgaria;BF Burkina Faso;BI Burundi;KH Cambodia;CM Cameroon;CA Canada;CV Cape Verde;KY Cayman Islands;CF Central African Republic;TD Chad;CL Chile;CN China;CO Colombia;KM Comoros;CG Republic of the Congo;CD DR Congo;CK Cook Islands;CR Costa Rica;CI Ivory Coast;HR Croatia;CU Cuba;CW Curaçao;CY Cyprus;CZ Czechia;DK Denmark;DJ Djibouti;DM Dominica;DO Dominican Republic;EC Ecuador;EG Egypt;SV El Salvador;GQ Equatorial Guinea;ER Eritrea;EE Estonia;SZ Eswatini;ET Ethiopia;FK Falkland Islands;FO Faroe Islands;FJ Fiji;FI Finland;FR France;GF French Guiana;PF French Polynesia;GA Gabon;GM Gambia;GE Georgia;DE Germany;GH Ghana;GI Gibraltar;GR Greece;GL Greenland;GD Grenada;GP Guadeloupe;GU Guam;GT Guatemala;GG Guernsey;GN Guinea;GW Guinea-Bissau;GY Guyana;HT Haiti;HN Honduras;HK Hong Kong;HU Hungary;IS Iceland;IN India;ID Indonesia;IR Iran;IQ Iraq;IE Ireland;IM Isle of Man;IL Israel;IT Italy;JM Jamaica;JP Japan;JE Jersey;JO Jordan;KZ Kazakhstan;KE Kenya;KI Kiribati;XK Kosovo;KW Kuwait;KG Kyrgyzstan;LA Laos;LV Latvia;LB Lebanon;LS Lesotho;LR Liberia;LY Libya;LI Liechtenstein;LT Lithuania;LU Luxembourg;MO Macau;MG Madagascar;MW Malawi;MY Malaysia;MV Maldives;ML Mali;MT Malta;MH Marshall Islands;MQ Martinique;MR Mauritania;MU Mauritius;YT Mayotte;MX Mexico;FM Micronesia;MD Moldova;MC Monaco;MN Mongolia;ME Montenegro;MS Montserrat;MA Morocco;MZ Mozambique;MM Myanmar;NA Namibia;NR Nauru;NP Nepal;NL Netherlands;NC New Caledonia;NZ New Zealand;NI Nicaragua;NE Niger;NG Nigeria;NU Niue;KP North Korea;MK North Macedonia;MP Northern Mariana Islands;NO Norway;OM Oman;PK Pakistan;PW Palau;PS Palestine;PA Panama;PG Papua New Guinea;PY Paraguay;PE Peru;PH Philippines;PL Poland;PT Portugal;PR Puerto Rico;QA Qatar;RE Réunion;RO Romania;RU Russia;RW Rwanda;BL Saint Barthélemy;SH Saint Helena;KN Saint Kitts and Nevis;LC Saint Lucia;MF Saint Martin;PM Saint Pierre and Miquelon;VC Saint Vincent and the Grenadines;WS Samoa;SM San Marino;ST São Tomé and Príncipe;SA Saudi Arabia;SN Senegal;RS Serbia;SC Seychelles;SL Sierra Leone;SG Singapore;SX Sint Maarten;SK Slovakia;SI Slovenia;SB Solomon Islands;SO Somalia;ZA South Africa;KR South Korea;SS South Sudan;ES Spain;LK Sri Lanka;SD Sudan;SR Suriname;SE Sweden;CH Switzerland;SY Syria;TW Taiwan;TJ Tajikistan;TZ Tanzania;TH Thailand;TL Timor-Leste;TG Togo;TK Tokelau;TO Tonga;TT Trinidad and Tobago;TN Tunisia;TR Turkey;TM Turkmenistan;TC Turks and Caicos Islands;TV Tuvalu;UG Uganda;UA Ukraine;AE United Arab Emirates;GB United Kingdom;US United States;UY Uruguay;UZ Uzbekistan;VU Vanuatu;VA Vatican City;VE Venezuela;VN Vietnam;VI U.S. Virgin Islands;WF Wallis and Futuna;EH Western Sahara;YE Yemen;ZM Zambia;ZW Zimbabwe';
 const ISO = {}, ISO_NAME = {};
 COUNTRY_LIST.split(';').forEach(r => { const i = r.indexOf(' '), c = r.slice(0, i).toLowerCase(), n = r.slice(i + 1); ISO[n] = c; ISO_NAME[c] = n; });
@@ -2254,7 +2255,7 @@ function send() {
 }
 $('msg').addEventListener('focus', () => setTimeout(toBottom, 350));
 $('send').onclick = send; $('msg').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); send(); } });
-$('addFriend').onclick = () => { if (!active) return; if (save.friends.includes(active.id)) { chatMenu(active, (active.real && realChats.get(chatIdOf(active.uid))) || null, 'unf'); return; } save.friends.push(active.id); persist(); refreshStats(); friendBtn(active); toast('users', active.name + ' was added to your friends'); };
+$('addFriend').onclick = () => { if (!active) return; if (save.friends.includes(active.id)) { chatMenu(active, (active.real && realChats.get(chatIdOf(active.uid))) || null, 'unf'); return; } friendAsk(active); };
 /* ---------- who to meet: age and country filters ---------- */
 const filterSummary = () => { const f = save.filters; return 'Ages ' + f.ageMin + '–' + f.ageMax + ' · ' + (f.mode === 'all' || !f.countries.length ? 'All countries' : f.mode === 'only' ? f.countries.length + (f.countries.length === 1 ? ' country only' : ' countries only') : 'Except ' + f.countries.length + (f.countries.length === 1 ? ' country' : ' countries')); };
 const refreshFilterText = () => { $('filtSum2').textContent = filterSummary(); };
@@ -2349,7 +2350,7 @@ async function renderChats() {
     const gone = chatEnded(c.d), has = c.last && c.mt > hidAt(c.d), mine = has && c.lastFrom === SESSION.uid;
     let n = 0;
     if (c.unread) { const arr = Array.isArray((c.d.r || {})[c.other]) ? c.d.r[c.other] : [], after = Math.max(save.read[c.id] || 0, hidAt(c.d)); n = Math.max(1, arr.filter(x => x && +x.a > after).length); }
-    return { p, c, t: c.t, n, mine, seen: mine && c.seenOther >= c.mt && PREF.receipts(), gone, text: gone ? p.name + ' left the chat' : has ? c.last : 'Say hi!', online: !gone && isOnline(p) };
+    return { p, c, t: c.t, n, mine, seen: mine && c.seenOther >= c.mt && PREF.receipts(), dl: mine && c.dlOther >= c.mt, gone, text: gone ? p.name + ' left the chat' : frState(p) === 'got' ? 'Sent you a friend request' : has ? c.last : 'Say hi!', online: !gone && isOnline(p) };
   });
   Object.keys(save.chats).filter(id => save.chats[id].length && !save.blocked.includes(id)).reverse().forEach(id => {
     const p = people.find(x => x.id === id && x.demo); if (!p) return;
@@ -2387,7 +2388,7 @@ function paintChats() {
     b.querySelector('.tm').textContent = chatWhen(r.t);
     const tx = b.querySelector('.tx');
     if (r.gone) { tx.innerHTML = '<span class="gone"></span>'; tx.firstChild.textContent = r.text; }
-    else if (r.mine) { tx.innerHTML = '<span class="tk' + (r.seen ? ' seen' : '') + '">' + icon(r.seen ? 'ticks' : 'check') + '</span><span></span>'; tx.lastChild.textContent = r.text; }
+    else if (r.mine) { tx.innerHTML = '<span class="tk' + (r.seen ? ' seen' : '') + '">' + icon(r.seen || r.dl ? 'ticks' : 'check') + '</span><span></span>'; tx.lastChild.textContent = r.text; }
     else tx.textContent = r.text;
     b.onclick = () => { $('chats').classList.add('under'); openChat(p, false); };   // the chat slides in over the list (the list stays under it)
     holdMenu(b, () => chatMenu(p, r.c, '', r));
@@ -2445,7 +2446,7 @@ $('cPick').onclick = e => {
   else if (a === 'read') { flip('munread', false); if (c) { if (c.mt > (save.read[c.id] || 0)) save.read[c.id] = c.mt; c.unread = false; persist(); } showUnread(); }
   else if (a === 'unread') { flip('munread', true); showUnread(); }
   else if (a === 'mute') { const on = !save.muted.includes(p.id); flip('muted', on); toast(on ? 'bellx' : 'bell', on ? 'No alerts from ' + p.name : 'Alerts from ' + p.name + ' are on', 2200); }
-  else if (a === 'friend') { if (!save.friends.includes(p.id)) { save.friends.push(p.id); persist(); refreshStats(); if (active && active.id === p.id) friendBtn(p); toast('users', p.name + ' was added to your friends', 2200); } }
+  else if (a === 'friend') friendAsk(p);
   else if (a === 'report') { $('chats').classList.add('under'); openChat(p, false); setTimeout(() => $('reportBtn').click(), 450); return; }
   renderChats();
 };
@@ -2467,9 +2468,69 @@ async function deleteChat(p) {
     await fb.updateDoc(fb.doc(fb.db, 'chats', id), upd); addUnf(p.uid); return true;
   } catch (e) { console.warn('leave chat', e); toast('x', 'Could not delete the chat. Check your connection.', 3000); return false; }
 }
+// Friend requests (owner, 2026-12-15): Add friend asks the other person inside the chat, they Accept or Decline.
+// chat document fr = {f: the uid it is about (who asked; for 'un' who unfriended), st: 'ask' | 'ok' | 'no' | 'un', at}
+const frOf = p => { const c = p && p.real && realChats.get(chatIdOf(p.uid)); const f = c && c.d && c.d.fr; return f && typeof f === 'object' ? f : null; };
+const frAskedKey = () => 'flyntro_frask_' + SESSION.uid;
+function frState(p) {
+  if (!p) return ''; if (save.friends.includes(p.id)) return 'friend';
+  const f = frOf(p); if (f && f.st === 'ask') return f.f === SESSION.uid ? 'sent' : f.f === p.uid ? 'got' : '';
+  return '';
+}
+async function friendAsk(p) {
+  if (!p) return;
+  if (!p.real) { if (!save.friends.includes(p.id)) { save.friends.push(p.id); persist(); refreshStats(); toast('users', p.name + ' was added to your friends', 2200); } frPaint(p); return; }
+  const st = frState(p);
+  if (st === 'friend') return; if (st === 'got') return friendAnswer(p, true);
+  if (st === 'sent') { toast('users', 'Friend request sent. Waiting for ' + p.name + '.', 2600); return; }
+  const id = chatIdOf(p.uid), c = realChats.get(id); if (!c || chatEnded(c.d)) { toast('userx', 'You can add friends only in an open chat.', 2600); return; }
+  const a = LS.get(frAskedKey(), {}); a[p.uid] = Date.now(); LS.set(frAskedKey(), a);
+  try { await fb.updateDoc(fb.doc(fb.db, 'chats', id), { fr: { f: SESSION.uid, st: 'ask', at: fb.serverTimestamp() } }); toast('users', 'Friend request sent to ' + p.name, 2400); }
+  catch (e) { console.warn('friend', e); toast('x', 'Could not send the friend request. Check your connection.', 3000); }
+  frPaint(p);
+}
+async function friendAnswer(p, yes) {
+  try { await fb.updateDoc(fb.doc(fb.db, 'chats', chatIdOf(p.uid)), { fr: { f: p.uid, st: yes ? 'ok' : 'no', at: fb.serverTimestamp() } }); }
+  catch (e) { console.warn('friend', e); toast('x', 'Could not answer. Check your connection.', 3000); return; }
+  if (yes && !save.friends.includes(p.id)) { save.friends.push(p.id); persist(); refreshStats(); toast('users', p.name + ' is now your friend', 2400); }
+  frPaint(p); renderChats();
+}
+// what the other person did: my request was accepted (only if this device sent it), or they unfriended me
+function frEvent(id, d, other) {
+  const f = d.fr; if (!f || typeof f !== 'object') return;
+  const t = tms(f.at), seen = save.frSeen || (save.frSeen = {}), p = realById.get(other) || profiles.get(other);
+  if (t && (seen[id] || 0) < t) {
+    seen[id] = t; let ch = false; const pid = 'u_' + other;
+    if (f.st === 'ok' && f.f === SESSION.uid && LS.get(frAskedKey(), {})[other] && !save.friends.includes(pid)) { save.friends.push(pid); ch = true; toast('users', (p ? p.name : 'Someone') + ' accepted your friend request', 2800); }
+    if (f.st === 'un' && f.f === other && save.friends.includes(pid)) { save.friends = save.friends.filter(x => x !== pid); ch = true; }
+    persist(); if (ch) refreshStats();
+  }
+  if (chatView && chatView.id === id) frPaint(chatView.p);
+}
+// the request card at the end of the chat (theirs: Accept / Decline; mine: a small line), the header button and the profile button
+function frPaint(p) {
+  if (!p) return;
+  if (active && active.id === p.id) friendBtn(p);
+  if (galP && galP.id === p.id && $('gal').classList.contains('open')) galPaintActs();
+  const cv = chatView; if (!cv || cv.p.id !== p.id) return;
+  const st = cv.left ? '' : frState(p), box = $('messages');
+  if (st !== 'got' && st !== 'sent') { if (cv.frEl) { cv.frEl.remove(); cv.frEl = null; } return; }
+  if (!cv.frEl || cv.frEl.dataset.st !== st) {
+    if (cv.frEl) cv.frEl.remove();
+    const el = cv.frEl = document.createElement('div'); el.dataset.st = st;
+    if (st === 'sent') { el.className = 'frq mine'; el.innerHTML = icon('uplus') + '<span>Friend request sent</span>'; }
+    else {
+      el.className = 'frq'; el.innerHTML = '<div class="frt">' + icon('uplus') + '<span><b></b> wants to add you as a friend</span></div><div class="frb"><button type="button" class="no">Decline</button><button type="button" class="yes">Accept</button></div>';
+      el.querySelector('b').textContent = p.name;
+      el.querySelector('.yes').onclick = () => friendAnswer(p, true); el.querySelector('.no').onclick = () => friendAnswer(p, false);
+    }
+  }
+  if (box.lastChild !== cv.frEl) { const near = nearBottom(); box.appendChild(cv.frEl); if (near || msgStick) toBottom(); }
+}
 // Unfriend (only people added with "Add friend"): no longer a friend, and you leave the chat
 async function unfriend(p) {
   if (!p.real) { delete save.chats[p.id]; save.friends = save.friends.filter(id => id !== p.id); persist(); refreshStats(); return true; }
+  fb.updateDoc(fb.doc(fb.db, 'chats', chatIdOf(p.uid)), { fr: { f: SESSION.uid, st: 'un', at: fb.serverTimestamp() } }).catch(() => {});   // (they stop counting me as a friend too)
   if (!(await deleteChat(p))) return false;
   save.friends = save.friends.filter(id => id !== p.id); persist(); refreshStats(); return true;
 }
@@ -3438,13 +3499,15 @@ function onChats(snap) {
     const d = ch.doc.data({ serverTimestamps: 'estimate' }), other = (d.members || []).find(u => u !== SESSION.uid) || SESSION.uid;
     const prev = realChats.get(id), mt = msgTime(d), sm = d.seen || {}, pend = ch.doc.metadata.hasPendingWrites;
     const c = { id, other, d, pend, mt, last: d.lastText || '', lastFrom: d.lastFrom || '', t: mt || tms(d.updatedAt),
-      seenOther: tms(sm[other]), seenMe: tms(sm[SESSION.uid]), ok: !!(d.fly && d.fly.st === 'ok') };
+      seenOther: tms(sm[other]), seenMe: tms(sm[SESSION.uid]), ok: !!(d.fly && d.fly.st === 'ok'), dlOther: dlTime(d, other) };
     const isOpen = !!chatView && chatView.id === id && sheetEl.classList.contains('open') && !document.hidden;
     c.unread = !isOpen && !!c.lastFrom && c.lastFrom !== SESSION.uid && mt > (save.read[id] || 0) && mt > hidAt(d) && !chatEnded(d) && !save.blocked.includes('u_' + other);
     if (chatEnded(d) && !pend) addUnf(other, tms(d.un.at));   // one of us left: FLY does not pair us again for a day
     if (isOpen && mt > (save.read[id] || 0)) { save.read[id] = mt; changed = true; }
     if (c.unread && live && chatsLive && mt > (prev ? prev.mt : 0)) { const p = realById.get(other) || profiles.get(other); if (PREF.alerts() && !save.muted.includes('u_' + other)) { toast('chat', 'New message from ' + (p ? p.name : 'someone'), 3000); if (PREF.vibrate()) try { navigator.vibrate && navigator.vibrate(40); } catch (e) {} } }
     realChats.set(id, c);
+    if (live && !pend && d.lastFrom === other && d.lastId && !chatEnded(d) && !save.blocked.includes('u_' + other)) delivered(id, d);
+    if (!pend) frEvent(id, d, other);
     if (!pend) onFly(d, !live);
     if (chatView && chatView.id === id) chatFromDoc(chatView);
   });
@@ -3452,6 +3515,20 @@ function onChats(snap) {
   chatsLiveUpdate();
   if (changed) persist();
   showUnread();
+}
+// ✓ sent, ✓✓ delivered (their phone or browser got it), ✓✓ blue = seen (owner, 2026-12-15).
+// Delivered: the receiver's app writes dl.<me> = the id of the newest message it got (only when it changed; once per burst)
+const dlWant = new Map(), dlSent = new Map(); let dlT = 0;
+function delivered(id, d) {
+  const mine = SESSION.uid; if ((d.dl && d.dl[mine]) === d.lastId || dlSent.get(id) === d.lastId) return;
+  dlWant.set(id, d.lastId); clearTimeout(dlT);
+  dlT = setTimeout(() => { dlWant.forEach((v, k) => { dlSent.set(k, v); fb.updateDoc(fb.doc(fb.db, 'chats', k), { ['dl.' + mine]: v }).catch(() => {}); }); dlWant.clear(); }, 1200);
+}
+// the time (by the sender's clock) of the newest of the sender's messages that `who`'s device received
+function dlTime(d, who) {
+  const id = d && d.dl && d.dl[who]; if (!id) return 0; const me0 = (d.members || []).find(u => u !== who);
+  const it = (d.r && Array.isArray(d.r[me0]) ? d.r[me0] : []).find(x => x && x.i === id); if (it) return +it.a || 0;
+  return id === d.lastId ? msgTime(d) : 0;
 }
 function presence() {   // "last active" for chat headers: written at most every 20 minutes, and only while the app is on screen
   if (!me || !fb || document.hidden || !PREF.online()) return;   // (Settings: "Online status" off = no "last active" time)
@@ -3536,6 +3613,7 @@ function chatFromDoc(cv) {
   cv.opened = new Set(Array.isArray(d.op && d.op[other]) ? d.op[other] : []);   // chat photos of mine that they opened
   cv.els.forEach(el => { if (el._sp) el._sp(); });
   if (active === cv.p && hdrLv !== onlineLevel(cv.p)) chatHeader(cv.p);
+  frPaint(cv.p);
 }
 function startSubChat(cv) {
   cv.sub = true;
@@ -3596,6 +3674,7 @@ function paintChat(cv, keep) {
   sheetEl.classList.toggle('left', !!cv.left);
   if (cv.left) { if (!cv.leftEl) { cv.leftEl = document.createElement('div'); cv.leftEl.className = 'bubble leftmsg'; } cv.leftEl.textContent = cv.p.name + ' left the chat'; box.appendChild(cv.leftEl); }
   else if (cv.leftEl) { cv.leftEl.remove(); cv.leftEl = null; }
+  if (cv.frEl && box.lastChild !== cv.frEl) box.appendChild(cv.frEl);
   snapLock(cv);
   if (stick || newMine) toBottom();
   cv.painted = true;
@@ -3610,7 +3689,8 @@ function refreshTicks(cv) {
   for (let i = mine.length - 1; i >= 0 && !last; i--) { const mm = cv.msgs.get(mine[i].dataset.id); if (mm && mm.from === SESSION.uid && !mm.pend) { last = mine[i]; m = mm; } }
   if (!last) { tkLine.remove(); return; }
   const seen = !!so && m.t <= so && PREF.receipts(), near = nearBottom();   // (read receipts off in Settings: not shown for others either)
-  tkLine.innerHTML = icon(seen ? 'ticks' : 'check'); tkLine.classList.toggle('seen', seen);
+  const dl = seen || m.t <= dlTime(c ? c.d : cv.d0, cv.p.uid);   // ✓ sent, ✓✓ delivered, ✓✓ blue seen
+  tkLine.innerHTML = icon(dl ? 'ticks' : 'check'); tkLine.classList.toggle('seen', seen); tkLine.classList.toggle('dl', dl && !seen);
   if (last.nextSibling !== tkLine) { last.after(tkLine); if (near) toBottom(); }
 }
 function markSeen(cv) {   // "seen" for the other person: one small write per burst of messages, only while the chat is on screen

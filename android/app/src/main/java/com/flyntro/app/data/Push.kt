@@ -89,6 +89,19 @@ object Push {
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setPublicVersion(NotificationCompat.Builder(ctx, CHANNEL).setSmallIcon(R.drawable.ic_stat_flyntro).setContentTitle("Flyntro").setContentText("New message").build())
         try { NotificationManagerCompat.from(ctx).notify("c-$from", 1, b.build()) } catch (e: SecurityException) { }
     }
+    /** ✓✓ delivered (owner, 2026-12-15): the message reached this phone while Flyntro was closed: dl.<me> = the id of their newest message */
+    fun delivered(from: String) {
+        val me = FirebaseAuth.getInstance().currentUser?.uid ?: return
+        io.launch {
+            try {
+                val ref = com.google.firebase.firestore.FirebaseFirestore.getInstance().collection("chats").document(listOf(me, from).sorted().joinToString("_"))
+                val d = ref.get(com.google.firebase.firestore.Source.SERVER).await()
+                val last = d.getString("lastId") ?: return@launch
+                if (d.getString("lastFrom") != from || (d.get("dl") as? Map<*, *>)?.get(me) == last) return@launch
+                ref.update("dl.$me", last).await()
+            } catch (e: Exception) { }
+        }
+    }
     fun clear(ctx: Context, from: String) { try { NotificationManagerCompat.from(ctx).cancel("c-$from", 1) } catch (e: Exception) { } }
 }
 
@@ -98,5 +111,6 @@ class PushService : FirebaseMessagingService() {
         val d = msg.data; if (d["t"] != "m") return
         val from = d["f"]?.takeIf { it.isNotEmpty() && it.length <= 128 } ?: return
         Push.show(applicationContext, from, d["n"] ?: "", d["x"] ?: "")
+        Push.delivered(from)
     }
 }
