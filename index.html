@@ -483,7 +483,8 @@ html.small .sheet>*,html.small .panel>*,html.small .lsheet>*,html.small .rmodal>
 .devban{color:#ff8a8a!important;background:#ff4d5a1a;border:1px solid #ff4d5a55;border-radius:12px;padding:10px 12px}
 #devOut{position:relative}#devOut.hasav{padding-left:54px;padding-right:54px}
 .devav{position:absolute;right:12px;top:50%;margin-top:-17px;width:34px;height:34px;border-radius:50%;object-fit:cover;border:2px solid #03111b33;background:#03111b22;display:grid;place-items:center;font-size:15px;font-weight:800;box-sizing:border-box}
-#devOut.ban .devav{border-color:#ffffff66;background:#ffffff22}
+.devwho{display:flex;align-items:center;justify-content:center;gap:10px;color:#dce8f4;font-size:15px;font-weight:600}
+.devwho .devav{position:static;margin:0;border-color:#ff8a8a88;background:#ff4d5a22;color:#ffd0d0}
 #devOut.ban{background:linear-gradient(100deg,#ff6b6b,#e0344a);box-shadow:0 9px 35px #ff4d5a55;color:#fff}
 #loadmsg{font-size:11px;color:var(--muted);min-height:14px}
 .clabel.city{font:600 11px "DM Sans";letter-spacing:.2px;text-transform:none;color:#fff;text-shadow:0 1px 4px #000,0 0 10px #000a;display:none}
@@ -626,6 +627,7 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active,.tes
   <p id="devNew" hidden style="color:var(--acc)">The new account was not kept, so nothing about it was saved.</p>
   <p id="devBan" hidden class="devban">The account on this phone was closed for breaking the community rules, so this phone can no longer be used for Flyntro.</p>
   <button class="fly" id="devOut" type="button"><i data-i="user"></i><span id="devLbl">LOG IN WITH ANOTHER ACCOUNT</span></button>
+  <div class="devwho" id="devWho" hidden></div>
 </div></div>
 <div class="overlay solid" id="banGate" hidden style="z-index:32"><div class="intro">
   <div class="mark"><i data-i="ban"></i></div>
@@ -3142,17 +3144,20 @@ async function devOwner(f) {
       red = 'The account on this phone is suspended for breaking the community rules (' + left.toLowerCase() + ' left). A new account cannot be made on this phone.';
     }
     $('devBan').textContent = red; $('devBan').hidden = !red; $('devOut').classList.toggle('ban', !!red);
-    let av = '';
+    let av = '', who = '';
     if (dv.uid) {
       const u = await f.getDoc(f.doc(f.db, 'users', dv.uid)).catch(() => null);
       const ud = u && u.exists() ? u.data() || {} : {}, nm = String(ud.name || '').trim().split(/\s+/)[0].slice(0, 20);
+      who = nm;
       if (nm) {
         if (!red) lbl = 'LOG IN AS ' + nm.toUpperCase();
         const mp = mainPic({ uid: dv.uid, pics: ud.pics }), url = mp ? await picURL(dv.uid, mp.slot, mp.ver) : null;
         av = url ? `<img class="devav" alt="" src="${url}">` : `<span class="devav">${esc(nm[0].toUpperCase())}</span>`;
       }
     }
-    $('devOut').innerHTML = `<span id="devLbl">${esc(lbl)}</span>` + av; $('devOut').classList.toggle('hasav', !!av);
+    // red (closed / suspended): the button only names the problem; whose account it is shows under it (round photo + name)
+    $('devOut').innerHTML = `<span id="devLbl">${esc(lbl)}</span>` + (red ? '' : av); $('devOut').classList.toggle('hasav', !!av && !red);
+    $('devWho').innerHTML = red && av ? av + `<span>${esc(who)}</span>` : ''; $('devWho').hidden = !(red && av);
   })();
   try { await Promise.race([run, new Promise(r => setTimeout(r, 6000))]); } catch (e) { console.warn('device owner', e); }
 }

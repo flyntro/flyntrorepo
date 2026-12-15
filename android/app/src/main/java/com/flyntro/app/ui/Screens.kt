@@ -477,6 +477,10 @@ fun DevGate(m: AppModel) {
                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0x1AFF4D5A)).border(1.dp, Color(0x55FF4D5A), RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 10.dp))
             if (m.devName.isEmpty() && !m.devBanned) FlyButton("LOG IN WITH ANOTHER ACCOUNT", "user", Modifier.fillMaxWidth()) { m.logout() }
             else DevOwnerButton(m) { m.logout() }
+            if (m.devBanned && m.devName.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                DevAv(m, Color(0x22FF4D5A), Color(0x88FF8A8A), Color(0xFFFFD0D0))
+                Text(m.devName, style = Ui.sans(15.sp, 600, Color(0xFFDCE8F4)))
+            }
         }
     }
 }
@@ -488,13 +492,19 @@ fun DevOwnerButton(m: AppModel, onClick: () -> Unit) {
     val fg = if (m.devBanned) Color.White else Color(0xFF03111C)
     Box(Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(15.dp)).background(br).tap(onClick = onClick)) {
         Text(m.devLabel, style = Ui.sans(16.sp, 800, fg).copy(letterSpacing = 1.4.sp), maxLines = 1, textAlign = TextAlign.Center,
-            modifier = Modifier.align(Alignment.Center).padding(horizontal = if (m.devName.isNotEmpty()) 54.dp else 16.dp))
-        if (m.devName.isNotEmpty()) Box(Modifier.align(Alignment.CenterEnd).padding(end = 12.dp).size(34.dp).clip(CircleShape)
-            .background(if (m.devBanned) Color(0x22FFFFFF) else Color(0x2203111C)).border(2.dp, if (m.devBanned) Color(0x66FFFFFF) else Color(0x3303111C), CircleShape), contentAlignment = Alignment.Center) {
-            val b = m.devPic
-            if (b != null) androidx.compose.foundation.Image(b.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
-            else Text(m.devName.take(1).uppercase(), style = Ui.sans(15.sp, 800, fg))
-        }
+            modifier = Modifier.align(Alignment.Center).padding(horizontal = if (m.devName.isNotEmpty() && !m.devBanned) 54.dp else 16.dp))
+        // red (closed / suspended): only the problem on the button; the name + round photo are drawn under it (DevGate)
+        if (m.devName.isNotEmpty() && !m.devBanned) Box(Modifier.align(Alignment.CenterEnd).padding(end = 12.dp)) { DevAv(m, Color(0x2203111C), Color(0x3303111C), fg) }
+    }
+}
+
+/** the owner's small round photo (or first letter) */
+@Composable
+fun DevAv(m: AppModel, bg: Color, edge: Color, fg: Color) {
+    Box(Modifier.size(34.dp).clip(CircleShape).background(bg).border(2.dp, edge, CircleShape), contentAlignment = Alignment.Center) {
+        val b = m.devPic
+        if (b != null) androidx.compose.foundation.Image(b.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+        else Text(m.devName.take(1).uppercase(), style = Ui.sans(15.sp, 800, fg))
     }
 }
 

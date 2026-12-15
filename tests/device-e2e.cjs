@@ -82,6 +82,7 @@ const GEO = `(() => { const g = navigator.geolocation; if (!g) return; const ori
     await again('Cora');
     check(await p.evaluate(() => !document.getElementById('devBan').hidden && document.getElementById('devOut').classList.contains('ban')), 'paused: red line + red button');
     check(/SUSPENDED · 3 DAYS LEFT/.test(await p.textContent('#devOut')), 'paused: button says how long (' + (await p.textContent('#devOut')).trim() + ')');
+    check(await p.evaluate(() => !document.querySelector('#devOut .devav') && !document.getElementById('devWho').hidden && /Ana/.test(document.getElementById('devWho').textContent)), 'red: no photo on the button, name + photo under it');
     await shot(p, 'dev-paused');
     check((await setDev({ banned: { booleanValue: true } })).ok, 'phone banned in the emulator');
     await again('Dina');
