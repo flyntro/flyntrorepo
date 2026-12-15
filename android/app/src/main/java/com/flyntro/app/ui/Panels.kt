@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.flyntro.app.AppModel
 import com.flyntro.app.ChatItem
+import com.flyntro.app.Quote
 import com.flyntro.app.ChatRow
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.text.BasicTextField
@@ -157,16 +158,24 @@ fun BoxScope.ChatSheet(m: AppModel) {
         androidx.activity.compose.BackHandler { m.backToChats() }
         val list = rememberLazyListState()
         val online = m.headerOnline; m.headerTick   // (read here so the header is drawn again when the profile or "Online" changes)
-        LaunchedEffect(m.typing) {
-            if (m.typing.isEmpty()) return@LaunchedEffect
-            val lastVis = list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-            if (lastVis >= list.layoutInfo.totalItemsCount - 3) list.animateScrollToItem((list.layoutInfo.totalItemsCount - 1).coerceAtLeast(0))
-        }
-        LaunchedEffect(m.scrollToEnd) {
-            if (m.messages.isEmpty()) return@LaunchedEffect
-            val last = m.messages.size + (if (m.moreBtn) 1 else 0)   // (+1: the tick line under my last message; scrollToItem clamps)
-            val lastVis = list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-            if (m.messages.last().who == "me" || lastVis >= last - 3 || list.layoutInfo.totalItemsCount <= 1) list.scrollToItem(last)
+        // The chat follows the newest message by itself (owner, 2026-12-15): "stick" is true while you are at the end; it only turns off when
+        // you scroll up to read, and on again when you scroll back down. New messages, the typing dots, the keyboard and the reply bar keep you at the end.
+        var stick by remember { mutableStateOf(true) }
+        val autoScroll = remember { mutableStateOf(false) }
+        fun nearEnd(): Boolean { val li = list.layoutInfo; val l = li.visibleItemsInfo.lastOrNull() ?: return true; return l.index >= li.totalItemsCount - 1 && l.offset + l.size <= li.viewportEndOffset + 120 }
+        LaunchedEffect(list) { snapshotFlow { list.isScrollInProgress to nearEnd() }.collect { (moving, end) -> if (moving && !autoScroll.value) stick = end } }
+        suspend fun toEnd() { val n = list.layoutInfo.totalItemsCount; if (n > 0) { autoScroll.value = true; try { list.scrollToItem(n - 1, 100_000) } finally { autoScroll.value = false } } }
+        LaunchedEffect(m.scrollToEnd, m.typing, m.replyTo) { if (stick && m.messages.isNotEmpty()) toEnd() }
+        LaunchedEffect(m.forceEnd) { if (m.forceEnd > 0) { stick = true; toEnd() } }
+        val imeB = WindowInsets.ime.getBottom(LocalDensity.current)
+        LaunchedEffect(imeB) { if (stick) toEnd() }
+        LaunchedEffect(m.jumpTo) {   // a tap on a quote: to the message it answers, which lights up for a moment
+            val id = m.jumpTo ?: return@LaunchedEffect; m.jumpTo = null
+            val lastMine = m.messages.indexOfLast { it.who == "me" && !it.id.startsWith("#") && !it.pending }
+            var idx = 0; var found = -1
+            for ((i, x) in m.messages.withIndex()) { if (x.id == id) { found = idx; break }; idx++; if (i == lastMine) idx++; if (i == 0 && m.moreBtn) idx++ }
+            if (found < 0) return@LaunchedEffect
+            stick = false; list.animateScrollToItem(found, -200); m.flashId = id; kotlinx.coroutines.delay(1400); if (m.flashId == id) m.flashId = null
         }
         Column(Modifier.fillMaxSize().background(Color(0xFF081321)).eatTouches().windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).imePadding().navigationBarsPadding().padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {   // no handle: the chat closes only with X
@@ -216,6 +225,16 @@ fun BoxScope.ChatSheet(m: AppModel) {
                     }
                 }
             }
+            val rq = m.replyTo
+            if (rq != null && m.chatLeft.isEmpty()) Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).clip(RoundedCornerShape(12.dp)).background(Color(0xFF0D1D31)), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.width(3.dp).fillMaxHeight().background(Ui.acc))
+                Spacer(Modifier.width(10.dp)); Ic("reply", 18.dp, Ui.acc); Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
+                    Text(if (rq.w == m.uid) "Replying to yourself" else "Replying to " + m.qName(rq.w), style = Ui.sans(12.sp, 700, Ui.acc), maxLines = 1)
+                    Text(rq.t, style = Ui.sans(12.5.sp, 400, Color(0xFFC9D8E6)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Box(Modifier.padding(6.dp).size(32.dp).clip(CircleShape).background(Color(0x10FFFFFF)).tap { m.replyTo = null }, contentAlignment = Alignment.Center) { Ic("x", 16.dp, Color(0xFFC9D8E6)) }
+            }
             if (m.chatLeft.isEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.height(IntrinsicSize.Min)) {
                 if (p.real) Box(Modifier.width(44.dp).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(Color(0x12FFFFFF)).border(1.dp, Ui.line, RoundedCornerShape(12.dp)).tap { m.snapButton() }, contentAlignment = Alignment.Center) {
                     Ic("camera", 20.dp, if (m.snapOk) Color(0xFFDCEFFF) else Color(0xFF7F93A8))
@@ -245,8 +264,42 @@ fun TypingRow(p: Person) {
     }
 }
 
+/** swipe a message to the right to answer it (owner, 2026-12-15): it follows the finger up to 90 dp, a reply icon fades in, past 60 dp = reply */
 @Composable
-fun Bubble(it: ChatItem, m: AppModel) {
+fun SwipeReply(it: ChatItem, m: AppModel, content: @Composable () -> Unit) {
+    val on = it.who != "sys" && m.active?.real == true && m.chatLeft.isEmpty()
+    if (!on) { content(); return }
+    val dx = remember { androidx.compose.animation.core.Animatable(0f) }; val scope = rememberCoroutineScope(); val dens = LocalDensity.current
+    val max = with(dens) { 90.dp.toPx() }; val need = with(dens) { 60.dp.toPx() }; var buzzed by remember { mutableStateOf(false) }
+    Box(Modifier.fillMaxWidth().pointerInput(it.id) {
+        detectHorizontalDragGestures(
+            onDragEnd = { if (dx.value >= need) m.replyOf(it); buzzed = false; scope.launch { dx.animateTo(0f, tween(200)) } },
+            onDragCancel = { buzzed = false; scope.launch { dx.animateTo(0f, tween(200)) } }
+        ) { ch, d -> val v = (dx.value + d).coerceIn(0f, max); if (v > 0f || d > 0f) ch.consume(); scope.launch { dx.snapTo(v) }; if (v >= need && !buzzed) { buzzed = true; if (m.vibrate) Haptic.tick(m.act) } }
+    }) {
+        val k = (dx.value / need).coerceIn(0f, 1f)
+        if (k > 0f) Box(Modifier.align(Alignment.CenterStart).padding(start = 2.dp).graphicsLayer { alpha = k; scaleX = 0.6f + 0.4f * k; scaleY = 0.6f + 0.4f * k }.size(30.dp).clip(CircleShape).background(Color(0x225FE3FF)), contentAlignment = Alignment.Center) { Ic("reply", 17.dp, Ui.acc) }
+        Box(Modifier.graphicsLayer { translationX = dx.value }) { content() }
+    }
+}
+
+/** the quoted message inside a reply; a tap jumps to it */
+@Composable
+fun QuoteBox(q: Quote, m: AppModel) {
+    Row(Modifier.padding(bottom = 6.dp).height(IntrinsicSize.Min).clip(RoundedCornerShape(10.dp)).background(Color(0x38000000)).tap { m.jumpTo = q.i }) {
+        Box(Modifier.width(3.dp).fillMaxHeight().background(Ui.acc))
+        Column(Modifier.padding(horizontal = 9.dp, vertical = 5.dp)) {
+            Text(m.qName(q.w), style = Ui.sans(12.sp, 700, Ui.acc), maxLines = 1)
+            Text(q.t, style = Ui.sans(12.5.sp, 400, Color(0xFFC9D8E6)).copy(lineHeight = 16.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+@Composable
+fun Bubble(it: ChatItem, m: AppModel) = SwipeReply(it, m) { BubbleBody(it, m) }
+
+@Composable
+fun BubbleBody(it: ChatItem, m: AppModel) {
     when {
         it.who == "sys" -> Text(it.text, style = Ui.sans(11.sp, 400, Ui.muted), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         it.snap != null -> {   // a chat photo: view once
@@ -266,9 +319,11 @@ fun Bubble(it: ChatItem, m: AppModel) {
             val mine = it.who == "me"
             BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = if (mine) Alignment.CenterEnd else Alignment.CenterStart) {
                 val shape = RoundedCornerShape(18.dp)   // idea 10 "Frosted glass" (owner, 2026-12-09): see-through, mine with a cyan edge
-                Row(Modifier.widthIn(max = maxWidth * 0.82f).alpha(if (it.pending) 0.6f else 1f).clip(shape).background(if (mine) Color(0x2228D3FF) else Color(0x10FFFFFF))
-                    .border(1.dp, if (mine) Color(0x885FE3FF) else Color(0x22FFFFFF), shape).padding(horizontal = 13.dp, vertical = 9.dp), verticalAlignment = Alignment.Bottom) {
-                    Text(it.text, style = Ui.sans(14.sp, 400, if (mine) Color(0xFFE6FBFF) else Ui.text).copy(lineHeight = 19.sp), modifier = Modifier.weight(1f, false))
+                val flash = m.flashId == it.id
+                Column(Modifier.widthIn(max = maxWidth * 0.82f).alpha(if (it.pending) 0.6f else 1f).clip(shape).background(if (flash) Color(0x405FE3FF) else if (mine) Color(0x2228D3FF) else Color(0x10FFFFFF))
+                    .border(1.dp, if (flash) Ui.acc else if (mine) Color(0x885FE3FF) else Color(0x22FFFFFF), shape).padding(horizontal = 13.dp, vertical = 9.dp)) {
+                    it.q?.let { q -> QuoteBox(q, m) }
+                    Text(it.text, style = Ui.sans(14.sp, 400, if (mine) Color(0xFFE6FBFF) else Ui.text).copy(lineHeight = 19.sp))
                 }
             }
         }

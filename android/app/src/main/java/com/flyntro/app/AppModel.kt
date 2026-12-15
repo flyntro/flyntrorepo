@@ -25,7 +25,9 @@ import org.json.JSONObject
 import kotlin.math.floor
 
 /** One line in the chat. who: me | them | sys */
-class ChatItem(val id: String, val text: String, val who: String, at: Long = 0L, pending: Boolean = false, val still: Boolean = true, val snap: String? = null, val secs: Int = 0) {
+/** the message a reply answers: i = its id, t = its first 80 letters, w = who wrote it (uid) */
+data class Quote(val i: String, val t: String, val w: String)
+class ChatItem(val id: String, val text: String, val who: String, at: Long = 0L, pending: Boolean = false, val still: Boolean = true, val snap: String? = null, val secs: Int = 0, val q: Quote? = null) {
     var at by mutableLongStateOf(at)
     var pending by mutableStateOf(pending)
 }
@@ -41,7 +43,7 @@ class ChatRow(val p: Person, val text: String, val t: Long, val n: Int, val mine
 /** Everything the web app's script does outside the 3D scene: accounts, profile, location, FLY pairing, chats. */
 class AppModel(val act: MainActivity) : WorldUi {
     companion object {
-        const val LEGAL_VERSION = "2026-12-12"
+        const val LEGAL_VERSION = "2026-12-15"
         const val SITE = "https://flyntro.com/"
         /** "Online" = active in the last 25 minutes (the profile's lastSeen is written at most every 20 minutes while the app is open) */
         const val ONLINE_MS = 25 * 60 * 1000L; const val PRESENCE_EVERY = 20 * 60 * 1000L
@@ -89,6 +91,13 @@ class AppModel(val act: MainActivity) : WorldUi {
     var moreBtn by mutableStateOf(false); var moreBusy by mutableStateOf(false)
     var seenOther by mutableLongStateOf(0L)
     var scrollToEnd by mutableIntStateOf(0)
+    // the chat follows the newest message unless you scrolled up to read (ChatSheet); forceEnd = my own message: always to the end
+    var forceEnd by mutableIntStateOf(0)
+    // reply (owner, 2026-12-15): swipe a message to the right; the answer carries q = {i, t, w}; a tap on the quote jumps to the message
+    var replyTo by mutableStateOf<Quote?>(null); var jumpTo by mutableStateOf<String?>(null); var flashId by mutableStateOf<String?>(null)
+    fun replyOf(it: ChatItem) { val p = active ?: return; if (!p.real || chatLeft.isNotEmpty() || it.who == "sys") return
+        replyTo = Quote(it.id, (if (it.snap != null) "📷 Photo" else it.text).take(80), if (it.who == "me") uid ?: "" else p.uid) }
+    fun qName(w: String) = if (w == uid) "You" else active?.name ?: ""
     var keepScrollAnchor by mutableIntStateOf(0)
 
     // panels and modals
@@ -464,7 +473,7 @@ class AppModel(val act: MainActivity) : WorldUi {
 
     fun openChat(p: Person, isNew: Boolean) {
         store?.let { s -> if (s.munread.remove(p.id)) { s.persist(); showUnread() } }
-        active = p; isFriend = store?.friends?.contains(p.id) == true; typing = ""; chatLeft = ""
+        active = p; isFriend = store?.friends?.contains(p.id) == true; typing = ""; chatLeft = ""; replyTo = null
         chatOpen = true; dockShown = false; chatHeader(p)
         if (p.real) { Push.clear(act, p.uid); openRealChat(p, isNew); return }
         stopRealChat(); messages.clear(); moreBtn = false; seenOther = 0
@@ -482,8 +491,12 @@ class AppModel(val act: MainActivity) : WorldUi {
     }
     fun send() {
         val v = msgInput.trim(); val p = active ?: return; if (v.isEmpty()) return
-        if (p.real) { pushAskOnce(); msgInput = ""; scope.launch { val ok = sendReal(p, v); if (!ok && msgInput.isEmpty()) msgInput = v }; return }
-        chatOf(p).add(Msg("me", v, System.currentTimeMillis())); store!!.persist(); messages.add(ChatItem("#d${messages.size}", v, "me", still = false)); msgInput = ""; scrollToEnd++
+        if (p.real) {
+            pushAskOnce(); msgInput = ""; val q = replyTo; replyTo = null; forceEnd++
+            val extra: Map<String, Any> = if (q != null) mapOf("q" to mapOf("i" to q.i, "t" to q.t, "w" to q.w)) else emptyMap()
+            scope.launch { val ok = sendReal(p, v, extra); if (!ok && msgInput.isEmpty()) { msgInput = v; if (q != null && replyTo == null) replyTo = q } }; return
+        }
+        chatOf(p).add(Msg("me", v, System.currentTimeMillis())); store!!.persist(); messages.add(ChatItem("#d${messages.size}", v, "me", still = false)); msgInput = ""; scrollToEnd++; forceEnd++
         theyWrite(p, Demo.fill(Demo.replies.random(), p), (900 + Math.random() * 1500).toLong())
     }
     fun addFriend() {
@@ -496,7 +509,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     private fun buildChatRowsNow() { scope.launch { buildChatRows(); unreadDemo = 0; showUnread() } }
     fun closeChat(dock: Boolean = true) {
         w { hideDest = false }   // the city you flew to now shows on the map
-        stopRealChat(); chatOpen = false; act.hideKeyboard()
+        stopRealChat(); chatOpen = false; replyTo = null; act.hideKeyboard()
         if (dock && world.mode != "flying" && world.mode != "searching") showDock()
     }
     fun reportAndBlock(reason: String) {
@@ -685,6 +698,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         scope.launch {
             // the profile and the chats load while the location is being found (its lock screen shows when it is needed; FLY waits for both)
             launch { prefsPull() }   // my settings and filters from my account (any device)
+            if (unsubChats == null) listenChats(true)   // my chats at once from this phone's copy (works offline), the server then brings what changed (owner, 2026-12-15)
             requireVerified()   // the app stays locked until an email/password account has confirmed its email (the database rules require it too)
             if (admin.watch()) return@launch   // closed or paused by the administrator: only the lock screen (BanGate)
             admin.watchFlag()   // (someone reported me: a warning)
@@ -758,7 +772,7 @@ class AppModel(val act: MainActivity) : WorldUi {
 
     private fun startRealtime() {
         if (started) return; started = true
-        listenChats(true)
+        if (unsubChats == null) listenChats(true)
         presence()
         scope.launch { while (isActive) { delay(120_000); presence() } }
     }
@@ -831,7 +845,7 @@ class AppModel(val act: MainActivity) : WorldUi {
        The newest messages of each person are kept in the chat document itself (r.<uid>, up to 100 each; older ones are removed), so opening a
        chat costs no reads and a message is one write. Chats that older app versions also use (no "rs" flag) keep every message in
        chats/{id}/messages as well; for those the newest 40 are read from there, older ones on tap. */
-    private class CMsg(val id: String, val from: String, val text: String, var t: Long) { var pend = false; var sub = false; var snap: String? = null; var secs = 0 }
+    private class CMsg(val id: String, val from: String, val text: String, var t: Long) { var pend = false; var sub = false; var snap: String? = null; var secs = 0; var q: Quote? = null }
     private class ChatView(val id: String, val p: Person, val isNew: Boolean, val hello: String) {
         val msgs = HashMap<String, CMsg>(); val items = HashMap<String, ChatItem>(); val okIds = HashSet<String>()
         var oldest: DocumentSnapshot? = null; var floor = Long.MIN_VALUE; var sub = false; var seenUpTo = 0L
@@ -886,7 +900,8 @@ class AppModel(val act: MainActivity) : WorldUi {
             for (x0 in arr) {
                 val x = x0 as? Map<*, *> ?: continue; val i = x["i"] as? String ?: continue; if (i.isEmpty()) continue
                 val m = cv.msgs.getOrPut(i) { CMsg(i, u, (x["t"] ?: "").toString(), (x["a"] as? Number)?.toLong() ?: 0L) }
-                if (m.snap == null) (x["s"] as? String)?.let { s -> m.snap = s; m.secs = (x["d"] as? Number)?.toInt() ?: 5 }   // (a chat photo: also when the same message came from the messages collection first)
+                if (m.snap == null) (x["s"] as? String)?.let { s -> m.snap = s; m.secs = (x["d"] as? Number)?.toInt() ?: 5 }
+                if (m.q == null) (x["q"] as? Map<*, *>)?.let { q -> (q["i"] as? String)?.takeIf { it.isNotEmpty() }?.let { qi -> m.q = Quote(qi, (q["t"] ?: "").toString().take(80), (q["w"] ?: "").toString()) } }   // (a reply: the message it answers)   // (a chat photo: also when the same message came from the messages collection first)
                 if (u == mine) { now.add(i); if (!pend) cv.okIds.add(i); m.pend = pend && i !in cv.okIds }
             }
         }
@@ -945,8 +960,8 @@ class AppModel(val act: MainActivity) : WorldUi {
         out.add(messages.firstOrNull()?.takeIf { it.id == "sys" && it.text == sysText } ?: ChatItem("sys", sysText, "sys"))
         for (m in list) {
             var it = cv.items[m.id]
-            if (it != null && it.snap != m.snap) { cv.items.remove(m.id); it = null }   // (became a chat photo)
-            if (it == null) { it = ChatItem(m.id, m.text, if (m.from == uid) "me" else "them", m.t, m.pend, still = !cv.painted, snap = m.snap, secs = m.secs); cv.items[m.id] = it; added = true }
+            if (it != null && (it.snap != m.snap || it.q != m.q)) { cv.items.remove(m.id); it = null }   // (became a chat photo, or the reply part arrived)
+            if (it == null) { it = ChatItem(m.id, m.text, if (m.from == uid) "me" else "them", m.t, m.pend, still = !cv.painted, snap = m.snap, secs = m.secs, q = m.q); cv.items[m.id] = it; added = true }
             else { if (it.pending != m.pend) it.pending = m.pend; if (it.at != m.t) it.at = m.t }
             out.add(it)
         }

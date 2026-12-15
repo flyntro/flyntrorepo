@@ -79,6 +79,7 @@ object Icons {
         "male" to listOf(El(c(10.0, 14.0, 5.0)), El("M14 10l6-6M15 4h5v5")),
         "x" to listOf(El("M18 6 6 18M6 6l12 12")),
         "back" to listOf(El("M19 12H5M12 19l-7-7 7-7")),
+        "reply" to listOf(El("M9 14 4 9l5-5"), El("M4 9h10.5a5.5 5.5 0 0 1 0 11H11")),
         "send" to listOf(El("M22 2 11 13M22 2l-7 20-4-9-9-4z")),
         "plus" to listOf(El("M12 5v14M5 12h14")),
         "check" to listOf(El("M20 6 9 17l-5-5")),

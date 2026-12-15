@@ -124,6 +124,49 @@ async function user(browser, name, gender, lat, lng) {
     await b.waitForFunction(() => [...document.querySelectorAll('#messages .bubble')].some(e => e.firstChild && e.firstChild.textContent === 'n30'), null, { timeout: 30000 });
     const seq = await b.$$eval('#messages .bubble:not(.sys):not(.mine)', els => els.map(e => e.firstChild.textContent).filter(t => /^n\d+$/.test(t)));
     check(seq.length === 30 && seq.every((t, i) => t === 'n' + (i + 1)), 'thirty quick messages in order: ' + seq.length);
+    // the chat follows the newest message by itself (owner, 2026-12-15), also after the keyboard made the box smaller
+    const atEnd = p => p.evaluate(() => { const m = document.getElementById('messages'); return m.scrollHeight - m.scrollTop - m.clientHeight < 6; });
+    check(await atEnd(b), 'B is at the newest message after 30 quick messages');
+    await b.setViewportSize({ width: 420, height: 480 }); await sleep(500);   // (like the keyboard opening)
+    check(await atEnd(b), 'still at the newest message when the box gets smaller (keyboard)');
+    await a.fill('#msg', 'one more'); await a.press('#msg', 'Enter');
+    await b.waitForFunction(() => [...document.querySelectorAll('#messages .bubble')].some(e => e.textContent === 'one more'), null, { timeout: 20000 }); await sleep(300);
+    check(await atEnd(b), 'a new message with the small box: still at the newest one');
+    await b.evaluate(() => { const m = document.getElementById('messages'); m.scrollTop = 0; m.dispatchEvent(new Event('scroll')); }); await sleep(200);
+    await a.fill('#msg', 'while B reads above'); await a.press('#msg', 'Enter');
+    await b.waitForFunction(() => [...document.querySelectorAll('#messages .bubble')].some(e => e.textContent === 'while B reads above'), null, { timeout: 20000 }); await sleep(300);
+    check(await b.evaluate(() => document.getElementById('messages').scrollTop < 40), 'reading older messages: the chat does not jump down');
+    await b.setViewportSize({ width: 420, height: 800 });
+    // swipe a message to the right = reply to it
+    await b.evaluate(() => { const e = [...document.querySelectorAll('#messages .bubble')].find(x => x.textContent === 'n5'); e.scrollIntoView({ block: 'center' }); });
+    await sleep(300);
+    const bx = await b.evaluate(() => { const r = [...document.querySelectorAll('#messages .bubble')].find(x => x.textContent === 'n5').getBoundingClientRect(); return { x: r.left + 12, y: r.top + r.height / 2 }; });
+    await b.mouse.move(bx.x, bx.y); await b.mouse.down();
+    for (let i = 1; i <= 10; i++) await b.mouse.move(bx.x + i * 9, bx.y + 1);
+    if (process.env.SHOTS) await b.screenshot({ path: require('path').join(process.env.SHOTS, 'reply-swipe.png') });
+    await b.mouse.up(); await sleep(400);
+    check(await b.evaluate(() => !document.getElementById('replyBar').hidden && /Arta/.test(document.getElementById('rbName').textContent) && document.getElementById('rbText').textContent === 'n5'), 'swipe right opens "Replying to Arta: n5"');
+    if (process.env.SHOTS) await b.screenshot({ path: require('path').join(process.env.SHOTS, 'reply-bar.png') });
+    await b.fill('#msg', 'This is my answer to n5'); await b.press('#msg', 'Enter');
+    check(await b.evaluate(() => document.getElementById('replyBar').hidden), 'the reply bar closes after sending');
+    await a.waitForFunction(() => [...document.querySelectorAll('#messages .bubble')].some(e => e.querySelector('.rq') && e.textContent.includes('This is my answer to n5')), null, { timeout: 20000 });
+    const qa = await a.evaluate(() => { const e = [...document.querySelectorAll('#messages .bubble')].find(e => e.querySelector('.rq')); return e.querySelector('.rq b').textContent + '|' + e.querySelector('.rq span').textContent; });
+    check(qa === 'You|n5', 'A sees the answer with the quote (' + qa + ')');
+    if (process.env.SHOTS) { await sleep(400); await a.screenshot({ path: require('path').join(process.env.SHOTS, 'reply-seen.png') }); }
+    const rq = await a.evaluate(async (id) => { const fb = window.__fb, d = (await fb.getDocFromServer(fb.doc(fb.db, 'chats', id))).data(); const it = Object.values(d.r).flat().find(x => x.q); return it && it.q; }, [uidA, uidB].sort().join('_'));
+    check(rq && rq.t === 'n5' && rq.w === uidA && typeof rq.i === 'string', 'the message keeps q = {i, t, w} in the chat document');
+    // no connection to the database: the chats come from this browser's copy at once
+    await b.route(/127\.0\.0\.1:8080/, r => r.abort());
+    await b.reload();
+    await b.waitForFunction(() => window.__T && window.__T.realChats && window.__T.realChats.size > 0, null, { timeout: 30000 }).catch(() => {});
+    check(await b.evaluate(() => window.__T.realChats.size) > 0, 'offline: the chat is there from the device copy');
+    await b.waitForFunction(() => document.getElementById('overlay').classList.contains('hide'), null, { timeout: 60000 }).catch(() => {});
+    if (await b.evaluate(() => document.getElementById('overlay').classList.contains('hide'))) {
+      await b.click('#btnChats'); await b.waitForSelector('#chats.open #chatList .crow', { timeout: 15000 }).catch(() => {});
+      check(/Arta/.test(await b.textContent('#chatList')), 'offline: the Chats page shows Arta');
+      if (process.env.SHOTS) await b.screenshot({ path: require('path').join(process.env.SHOTS, 'offline-chats.png') });
+    } else check(false, 'offline: the app did not open');
+    await b.unroute(/127\.0\.0\.1:8080/);
     console.log('errors A:', a.errs.join(' | ') || 'none'); console.log('errors B:', b.errs.join(' | ') || 'none');
   } catch (e) { console.log('FAIL exception', e); fails++; }
   await browser.close(); srv.close();

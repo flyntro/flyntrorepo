@@ -218,6 +218,22 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .moremsg{align-self:center;padding:6px 12px;border-radius:999px;background:#ffffff12;border:1px solid var(--line);font-size:12px;color:#bcd2e4}
 .tkline{align-self:flex-end;margin:-2px 8px 0 0;line-height:0;opacity:.55}.tkline svg{width:16px;height:16px}.tkline.seen{color:#54e1ff;opacity:1}
 .bubble.still{animation:none}.bubble.pending{opacity:.6}
+.messages{position:relative}
+.bubble .rq{display:block;margin:-2px -5px 6px;padding:5px 9px;border-left:3px solid #5fe3ff;border-radius:10px;background:#00000038;font-size:12.5px;line-height:1.3;cursor:pointer;user-select:none;-webkit-user-select:none}
+.bubble .rq b{display:block;color:#5fe3ff;font-size:12px;font-weight:700;margin-bottom:1px}
+.bubble .rq span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:#c9d8e6}
+.bubble.flash{animation:rflash 1.4s}
+@keyframes rflash{0%,45%{background:#5fe3ff40;border-color:#5fe3ff}}
+.swic{position:absolute;left:8px;width:30px;height:30px;margin-top:-15px;border-radius:50%;display:grid;place-items:center;background:#5fe3ff22;color:#5fe3ff;opacity:0;pointer-events:none}
+.swic .ic{width:17px;height:17px}
+.rbar{display:flex;align-items:center;gap:10px;padding:8px 6px 8px 12px;border-left:3px solid #5fe3ff;border-radius:12px;background:#0d1d31;color:#5fe3ff}
+.rbar[hidden]{display:none}
+.rbar>.ic{width:18px;height:18px;flex:none}
+.rbt{flex:1;min-width:0;font-size:12.5px;line-height:1.3}
+.rbt b{display:block;color:#5fe3ff;font-size:12px}
+.rbt span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#c9d8e6}
+#rbX{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#ffffff10;color:#c9d8e6}
+#rbX .ic{width:16px;height:16px}
 .bubble{max-width:82%;padding:9px 13px;border-radius:18px;background:#ffffff10;border:1px solid #ffffff22;font-size:14px;line-height:1.35;overflow-wrap:anywhere;animation:pop .25s}   /* idea 10 "Frosted glass" (owner, 2026-12-09); no backdrop blur: over the smooth background it looked the same (max 5/255 difference) and made long chats scroll slowly on phones */
 .mine{align-self:flex-end;background:#28d3ff22;border-color:#5fe3ff88;color:#e6fbff}
 .sys{align-self:center;background:none;border:0;backdrop-filter:none;color:var(--muted);font-size:11px;text-align:center}
@@ -549,6 +565,7 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active,.tes
   <div class="person"><button class="x" id="closeSheet" title="Back to chats" aria-label="Back"><i data-i="back"></i></button><div class="online"><div class="av" id="pAvatar"></div></div><div class="pnm"><strong id="pName">—</strong><small id="pLoc">—</small></div><button class="x" id="addFriend" title="Add friend"></button><button class="x rep" id="reportBtn" title="Report and block"><i data-i="flag"></i></button></div>
   <div class="lstrip" id="pStrip"></div>
   <div class="messages" id="messages"></div>
+  <div class="rbar" id="replyBar" hidden><i data-i="reply"></i><div class="rbt"><b id="rbName"></b><span id="rbText"></span></div><button id="rbX" type="button" title="Cancel reply"><i data-i="x"></i></button></div>
   <div class="send"><button id="snapBtn" class="snapb" title="Send a photo" type="button" hidden><i data-i="camera"></i></button><input id="msg" placeholder="Write a message…" maxlength="300" enterkeyhint="send"><button id="send" title="Send"><i data-i="send"></i></button></div>
   <div class="note" id="sheetNote">Profiles and chats are demos, not real people.</div>
 </div>
@@ -789,6 +806,7 @@ const IC = {
   ucheck: '<circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1"/><path d="m16 11 2 2 4-4"/>',
   userx: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m17 8 5 5M22 8l-5 5"/>',
   back: '<path d="M19 12H5M12 19l-7-7 7-7"/>',
+  reply: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
   cake: '<path d="M4 21h16v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2z"/><path d="M4 16c2 1.5 4 1.5 5.3 0 1.4 1.5 4 1.5 5.4 0 1.3 1.5 3.3 1.5 5.3 0M12 11V7"/><path d="M12 7c-1-1-1-2.5 0-4 1 1.5 1 3 0 4z"/>',
   lang: '<path d="M4 5h9M8.5 3v2M6 5c1 4 3.5 7 7 8.5M11 5c-1 4-4 7.5-7 8.5"/><path d="M13 21l4-9 4 9M14.5 18h5"/>',
   spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 17l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/>',
@@ -844,7 +862,7 @@ const FIREBASE_CONFIG = {
 };
 // Firebase App Check (blocks bots and copies of the app from using your quota): reCAPTCHA Enterprise (Fraud Defense) site key, registered in Firebase console -> App Check -> Flyntro Web. Not enforced yet.
 const APP_CHECK_KEY = '6LdCqD8uAAAAAFA8dBlt1eydkOmPnFguIDNkuKg2';
-const LEGAL_VERSION = '2026-12-12';   // change this date every time terms.html or privacy.html change
+const LEGAL_VERSION = '2026-12-15';   // change this date every time terms.html or privacy.html change
 // throwaway email services are not allowed (the same list is in firestore.rules and android Accounts.kt)
 const TEMP_MAIL = /@([a-z0-9-]+\.)*(mailinator\.com|guerrillamail\.com|guerrillamail\.net|guerrillamail\.org|guerrillamailblock\.com|sharklasers\.com|grr\.la|10minutemail\.com|10minutemail\.net|temp-mail\.org|temp-mail\.io|tempmail\.com|tempmail\.net|tempmail\.dev|tempmailo\.com|tmpmail\.org|tmpmail\.net|throwawaymail\.com|yopmail\.com|yopmail\.net|yopmail\.fr|getnada\.com|nada\.email|trashmail\.com|trashmail\.de|dispostable\.com|maildrop\.cc|mailnesia\.com|mohmal\.com|emailondeck\.com|fakeinbox\.com|tempail\.com|mintemail\.com|mailcatch\.com|spamgourmet\.com|1secmail\.com|1secmail\.org|1secmail\.net|minuteinbox\.com|burnermail\.io|moakt\.com|tempr\.email|discard\.email|mail\.tm|inboxkitten\.com|emailfake\.com|crazymailing\.com|mytemp\.email|dropmail\.me|tempinbox\.com|spambox\.us|getairmail\.com|mailpoof\.com|tempmailaddress\.com|fakemail\.net|emailtemporanea\.com|luxusmail\.org|internxt\.com|byom\.de|mail7\.io|33mail\.com|anonaddy\.me|mailsac\.com)$/i;
 const LS = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
@@ -2101,6 +2119,51 @@ let active = null, typingT = null, unread = 0;
 const chatOf = p => save.chats[p.id] || (save.chats[p.id] = []);
 const nearBottom = () => { const m = $('messages'); return m.scrollHeight - m.scrollTop - m.clientHeight < 90; };
 const toBottom = () => { const m = $('messages'); m.scrollTop = m.scrollHeight; };
+// The chat stays at the newest message by itself (owner, 2026-12-15): it only stops following when you scroll up to read; the keyboard opening
+// (the box gets smaller) no longer leaves you above the newest messages
+let msgStick = true;
+$('messages').addEventListener('scroll', () => { msgStick = nearBottom(); }, { passive: true });
+try { new ResizeObserver(() => { if (msgStick) toBottom(); }).observe($('messages')); } catch (e) {}
+// ----- reply: swipe a message to the right (owner, 2026-12-15); the answer carries q = {i, t, w} (id, first 80 letters, who wrote it) -----
+let replyTo = null;
+const quoteOf = m => ({ i: m.id, t: (m.snap ? '📷 Photo' : m.text).slice(0, 80), w: m.from });
+const qName = w => w === SESSION.uid ? 'You' : (chatView && chatView.p ? chatView.p.name : '');
+function setReply(q, keepFocus) {
+  replyTo = q || null; const b = $('replyBar'); b.hidden = !replyTo;
+  if (replyTo) { $('rbName').textContent = replyTo.w === SESSION.uid ? 'Replying to yourself' : 'Replying to ' + qName(replyTo.w); $('rbText').textContent = replyTo.t; if (!keepFocus) $('msg').focus(); }
+  if (msgStick) toBottom();
+}
+$('rbX').onclick = () => setReply(null, true);
+function quoteEl(q, cv) {
+  const d = document.createElement('div'); d.className = 'rq';
+  const b = document.createElement('b'); b.textContent = qName(q.w); const t = document.createElement('span'); t.textContent = q.t;
+  d.append(b, t);
+  d.onclick = e => { e.stopPropagation(); const el = cv.els.get(q.i); if (!el) return; el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); };
+  return d;
+}
+{ const box = $('messages'), ic = document.createElement('div'); ic.className = 'swic'; ic.innerHTML = icon('reply'); box.appendChild(ic);
+  let g = null;
+  box.addEventListener('pointerdown', e => {
+    const el = e.target.closest && e.target.closest('.bubble[data-id]'); if (!el || !chatView || sheetEl.classList.contains('left') || e.button > 0) { g = null; return; }
+    g = { el, x0: e.clientX, y0: e.clientY, dx: 0, on: false, id: e.pointerId };
+  });
+  box.addEventListener('pointermove', e => {
+    if (!g || e.pointerId !== g.id) return;
+    if (!ic.isConnected) box.appendChild(ic);   // (the box is emptied when another chat opens)
+    const dx = e.clientX - g.x0, dy = e.clientY - g.y0;
+    if (!g.on) { if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { g = null; return; } if (dx > 10 && dx > Math.abs(dy) * 1.3) { g.on = true; try { box.setPointerCapture(e.pointerId); } catch (er) {} getSelection && getSelection().removeAllRanges(); } else return; }
+    g.dx = Math.max(0, Math.min(90, dx)); const k = Math.min(1, g.dx / 60);
+    g.el.style.transition = 'none'; g.el.style.transform = `translateX(${g.dx}px)`;
+    ic.style.top = (g.el.offsetTop + g.el.offsetHeight / 2) + 'px'; ic.style.opacity = k; ic.style.transform = `scale(${0.6 + 0.4 * k})`;
+    if (k >= 1 && !g.buzz) { g.buzz = true; if (PREF.vibrate()) try { navigator.vibrate && navigator.vibrate(10); } catch (er) {} }
+  });
+  const end = () => {
+    if (!g) return; const { el, on, dx } = g; g = null; if (!on) return;
+    el.style.transition = 'transform .22s'; el.style.transform = ''; ic.style.opacity = 0;
+    if (dx >= 60 && chatView) { const m = chatView.msgs.get(el.dataset.id); if (m) setReply(quoteOf(m)); }
+  };
+  box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
+}
 function bubble(text, who, id, still, before) {   // keeps your place if you scrolled up; sticks to the bottom otherwise
   const m = $('messages'), stick = !before && (who === 'me' || nearBottom());
   const b = document.createElement('div'); b.className = 'bubble' + (who === 'me' ? ' mine' : who === 'sys' ? ' sys' : '') + (still ? ' still' : '');
@@ -2165,7 +2228,7 @@ function stripFor(p) {
 }
 function openChat(p, isNew) {
   if (save.munread.includes(p.id)) { save.munread = save.munread.filter(x => x !== p.id); persist(); }
-  active = p; chatHeader(p); friendBtn(p); typingOn(null);
+  active = p; chatHeader(p); friendBtn(p); typingOn(null); setReply(null); msgStick = true;
   $('sheetNote').textContent = p.demo ? 'This is a demo profile, not a real person.' : 'Be kind. Never send money, passwords or codes to anyone you meet here.';
   $('sheet').classList.add('open'); $('dock').classList.add('hide'); document.body.classList.remove('docked');
   $('snapBtn').hidden = true; sheetEl.classList.remove('left');
@@ -2176,7 +2239,7 @@ function openChat(p, isNew) {
 function send() {
   const v = $('msg').value.trim(); if (!v || !active) return;
   if (active.real) pushAskOnce();
-  if (active.real) { $('msg').value = ''; sendReal(active, v).then(ok => { if (ok === false && !$('msg').value) $('msg').value = v; }); return; }
+  if (active.real) { const q = replyTo; $('msg').value = ''; setReply(null); sendReal(active, v, q ? { q } : null).then(ok => { if (ok === false && !$('msg').value) { $('msg').value = v; if (q && !replyTo) setReply(q, true); } }); return; }
   const p = active; chatOf(p).push({ w: 'me', t: v, at: Date.now() }); persist(); bubble(v, 'me'); $('msg').value = '';
   theyWrite(p, fill(replies[Math.floor(Math.random() * replies.length)], p), 900 + Math.random() * 1500);
 }
@@ -2249,7 +2312,7 @@ function swipeDown(grip, sheet, close, ok, sink) {   // sink: the sheet sinks in
   };
   grip.addEventListener('pointerup', end); grip.addEventListener('pointercancel', end);
 }
-function closeChatSheet() { S.hideDest = false; stopRealChat(); $('sheet').classList.remove('open'); $('chats').classList.remove('under'); $('msg').blur(); if (S.mode !== 'flying' && S.mode !== 'searching') showDock(); }
+function closeChatSheet() { setReply(null); S.hideDest = false; stopRealChat(); $('sheet').classList.remove('open'); $('chats').classList.remove('under'); $('msg').blur(); if (S.mode !== 'flying' && S.mode !== 'searching') showDock(); }
 // back arrow in the chat: always goes back to the Chats page (it slides back in from the left), never straight to the globe
 function backToChats() {
   const c = $('chats');
@@ -3082,6 +3145,7 @@ async function realtimeInit() {
   const user = await new Promise(res => { const un = f.onAuthStateChanged(f.auth, u => { un(); res(u); }); });
   if (!user || user.uid !== SESSION.uid) { await Auth.logout(); location.reload(); return; }   // old device-only account or expired sign-in
   prefsPull(f, user.uid);   // my settings and filters from my account (any device)
+  if (!unsubChats) listenChats(true);   // my chats at once from this device's copy (works offline), the server then brings what changed (owner, 2026-12-15)
   // the profile and the chats load while the location is being found (its lock screen shows when it is needed; FLY waits for both)
   await requireVerified(f);   // the app stays locked until an email/password account has confirmed its email (the database rules require it too)
   if (!unsubMod) { if (await watchMod(f)) return; } else if (banActive(modDoc)) return;   // closed or paused by the administrator: only the lock screen
@@ -3308,7 +3372,7 @@ async function freshProfile(p) {   // the chat header (name, city, "Online"): th
 }
 function startRealtime() {
   if (rtStarted) return; rtStarted = true;
-  listenChats(true);
+  if (!unsubChats) listenChats(true);
   presence(); clearInterval(presenceT); presenceT = setInterval(presence, 120000);
 }
 // My chats: the newest 50 (needs the index in firestore.indexes.json; without it every chat document is read once, which also works)
@@ -3409,7 +3473,8 @@ function chatFromDoc(cv) {
       if (!x || !x.i) continue;
       let m = cv.msgs.get(x.i);
       if (!m) { m = { id: x.i, from: uid, text: String(x.t || ''), t: +x.a || 0 }; cv.msgs.set(x.i, m); }
-      if (typeof x.s === 'string' && !m.snap) { m.snap = x.s; m.secs = +x.d || 5; }   // (a chat photo: also when the same message came from the messages collection first)
+      if (typeof x.s === 'string' && !m.snap) { m.snap = x.s; m.secs = +x.d || 5; }
+      if (x.q && typeof x.q === 'object' && !m.q && x.q.i) m.q = { i: String(x.q.i), t: String(x.q.t || '').slice(0, 80), w: String(x.q.w || '') };   // (a reply: the message it answers)   // (a chat photo: also when the same message came from the messages collection first)
       if (uid === mine) { now.add(x.i); if (!pend) cv.okIds.add(x.i); m.pend = pend && !cv.okIds.has(x.i); }
     }
   }
@@ -3465,7 +3530,7 @@ function moreButton(cv) {   // "Load earlier messages" (chats that keep every me
 // draw only what changed: new bubbles go in their place, nothing is redrawn, so the chat never flickers or jumps
 function paintChat(cv, keep) {
   if (chatView !== cv) return;
-  const box = $('messages'), stick = !keep && (!cv.painted || nearBottom());
+  const box = $('messages'), stick = !keep && (!cv.painted || msgStick || nearBottom());
   const list = [...cv.msgs.values()].filter(m => m.t >= cv.floor && m.t > (cv.hid || 0)).sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1));
   let prev = cv.more || cv.sys, newMine = false; tkLine.remove();   // (the tick line is put back under the last sent message by refreshTicks)
   for (const m of list) {
@@ -3476,6 +3541,7 @@ function paintChat(cv, keep) {
       cv.els.set(m.id, el);
       if (m.snap) snapBubble(el, m, cv);
     } else if (m.snap && !el.classList.contains('snap')) snapBubble(el, m, cv);
+    if (m.q && !m.snap && !el.querySelector('.rq')) el.insertBefore(quoteEl(m.q, cv), el.firstChild);
     el.classList.toggle('pending', !!m.pend);
     if (prev.nextSibling !== el) box.insertBefore(el, prev.nextSibling);
     prev = el;
