@@ -398,6 +398,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     }
     var km by mutableStateOf(prefs.getBoolean("km", false))
     var cities by mutableStateOf(!prefs.getBoolean("nocities", false))
+    var small by mutableStateOf(prefs.getBoolean("small_web", false))   // Settings -> Display -> Text size Small (same key as the web copy)
     var blockedOpen by mutableStateOf(false)
     val blockedList: SnapshotStateList<Person> = mutableStateListOf()
     fun setting(what: String, on: Boolean) {
@@ -405,6 +406,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         when (what) {
             "online" -> { showOnline = on; e.putBoolean("hideonline", !on); if (on) { Store.global(act).edit().remove("flyntro_seen_$uid").apply(); scope.launch { delay(100); presence() } } }
             "receipts" -> { receipts = on; e.putBoolean("noreceipts", !on) }
+            "small" -> { small = on; e.putBoolean("small_web", on) }
             "alerts" -> { alerts = on; e.putBoolean("noalerts", !on) }
             "vibrate" -> { vibrate = on; e.putBoolean("novibrate", !on); applyHaptics(); if (on) buzz() }
             "push" -> {
@@ -739,7 +741,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         val set = LinkedHashMap<String, Any>()
         if (!showOnline) set["hideonline"] = true; if (!receipts) set["noreceipts"] = true; if (!alerts) set["noalerts"] = true; if (!vibrate) set["novibrate"] = true
         if (km) set["km"] = true; if (!cities) set["nocities"] = true; if (clock24) set["clock24"] = true; if (pushText) set["pushtext"] = true
-        if (prefs.getBoolean("small_web", false)) set["small"] = true   // (web only: kept so the web copy keeps it)
+        if (small) set["small"] = true
         return mapOf("pref" to s.pref, "filters" to mapOf("ageMin" to f.ageMin.toLong(), "ageMax" to f.ageMax.toLong(), "mode" to f.mode, "countries" to f.countries.takeLast(300)),
             "friends" to s.friends.takeLast(500), "blocked" to s.blocked.takeLast(500), "pinned" to s.pinned.takeLast(200), "muted" to s.muted.takeLast(200), "set" to set)
     }
@@ -758,7 +760,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         for ((k, l) in listOf("friends" to s.friends, "blocked" to s.blocked, "pinned" to s.pinned, "muted" to s.muted)) { l.clear(); l.addAll(ids(c[k])) }
         s.persist()
         val set = (c["set"] as? Map<String, Any?>) ?: emptyMap(); fun on(k: String) = set[k] == true
-        showOnline = !on("hideonline"); receipts = !on("noreceipts"); alerts = !on("noalerts"); vibrate = !on("novibrate"); km = on("km"); cities = !on("nocities"); clock24 = on("clock24"); pushText = on("pushtext")
+        showOnline = !on("hideonline"); receipts = !on("noreceipts"); alerts = !on("noalerts"); vibrate = !on("novibrate"); km = on("km"); cities = !on("nocities"); clock24 = on("clock24"); pushText = on("pushtext"); small = on("small")
         prefs.edit().putBoolean("hideonline", !showOnline).putBoolean("noreceipts", !receipts).putBoolean("noalerts", !alerts).putBoolean("novibrate", !vibrate)
             .putBoolean("km", km).putBoolean("nocities", !cities).putBoolean("clock24", clock24).putBoolean("pushtext", pushText).putBoolean("small_web", on("small")).apply()
         applyHaptics(); refreshFilterText()

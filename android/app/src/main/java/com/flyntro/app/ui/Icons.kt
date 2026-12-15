@@ -47,6 +47,7 @@ object Icons {
         "key" to listOf(El(c(8.0, 15.0, 4.0)), El("M10.8 12.2L19 4M17 6l2 2M15 8l2 2")),
         "out" to listOf(El("M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9")),
         "map" to listOf(El("M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14")),
+        "text" to listOf(El("M3 7V5h11v2M8.5 5v14M6 19h5M13 12h8M17 12v7M15 19h4")),
         "ruler" to listOf(El("M3 17L17 3l4 4L7 21z"), El("M7 13l2 2M10 10l2 2M13 7l2 2")),
         "full" to listOf(El("M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5")),
         "vib" to listOf(El("M9 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"), El("M3 8v8M21 8v8")),
