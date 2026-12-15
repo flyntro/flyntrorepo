@@ -2149,7 +2149,12 @@ const toBottom = () => { const m = $('messages'); m.scrollTop = m.scrollHeight; 
 // (the box gets smaller) no longer leaves you above the newest messages
 let msgStick = true;
 $('messages').addEventListener('scroll', () => { msgStick = nearBottom(); }, { passive: true });
-try { new ResizeObserver(() => { if (msgStick) toBottom(); }).observe($('messages')); } catch (e) {}
+// (fix 2026-12-15: also when something INSIDE grows after the chat was painted: fonts arriving, a quote, a photo bubble, the friend card;
+// before, only the box itself was watched and such a change left the chat above the newest message)
+try {
+  const ro = new ResizeObserver(() => { if (msgStick) toBottom(); }); ro.observe($('messages'));
+  new MutationObserver(ms => ms.forEach(x => { x.addedNodes.forEach(n => { if (n.nodeType === 1) ro.observe(n); }); x.removedNodes.forEach(n => { if (n.nodeType === 1) ro.unobserve(n); }); })).observe($('messages'), { childList: true });
+} catch (e) {}
 // ----- reply: swipe a message to the right (owner, 2026-12-15); the answer carries q = {i, t, w} (id, first 80 letters, who wrote it) -----
 let replyTo = null;
 const quoteOf = m => ({ i: m.id, t: (m.snap ? '📷 Photo' : m.text).slice(0, 80), w: m.from });

@@ -151,22 +151,37 @@ fun LocalStrip(m: AppModel, p: Person) {
     }
 }
 
+/**
+ * Keeps a chat at its newest message while [stick] is on (fix 2026-12-15: a person reopened a chat and it was not at the end).
+ * When a chat opens, toEnd() ran before the list was measured, saw 0 items and did nothing, so the chat stayed at the top or in the middle.
+ * Now every layout change (first measure, more messages, a bubble that grows, the ticks or the friend card) brings it to the end again,
+ * except while the person scrolls by hand.
+ */
+@Composable
+fun FollowEnd(list: androidx.compose.foundation.lazy.LazyListState, stick: () -> Boolean, toEnd: suspend () -> Unit) {
+    LaunchedEffect(list) {
+        snapshotFlow { val li = list.layoutInfo; val l = li.visibleItemsInfo.lastOrNull(); Triple(li.totalItemsCount, l?.index ?: -1, if (l == null) 0 else l.offset + l.size - li.viewportEndOffset) }
+            .collect { (n, _, below) -> if (n > 0 && stick() && !list.isScrollInProgress && (below > 0 || list.canScrollForward)) toEnd() }
+    }
+}
+
 @Composable
 fun BoxScope.ChatSheet(m: AppModel) {
     AnimatedVisibility(m.chatOpen && m.active != null, Modifier.fillMaxSize(), enter = slideInHorizontally(tween(360, easing = androidx.compose.animation.core.FastOutSlowInEasing)) { it }, exit = slideOutHorizontally(tween(360, easing = androidx.compose.animation.core.FastOutSlowInEasing)) { it }) {
         val p = m.active ?: return@AnimatedVisibility
         androidx.activity.compose.BackHandler { m.backToChats() }
-        val list = rememberLazyListState()
+        val list = remember(p.id) { androidx.compose.foundation.lazy.LazyListState() }   // (a new chat starts fresh, also when one chat replaces another)
         val online = m.headerOnline; m.headerTick   // (read here so the header is drawn again when the profile or "Online" changes)
         // The chat follows the newest message by itself (owner, 2026-12-15): "stick" is true while you are at the end; it only turns off when
         // you scroll up to read, and on again when you scroll back down. New messages, the typing dots, the keyboard and the reply bar keep you at the end.
-        var stick by remember { mutableStateOf(true) }
-        val autoScroll = remember { mutableStateOf(false) }
+        var stick by remember(p.id) { mutableStateOf(true) }
+        val autoScroll = remember(p.id) { mutableStateOf(false) }
         fun nearEnd(): Boolean { val li = list.layoutInfo; val l = li.visibleItemsInfo.lastOrNull() ?: return true; return l.index >= li.totalItemsCount - 1 && l.offset + l.size <= li.viewportEndOffset + 120 }
         LaunchedEffect(list) { snapshotFlow { list.isScrollInProgress to nearEnd() }.collect { (moving, end) -> if (moving && !autoScroll.value) stick = end } }
         suspend fun toEnd() { val n = list.layoutInfo.totalItemsCount; if (n > 0) { autoScroll.value = true; try { list.scrollToItem(n - 1, 100_000) } finally { autoScroll.value = false } } }
         LaunchedEffect(m.scrollToEnd, m.typing, m.replyTo) { if (stick && m.messages.isNotEmpty()) toEnd() }
         LaunchedEffect(m.forceEnd) { if (m.forceEnd > 0) { stick = true; toEnd() } }
+        FollowEnd(list, { stick }) { toEnd() }
         val imeB = WindowInsets.ime.getBottom(LocalDensity.current)
         LaunchedEffect(imeB) { if (stick) toEnd() }
         LaunchedEffect(m.jumpTo) {   // a tap on a quote: to the message it answers, which lights up for a moment

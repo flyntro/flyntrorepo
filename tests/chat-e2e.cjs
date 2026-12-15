@@ -136,6 +136,14 @@ async function user(browser, name, gender, lat, lng) {
     await a.fill('#msg', 'while B reads above'); await a.press('#msg', 'Enter');
     await b.waitForFunction(() => [...document.querySelectorAll('#messages .bubble')].some(e => e.textContent === 'while B reads above'), null, { timeout: 20000 }); await sleep(300);
     check(await b.evaluate(() => document.getElementById('messages').scrollTop < 40), 'reading older messages: the chat does not jump down');
+    // back to the Chats page, a new message comes, open the chat again: it opens at the newest message (fix 2026-12-15), also after reading above
+    await b.click('#closeSheet'); await sleep(500);
+    await a.fill('#msg', 'came while B was on the list'); await a.press('#msg', 'Enter');
+    await b.waitForFunction(() => /came while B was on the list/.test(document.getElementById('chatList').textContent), null, { timeout: 20000 });
+    await b.click('#chatList .crow'); await sleep(700);
+    check(await atEnd(b), 'reopened from the list: at the newest message');
+    await b.click('#closeSheet'); await sleep(400); await b.click('#chatList .crow'); await sleep(700);
+    check(await atEnd(b), 'reopened again: at the newest message');
     await b.setViewportSize({ width: 420, height: 800 });
     // swipe a message to the right = reply to it
     await b.evaluate(() => { const e = [...document.querySelectorAll('#messages .bubble')].find(x => x.textContent === 'n5'); e.scrollIntoView({ block: 'center' }); });
