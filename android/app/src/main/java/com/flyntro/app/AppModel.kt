@@ -583,8 +583,10 @@ class AppModel(val act: MainActivity) : WorldUi {
     private fun delivered(id: String, d: Map<String, Any?>) {
         val mine = uid ?: return; val last = d["lastId"] as? String ?: return
         if ((d["dl"] as? Map<*, *>)?.get(mine) == last || dlSent[id] == last) return
+        if (chatView?.id == id && chatOpen && visible && receipts) return   // (the chat is open: the "seen" write carries dl too, one write instead of two)
         dlWant[id] = last; dlJob?.cancel()
-        dlJob = scope.launch { delay(1200); for ((k, v) in dlWant) { dlSent[k] = v; db.collection("chats").document(k).update("dl.$mine", v).addOnFailureListener { } }; dlWant.clear() }
+        dlJob = scope.launch { delay(400);   // (was 1.2 s: ticks felt slow, 2026-12-15)
+            for ((k, v) in dlWant) { dlSent[k] = v; db.collection("chats").document(k).update("dl.$mine", v).addOnFailureListener { } }; dlWant.clear() }
     }
     /** the time (by the sender's clock) of the newest of the sender's messages that `who`'s phone received */
     private fun dlTime(d: Map<String, Any?>, who: String): Long {
@@ -1082,10 +1084,14 @@ class AppModel(val act: MainActivity) : WorldUi {
         if (dlOther != dl) dlOther = dl
     }
     /** "seen" for the other person: one small write per burst of messages, only while the chat is on screen */
-    private fun markSeen(cv: ChatView) { if (seenFor != null) return; seenFor = cv; seenJob = scope.launch { delay(2500); flushSeen() } }
+    private fun markSeen(cv: ChatView) { if (seenFor != null) return; seenFor = cv; seenJob = scope.launch { delay(700); flushSeen() } }   // (was 2.5 s, 2026-12-15)
     private fun flushSeen() {
         val cv = seenFor ?: return; seenFor = null; seenJob?.cancel(); seenJob = null
-        if (visible && receipts) db.collection("chats").document(cv.id).update("seen.$uid", FieldValue.serverTimestamp())   // (read receipts off in Settings: no "seen" time)
+        if (!visible || !receipts) return   // (read receipts off in Settings: no "seen" time)
+        val upd = hashMapOf<String, Any>("seen.$uid" to FieldValue.serverTimestamp()); val d = realChats[cv.id]?.d
+        val last = d?.get("lastId") as? String
+        if (d != null && d["lastFrom"] == cv.p.uid && !last.isNullOrEmpty() && (d["dl"] as? Map<*, *>)?.get(uid) != last) { upd["dl.$uid"] = last; dlSent[cv.id] = last }   // (seen + delivered in one write)
+        db.collection("chats").document(cv.id).update(upd)
     }
     private suspend fun sendReal(p: Person, text0: String, extra: Map<String, Any> = emptyMap()): Boolean {
         if (me == null) { toast("user", "Finish your profile first", 2600); return false }

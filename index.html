@@ -3550,8 +3550,9 @@ function onChats(snap) {
 const dlWant = new Map(), dlSent = new Map(); let dlT = 0;
 function delivered(id, d) {
   const mine = SESSION.uid; if ((d.dl && d.dl[mine]) === d.lastId || dlSent.get(id) === d.lastId) return;
+  if (chatView && chatView.id === id && sheetEl.classList.contains('open') && !document.hidden && PREF.receipts()) return;   // (the chat is open: the "seen" write carries dl too, one write instead of two)
   dlWant.set(id, d.lastId); clearTimeout(dlT);
-  dlT = setTimeout(() => { dlWant.forEach((v, k) => { dlSent.set(k, v); fb.updateDoc(fb.doc(fb.db, 'chats', k), { ['dl.' + mine]: v }).catch(() => {}); }); dlWant.clear(); }, 1200);
+  dlT = setTimeout(() => { dlWant.forEach((v, k) => { dlSent.set(k, v); fb.updateDoc(fb.doc(fb.db, 'chats', k), { ['dl.' + mine]: v }).catch(() => {}); }); dlWant.clear(); }, 400);   // (was 1.2 s: ticks felt slow, 2026-12-15)
 }
 // the time (by the sender's clock) of the newest of the sender's messages that `who`'s device received
 function dlTime(d, who) {
@@ -3724,12 +3725,14 @@ function refreshTicks(cv) {
 }
 function markSeen(cv) {   // "seen" for the other person: one small write per burst of messages, only while the chat is on screen
   if (seenTimer) return;
-  seenFor = cv; seenTimer = setTimeout(flushSeen, 2500);
+  seenFor = cv; seenTimer = setTimeout(flushSeen, 700);   // (was 2.5 s: the blue ticks came late, 2026-12-15)
 }
 function flushSeen(force) {   // (also right away when the chat closes or the app goes to the background: they were seen)
   clearTimeout(seenTimer); seenTimer = 0; const cv = seenFor; seenFor = null;
   if (!cv || (document.hidden && force !== true) || !PREF.receipts()) return;   // (Settings: read receipts off = no "seen" time)
-  fb.updateDoc(fb.doc(fb.db, 'chats', cv.id), { ['seen.' + SESSION.uid]: fb.serverTimestamp() }).catch(() => {});
+  const upd = { ['seen.' + SESSION.uid]: fb.serverTimestamp() }, c = realChats.get(cv.id), d = c && c.d;
+  if (d && d.lastFrom === cv.p.uid && d.lastId && (d.dl && d.dl[SESSION.uid]) !== d.lastId) { upd['dl.' + SESSION.uid] = d.lastId; dlSent.set(cv.id, d.lastId); }   // (seen + delivered in one write)
+  fb.updateDoc(fb.doc(fb.db, 'chats', cv.id), upd).catch(() => {});
 }
 async function sendReal(p, text, extra) {
   if (!me) { toast('user', 'Finish your profile first', 2600); return false; }
