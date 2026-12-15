@@ -24,7 +24,7 @@
 </script>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261215230400';
+window.APP_VERSION='20261215232227';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -124,7 +124,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .av{width:52px;height:52px;border-radius:50%;flex:0 0 52px;position:relative;overflow:hidden;display:block}
 .av.f{background:linear-gradient(150deg,#ffc69a,#ff6fa8)}.av.m{background:linear-gradient(150deg,#8fe0ff,#4f6dff)}
 .av svg{width:100%;height:100%;display:block}
-.online{position:relative}.online:after{content:"";position:absolute;right:1px;bottom:1px;width:12px;height:12px;border-radius:50%;background:#3ee089;border:2px solid #091727}
+.online{position:relative}   /* (no green dot on the chat header photo, owner 2026-12-15: the status line under the name says it) */
 /* sheet */
 .sheet{position:fixed;z-index:8;left:50%;bottom:0;transform:translate(-50%,110%);width:min(100%,460px);height:min(82vh,640px);display:flex;flex-direction:column;gap:10px;padding:14px 14px calc(14px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;background:#081321;border:1px solid var(--line);box-shadow:0 -10px 50px #000a;transition:transform .4s cubic-bezier(.2,.9,.3,1)}
 .sheet.open{transform:translate(-50%,0)}
