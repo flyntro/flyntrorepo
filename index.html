@@ -33,7 +33,7 @@ window.APP_VERSION='20261216115654';
       var sh = document.getElementById('sheet'), busy = fromBack && ((sh && sh.classList.contains('open')) || !document.body.classList.contains('docked'));
       if (busy) return;
       try { if (sessionStorage.getItem('flyntro_upd') === j.v) return; sessionStorage.setItem('flyntro_upd', j.v); } catch (e) {}
-      var m = document.getElementById('loadmsg'); if (m) m.textContent = 'Updating to the newest version…';
+      var m = document.getElementById('loadmsg'); if (m) m.textContent = window.Tr ? window.Tr('Updating to the newest version…') : 'Updating to the newest version…';
       var ch = new URLSearchParams(location.search).get('chat'), go = function () { location.replace(location.pathname + '?v=' + j.v + (ch ? '&chat=' + encodeURIComponent(ch) : '')); };
       Promise.resolve(window.caches ? caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }) : 0).catch(function () {})
         .then(function () { return navigator.serviceWorker ? navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }) : 0; }).catch(function () {}).then(go);
@@ -43,6 +43,28 @@ window.APP_VERSION='20261216115654';
   document.addEventListener('visibilitychange', function () { if (!document.hidden) check(true); });
 })();
 </script>
+<script>
+/* language (owner, 2026-12-16): the language chosen in Settings > Display, else the phone's language when Flyntro has it, else English.
+   The words come from i18n/<lang>.json (made by i18n/build.mjs from i18n/strings.jsonl), kept in localStorage for an instant start.
+   Until they are there the page stays hidden (at most 2.5 s), so nothing shows in English first. */
+(function () {
+  var L = ['en', 'sq', 'de', 'es', 'fr', 'it', 'tr'], l = '', D = null, V = window.APP_VERSION, de = document.documentElement;
+  try { l = localStorage.getItem('flyntro_lang') || ''; } catch (e) {}
+  if (L.indexOf(l) < 0) { l = String(navigator.language || 'en').slice(0, 2).toLowerCase(); if (L.indexOf(l) < 0) l = 'en'; }
+  window.LANG = l; de.lang = l;
+  window.Tr = function (s, a) { var r = (D && D[s]) || s; if (a) r = r.replace(/\{(\w+)\}/g, function (m, k) { return a[k] != null ? a[k] : m; }); return r; };
+  if (l === 'en') { window.I18N = Promise.resolve(null); return; }
+  var key = 'flyntro_i18n_' + l, c = null;
+  try { c = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {}
+  if (c && c.v === V && c.d) { D = c.d; window.I18N = Promise.resolve(D); return; }
+  de.classList.add('i18nwait'); setTimeout(function () { de.classList.remove('i18nwait'); }, 2500);
+  window.I18N = fetch('i18n/' + l + '.json?v=' + V).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(function (d) {
+    if (d) { D = d; try { localStorage.setItem(key, JSON.stringify({ v: V, d: d })); } catch (e) {} } else if (c && c.d) D = c.d;   // (offline: the older copy)
+    return D;
+  });
+})();
+</script>
+<style>html.i18nwait{background:#030810}html.i18nwait body{visibility:hidden}</style>
 <link rel="preconnect" href="https://unpkg.com" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="modulepreload" href="https://unpkg.com/three@0.160.0/build/three.module.js" crossorigin>
@@ -172,6 +194,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .rmodal.open{display:grid}
 .lsheet{position:fixed;inset:0;z-index:40;background:#000a;opacity:0;pointer-events:none;transition:opacity .25s}.lsheet.open{opacity:1;pointer-events:auto}
 .lsheet .sh{position:absolute;left:0;right:0;bottom:0;margin:0 auto;max-width:480px;background:#0b1626;border-top:1px solid #28d3ff55;border-radius:24px 24px 0 0;padding:10px 20px calc(22px + env(safe-area-inset-bottom));text-align:center;transform:translateY(100%);transition:transform .3s cubic-bezier(.2,.8,.2,1)}.lsheet.open .sh{transform:none}
+.lgl{display:flex;flex-direction:column;margin-top:6px;text-align:left}.lgl button{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 4px;border:0;border-top:1px solid #ffffff0d;background:none;color:#e8f1fb;font:600 15px "DM Sans",sans-serif}.lgl button small{color:#7f93a8;font-weight:500;font-size:12.5px;margin-left:8px}.lgl button.on{color:#5fe3ff}.lgl button svg{width:18px;height:18px;flex:none}
 .lsheet .grab{width:40px;height:4px;border-radius:2px;background:#24364d;margin:0 auto 14px}
 .lsheet .sh{touch-action:none}.grab{position:relative;touch-action:none;cursor:grab}.grab:before{content:"";position:absolute;left:-90px;right:-90px;top:-14px;bottom:-12px}   /* the handle: drag it down to close (bigger touch area) */
 .lsheet .ico{width:52px;height:52px;border-radius:50%;margin:0 auto 10px;background:linear-gradient(135deg,#28d3ff33,#3a6df033);display:grid;place-items:center;color:#28d3ff}.lsheet .ico svg{width:26px;height:26px}
@@ -587,9 +610,9 @@ html.small .panel>.cbar{zoom:1}html.small .cbar>*{zoom:.88}
   <button class="btn" id="aOut" type="button">Log out</button>
   <button class="btn danger" id="aDel" type="button">Delete account</button>
   <div class="note legal"><a href="terms" target="_blank" rel="noopener">Terms of Service</a>·<a href="privacy" target="_blank" rel="noopener">Privacy Policy</a></div></div></div>
-<div class="panel" id="adminPanel"><h3><button class="x" id="closeAdmin" aria-label="Back"><i data-i="back"></i></button><span>Admin</span><span class="adbadge">ONLY YOU</span></h3><div id="adBody"></div></div>
-<div class="panel" id="admUser"><h3><button class="x" id="closeAdmUser" aria-label="Back"><i data-i="back"></i></button><span>Person</span></h3><div id="auBody"></div></div>
-<div class="lsheet" id="admAsk"><div class="sh"><div class="grab"></div><h4 id="aaT"></h4><p id="aaP"></p><div class="adch" id="aaC"></div><textarea id="aaI" class="adta" maxlength="300" rows="3"></textarea><div class="adbtns"><button type="button" id="aaNo">Cancel</button><button type="button" class="go" id="aaOk">OK</button></div></div></div>
+<div class="panel" id="adminPanel" translate="no"><h3><button class="x" id="closeAdmin" aria-label="Back"><i data-i="back"></i></button><span>Admin</span><span class="adbadge">ONLY YOU</span></h3><div id="adBody"></div></div>
+<div class="panel" id="admUser" translate="no"><h3><button class="x" id="closeAdmUser" aria-label="Back"><i data-i="back"></i></button><span>Person</span></h3><div id="auBody"></div></div>
+<div class="lsheet" id="admAsk" translate="no"><div class="sh"><div class="grab"></div><h4 id="aaT"></h4><p id="aaP"></p><div class="adch" id="aaC"></div><textarea id="aaI" class="adta" maxlength="300" rows="3"></textarea><div class="adbtns"><button type="button" id="aaNo">Cancel</button><button type="button" class="go" id="aaOk">OK</button></div></div></div>
 <div class="lsheet" id="warnSheet"><div class="sh"><div class="ico" style="background:#ffc94d22;color:#ffd47a"><i data-i="flag"></i></div><h4>A warning from Flyntro</h4><p id="warnT" style="color:#e8f1fb;font-size:14.5px"></p><p id="warnN"></p><button class="ok" id="warnOk" type="button">I UNDERSTAND</button></div></div>
 <div class="panel" id="settingsPanel"><h3><button class="x" id="closeSettings" aria-label="Back"><i data-i="back"></i></button><span>Settings</span></h3><div id="stBody"></div></div>
 <div class="rmodal" id="bmodal"><div class="rbox"><h3 style="margin:0 0 6px">Blocked people</h3><small class="hint" style="display:block;color:var(--muted);font-size:12px;margin-bottom:10px">People you blocked are never met again. Unblock someone to let FLY connect you two again.</small><div id="bList"></div><div class="row"><button class="btn" id="bClose" type="button">Close</button></div></div></div>
@@ -599,7 +622,7 @@ html.small .panel>.cbar{zoom:1}html.small .cbar>*{zoom:.88}
       <div class="pfpct"><span id="pfPctT"></span><span id="pfLeft"></span></div><div class="pfbar"><i id="pfBar"></i></div></div>
     <div class="plbl" id="pfPhL">Photos</div>
     <div class="pcard pad"><div class="pics" id="pfPics"></div><p class="phint" id="pfPhHint">The first photo is your main photo. Press and hold a photo to move it.</p>
-      <div class="prule"><i data-i="shield"></i><span><b>Only photos of you.</b> Nobody else may be in them: no friends, no children, no famous people.</span></div></div>
+      <div class="prule"><i data-i="shield"></i><span data-i18n><b>Only photos of you.</b> Nobody else may be in them: no friends, no children, no famous people.</span></div></div>
     <input type="file" id="snapFile" accept="image/*" hidden><input type="file" id="pfFile" accept="image/*" hidden>
     <div class="plbl">Basics</div>
     <div class="pcard">
@@ -620,8 +643,8 @@ html.small .panel>.cbar{zoom:1}html.small .cbar>*{zoom:.88}
     </div>
     <div class="plbl">Trust</div>
     <div class="pcard"><button class="prow" type="button" id="pfVf"><span class="pib"><i data-i="vcheck"></i></span><span class="pt">Verified profile<small id="pfVfS"></small></span><span class="pv" id="pfVfV"></span></button></div>
-    <label class="chk" id="pfAgeRow"><input type="checkbox" id="pfAge18"><span>I confirm that I am <b>18 years old or older</b>.</span></label>
-    <label class="chk" id="pfTermsRow"><input type="checkbox" id="pfTerms"><span>I have read and agree to the <a href="terms" target="_blank" rel="noopener">Terms of Service</a> and the <a href="privacy" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>
+    <label class="chk" id="pfAgeRow"><input type="checkbox" id="pfAge18"><span data-i18n>I confirm that I am <b>18 years old or older</b>.</span></label>
+    <label class="chk" id="pfTermsRow"><input type="checkbox" id="pfTerms"><span data-i18n>I have read and agree to the <a href="terms" target="_blank" rel="noopener">Terms of Service</a> and the <a href="privacy" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>
     <div class="err" id="pfErr"></div>
     <button class="fly" id="pfSave2" type="button"><i data-i="check"></i>SAVE</button>
     <div class="note">Other people who use Flyntro see your first name, age, city, photos and what you write here. Only signed-in Flyntro users can see your photos. Your city is found from your device location and updates by itself when you move. Only your city is shown, never your exact position.</div>
@@ -641,7 +664,7 @@ html.small .panel>.cbar{zoom:1}html.small .cbar>*{zoom:.88}
 <div class="overlay solid" id="mailGate" hidden style="z-index:31"><div class="intro">
   <div class="mark"><i data-i="check"></i></div>
   <h1>VERIFY YOUR EMAIL</h1>
-  <p>To keep using Flyntro, confirm your email. We sent a link to <b id="mailTo"></b>: open it, then come back here. This keeps Flyntro free of fake accounts.</p>
+  <p data-i18n>To keep using Flyntro, confirm your email. We sent a link to <b id="mailTo"></b>: open it, then come back here. This keeps Flyntro free of fake accounts.</p>
   <p id="mailMsg" style="color:#ffb3b3"></p>
   <button class="fly" id="mailBtn" type="button"><i data-i="check"></i>I VERIFIED MY EMAIL</button>
   <div class="legal"><a href="#" id="mailResend">Send the email again</a> · <a href="#" id="mailOut">Log out</a></div>
@@ -681,13 +704,14 @@ html.small .panel>.cbar{zoom:1}html.small .cbar>*{zoom:.88}
 <div class="gview" id="gview"><div class="gvimg" id="gvImg"></div><div class="gvtop"><span class="gvcnt" id="gvCnt"></span></div><button class="x" id="gvClose" title="Close"><i data-i="x"></i></button><div class="gvdots" id="gvDots"></div></div>
 <div class="lsheet" id="tkSheet"><div class="sh"><div class="grab"></div><div class="fltk" id="tkIco"></div><h4 id="tkH"></h4><p id="tkP"></p><button class="ok" id="tkOk" type="button">GOT IT</button></div></div>
 <div class="lsheet" id="fbSheet"><div class="sh"><div class="grab"></div><div class="ico"><i data-i="bug"></i></div><h4>Report a problem or send feedback</h4><p>Only the Flyntro team reads it. Thank you for helping!</p><div class="fbk" id="fbKind"><button type="button" data-k="bug"><i data-i="bug"></i>Problem</button><button type="button" data-k="idea"><i data-i="star"></i>Feedback</button><button type="button" data-k="other"><i data-i="chat"></i>Other</button></div><textarea id="fbText" maxlength="1000" rows="5"></textarea><div class="fbn" id="fbN">0 / 1000</div><button class="ok" id="fbSend" type="button" disabled>SEND</button></div></div>
-<div class="lsheet" id="pvSheet"><div class="sh"><div class="grab"></div><div class="ico"><i data-i="bell"></i></div><h4>Message text in notifications</h4><p>Your notifications can now show what people write to you, without opening Flyntro.</p><p><b>It works only when the other person turned it on too.</b> If they keep it off, you both just see “<i>Name</i> sent you a message”. Anyone can see notifications on a locked screen, so turn it off if others use your phone.</p><button class="ok" id="pvOk" type="button">GOT IT</button></div></div>
+<div class="lsheet" id="lgSheet"><div class="sh"><div class="grab"></div><div class="ico"><i data-i="globe"></i></div><h4>Language</h4><div class="lgl" id="lgList"></div></div></div>
+<div class="lsheet" id="pvSheet"><div class="sh"><div class="grab"></div><div class="ico"><i data-i="bell"></i></div><h4>Message text in notifications</h4><p>Your notifications can now show what people write to you, without opening Flyntro.</p><p data-i18n><b>It works only when the other person turned it on too.</b> If they keep it off, you both just see “<i>Name</i> sent you a message”. Anyone can see notifications on a locked screen, so turn it off if others use your phone.</p><button class="ok" id="pvOk" type="button">GOT IT</button></div></div>
 <div class="lsheet" id="vSheet"><div class="sh vsh"><div class="grab"></div><div id="vBody"></div><input type="file" id="vFile" accept="image/*" capture="user" hidden></div></div>
-<div class="lsheet" id="graceSheet"><div class="sh"><div class="ico"><i data-i="mail"></i></div><h4>Confirm your email within 1 hour</h4><p>We sent a link to <b id="gMail"></b>. You can use Flyntro right now: just open the link in that email within the next hour.</p>
-  <div class="gl"><i data-i="shield"></i><span><b>Why?</b> It keeps Flyntro free of fake accounts and spam: every person you meet here has a real email.</span></div>
+<div class="lsheet" id="graceSheet"><div class="sh"><div class="ico"><i data-i="mail"></i></div><h4>Confirm your email within 1 hour</h4><p data-i18n>We sent a link to <b id="gMail"></b>. You can use Flyntro right now: just open the link in that email within the next hour.</p>
+  <div class="gl"><i data-i="shield"></i><span data-i18n><b>Why?</b> It keeps Flyntro free of fake accounts and spam: every person you meet here has a real email.</span></div>
   <div class="gl"><i data-i="key"></i><span>With a confirmed email you can reset your password if you ever forget it.</span></div>
-  <div class="gl"><i data-i="clock"></i><span>Time left: <b id="gLeft"></b>. After that Flyntro locks until you confirm. Nothing is lost: your profile and chats stay.</span></div>
-  <div class="gl"><i data-i="help"></i><span>No email? Check your spam folder, or <a href="#" id="gResend">send it again</a>.</span></div>
+  <div class="gl"><i data-i="clock"></i><span data-i18n>Time left: <b id="gLeft"></b>. After that Flyntro locks until you confirm. Nothing is lost: your profile and chats stay.</span></div>
+  <div class="gl"><i data-i="help"></i><span data-i18n>No email? Check your spam folder, or <a href="#" id="gResend">send it again</a>.</span></div>
   <p id="gMsg" class="gmsg"></p>
   <button class="ok" id="gOk" type="button" disabled>GOT IT</button></div></div>
 <div class="lsheet" id="nfSheet"><div class="sh"><div class="grab"></div><div class="ico"><i data-i="bell"></i></div><h4 id="nfTitle">Turn on notifications</h4><p id="nfText"></p><button class="ok" id="nfOk" type="button">ALLOW NOTIFICATIONS</button><button class="flater" id="nfLater" type="button">Not now, fly</button></div></div>
@@ -696,7 +720,7 @@ html.small .panel>.cbar{zoom:1}html.small .cbar>*{zoom:.88}
 <div class="rmodal" id="smodal"><div class="rbox">
   <h3>Send a photo</h3>
   <img class="snapprev" id="sPrev" alt="">
-  <p>They can open it <b>once</b>. Choose how long it stays on their screen; after that it is deleted from our server.</p>
+  <p data-i18n>They can open it <b>once</b>. Choose how long it stays on their screen; after that it is deleted from our server.</p>
   <div class="snapsecs" id="sSecs"><button type="button" data-s="3">3 s</button><button type="button" data-s="5">5 s</button><button type="button" data-s="10">10 s</button><button type="button" data-s="15">15 s</button><button type="button" data-s="30">30 s</button></div>
   <div class="err" id="sErr"></div>
   <div class="row"><button class="btn" id="sCancel" type="button">Cancel</button><button class="btn primary" id="sSend" type="button"><i data-i="send"></i>Send</button></div>
@@ -730,8 +754,8 @@ html.small .panel>.cbar{zoom:1}html.small .cbar>*{zoom:.88}
       <label class="uf"><i data-i="mail"></i><input type="email" id="aEmail" placeholder="Email" autocomplete="email" inputmode="email"></label>
       <label class="uf"><i data-i="lock"></i><input type="password" id="aPass" placeholder="Password" autocomplete="current-password"></label>
       <button class="linkbtn fgt" id="aForgot" type="button">Forgot password?</button>
-      <label class="chk" id="chkAgeRow" hidden><input type="checkbox" id="chkAge"><span>I confirm that I am <b>18 years old or older</b>.</span></label>
-      <label class="chk" id="chkTermsRow" hidden><input type="checkbox" id="chkTerms"><span>I have read and agree to the <a href="terms" target="_blank" rel="noopener">Terms of Service</a> and the <a href="privacy" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>
+      <label class="chk" id="chkAgeRow" hidden><input type="checkbox" id="chkAge"><span data-i18n>I confirm that I am <b>18 years old or older</b>.</span></label>
+      <label class="chk" id="chkTermsRow" hidden><input type="checkbox" id="chkTerms"><span data-i18n>I have read and agree to the <a href="terms" target="_blank" rel="noopener">Terms of Service</a> and the <a href="privacy" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>
       <div class="err" id="aErr" role="alert"></div>
       <button class="fly" id="aSubmit" type="button">LOG IN</button>
       <button class="gbtn" id="aGoogle" type="button"><i data-i="google"></i>Continue with Google</button>
@@ -767,6 +791,27 @@ window.__geo2 = function (res, rej, maxAge) {
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
 <script type="module">
 const $ = id => document.getElementById(id);
+/* ---------- language (owner, 2026-12-16): T(text in English, {name}) gives the words in the app language (head script: window.LANG, window.I18N).
+   Static HTML is translated once here (text nodes, placeholder/title/aria-label/alt, and [data-i18n] elements as a whole, for text with markup inside). */
+const LANG = window.LANG || 'en';
+let I18 = null;
+try { I18 = await Promise.race([window.I18N || null, new Promise(r => setTimeout(() => r(null), 2500))]); } catch (e) {}
+function T(s, a) { let r = (I18 && I18[s]) || s; if (a) r = r.replace(/\{(\w+)\}/g, (m, k) => a[k] != null ? a[k] : m); return r; }
+const TK = s => s;   // marks a text that is translated later, where it is shown (warning presets, refusal reasons)
+const msgText = t => t === '📷 Photo' ? T('📷 Photo') : t;   // a chat photo is stored as '📷 Photo' (other apps read it): shown in the app language
+const LOC = { en: 'en-US', sq: 'sq-AL', de: 'de-DE', es: 'es-ES', fr: 'fr-FR', it: 'it-IT', tr: 'tr-TR' }[LANG] || 'en-US';
+const LANG_NAMES = [['en', 'English'], ['sq', 'Shqip'], ['de', 'Deutsch'], ['es', 'Español'], ['fr', 'Français'], ['it', 'Italiano'], ['tr', 'Türkçe']];
+function i18nDom(root) {
+  if (!I18) return;
+  const norm = x => x.replace(/\s+/g, ' ').trim();
+  root.querySelectorAll('[data-i18n]').forEach(el => { const k = norm(el.innerHTML); if (I18[k]) el.innerHTML = I18[k]; });
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentNode.closest('script,style,[data-i18n],[translate=no]') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+  for (let n = w.nextNode(); n; n = w.nextNode()) { const v = n.nodeValue, k = norm(v); if (k && I18[k]) n.nodeValue = v.match(/^\s*/)[0] + I18[k] + v.match(/\s*$/)[0]; }
+  root.querySelectorAll('[placeholder],[title],[aria-label],[alt]').forEach(el => { if (el.closest('[translate=no]')) return; for (const at of ['placeholder', 'title', 'aria-label', 'alt']) { const v = el.getAttribute(at); if (v && I18[norm(v)]) el.setAttribute(at, I18[norm(v)]); } });
+}
+i18nDom(document.body); document.title = T(document.title); document.documentElement.classList.remove('i18nwait');
+const cName = c => { if (LANG === 'en' || !c) return c || ''; try { const k = ISO[c]; return (k && new Intl.DisplayNames([LOC], { type: 'region' }).of(k.toUpperCase())) || c; } catch (e) { return c; } };   // a country name in the app language (stored names stay English)
+const lName = code => { if (LANG === 'en') return null; try { return new Intl.DisplayNames([LOC], { type: 'language' }).of(code); } catch (e) { return null; } };
 /* header idea 4 (owner, 2026-12-15; Android CollapsePage): move back (+ Save) into a sticky bar; the big title stays in the page and scrolls away */
 function collapseHead(pid) {
   const pn = $(pid), hd = pn && pn.querySelector(':scope > h3, :scope > .pfh'); if (!hd) return;
@@ -870,7 +915,7 @@ let THREE;
 try { THREE = await import('https://unpkg.com/three@0.160.0/build/three.module.js'); }
 catch (e) {
   try { THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'); }
-  catch (e2) { $('loadmsg').textContent = 'The 3D Earth could not load. Check your internet connection and open the page in Chrome.'; throw e2; }
+  catch (e2) { $('loadmsg').textContent = T('The 3D Earth could not load. Check your internet connection and open the page in Chrome.'); throw e2; }
 }
 
 /* ---------- storage ---------- */
@@ -894,7 +939,7 @@ const LS = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; 
 const SESSION = LS.get('flyntro_session', null);
 const toHex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
 async function hashPw(pw, saltHex) {
-  if (!(window.crypto && crypto.subtle)) throw { message: 'This browser blocks secure storage here. Open the https:// link in Chrome.' };
+  if (!(window.crypto && crypto.subtle)) throw { message: T('This browser blocks secure storage here. Open the https:// link in Chrome.') };
   const salt = Uint8Array.from(saltHex.match(/../g).map(h => parseInt(h, 16)));
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
   return toHex(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: 150000, hash: 'SHA-256' }, key, 256));
@@ -911,15 +956,15 @@ async function fbInit() {
   fb = Object.assign({ auth: A.getAuth(app), db }, A, F); return fb;
 }
 const AUTH_ERR = {
-  'auth/email-already-in-use': 'An account with this email already exists. Try logging in.', 'auth/invalid-email': 'That email address is not valid.',
-  'auth/weak-password': 'Use a password with at least 8 characters.', 'auth/invalid-credential': 'Wrong email or password.', 'auth/wrong-password': 'Wrong email or password.',
-  'auth/user-not-found': 'Wrong email or password.', 'auth/too-many-requests': 'Too many tries. Please wait a few minutes.', 'auth/network-request-failed': 'No internet connection.',
-  'auth/requires-recent-login': 'For safety, log out, log in again, then delete your account.',
-  'auth/popup-blocked': 'Your browser blocked the Google window. Allow pop-ups and try again.',
-  'auth/account-exists-with-different-credential': 'This email already has an account. Log in with your email and password.',
-  'auth/unauthorized-domain': 'Google sign-in is not allowed on this address yet.'
+  'auth/email-already-in-use': T('An account with this email already exists. Try logging in.'), 'auth/invalid-email': T('That email address is not valid.'),
+  'auth/weak-password': T('Use a password with at least 8 characters.'), 'auth/invalid-credential': T('Wrong email or password.'), 'auth/wrong-password': T('Wrong email or password.'),
+  'auth/user-not-found': T('Wrong email or password.'), 'auth/too-many-requests': T('Too many tries. Please wait a few minutes.'), 'auth/network-request-failed': T('No internet connection.'),
+  'auth/requires-recent-login': T('For safety, log out, log in again, then delete your account.'),
+  'auth/popup-blocked': T('Your browser blocked the Google window. Allow pop-ups and try again.'),
+  'auth/account-exists-with-different-credential': T('This email already has an account. Log in with your email and password.'),
+  'auth/unauthorized-domain': T('Google sign-in is not allowed on this address yet.')
 };
-const authErr = e => AUTH_ERR[e && e.code] || (e && e.message) || 'Something went wrong. Try again.';
+const authErr = e => AUTH_ERR[e && e.code] || (e && e.message) || T('Something went wrong. Try again.');
 const Auth = {
   async signup(name, email, pw) {
     const accepted = { terms: LEGAL_VERSION, age18: true, at: new Date().toISOString() };
@@ -942,7 +987,7 @@ const Auth = {
     const c = await f.signInWithPopup(f.auth, p);
     return { uid: c.user.uid, name: (c.user.displayName || '').split(' ')[0] || 'Traveler', email: c.user.email || '' };
   },
-  async reset(email) { if (!FIREBASE_CONFIG) throw { message: 'Password reset by email needs the online account service. For now, create a new account.' }; const f = await fbInit(); await f.sendPasswordResetEmail(f.auth, email); },
+  async reset(email) { if (!FIREBASE_CONFIG) throw { message: T('Password reset by email needs the online account service. For now, create a new account.') }; const f = await fbInit(); await f.sendPasswordResetEmail(f.auth, email); },
   async logout() { if (FIREBASE_CONFIG) { try { await Promise.race([pushOff(), new Promise(r => setTimeout(r, 2500))]); const f = await fbInit(); await f.signOut(f.auth); } catch (e) {} } LS.del('flyntro_session'); },
   async remove() {
     if (FIREBASE_CONFIG) {
@@ -1016,15 +1061,15 @@ function loginEarth() {
 (function authUI() {
   const $ = id => document.getElementById(id);
   if (SESSION) {
-    $('overlay').classList.add('solid'); $('loaderBox').hidden = false; $('introP').hidden = true; $('introLegal').hidden = true; $('loadmsg').textContent = 'Loading the 3D Earth…';
-    $('acctWho').innerHTML = 'Signed in as<br><b></b><br><span style="font-size:12.5px"></span>';
+    $('overlay').classList.add('solid'); $('loaderBox').hidden = false; $('introP').hidden = true; $('introLegal').hidden = true; $('loadmsg').textContent = T('Loading the 3D Earth…');
+    $('acctWho').innerHTML = T('Signed in as') + '<br><b></b><br><span style="font-size:12.5px"></span>';
     $('acctWho').querySelector('b').textContent = SESSION.name; $('acctWho').querySelector('span').textContent = SESSION.email;
     $('closeAcct').onclick = () => $('acctPanel').classList.remove('open');
     $('btnSettings').onclick = () => { $('acctPanel').classList.remove('open'); renderSettings(); $('settingsPanel').classList.add('open'); };
     $('closeSettings').onclick = () => $('settingsPanel').classList.remove('open');
     $('aOut').onclick = async () => { await Auth.logout(); location.reload(); };
     $('aEdit').onclick = () => { if (window.openProfile) window.openProfile(false); };
-    $('aDel').onclick = async () => { if (!confirm('Delete your account and all its data on this device? This cannot be undone.')) return; try { await Auth.remove(); location.reload(); } catch (e) { alert(authErr(e)); } };
+    $('aDel').onclick = async () => { if (!confirm(T('Delete your account and all its data on this device? This cannot be undone.'))) return; try { await Auth.remove(); location.reload(); } catch (e) { alert(authErr(e)); } };
     return;
   }
   $('btnAcct').hidden = true; $('btnSettings').hidden = true; $('loadmsg').hidden = true; $('loginEarth').hidden = false;   // signed out: just the login, no loading text behind it
@@ -1057,13 +1102,13 @@ function loginEarth() {
   const refresh = () => { $('aSubmit').classList.toggle('dim', !ok()); };   // looks dim until valid, but stays tappable so phones with autofill never get stuck
   const why = () => {
     const email = $('aEmail').value.trim(), pw = $('aPass').value;
-    if (mode === 'signup' && !$('aName').value.trim()) return 'Type your first name.';
-    if (!/^\S+@\S+\.\S+$/.test(email)) return 'Type a valid email address.';
-    if (mode === 'signup' && TEMP_MAIL.test(email)) return 'Please use your real email address, not a temporary one.';
-    if (mode === 'signup' && pw.length < 8) return 'The password needs at least 8 characters.';
-    if (!pw) return 'Type your password.';
-    if (mode === 'signup' && !$('chkAge').checked) return 'Please confirm that you are 18 or older.';
-    if (mode === 'signup' && !$('chkTerms').checked) return 'Please accept the Terms of Service and Privacy Policy.';
+    if (mode === 'signup' && !$('aName').value.trim()) return T('Type your first name.');
+    if (!/^\S+@\S+\.\S+$/.test(email)) return T('Type a valid email address.');
+    if (mode === 'signup' && TEMP_MAIL.test(email)) return T('Please use your real email address, not a temporary one.');
+    if (mode === 'signup' && pw.length < 8) return T('The password needs at least 8 characters.');
+    if (!pw) return T('Type your password.');
+    if (mode === 'signup' && !$('chkAge').checked) return T('Please confirm that you are 18 or older.');
+    if (mode === 'signup' && !$('chkTerms').checked) return T('Please accept the Terms of Service and Privacy Policy.');
     return '';
   };
   const setMode = m => {
@@ -1071,8 +1116,8 @@ function loginEarth() {
     $('swLogin').hidden = m !== 'login'; $('swSignup').hidden = m !== 'signup';
     for (const id of ['aNameRow', 'chkAgeRow', 'chkTermsRow']) $(id).hidden = m !== 'signup';
     $('aForgot').hidden = m !== 'login'; $('aPass').autocomplete = m === 'signup' ? 'new-password' : 'current-password';
-    $('aPass').placeholder = m === 'signup' ? 'Password (8+ characters)' : 'Password';
-    $('aSubmit').textContent = m === 'signup' ? 'CREATE ACCOUNT' : 'LOG IN'; refresh();
+    $('aPass').placeholder = m === 'signup' ? T('Password (8+ characters)') : T('Password');
+    $('aSubmit').textContent = m === 'signup' ? T('CREATE ACCOUNT') : T('LOG IN'); refresh();
   };
   $('tabLogin').onclick = () => setMode('login'); $('tabSignup').onclick = () => setMode('signup');
   for (const id of ['aName', 'aEmail', 'aPass', 'chkAge', 'chkTerms']) for (const ev of ['input', 'change', 'keyup', 'blur']) $(id).addEventListener(ev, refresh);
@@ -1091,12 +1136,12 @@ function loginEarth() {
   $('aGoogle').onclick = async () => {
     $('aErr').style.color = ''; $('aErr').textContent = '';
     // Google refuses sign-in inside the built-in browsers of other apps (Instagram, Facebook, TikTok…): say so instead of a Google error page
-    if (/FBAN|FBAV|FB_IAB|Instagram|Line\/|musical_ly|Bytedance|Snapchat|; wv\)/i.test(navigator.userAgent)) { $('aErr').textContent = 'Google sign-in does not work inside this app\'s browser. Open flyntro.com in Chrome or Safari, or use your email.'; return; }
+    if (/FBAN|FBAV|FB_IAB|Instagram|Line\/|musical_ly|Bytedance|Snapchat|; wv\)/i.test(navigator.userAgent)) { $('aErr').textContent = T('Google sign-in does not work inside this app\'s browser. Open flyntro.com in Chrome or Safari, or use your email.'); return; }
     $('aGoogle').disabled = true;
     try { const u = await Auth.google(); LS.set('flyntro_session', { uid: u.uid, name: u.name, email: u.email }); location.reload(); }
     catch (e) { if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') $('aErr').textContent = authErr(e); $('aGoogle').disabled = false; }
   };
-  $('aForgot').onclick = async () => { const email = $('aEmail').value.trim(); if (!/^\S+@\S+\.\S+$/.test(email)) { $('aErr').textContent = 'Type your email first.'; return; } try { await Auth.reset(email); $('aErr').style.color = '#9fe8b0'; $('aErr').textContent = 'Check your email for the reset link.'; } catch (e) { $('aErr').style.color = ''; $('aErr').textContent = authErr(e); } };
+  $('aForgot').onclick = async () => { const email = $('aEmail').value.trim(); if (!/^\S+@\S+\.\S+$/.test(email)) { $('aErr').textContent = T('Type your email first.'); return; } try { await Auth.reset(email); $('aErr').style.color = '#9fe8b0'; $('aErr').textContent = T('Check your email for the reset link.'); } catch (e) { $('aErr').style.color = ''; $('aErr').textContent = authErr(e); } };
   setMode('login');
 })();
 const SKEY = 'worldfly_v05' + (SESSION ? '_' + SESSION.uid : '');   // every account has its own saved data
@@ -1201,9 +1246,9 @@ function openGallery(p) {
   $('galName').style.fontSize = Math.round(Math.max(38, Math.min(76, 330 / (L * 0.66)))) + 'px';
   // under the name: small labels over the values, so "30" reads as the age (owner chose idea 6, 2026-12-12)
   const st = (l, v, cls) => v ? '<div' + (cls ? ' class="' + cls + '"' : '') + '><i>' + l + '</i><b>' + v + '</b></div>' : '';
-  $('galName').innerHTML = esc(n) + '<span class="gstats">' + st('AGE', esc(String(p.age || ''))) + st('LOCATED IN', esc(p.country || '')) + '</span>';   // no online status here (owner, 2026-12-12)
+  $('galName').innerHTML = esc(n) + '<span class="gstats">' + st(T('AGE'), esc(String(p.age || ''))) + st(T('LOCATED IN'), esc(cName(p.country))) + '</span>';   // no online status here (owner, 2026-12-12)
   $('galBio').textContent = p.bio || ''; $('galBio').hidden = !p.bio;
-  const fo = isFounder(p); $('galVf').hidden = !p.vf && !fo; $('galVf').classList.toggle('fo', fo); $('galVf').dataset.tk = fo ? 'f' : 'v'; $('galVf').dataset.n = p.name || ''; if (p.vf || fo) $('galVf').innerHTML = (fo ? gTick() + 'Founder' : vTick() + 'Verified');   // bottom left, next to "1 of 4" (owner, 2026-12-11)
+  const fo = isFounder(p); $('galVf').hidden = !p.vf && !fo; $('galVf').classList.toggle('fo', fo); $('galVf').dataset.tk = fo ? 'f' : 'v'; $('galVf').dataset.n = p.name || ''; if (p.vf || fo) $('galVf').innerHTML = (fo ? gTick() + T('Founder') : vTick() + T('Verified'));   // bottom left, next to "1 of 4" (owner, 2026-12-11)
   galPaintActs(); galLines();
   if (p.lat != null) zoneOf(p.lat, p.lng).then(z => { if (galP === p && z) { galZone = z; galLines(); } });
   clearInterval(galT); galT = setInterval(() => { if (galP) galLines(); else clearInterval(galT); }, 15000);
@@ -1212,23 +1257,23 @@ function openGallery(p) {
 function galLines() {
   const p = galP; if (!p) return;
   const here = myLoc || (me && me.lat != null ? me : null);
-  let h = '<div class="gln"><span>CITY</span><b>' + esc(p.city || '') + flagImg(p.country) + '</b></div>';
-  if (galZone) { try { h += '<div class="gln"><span>LOCAL TIME</span><b>' + esc(localTime(galZone).replace(/^\w+ /, '')) + '</b></div>'; } catch (e) {} }
-  if (!galMine(p) && here && p.lat != null) h += '<div class="gln"><span>DISTANCE</span><b>' + esc(distTxt(angDist(ll2v(here.lat, here.lng), ll2v(p.lat, p.lng)) * 6371)) + '</b></div>';
+  let h = '<div class="gln"><span>' + T('CITY') + '</span><b>' + esc(p.city || '') + flagImg(p.country) + '</b></div>';
+  if (galZone) { try { h += '<div class="gln"><span>' + T('LOCAL TIME') + '</span><b>' + esc(localTime(galZone, true)) + '</b></div>'; } catch (e) {} }
+  if (!galMine(p) && here && p.lat != null) h += '<div class="gln"><span>' + T('DISTANCE') + '</span><b>' + esc(distTxt(angDist(ll2v(here.lat, here.lng), ll2v(p.lat, p.lng)) * 6371)) + '</b></div>';
   // more about them (owner, 2026-12-12)
   const ln = (k, v) => v ? '<div class="gln"><span>' + k + '</span><b>' + v + '</b></div>' : '';
-  if (p.from && p.from !== p.country) h += ln('FROM', esc(p.from) + flagImg(p.from));
-  h += ln('WORK', esc(p.work || ''));
-  h += ln('SPEAKS', esc(byKey(LANGS, p.langs).map(x => x.n).join(' · ')));
-  h += ln('HERE TO', esc(byKey(HERE, p.here).map(x => x.n).join(' · ')));
-  const ints = byKey(INTS, p.ints); if (ints.length) h += '<div class="gln gints"><span>INTERESTS</span><div>' + ints.map(x => '<i>' + esc(x.e) + ' ' + esc(x.n) + '</i>').join('') + '</div></div>';
-  if (p.talk) h += '<div class="gln gtalk"><span>LIKES TO TALK ABOUT</span><b>' + esc(p.talk) + '</b></div>';
+  if (p.from && p.from !== p.country) h += ln(T('FROM'), esc(cName(p.from)) + flagImg(p.from));
+  h += ln(T('WORK'), esc(p.work || ''));
+  h += ln(T('SPEAKS'), esc(byKey(LANGS, p.langs).map(x => x.n).join(' · ')));
+  h += ln(T('HERE TO'), esc(byKey(HERE, p.here).map(x => x.n).join(' · ')));
+  const ints = byKey(INTS, p.ints); if (ints.length) h += '<div class="gln gints"><span>' + T('INTERESTS') + '</span><div>' + ints.map(x => '<i>' + esc(x.e) + ' ' + esc(x.n) + '</i>').join('') + '</div></div>';
+  if (p.talk) h += '<div class="gln gtalk"><span>' + T('LIKES TO TALK ABOUT') + '</span><b>' + esc(p.talk) + '</b></div>';
   $('galLines').innerHTML = h; $('gal').classList.toggle('long', $('galLines').children.length > 4);   // (more lines: the photo gets darker lower down, so they stay easy to read)
 }
 function galPaintActs() {
   const p = galP, on = galInChat(p), fr = on && save.friends.includes(p.id);
   $('galActs').hidden = !on; $('galUnf').hidden = !fr;
-  if (on) { const st = frState(p); $('galAdd').classList.toggle('fr', fr); $('galAdd').innerHTML = icon(fr ? 'ucheck' : 'uplus') + (fr ? 'Friends' : st === 'sent' ? 'Request sent' : st === 'got' ? 'Accept request' : 'Add friend'); }
+  if (on) { const st = frState(p); $('galAdd').classList.toggle('fr', fr); $('galAdd').innerHTML = icon(fr ? 'ucheck' : 'uplus') + (fr ? T('Friends') : st === 'sent' ? T('Request sent') : st === 'got' ? T('Accept request') : T('Add friend')); }
 }
 function galShow() {
   const box = $('galImg'); box.querySelectorAll('img,svg.big').forEach(x => x.remove());
@@ -1519,7 +1564,7 @@ const borderPromise = mapFetch
     }
     return earthPaint;   // the loading screen stays until the land is on the globe
   })
-  .catch(() => toast('globe', 'Country borders could not be loaded'));
+  .catch(() => toast('globe', T('Country borders could not be loaded')));
 
 /* ---------- cities shown as labels when zoomed in (tier 1 = biggest) ---------- */
 const CITY_DATA = '1|Tokyo|35.68|139.69;1|Delhi|28.61|77.21;1|Shanghai|31.23|121.47;1|São Paulo|-23.55|-46.63;1|Mexico City|19.43|-99.13;1|Cairo|30.04|31.24;1|Mumbai|19.08|72.88;1|Beijing|39.90|116.40;1|Dhaka|23.81|90.41;1|Osaka|34.69|135.50;1|New York|40.71|-74.01;1|Karachi|24.86|67.01;1|Buenos Aires|-34.60|-58.38;1|Istanbul|41.01|28.98;1|Kolkata|22.57|88.36;1|Lagos|6.52|3.38;1|Manila|14.60|120.98;1|Rio de Janeiro|-22.91|-43.17;1|Moscow|55.76|37.62;1|Los Angeles|34.05|-118.24;1|Paris|48.86|2.35;1|London|51.51|-0.13;1|Jakarta|-6.21|106.85;1|Seoul|37.57|126.98;1|Bangkok|13.76|100.50;1|Lima|-12.05|-77.04;1|Tehran|35.69|51.39;1|Bogotá|4.71|-74.07;1|Sydney|-33.87|151.21;1|Berlin|52.52|13.40;1|Madrid|40.42|-3.70;1|Rome|41.90|12.50;1|Toronto|43.65|-79.38;1|Chicago|41.88|-87.63;1|Johannesburg|-26.20|28.05;1|Nairobi|-1.29|36.82;1|Kinshasa|-4.44|15.27;1|Riyadh|24.71|46.68;1|Dubai|25.20|55.27;1|Singapore|1.35|103.82;1|Hong Kong|22.32|114.17;1|Pristina|42.66|21.17;1|Tirana|41.33|19.82;1|Washington|38.91|-77.04;1|Ottawa|45.42|-75.70;1|Canberra|-35.28|149.13;1|Ankara|39.93|32.86;1|Athens|37.98|23.73;1|Vienna|48.21|16.37;1|Warsaw|52.23|21.01;1|Kyiv|50.45|30.52;1|Stockholm|59.33|18.07;1|Oslo|59.91|10.75;1|Lisbon|38.72|-9.14;1|Amsterdam|52.37|4.90;1|Brussels|50.85|4.35;1|Bern|46.95|7.45;1|Belgrade|44.79|20.45;1|Skopje|41.99|21.43;1|Podgorica|42.43|19.26;1|Sarajevo|43.86|18.41;1|Zagreb|45.81|15.98;1|Budapest|47.50|19.04;1|Bucharest|44.43|26.10;1|Sofia|42.70|23.32;1|Prague|50.08|14.44;1|Copenhagen|55.68|12.57;1|Helsinki|60.17|24.94;1|Dublin|53.35|-6.26;1|Brasília|-15.79|-47.88;1|Santiago|-33.45|-70.67;1|Caracas|10.48|-66.90;1|Havana|23.11|-82.37;1|Reykjavik|64.15|-21.94;1|Wellington|-41.29|174.78;1|Addis Ababa|9.03|38.74;1|Algiers|36.75|3.06;1|Baghdad|33.31|44.36;1|Kabul|34.56|69.21;1|Islamabad|33.68|73.05;1|Hanoi|21.03|105.85;1|Kuala Lumpur|3.14|101.69;1|Taipei|25.03|121.57;1|Astana|51.17|71.45;1|Ulaanbaatar|47.89|106.91;2|Ljubljana|46.06|14.51;2|Zurich|47.38|8.54;2|Munich|48.14|11.58;2|Hamburg|53.55|9.99;2|Frankfurt|50.11|8.68;2|Milan|45.46|9.19;2|Barcelona|41.39|2.17;2|Marseille|43.30|5.37;2|Manchester|53.48|-2.24;2|Edinburgh|55.95|-3.19;2|Minsk|53.90|27.56;2|Riga|56.95|24.11;2|Vilnius|54.69|25.28;2|Tallinn|59.44|24.75;2|St. Petersburg|59.93|30.34;2|Baku|40.41|49.87;2|Tbilisi|41.72|44.79;2|Yerevan|40.18|44.51;2|Damascus|33.51|36.28;2|Beirut|33.89|35.50;2|Jerusalem|31.77|35.21;2|Amman|31.95|35.93;2|Doha|25.29|51.53;2|Kuwait City|29.38|47.98;2|Abu Dhabi|24.45|54.38;2|Muscat|23.59|58.41;2|Lahore|31.55|74.34;2|Kathmandu|27.72|85.32;2|Chennai|13.08|80.27;2|Hyderabad|17.39|78.49;2|Colombo|6.93|79.86;2|Yangon|16.84|96.17;2|Ho Chi Minh City|10.82|106.63;2|Guangzhou|23.13|113.26;2|Shenzhen|22.54|114.06;2|Chengdu|30.57|104.07;2|Wuhan|30.59|114.31;2|Xi\'an|34.34|108.94;2|Almaty|43.24|76.89;2|Tashkent|41.30|69.24;2|Novosibirsk|55.01|82.93;2|Vladivostok|43.12|131.89;2|Busan|35.18|129.08;2|Pyongyang|39.04|125.76;2|Melbourne|-37.81|144.96;2|Brisbane|-27.47|153.03;2|Perth|-31.95|115.86;2|Auckland|-36.85|174.76;2|Casablanca|33.57|-7.59;2|Marrakesh|31.63|-7.98;2|Tunis|36.81|10.18;2|Tripoli|32.89|13.19;2|Khartoum|15.50|32.56;2|Dakar|14.72|-17.47;2|Accra|5.60|-0.19;2|Abidjan|5.36|-4.01;2|Luanda|-8.84|13.23;2|Dar es Salaam|-6.79|39.21;2|Kampala|0.35|32.58;2|Cape Town|-33.92|18.42;2|Antananarivo|-18.88|47.51;2|San Francisco|37.77|-122.42;2|Seattle|47.61|-122.33;2|Las Vegas|36.17|-115.14;2|Denver|39.74|-104.99;2|Dallas|32.78|-96.80;2|Houston|29.76|-95.37;2|Miami|25.76|-80.19;2|Atlanta|33.75|-84.39;2|Boston|42.36|-71.06;2|Philadelphia|39.95|-75.17;2|Detroit|42.33|-83.05;2|Phoenix|33.45|-112.07;2|Montreal|45.50|-73.57;2|Vancouver|49.28|-123.12;2|Calgary|51.05|-114.07;2|Guatemala City|14.63|-90.51;2|Panama City|8.98|-79.52;2|Quito|-0.18|-78.47;2|La Paz|-16.50|-68.15;2|Asunción|-25.26|-57.58;2|Montevideo|-34.90|-56.16;2|Salvador|-12.97|-38.50;2|Manaus|-3.12|-60.02;2|Anchorage|61.22|-149.90;2|Honolulu|21.31|-157.86;2|Nuuk|64.18|-51.72;3|Prizren|42.21|20.74;3|Peja|42.66|20.29;3|Gjakova|42.38|20.43;3|Mitrovica|42.89|20.87;3|Ferizaj|42.37|21.16;3|Gjilan|42.46|21.47;3|Durrës|41.32|19.45;3|Vlorë|40.47|19.49;3|Shkodër|42.07|19.51;3|Elbasan|41.11|20.08;3|Korçë|40.62|20.78;3|Tetovo|42.01|20.97;3|Thessaloniki|40.64|22.94;3|Niš|43.32|21.90;3|Split|43.51|16.44;3|Dubrovnik|42.65|18.09;3|Naples|40.85|14.27;3|Bari|41.12|16.87;3|Venice|45.44|12.33;3|Florence|43.77|11.26;3|Lyon|45.76|4.84;3|Nice|43.70|7.27;3|Seville|37.39|-5.98;3|Valencia|39.47|-0.38;3|Porto|41.15|-8.61;3|Cologne|50.94|6.96;3|Stuttgart|48.78|9.18;3|Geneva|46.20|6.14;3|Kraków|50.06|19.94;3|Izmir|38.42|27.14;3|Antalya|36.90|30.71;3|Odesa|46.48|30.72;3|Glasgow|55.86|-4.25;3|Birmingham|52.49|-1.90;3|Gothenburg|57.71|11.97;3|Bergen|60.39|5.32';
@@ -1759,11 +1804,11 @@ function zoneOf(lat, lng) {
   zoneBusy.set(k, pr);
   return pr;
 }
-function localTime(zone) {
+function localTime(zone, noDay) {
   const d = new Date(Date.now() + clockOffset), h24 = LS.get('flyntro_clock24', false);
-  const wd = new Intl.DateTimeFormat('en-US', { timeZone: zone, weekday: 'short' }).format(d);
-  const t = new Intl.DateTimeFormat('en-US', h24 ? { timeZone: zone, hourCycle: 'h23', hour: '2-digit', minute: '2-digit' } : { timeZone: zone, hour12: true, hour: 'numeric', minute: '2-digit' }).format(d);
-  return wd + ' ' + t;
+  const wd = noDay ? '' : new Intl.DateTimeFormat(LOC, { timeZone: zone, weekday: 'short' }).format(d);
+  const t = new Intl.DateTimeFormat(LOC, h24 ? { timeZone: zone, hourCycle: 'h23', hour: '2-digit', minute: '2-digit' } : { timeZone: zone, hour12: true, hour: 'numeric', minute: '2-digit' }).format(d);
+  return noDay ? t : wd + ' ' + t;
 }
 function tickClock() {
   if (S.mode !== 'landed' || !clockFor || !clockZone) return;
@@ -1801,9 +1846,9 @@ const sleep = ms => new Promise(res => setTimeout(res, ms));
 const flyLocked = () => !!(me && me.vf !== true && !me.vr && flightsN !== null && flightsN >= FLIGHTS_FREE);
 const resetFlyBtn = () => {
   const b = $('flyBtn'), lk = flyLocked(); b.classList.remove('busy'); $('flyW').classList.remove('busy'); b.classList.toggle('verify', lk);
-  if (lk) b.innerHTML = '<span>VERIFY TO FLY</span><small>one quick selfie</small>'; else b.textContent = 'FLY';
+  if (lk) b.innerHTML = '<span>' + T('VERIFY TO FLY') + '</span><small>' + T('one quick selfie') + '</small>'; else b.textContent = 'FLY';
 };
-const busyFlyBtn = () => { $('flyBtn').classList.remove('verify'); $('flyBtn').classList.add('busy'); $('flyW').classList.add('busy'); $('flyBtn').innerHTML = 'SEARCHING<small>tap to stop</small>'; $('dock').classList.remove('fopen'); $('btnFilt').classList.remove('on'); };   // while searching the pill breathes (brighter / darker, soft glow)
+const busyFlyBtn = () => { $('flyBtn').classList.remove('verify'); $('flyBtn').classList.add('busy'); $('flyW').classList.add('busy'); $('flyBtn').innerHTML = T('SEARCHING') + '<small>' + T('tap to stop') + '</small>'; $('dock').classList.remove('fopen'); $('btnFilt').classList.remove('on'); };   // while searching the pill breathes (brighter / darker, soft glow)
 const mySearch = () => { const f = save.filters; return { pref: save.pref, ageMin: f.ageMin, ageMax: f.ageMax, mode: f.mode, countries: f.mode === 'all' ? [] : f.countries.slice(0, 250), avoid: recentUids() }; };
 const asPerson = (uid, d) => ({ uid, g: d.gender, age: d.age, country: canon(d.country || '') });
 function okFor(s, p) {   // does person p fit the meeting choices s?
@@ -1934,7 +1979,7 @@ async function runSearch(fs) {
   try { await joinQueue(fs); }
   catch (e) {
     console.warn('queue', e);
-    if (finding && finding.fs === fs) { stopSearch(); setStatus('globe', 'Tap FLY to meet someone new'); toast('x', e && e.code === 'permission-denied' ? 'Search is not ready yet: the database rules need an update.' : 'Search could not start. Check your connection and try again.', 5000); }
+    if (finding && finding.fs === fs) { stopSearch(); setStatus('globe', 'Tap FLY to meet someone new'); toast('x', e && e.code === 'permission-denied' ? T('Search is not ready yet: the database rules need an update.') : T('Search could not start. Check your connection and try again.'), 5000); }
     return;
   }
   if (!fs.alive) { if (!fs.pair) leaveQueue(); return; }   // stopped while joining
@@ -2033,8 +2078,8 @@ function countFlight() {
 }
 function flyGate() {   // 5–9 flights without the blue tick: a reminder (at 10 the FLY pill itself becomes VERIFY TO FLY)
   const n = Math.min(flightsN, FLIGHTS_FREE), left = FLIGHTS_FREE - n;
-  $('flsTitle').textContent = left === 1 ? '1 flight left' : left + ' flights left';
-  $('flsText').textContent = 'You have to verify your profile after ' + FLIGHTS_FREE + ' flights to keep finding people. It takes one quick selfie.';
+  $('flsTitle').textContent = left === 1 ? T('1 flight left') : T('{n} flights left', { n: left });
+  $('flsText').textContent = T('You have to verify your profile after {n} flights to keep finding people. It takes one quick selfie.', { n: FLIGHTS_FREE });
   $('flsDots').innerHTML = Array.from({ length: FLIGHTS_FREE }, (_, i) => '<i' + (i < n ? ' class="on"' : '') + '></i>').join('');
   $('flySheet').classList.add('open');
 }
@@ -2044,8 +2089,8 @@ async function flyVerify() {   // VERIFY TO FLY: the tick may have come since th
 }
 function fly() {
   if (S.mode === 'searching' || S.mode === 'flying') return;
-  if (finding || flyWaitT) { stopSearch(); stopFlyWait(); setStatus('globe', 'Tap FLY to meet someone new'); toast('search', 'Search stopped', 1800); return; }
-  if (!SESSION || !FIREBASE_CONFIG) { toast('user', 'Sign in to meet real people.', 3000); return; }
+  if (finding || flyWaitT) { stopSearch(); stopFlyWait(); setStatus('globe', 'Tap FLY to meet someone new'); toast('search', T('Search stopped'), 1800); return; }
+  if (!SESSION || !FIREBASE_CONFIG) { toast('user', T('Sign in to meet real people.'), 3000); return; }
   if (!me || !fb || !myLoc || flightsN === null) { flyWhenReady(); return; }
   if (flyLocked()) { flyVerify(); return; }   // 10 flights without the blue tick: verify first
   if (!me.vf && !me.vr && flightsN >= FLIGHTS_WARN && !flightsOk) { flyGate(); return; }   // 5–9 flights without the blue tick: a reminder
@@ -2086,7 +2131,7 @@ function flyTo(t) {
 }
 function startFlight() {
   S.mode = 'flying'; setStatus('takeoff', 'Rolling for takeoff…');
-  toast('users', 'Found someone! Taking off…');   // who it is stays a surprise until the chat opens
+  toast('users', T('Found someone! Taking off…'));   // who it is stays a surprise until the chat opens
   setTimeout(showPinchHint, 2400);
 }
 $('flyBtn').onclick = () => { if (!finding && !flyWaitT && notifGate()) return; fly(); };
@@ -2108,10 +2153,10 @@ try {
 // ----- reply: swipe a message to the right (owner, 2026-12-15); the answer carries q = {i, t, w} (id, first 80 letters, who wrote it) -----
 let replyTo = null;
 const quoteOf = m => ({ i: m.id, t: (m.snap ? '📷 Photo' : m.text).slice(0, 80), w: m.from });
-const qName = w => w === SESSION.uid ? 'You' : (chatView && chatView.p ? chatView.p.name : '');
+const qName = w => w === SESSION.uid ? T('You') : (chatView && chatView.p ? chatView.p.name : '');
 function setReply(q, keepFocus) {
   replyTo = q || null; const b = $('replyBar'); b.hidden = !replyTo;
-  if (replyTo) { $('rbName').textContent = replyTo.w === SESSION.uid ? 'Replying to yourself' : 'Replying to ' + qName(replyTo.w); $('rbText').textContent = replyTo.t; if (!keepFocus) $('msg').focus(); }
+  if (replyTo) { $('rbName').textContent = replyTo.w === SESSION.uid ? T('Replying to yourself') : T('Replying to {name}', { name: qName(replyTo.w) }); $('rbText').textContent = replyTo.t; if (!keepFocus) $('msg').focus(); }
   if (msgStick) toBottom();
 }
 $('rbX').onclick = () => setReply(null, true);
@@ -2154,7 +2199,7 @@ function bubble(text, who, id, still, before) {   // keeps your place if you scr
 }
 function showUnread() { let n = 0; realChats.forEach(c => { if (c.unread || save.munread.includes('u_' + c.other)) n++; }); const d = $('unread'); d.textContent = n; d.style.display = n ? 'grid' : 'none'; }
 // Add friend button (owner chose idea 1, 2026-12-09): person + plus; a friend = person + check (same color); tapping it then asks "Unfriend …?" (No / Yes)
-function friendBtn(p) { const st = frState(p), fr = st === 'friend'; $('addFriend').innerHTML = icon(fr ? 'ucheck' : 'uplus'); $('addFriend').classList.toggle('pend', st === 'sent'); $('addFriend').title = fr ? 'Friends · tap to unfriend' : st === 'sent' ? 'Friend request sent' : st === 'got' ? 'Accept friend request' : 'Add friend'; }
+function friendBtn(p) { const st = frState(p), fr = st === 'friend'; $('addFriend').innerHTML = icon(fr ? 'ucheck' : 'uplus'); $('addFriend').classList.toggle('pend', st === 'sent'); $('addFriend').title = fr ? T('Friends · tap to unfriend') : st === 'sent' ? T('Friend request sent') : st === 'got' ? T('Accept friend request') : T('Add friend'); }
 const COUNTRY_LIST = 'AF Afghanistan;AX Åland Islands;AL Albania;DZ Algeria;AS American Samoa;AD Andorra;AO Angola;AI Anguilla;AG Antigua and Barbuda;AR Argentina;AM Armenia;AW Aruba;AU Australia;AT Austria;AZ Azerbaijan;BS Bahamas;BH Bahrain;BD Bangladesh;BB Barbados;BY Belarus;BE Belgium;BZ Belize;BJ Benin;BM Bermuda;BT Bhutan;BO Bolivia;BA Bosnia and Herzegovina;BW Botswana;BR Brazil;VG British Virgin Islands;BN Brunei;BG Bulgaria;BF Burkina Faso;BI Burundi;KH Cambodia;CM Cameroon;CA Canada;CV Cape Verde;KY Cayman Islands;CF Central African Republic;TD Chad;CL Chile;CN China;CO Colombia;KM Comoros;CG Republic of the Congo;CD DR Congo;CK Cook Islands;CR Costa Rica;CI Ivory Coast;HR Croatia;CU Cuba;CW Curaçao;CY Cyprus;CZ Czechia;DK Denmark;DJ Djibouti;DM Dominica;DO Dominican Republic;EC Ecuador;EG Egypt;SV El Salvador;GQ Equatorial Guinea;ER Eritrea;EE Estonia;SZ Eswatini;ET Ethiopia;FK Falkland Islands;FO Faroe Islands;FJ Fiji;FI Finland;FR France;GF French Guiana;PF French Polynesia;GA Gabon;GM Gambia;GE Georgia;DE Germany;GH Ghana;GI Gibraltar;GR Greece;GL Greenland;GD Grenada;GP Guadeloupe;GU Guam;GT Guatemala;GG Guernsey;GN Guinea;GW Guinea-Bissau;GY Guyana;HT Haiti;HN Honduras;HK Hong Kong;HU Hungary;IS Iceland;IN India;ID Indonesia;IR Iran;IQ Iraq;IE Ireland;IM Isle of Man;IL Israel;IT Italy;JM Jamaica;JP Japan;JE Jersey;JO Jordan;KZ Kazakhstan;KE Kenya;KI Kiribati;XK Kosovo;KW Kuwait;KG Kyrgyzstan;LA Laos;LV Latvia;LB Lebanon;LS Lesotho;LR Liberia;LY Libya;LI Liechtenstein;LT Lithuania;LU Luxembourg;MO Macau;MG Madagascar;MW Malawi;MY Malaysia;MV Maldives;ML Mali;MT Malta;MH Marshall Islands;MQ Martinique;MR Mauritania;MU Mauritius;YT Mayotte;MX Mexico;FM Micronesia;MD Moldova;MC Monaco;MN Mongolia;ME Montenegro;MS Montserrat;MA Morocco;MZ Mozambique;MM Myanmar;NA Namibia;NR Nauru;NP Nepal;NL Netherlands;NC New Caledonia;NZ New Zealand;NI Nicaragua;NE Niger;NG Nigeria;NU Niue;KP North Korea;MK North Macedonia;MP Northern Mariana Islands;NO Norway;OM Oman;PK Pakistan;PW Palau;PS Palestine;PA Panama;PG Papua New Guinea;PY Paraguay;PE Peru;PH Philippines;PL Poland;PT Portugal;PR Puerto Rico;QA Qatar;RE Réunion;RO Romania;RU Russia;RW Rwanda;BL Saint Barthélemy;SH Saint Helena;KN Saint Kitts and Nevis;LC Saint Lucia;MF Saint Martin;PM Saint Pierre and Miquelon;VC Saint Vincent and the Grenadines;WS Samoa;SM San Marino;ST São Tomé and Príncipe;SA Saudi Arabia;SN Senegal;RS Serbia;SC Seychelles;SL Sierra Leone;SG Singapore;SX Sint Maarten;SK Slovakia;SI Slovenia;SB Solomon Islands;SO Somalia;ZA South Africa;KR South Korea;SS South Sudan;ES Spain;LK Sri Lanka;SD Sudan;SR Suriname;SE Sweden;CH Switzerland;SY Syria;TW Taiwan;TJ Tajikistan;TZ Tanzania;TH Thailand;TL Timor-Leste;TG Togo;TK Tokelau;TO Tonga;TT Trinidad and Tobago;TN Tunisia;TR Turkey;TM Turkmenistan;TC Turks and Caicos Islands;TV Tuvalu;UG Uganda;UA Ukraine;AE United Arab Emirates;GB United Kingdom;US United States;UY Uruguay;UZ Uzbekistan;VU Vanuatu;VA Vatican City;VE Venezuela;VN Vietnam;VI U.S. Virgin Islands;WF Wallis and Futuna;EH Western Sahara;YE Yemen;ZM Zambia;ZW Zimbabwe';
 const ISO = {}, ISO_NAME = {};
 COUNTRY_LIST.split(';').forEach(r => { const i = r.indexOf(' '), c = r.slice(0, i).toLowerCase(), n = r.slice(i + 1); ISO[n] = c; ISO_NAME[c] = n; });
@@ -2181,7 +2226,7 @@ let hdrP = null, hdrLv = -1;
 function chatHeader(p) {
   hdrP = p; const lv = hdrLv = onlineLevel(p); setAv($('pAvatar'), p);
   $('pName').innerHTML = esc(p.name + ', ' + p.age) + (isFounder(p) ? flagImg(p.country) + tickFor(p) : tickFor(p) + flagImg(p.country));
-  $('pLoc').innerHTML = '<i></i>' + ['Offline', 'Active recently', 'Online'][lv]; $('pLoc').classList.toggle('on', lv === 2); $('pLoc').classList.toggle('rec', lv === 1);   // (no green dot on the photo: the status is under the name)
+  $('pLoc').innerHTML = '<i></i>' + [T('Offline'), T('Active recently'), T('Online')][lv]; $('pLoc').classList.toggle('on', lv === 2); $('pLoc').classList.toggle('rec', lv === 1);   // (no green dot on the photo: the status is under the name)
   stripFor(p);
 }
 // the strip under the chat header: their city · their local time · how far away they are (like a travel card)
@@ -2189,8 +2234,8 @@ let stripT = 0, stripP = null, stripZone = '';
 function paintStrip() {
   const p = stripP; if (!p) return;
   const here = myLoc || (me && me.lat != null ? me : null), sep = '<span>·</span>';
-  let h = icon('pin') + '<b>' + esc(p.city + (p.country ? ', ' + p.country : '')) + '</b>';
-  if (stripZone) { try { h += sep + icon('clock') + esc(localTime(stripZone).replace(/^\w+ /, '')); } catch (e) {} }
+  let h = icon('pin') + '<b>' + esc(p.city + (p.country ? ', ' + cName(p.country) : '')) + '</b>';
+  if (stripZone) { try { h += sep + icon('clock') + esc(localTime(stripZone, true)); } catch (e) {} }
   if (here && p.lat != null) h += sep + icon('plane') + esc(distTxt(angDist(ll2v(here.lat, here.lng), ll2v(p.lat, p.lng)) * 6371));
   $('pStrip').innerHTML = h;
 }
@@ -2214,7 +2259,7 @@ $('msg').addEventListener('focus', () => setTimeout(toBottom, 350));
 $('send').onclick = send; $('msg').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); send(); } });
 $('addFriend').onclick = () => { if (!active) return; if (save.friends.includes(active.id)) { chatMenu(active, (active.real && realChats.get(chatIdOf(active.uid))) || null, 'unf'); return; } friendAsk(active); };
 /* ---------- who to meet: age and country filters ---------- */
-const filterSummary = () => { const f = save.filters; return 'Ages ' + f.ageMin + '–' + f.ageMax + ' · ' + (f.mode === 'all' || !f.countries.length ? 'All countries' : f.mode === 'only' ? f.countries.length + (f.countries.length === 1 ? ' country only' : ' countries only') : 'Except ' + f.countries.length + (f.countries.length === 1 ? ' country' : ' countries')); };
+const filterSummary = () => { const f = save.filters; const n = f.countries.length; return T('Ages {a}–{b}', { a: f.ageMin, b: f.ageMax }) + ' · ' + (f.mode === 'all' || !n ? T('All countries') : f.mode === 'only' ? (n === 1 ? T('1 country only') : T('{n} countries only', { n })) : (n === 1 ? T('Except 1 country') : T('Except {n} countries', { n }))); };
 const refreshFilterText = () => { $('filtSum2').textContent = filterSummary(); };
 let fDraft = null;
 function renderFilterModal() {
@@ -2232,9 +2277,9 @@ function ageUI(from) {
 $('fAgeMin').oninput = () => ageUI('min'); $('fAgeMax').oninput = () => ageUI('max');
 function openFilters() {
   fDraft = JSON.parse(JSON.stringify(save.filters)); $('fErr').textContent = '';
-  const names = Object.keys(ISO).sort((a, b) => a.localeCompare(b)); $('fSearch').value = '';
-  $('fList').innerHTML = names.map(n => '<label><input type="checkbox" value="' + esc(n) + '"' + (fDraft.countries.includes(n) ? ' checked' : '') + '>' + flagImg(n).replace(' class="flag"', '').replace('<img ', '<img ') + esc(n) + '</label>').join('');
-  $('fSearch').oninput = () => { const q = $('fSearch').value.trim().toLowerCase(); $('fList').querySelectorAll('label').forEach(l => l.hidden = q && !l.textContent.toLowerCase().includes(q)); };
+  const names = Object.keys(ISO).sort((a, b) => cName(a).localeCompare(cName(b), LOC)); $('fSearch').value = '';
+  $('fList').innerHTML = names.map(n => '<label data-q="' + esc((n + ' ' + cName(n)).toLowerCase()) + '"><input type="checkbox" value="' + esc(n) + '"' + (fDraft.countries.includes(n) ? ' checked' : '') + '>' + flagImg(n).replace(' class="flag"', '').replace('<img ', '<img ') + esc(cName(n)) + '</label>').join('');
+  $('fSearch').oninput = () => { const q = $('fSearch').value.trim().toLowerCase(); $('fList').querySelectorAll('label').forEach(l => l.hidden = q && !l.dataset.q.includes(q)); };
   $('fList').querySelectorAll('input').forEach(i => i.onchange = () => { fDraft.countries = [...$('fList').querySelectorAll('input:checked')].map(x => x.value); });
   renderFilterModal(); $('fmodal').classList.add('open');
 }
@@ -2242,7 +2287,7 @@ document.querySelectorAll('.cmode button').forEach(b => b.onclick = () => { fDra
 $('fReset').onclick = () => { fDraft = JSON.parse(JSON.stringify(DEF_FILTERS)); $('fList').querySelectorAll('input').forEach(i => i.checked = false); $('fErr').textContent = ''; renderFilterModal(); };
 $('fSave').onclick = () => {
   const a = fDraft.ageMin, b = fDraft.ageMax;
-  if (fDraft.mode !== 'all' && !fDraft.countries.length) { $('fErr').textContent = 'Pick at least one country, or choose "All countries".'; return; }
+  if (fDraft.mode !== 'all' && !fDraft.countries.length) { $('fErr').textContent = T('Pick at least one country, or choose "All countries".'); return; }
   fDraft.ageMin = a; fDraft.ageMax = b; save.filters = fDraft; persist(); refreshFilterText(); $('fmodal').classList.remove('open'); restartSearch(); if ($('settingsPanel').classList.contains('open')) renderSettings();   // (a search that is running uses the new choices)
 };
 $('fmodal').addEventListener('click', e => { if (e.target === $('fmodal')) $('fmodal').classList.remove('open'); });
@@ -2253,7 +2298,7 @@ $('btnFilt').onclick = () => filtPanel(!$('dock').classList.contains('fopen'));
 document.addEventListener('pointerdown', e => { if ($('dock').classList.contains('fopen') && !$('dock').contains(e.target) && !$('fmodal').contains(e.target)) filtPanel(false); }, true);
 refreshFilterText();
 function showDock() { filtPanel(false); $('dock').classList.remove('hide'); document.body.classList.add('docked'); }
-$('reportBtn').onclick = () => { if (!active) return; $('rTitle').textContent = 'Report and block ' + active.name; document.querySelectorAll('input[name=rr]').forEach(i => i.checked = false); $('rDo').disabled = true; $('rmodal').classList.add('open'); };
+$('reportBtn').onclick = () => { if (!active) return; $('rTitle').textContent = T('Report and block {name}', { name: active.name }); document.querySelectorAll('input[name=rr]').forEach(i => i.checked = false); $('rDo').disabled = true; $('rmodal').classList.add('open'); };
 document.querySelectorAll('input[name=rr]').forEach(i => i.onchange = () => { $('rDo').disabled = false; });
 $('rCancel').onclick = () => $('rmodal').classList.remove('open');
 $('rDo').onclick = () => {
@@ -2264,7 +2309,7 @@ $('rDo').onclick = () => {
   save.friends = save.friends.filter(id => id !== p.id); persist(); refreshStats();
   $('rmodal').classList.remove('open'); $('sheet').classList.remove('open'); $('msg').blur(); active = null;
   if (S.mode !== 'flying' && S.mode !== 'searching') showDock();
-  toast('flag', p.name + ' was reported and blocked');
+  toast('flag', T('{name} was reported and blocked', { name: p.name }));
 };
 // drag a sheet down by its handle to close it (owner, 2026-12-08): follows the finger, closes past 110 px or on a quick flick, else springs back
 function swipeDown(grip, sheet, close, ok, sink) {   // sink: the sheet sinks into the bar under it (its part below where it started is cut off)
@@ -2293,21 +2338,21 @@ let chatRows = [], chatFilter = 'all';
 function chatWhen(ms) {
   if (!ms) return '';
   const d = new Date(ms), now = new Date(nowMs()), day = 864e5, start = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  if (ms >= start) return d.toLocaleTimeString('en-US', LS.get('flyntro_clock24', false) ? { hour: '2-digit', minute: '2-digit', hour12: false } : { hour: 'numeric', minute: '2-digit' });
-  if (ms >= start - day) return 'Yesterday';
-  if (ms >= start - 6 * day) return d.toLocaleDateString('en-US', { weekday: 'short' });
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  if (ms >= start) return d.toLocaleTimeString(LOC, LS.get('flyntro_clock24', false) ? { hour: '2-digit', minute: '2-digit', hour12: false } : { hour: 'numeric', minute: '2-digit' });
+  if (ms >= start - day) return T('Yesterday');
+  if (ms >= start - 6 * day) return d.toLocaleDateString(LOC, { weekday: 'short' });
+  return d.toLocaleDateString(LOC, { month: 'short', day: 'numeric' });
 }
 async function renderChats() {
   // real chats with messages, or where FLY paired the two people (an ask that did not work out is not a chat); not the deleted or unfriended ones
   const real = [...realChats.values()].filter(c => chatShown(c) && !save.blocked.includes('u_' + c.other)).sort((a, b) => b.t - a.t);
   await Promise.all(real.map(c => loadProfile(c.other, c.d).catch(() => null)));
   const rows = real.map(c => {
-    const p = realById.get(c.other) || profiles.get(c.other) || { id: 'u_' + c.other, uid: c.other, real: true, g: 'm', name: 'Traveler', age: '', city: '', country: '', seen: 0, skin: SKIN[1], hair: HAIR[0] };
+    const p = realById.get(c.other) || profiles.get(c.other) || { id: 'u_' + c.other, uid: c.other, real: true, g: 'm', name: T('Traveler'), age: '', city: '', country: '', seen: 0, skin: SKIN[1], hair: HAIR[0] };
     const gone = chatEnded(c.d), has = c.last && c.mt > hidAt(c.d), mine = has && c.lastFrom === SESSION.uid;
     let n = 0;
     if (c.unread) { const arr = Array.isArray((c.d.r || {})[c.other]) ? c.d.r[c.other] : [], after = Math.max(save.read[c.id] || 0, hidAt(c.d)); n = Math.max(1, arr.filter(x => x && +x.a > after).length); }
-    return { p, c, t: c.t, n, mine, seen: mine && c.seenOther >= c.mt && PREF.receipts(), dl: mine && c.dlOther >= c.mt, gone, text: gone ? p.name + ' left the chat' : frState(p) === 'got' ? 'Sent you a friend request' : has ? c.last : 'Say hi!', online: !gone && isOnline(p) };
+    return { p, c, t: c.t, n, mine, seen: mine && c.seenOther >= c.mt && PREF.receipts(), dl: mine && c.dlOther >= c.mt, gone, text: gone ? T('{name} left the chat', { name: p.name }) : frState(p) === 'got' ? T('Sent you a friend request') : has ? msgText(c.last) : T('Say hi!'), online: !gone && isOnline(p) };
   });
   rows.forEach(r => { r.pin = save.pinned.includes(r.p.id); r.mute = save.muted.includes(r.p.id); r.mu = !r.n && save.munread.includes(r.p.id); });
   rows.sort((a, b) => (b.pin - a.pin) || (b.t - a.t));   // pinned chats first
@@ -2316,13 +2361,13 @@ async function renderChats() {
 function paintChats() {
   const q = ($('chatSearch').value || '').trim().toLowerCase(), list = $('chatList');
   const cnt = chatRows.filter(r => r.n || r.mu).length;
-  $('chatChips').querySelector('[data-f=unread]').textContent = cnt ? 'Unread · ' + cnt : 'Unread';
+  $('chatChips').querySelector('[data-f=unread]').textContent = cnt ? T('Unread') + ' · ' + cnt : T('Unread');
   $('chatChips').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.f === chatFilter));
   const rows = chatRows.filter(r => (chatFilter === 'all' || (chatFilter === 'unread' && (r.n || r.mu)) || (chatFilter === 'friends' && save.friends.includes(r.p.id)) || (chatFilter === 'online' && r.online))
-    && (!q || (r.p.name + ' ' + (r.p.city || '') + ' ' + (r.p.country || '')).toLowerCase().includes(q)));
+    && (!q || (r.p.name + ' ' + (r.p.city || '') + ' ' + (r.p.country || '') + ' ' + cName(r.p.country)).toLowerCase().includes(q)));
   list.innerHTML = '';
   if (!rows.length) {
-    list.innerHTML = '<div class="empty">' + (!chatRows.length ? 'No chats yet. Tap FLY to meet someone.' : q ? 'No one found for “' + esc(q) + '”.' : chatFilter === 'unread' ? 'No new messages.' : chatFilter === 'friends' ? 'No friends yet. Open a chat and tap Add friend.' : 'Nobody is online right now.') + '</div>';
+    list.innerHTML = '<div class="empty">' + (!chatRows.length ? T('No chats yet. Tap FLY to meet someone.') : q ? T('No one found for “{q}”.', { q: esc(q) }) : chatFilter === 'unread' ? T('No new messages.') : chatFilter === 'friends' ? T('No friends yet. Open a chat and tap Add friend.') : T('Nobody is online right now.')) + '</div>';
     $('chats').querySelector('.chint').hidden = true; return;
   }
   $('chats').querySelector('.chint').hidden = false;
@@ -2368,23 +2413,23 @@ function chatMenu(p, c, step, r) {
   const m = $('cmodal'), gone = p.real && chatEnded(c ? c.d : (realChats.get(chatIdOf(p.uid)) || {}).d), row = cmFor.r || {};
   if (!step) {   // the options (owner, 2026-12-08): profile, pin, read/unread, alerts, add friend, report, delete, unfriend
     const fr = save.friends.includes(p.id), o = [];
-    o.push(['user', 'View profile', 'view']);
-    o.push(['tack', row.pin ? 'Unpin' : 'Pin to top', 'pin']);
-    o.push(row.n || row.mu ? ['check', 'Mark as read', 'read'] : ['chat', 'Mark as unread', 'unread']);
-    o.push(save.muted.includes(p.id) ? ['bell', 'Turn on alerts', 'mute'] : ['bellx', 'Mute alerts', 'mute']);
-    if (!fr && !gone) o.push(['plus', 'Add friend', 'friend']);
-    o.push(['flag', 'Report and block', 'report', 'danger']);
-    o.push(['trash', 'Delete chat', 'del', 'danger']);
-    if (fr) o.push(['userx', 'Unfriend', 'unf', 'danger']);
+    o.push(['user', T('View profile'), 'view']);
+    o.push(['tack', row.pin ? T('Unpin') : T('Pin to top'), 'pin']);
+    o.push(row.n || row.mu ? ['check', T('Mark as read'), 'read'] : ['chat', T('Mark as unread'), 'unread']);
+    o.push(save.muted.includes(p.id) ? ['bell', T('Turn on alerts'), 'mute'] : ['bellx', T('Mute alerts'), 'mute']);
+    if (!fr && !gone) o.push(['plus', T('Add friend'), 'friend']);
+    o.push(['flag', T('Report and block'), 'report', 'danger']);
+    o.push(['trash', T('Delete chat'), 'del', 'danger']);
+    if (fr) o.push(['userx', T('Unfriend'), 'unf', 'danger']);
     $('cPick').innerHTML = o.map(([ic, l, a, cl]) => '<button class="copt' + (cl ? ' ' + cl : '') + '" type="button" data-a="' + a + '">' + icon(ic) + '<span>' + l + '</span></button>').join('');
   }
-  $('cTitle').textContent = !step ? p.name : step === 'del' ? 'Leave this chat?' : 'Unfriend ' + p.name + '?';
+  $('cTitle').textContent = !step ? p.name : step === 'del' ? T('Leave this chat?') : T('Unfriend {name}?', { name: p.name });
   $('cPick').hidden = !!step; $('cDo').hidden = !step; $('cConf').hidden = !step; setAv($('cAv'), p);
-  const after = gone ? '' : ' ' + p.name + ' will see that you left the chat and can no longer write to you. FLY won\'t connect you two again for 24 hours.';
-  $('cText').textContent = !step ? (p.city ? p.city + (p.country ? ', ' + p.country : '') : '')
-    : step === 'del' ? 'The chat with ' + p.name + ' will be deleted for you.' + after
-    : p.name + ' will be removed from your friends and you leave the chat.' + after;
-  $('cDo').textContent = 'Yes'; $('cCancel').textContent = step ? 'No' : 'Cancel'; $('cDo').dataset.step = step || '';
+  const after = gone ? '' : ' ' + T('{name} will see that you left the chat and can no longer write to you. FLY won\'t connect you two again for 24 hours.', { name: p.name });
+  $('cText').textContent = !step ? (p.city ? p.city + (p.country ? ', ' + cName(p.country) : '') : '')
+    : step === 'del' ? T('The chat with {name} will be deleted for you.', { name: p.name }) + after
+    : T('{name} will be removed from your friends and you leave the chat.', { name: p.name }) + after;
+  $('cDo').textContent = T('Yes'); $('cCancel').textContent = step ? T('No') : T('Cancel'); $('cDo').dataset.step = step || '';
   m.classList.add('open');
 }
 $('cPick').onclick = e => {
@@ -2393,10 +2438,10 @@ $('cPick').onclick = e => {
   $('cmodal').classList.remove('open'); cmFor = null;
   const flip = (list, on) => { const l = save[list].filter(x => x !== p.id); if (on) l.push(p.id); save[list] = l; persist(); };
   if (a === 'view') return openGallery(p);
-  if (a === 'pin') { const on = !save.pinned.includes(p.id); flip('pinned', on); toast('tack', on ? 'Pinned to the top' : 'Unpinned', 1800); }
+  if (a === 'pin') { const on = !save.pinned.includes(p.id); flip('pinned', on); toast('tack', on ? T('Pinned to the top') : T('Unpinned'), 1800); }
   else if (a === 'read') { flip('munread', false); if (c) { if (c.mt > (save.read[c.id] || 0)) save.read[c.id] = c.mt; c.unread = false; persist(); } showUnread(); }
   else if (a === 'unread') { flip('munread', true); showUnread(); }
-  else if (a === 'mute') { const on = !save.muted.includes(p.id); flip('muted', on); toast(on ? 'bellx' : 'bell', on ? 'No alerts from ' + p.name : 'Alerts from ' + p.name + ' are on', 2200); }
+  else if (a === 'mute') { const on = !save.muted.includes(p.id); flip('muted', on); toast(on ? 'bellx' : 'bell', on ? T('No alerts from {name}', { name: p.name }) : T('Alerts from {name} are on', { name: p.name }), 2200); }
   else if (a === 'friend') friendAsk(p);
   else if (a === 'report') { $('chats').classList.add('under'); openChat(p, false); setTimeout(() => $('reportBtn').click(), 450); return; }
   renderChats();
@@ -2407,7 +2452,7 @@ $('cDo').onclick = async () => {
   const f = cmFor, step = $('cDo').dataset.step; if (!f) return; $('cmodal').classList.remove('open'); cmFor = null;
   const p = f.p, ok = step === 'del' ? await deleteChat(p) : await unfriend(p); if (!ok) return;
   if (active && active.id === p.id) closeChatSheet();
-  toast(step === 'del' ? 'trash' : 'userx', step === 'del' ? 'You left the chat' : p.name + ' was removed from your friends', 2600);
+  toast(step === 'del' ? 'trash' : 'userx', step === 'del' ? T('You left the chat') : T('{name} was removed from your friends', { name: p.name }), 2600);
   if ($('chats').classList.contains('open')) renderChats();
 };
 // Delete chat = leave it: gone for me (h.<me>); the other person keeps it, with "<name> left the chat" at the end, and can no longer write (un)
@@ -2416,7 +2461,7 @@ async function deleteChat(p) {
     const id = chatIdOf(p.uid), c = realChats.get(id), ST = fb.serverTimestamp(), upd = { ['h.' + SESSION.uid]: ST };
     if (!chatEnded(c && c.d)) upd.un = { by: SESSION.uid, at: ST };   // (if they already left, only hide it for me)
     await fb.updateDoc(fb.doc(fb.db, 'chats', id), upd); addUnf(p.uid); return true;
-  } catch (e) { console.warn('leave chat', e); toast('x', 'Could not delete the chat. Check your connection.', 3000); return false; }
+  } catch (e) { console.warn('leave chat', e); toast('x', T('Could not delete the chat. Check your connection.'), 3000); return false; }
 }
 // Friend requests (owner, 2026-12-15): Add friend asks the other person inside the chat, they Accept or Decline.
 // chat document fr = {f: the uid it is about (who asked; for 'un' who unfriended), st: 'ask' | 'ok' | 'no' | 'un', at}
@@ -2431,17 +2476,17 @@ async function friendAsk(p) {
   if (!p) return;
   const st = frState(p);
   if (st === 'friend') return; if (st === 'got') return friendAnswer(p, true);
-  if (st === 'sent') { toast('users', 'Friend request sent. Waiting for ' + p.name + '.', 2600); return; }
-  const id = chatIdOf(p.uid), c = realChats.get(id); if (!c || chatEnded(c.d)) { toast('userx', 'You can add friends only in an open chat.', 2600); return; }
+  if (st === 'sent') { toast('users', T('Friend request sent. Waiting for {name}.', { name: p.name }), 2600); return; }
+  const id = chatIdOf(p.uid), c = realChats.get(id); if (!c || chatEnded(c.d)) { toast('userx', T('You can add friends only in an open chat.'), 2600); return; }
   const a = LS.get(frAskedKey(), {}); a[p.uid] = Date.now(); LS.set(frAskedKey(), a);
-  try { await fb.updateDoc(fb.doc(fb.db, 'chats', id), { fr: { f: SESSION.uid, st: 'ask', at: fb.serverTimestamp() } }); toast('users', 'Friend request sent to ' + p.name, 2400); }
-  catch (e) { console.warn('friend', e); toast('x', 'Could not send the friend request. Check your connection.', 3000); }
+  try { await fb.updateDoc(fb.doc(fb.db, 'chats', id), { fr: { f: SESSION.uid, st: 'ask', at: fb.serverTimestamp() } }); toast('users', T('Friend request sent to {name}', { name: p.name }), 2400); }
+  catch (e) { console.warn('friend', e); toast('x', T('Could not send the friend request. Check your connection.'), 3000); }
   frPaint(p);
 }
 async function friendAnswer(p, yes) {
   try { await fb.updateDoc(fb.doc(fb.db, 'chats', chatIdOf(p.uid)), { fr: { f: p.uid, st: yes ? 'ok' : 'no', at: fb.serverTimestamp() } }); }
-  catch (e) { console.warn('friend', e); toast('x', 'Could not answer. Check your connection.', 3000); return; }
-  if (yes && !save.friends.includes(p.id)) { save.friends.push(p.id); persist(); refreshStats(); toast('users', p.name + ' is now your friend', 2400); }
+  catch (e) { console.warn('friend', e); toast('x', T('Could not answer. Check your connection.'), 3000); return; }
+  if (yes && !save.friends.includes(p.id)) { save.friends.push(p.id); persist(); refreshStats(); toast('users', T('{name} is now your friend', { name: p.name }), 2400); }
   frPaint(p); renderChats();
 }
 // what the other person did: my request was accepted (only if this device sent it), or they unfriended me
@@ -2450,7 +2495,7 @@ function frEvent(id, d, other) {
   const t = tms(f.at), seen = save.frSeen || (save.frSeen = {}), p = realById.get(other) || profiles.get(other);
   if (t && (seen[id] || 0) < t) {
     seen[id] = t; let ch = false; const pid = 'u_' + other;
-    if (f.st === 'ok' && f.f === SESSION.uid && LS.get(frAskedKey(), {})[other] && !save.friends.includes(pid)) { save.friends.push(pid); ch = true; toast('users', (p ? p.name : 'Someone') + ' accepted your friend request', 2800); }
+    if (f.st === 'ok' && f.f === SESSION.uid && LS.get(frAskedKey(), {})[other] && !save.friends.includes(pid)) { save.friends.push(pid); ch = true; toast('users', T('{name} accepted your friend request', { name: p ? p.name : T('Someone') }), 2800); }
     if (f.st === 'un' && f.f === other && save.friends.includes(pid)) { save.friends = save.friends.filter(x => x !== pid); ch = true; }
     persist(); if (ch) refreshStats();
   }
@@ -2467,9 +2512,9 @@ function frPaint(p) {
   if (!cv.frEl || cv.frEl.dataset.st !== st) {
     if (cv.frEl) cv.frEl.remove();
     const el = cv.frEl = document.createElement('div'); el.dataset.st = st;
-    if (st === 'sent') { el.className = 'frq mine'; el.innerHTML = icon('uplus') + '<span>Friend request sent</span>'; }
+    if (st === 'sent') { el.className = 'frq mine'; el.innerHTML = icon('uplus') + '<span>' + T('Friend request sent') + '</span>'; }
     else {
-      el.className = 'frq'; el.innerHTML = '<div class="frt">' + icon('uplus') + '<span><b></b> wants to add you as a friend</span></div><div class="frb"><button type="button" class="no">Decline</button><button type="button" class="yes">Accept</button></div>';
+      el.className = 'frq'; el.innerHTML = '<div class="frt">' + icon('uplus') + '<span>' + T('{name} wants to add you as a friend', { name: '<b></b>' }) + '</span></div><div class="frb"><button type="button" class="no">' + T('Decline') + '</button><button type="button" class="yes">' + T('Accept') + '</button></div>';
       el.querySelector('b').textContent = p.name;
       el.querySelector('.yes').onclick = () => friendAnswer(p, true); el.querySelector('.no').onclick = () => friendAnswer(p, false);
     }
@@ -2549,7 +2594,7 @@ const uv = { yaw: 0, pitch: 0, zoom: 1, tYaw: 0, tPitch: 0, tZoom: 1 };
 if (save.view && isFinite(save.view.zoom)) { uv.zoom = uv.tZoom = clamp(save.view.zoom, 0.35, ZOOM_MAX); }   // the zoom you left last time (only zoom: the view is never rotated)
 let viewSaveT = 0;
 const saveView = () => { clearTimeout(viewSaveT); viewSaveT = setTimeout(() => { save.view = { zoom: uv.tZoom }; persist(); }, 400); };
-function resetView() { uv.tYaw = uv.tPitch = 0; uv.tZoom = 1; save.view = null; persist(); toast('camera', 'Camera reset', 1600); }
+function resetView() { uv.tYaw = uv.tPitch = 0; uv.tZoom = 1; save.view = null; persist(); toast('camera', T('Camera reset'), 1600); }
 const viewOn = () => S.mode === 'flying' || S.mode === 'searching';   // while the jet flies the person can only zoom (pinch / wheel), never rotate; the rest is automatic (owner, 2026-12-03)
 function applyUserView(wp, wl, dt) {
   const k = Math.min(1, dt * 10);
@@ -2569,7 +2614,7 @@ function applyUserView(wp, wl, dt) {
   wp.copy(at(uv.pitch));
 }
 let pinchT = 0;
-function showPinchHint() { setIT($('pinchHint'), 'globe', 'Pinch to zoom in or out'); $('pinchHint').classList.add('show'); clearTimeout(pinchT); pinchT = setTimeout(hidePinchHint, 10000); }
+function showPinchHint() { setIT($('pinchHint'), 'globe', T('Pinch to zoom in or out')); $('pinchHint').classList.add('show'); clearTimeout(pinchT); pinchT = setTimeout(hidePinchHint, 10000); }
 function hidePinchHint() { clearTimeout(pinchT); $('pinchHint').classList.remove('show'); }
 const vp = new Map(); let vp0 = 0, hinted = false;
 const vpDist = () => { const [a, b] = [...vp.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
@@ -2622,7 +2667,7 @@ function updateFlight(dt) {
 function land() {
   hidePinchHint();
   S.mode = 'landed'; S.phase = ''; S.v = 0; const p = S.target; S.last = p;
-  S.country = p.country; setIT($('country'), 'pin', p.city + (p.country ? ', ' + p.country : ''));
+  S.country = p.country; setIT($('country'), 'pin', p.city + (p.country ? ', ' + cName(p.country) : ''));
   if (p.country && !visited.has(p.country)) visited.add(p.country);
   save.countries = [...visited]; save.flights++; persist(); refreshStats();
   startLocalClock(p);   // (no "Landed" chip any more: the chip shows the local time of the city once it is known)
@@ -2714,7 +2759,7 @@ function step(dt) {
     S.cTimer -= dt;
     if (S.cTimer <= 0 && countries.length) {
       S.cTimer = 0.25; const ll = v2ll(S.p), c = countryAt(ll.lat, ll.lng);
-      if (c !== S.country) { S.country = c; c ? setIT($('country'), 'pin', c) : setIT($('country'), 'waves', 'Over the ocean'); if (c && !visited.has(c)) { visited.add(c); save.countries = [...visited]; persist(); refreshStats(); } }
+      if (c !== S.country) { S.country = c; c ? setIT($('country'), 'pin', cName(c)) : setIT($('country'), 'waves', T('Over the ocean')); if (c && !visited.has(c)) { visited.add(c); save.countries = [...visited]; persist(); refreshStats(); } }
     }
   }
   targetLabel(dt);
@@ -2805,7 +2850,7 @@ function cityLabel(city, w) {
   if (!city || w < 0.5) { L.style.display = 'none'; return; }
   proj.copy(city.v).multiplyScalar(1 + CITY_R * 0.5).project(camera);
   if (proj.z > 1) { L.style.display = 'none'; return; }
-  if (L.dataset.id !== city.id) { L.querySelector('b').textContent = city.city; L.querySelector('small').textContent = city.country; L.dataset.id = city.id; }
+  if (L.dataset.id !== city.id) { L.querySelector('b').textContent = city.city; L.querySelector('small').textContent = cName(city.country); L.dataset.id = city.id; }
   L.style.display = 'block'; L.style.opacity = ((w - 0.5) * 2).toFixed(2);
   L.style.left = ((proj.x + 1) / 2 * innerWidth) + 'px'; L.style.top = ((1 - proj.y) / 2 * innerHeight - 40) + 'px';
 }
@@ -2819,7 +2864,7 @@ function targetLabel(dt) {
   if (landA < 0.02 || !t) { L.style.display = 'none'; landBox = null; return; }
   proj.copy(plane.position).project(camera);
   if (proj.z > 1) { L.style.display = 'none'; landBox = null; return; }
-  if (L.dataset.id !== t.id) { L.querySelector('b').textContent = t.city; L.querySelector('small').textContent = t.country || ''; L.dataset.id = t.id; }
+  if (L.dataset.id !== t.id) { L.querySelector('b').textContent = t.city; L.querySelector('small').textContent = cName(t.country); L.dataset.id = t.id; }
   L.style.display = 'block'; L.style.opacity = landA.toFixed(2);
   L.style.left = ((proj.x + 1) / 2 * innerWidth) + 'px'; L.style.top = Math.max(190, (1 - proj.y) / 2 * innerHeight - 64) + 'px';
   const r = L.getBoundingClientRect(); landBox = [r.left - 14, r.top - 10, r.right + 14, r.bottom + 10];
@@ -2919,7 +2964,7 @@ const PREF = {   // settings kept on this device
   km: () => LS.get('flyntro_km', false), cities: () => !LS.get('flyntro_nocities', false), clock24: () => LS.get('flyntro_clock24', false),
 };
 const stFlip = (k, on) => { if (on) LS.del(k); else LS.set(k, true); };
-const distTxt = km => (PREF.km() ? Math.round(km) : Math.round(km * 0.621371)).toLocaleString('en-US') + (PREF.km() ? ' km' : ' mi');
+const distTxt = km => (PREF.km() ? Math.round(km) : Math.round(km * 0.621371)).toLocaleString(LOC) + (PREF.km() ? ' km' : ' mi');
 const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.flyntro.app', CONTACT = 'mendurb@gmail.com';
 /* ----- notifications while Flyntro is closed (Web Push through the photos Worker, /v1/push + /v1/n). On by default: only "Name sent you a message".
    "Show message text" puts the words in the notification only when both people turned it on (the Worker decides). Owner, 2026-12-11. ----- */
@@ -2974,10 +3019,10 @@ function notifState() {
 function notifGate() {
   if (!me || !SESSION || !FIREBASE_CONFIG) return false;
   const st = notifState(); if (st === 'on' || st === 'none' || LS.get('flyntro_nfsnooze', 0) > Date.now()) return false;
-  $('nfText').textContent = st === 'ios' ? 'On iPhone, notifications work once Flyntro is on your Home Screen: tap Share > Add to Home Screen, then open Flyntro from there.'
-    : st === 'blocked' ? 'Notifications are blocked for Flyntro. Tap the lock or ⋮ next to the address > Site settings > Notifications > Allow.'
-    : 'So you know when someone writes to you, even when Flyntro is closed.';
-  $('nfOk').textContent = st === 'ios' || st === 'blocked' ? 'GOT IT' : 'ALLOW NOTIFICATIONS';
+  $('nfText').textContent = st === 'ios' ? T('On iPhone, notifications work once Flyntro is on your Home Screen: tap Share > Add to Home Screen, then open Flyntro from there.')
+    : st === 'blocked' ? T('Notifications are blocked for Flyntro. Tap the lock or ⋮ next to the address > Site settings > Notifications > Allow.')
+    : T('So you know when someone writes to you, even when Flyntro is closed.');
+  $('nfOk').textContent = st === 'ios' || st === 'blocked' ? T('GOT IT') : T('ALLOW NOTIFICATIONS');
   $('nfSheet').dataset.st = st; $('nfSheet').classList.add('open'); return true;
 }
 const nfClose = () => $('nfSheet').classList.remove('open');
@@ -3019,13 +3064,28 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('mess
 { const q = new URLSearchParams(location.search).get('chat'); if (q) { openFromPush(q); history.replaceState(null, '', location.pathname); } }
 // "Show message text" turned on: a small sheet explains that it only works when the other person turned it on too
 function openPvSheet() { $('pvSheet').classList.add('open'); }
+// Settings > Display > Language (owner, 2026-12-16): the choice is kept on this device; the page starts again in that language
+const langPicked = () => { try { return localStorage.getItem('flyntro_lang') || ''; } catch (e) { return ''; } };   // '' = the phone's language
+function openLang() {
+  const cur = langPicked(), row = (c, n, sub) => '<button type="button" data-l="' + c + '"' + (c === cur ? ' class="on"' : '') + '><span>' + esc(n) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>' + (c === cur ? icon('check') : '') + '</button>';
+  const phone = String(navigator.language || 'en').slice(0, 2).toLowerCase(), pn = LANG_NAMES.find(x => x[0] === phone);
+  $('lgList').innerHTML = row('', T('Same as phone'), pn ? pn[1] : 'English') + LANG_NAMES.map(([c, n]) => row(c, n, c !== LANG && lName(c) && lName(c).toLowerCase() !== n.toLowerCase() ? lName(c) : '')).join('');
+  $('lgSheet').classList.add('open');
+}
+$('lgList').addEventListener('click', e => {
+  const b = e.target.closest('[data-l]'); if (!b) return; const l = b.dataset.l; $('lgSheet').classList.remove('open'); if (l === langPicked()) return;
+  try { if (l) localStorage.setItem('flyntro_lang', l); else localStorage.removeItem('flyntro_lang'); } catch (x) {}
+  setTimeout(() => location.reload(), 250);
+});
+swipeDown(document.querySelector('#lgSheet .sh'), document.querySelector('#lgSheet .sh'), () => $('lgSheet').classList.remove('open'));
+$('lgSheet').addEventListener('click', e => { if (e.target === $('lgSheet')) $('lgSheet').classList.remove('open'); });
 function stSet(what, on) {
   if (what === 'online') { stFlip('flyntro_hideonline', on); if (on) { LS.del('flyntro_seen_' + SESSION.uid); presence(); } }
   else if (what === 'receipts') stFlip('flyntro_noreceipts', on);
   else if (what === 'alerts') stFlip('flyntro_noalerts', on);
   else if (what === 'push') {
-    if (on && pushPerm() === 'denied') { toast('bell', 'Notifications are blocked for Flyntro in your browser settings. Allow them there first.', 4600); return; }
-    if (on && pushPerm() === 'unsupported') { toast('bell', 'This browser cannot show notifications. Get the Flyntro app from Google Play.', 4200); return; }
+    if (on && pushPerm() === 'denied') { toast('bell', T('Notifications are blocked for Flyntro in your browser settings. Allow them there first.'), 4600); return; }
+    if (on && pushPerm() === 'unsupported') { toast('bell', T('This browser cannot show notifications. Get the Flyntro app from Google Play.'), 4200); return; }
     stFlip('flyntro_nopush', on); LS.set('flyntro_pushasked', true);
     if (on && pushPerm() === 'default') pushAskNow(); else pushSync(on);
   }
@@ -3045,27 +3105,27 @@ function renderSettings() {
   const f = save.filters || {};
   const prov = fb && fb.auth && fb.auth.currentUser ? (fb.auth.currentUser.providerData || []).map(x => x.providerId) : [];
   const pwd = !FIREBASE_CONFIG || prov.includes('password');
-  const countries = f.mode === 'only' ? 'Only ' + (f.countries || []).length : f.mode === 'except' ? 'All but ' + (f.countries || []).length : 'All';
+  const countries = f.mode === 'only' ? T('Only {n}', { n: (f.countries || []).length }) : f.mode === 'except' ? T('All but {n}', { n: (f.countries || []).length }) : T('All');
   const nBlocked = save.blocked.length, d0 = me || {};
   let h = '<button class="stp" type="button" data-act="viewme" title="See your profile as others see it"><div class="in"><div class="av" id="stAv"></div><div style="flex:1;min-width:0"><div class="nm"><span></span></div><div class="sub"></div><div class="bio" hidden></div></div><span class="ed" data-act="profile" title="Edit profile">' + icon('pen') + '</span></div></button>';
-  if (isAdminMe()) h += group('Administrator', [row('shield', 'Admin panel', nav(), 'admin', 'Reports, warnings, closed accounts')]);
-  h += group('Account', [row('vcheck', 'Verified profile', d0.vf ? '<span class="v">' + vTick() + '</span>' : nav(), 'verify', d0.vf ? 'You have the blue tick' : d0.vr ? 'In review: you changed your photos' : 'Get the blue tick with one quick selfie'), row('mail', 'Email', '<span class="v">' + esc(SESSION.email || '') + '</span>'),
-    pwd ? row('key', 'Change password', nav(), 'pw', 'We email you a link to set a new one') : row('google', 'Signed in with Google', ''),
-    row('out', 'Log out', nav(), 'logout')]);
-  h += group('Meeting people', [row('users', 'Interested in', seg('pref', [['f', 'Women'], ['m', 'Men'], ['all', 'All']], save.pref || 'all')),
-    row('sliders', 'Age range', nav((f.ageMin || 18) + '–' + (f.ageMax || 99)), 'filters'), row('globe', 'Countries', nav(countries), 'filters')]);
-  h += group('Privacy', [row('eye', 'Online status', sw('online', PREF.online())), row('ticks', 'Read receipts', sw('receipts', PREF.receipts())),
-    row('ban', 'Blocked people', nav(nBlocked || 'None'), 'blocked')], 'If you turn these off, you also won\'t see them for other people.');
+  if (isAdminMe()) h += group(T('Administrator'), [row('shield', T('Admin panel'), nav(), 'admin', T('Reports, warnings, closed accounts'))]);
+  h += group(T('Account'), [row('vcheck', T('Verified profile'), d0.vf ? '<span class="v">' + vTick() + '</span>' : nav(), 'verify', d0.vf ? T('You have the blue tick') : d0.vr ? T('In review: you changed your photos') : T('Get the blue tick with one quick selfie')), row('mail', T('Email'), '<span class="v">' + esc(SESSION.email || '') + '</span>'),
+    pwd ? row('key', T('Change password'), nav(), 'pw', T('We email you a link to set a new one')) : row('google', T('Signed in with Google'), ''),
+    row('out', T('Log out'), nav(), 'logout')]);
+  h += group(T('Meeting people'), [row('users', T('Interested in'), seg('pref', [['f', T('Women')], ['m', T('Men')], ['all', T('All')]], save.pref || 'all')),
+    row('sliders', T('Age range'), nav((f.ageMin || 18) + '–' + (f.ageMax || 99)), 'filters'), row('globe', T('Countries'), nav(countries), 'filters')]);
+  h += group(T('Privacy'), [row('eye', T('Online status'), sw('online', PREF.online())), row('ticks', T('Read receipts'), sw('receipts', PREF.receipts())),
+    row('ban', T('Blocked people'), nav(nBlocked || T('None')), 'blocked')], T('If you turn these off, you also won\'t see them for other people.'));
   const pp = pushPerm(), pOn = PREF.push() && pp !== 'denied' && pp !== 'unsupported';
-  h += group('Notifications', [row('bell', 'Notifications', sw('push', pOn), '', pp === 'denied' ? 'Blocked in your browser settings' : pp === 'unsupported' ? 'Not available in this browser' : 'Even when Flyntro is closed'),
-    row('eye', 'Show message text', sw('pushtext', PREF.pushText()), '', 'Only when you both turn it on'),
-    row('chat', 'In-app alerts', sw('alerts', PREF.alerts()), '', 'While Flyntro is open'), row('vib', 'Vibrate', sw('vibrate', PREF.vibrate()))],
-    PREF.pushText() ? 'Message text is shown only between two people who both turned it on. Otherwise: “Name sent you a message”.' : 'Notifications only say who wrote to you, never what they wrote.');
-  h += group('Display', [row('clock', 'Clock', seg('clock', [['12', '12h'], ['24', '24h']], PREF.clock24() ? '24' : '12')), row('ruler', 'Distance', seg('km', [['mi', 'mi'], ['km', 'km']], PREF.km() ? 'km' : 'mi')),
-    row('map', 'City names on the map', sw('cities', PREF.cities())), row('text', 'Text size', seg('text', [['n', 'Normal'], ['s', 'Small']], LS.get('flyntro_small', false) ? 's' : 'n'))]);
-  h += group('Help and info', (installEvt ? [row('plane', 'Install the Flyntro app', nav(), 'install')] : []).concat([row('help', 'Help and contact', nav(), 'help'), row('flag', 'Community rules', nav(), 'rules'), row('star', 'Rate Flyntro on Google Play', nav(), 'rate'),
-    row('share', 'Invite friends', nav(), 'share'), row('bug', 'Report a problem or send feedback', nav(), 'feedback'), row('doc', 'Terms of Service', nav(), 'terms'), row('shield', 'Privacy Policy', nav(), 'privacy')]));
-  h += '<div class="stg">' + row('trash', 'Delete account', '', 'delete', '', 'danger') + '</div><div class="stmade">Made with <svg viewBox="0 0 24 24" fill="currentColor" aria-label="heart" role="img"><path d="M12 21s-7.5-4.6-9.6-9.4C.9 8 3.1 4 6.9 4c2.2 0 3.9 1.2 5.1 3 1.2-1.8 2.9-3 5.1-3 3.8 0 6 4 4.5 7.6C19.5 16.4 12 21 12 21z"/></svg> in Kosovo</div><div class="stver">Flyntro web · ' + esc(String(window.APP_VERSION || '')) + '</div>';
+  h += group(T('Notifications'), [row('bell', T('Notifications'), sw('push', pOn), '', pp === 'denied' ? T('Blocked in your browser settings') : pp === 'unsupported' ? T('Not available in this browser') : T('Even when Flyntro is closed')),
+    row('eye', T('Show message text'), sw('pushtext', PREF.pushText()), '', T('Only when you both turn it on')),
+    row('chat', T('In-app alerts'), sw('alerts', PREF.alerts()), '', T('While Flyntro is open')), row('vib', T('Vibrate'), sw('vibrate', PREF.vibrate()))],
+    PREF.pushText() ? T('Message text is shown only between two people who both turned it on. Otherwise: “Name sent you a message”.') : T('Notifications only say who wrote to you, never what they wrote.'));
+  h += group(T('Display'), [row('clock', T('Clock'), seg('clock', [['12', '12h'], ['24', '24h']], PREF.clock24() ? '24' : '12')), row('ruler', T('Distance'), seg('km', [['mi', 'mi'], ['km', 'km']], PREF.km() ? 'km' : 'mi')),
+    row('globe', T('Language'), nav((LANG_NAMES.find(x => x[0] === LANG) || LANG_NAMES[0])[1]), 'lang'), row('map', T('City names on the map'), sw('cities', PREF.cities())), row('text', T('Text size'), seg('text', [['n', T('Normal')], ['s', T('Small')]], LS.get('flyntro_small', false) ? 's' : 'n'))]);
+  h += group(T('Help and info'), (installEvt ? [row('plane', T('Install the Flyntro app'), nav(), 'install')] : []).concat([row('help', T('Help and contact'), nav(), 'help'), row('flag', T('Community rules'), nav(), 'rules'), row('star', T('Rate Flyntro on Google Play'), nav(), 'rate'),
+    row('share', T('Invite friends'), nav(), 'share'), row('bug', T('Report a problem or send feedback'), nav(), 'feedback'), row('doc', T('Terms of Service'), nav(), 'terms'), row('shield', T('Privacy Policy'), nav(), 'privacy')]));
+  h += '<div class="stg">' + row('trash', T('Delete account'), '', 'delete', '', 'danger') + '</div><div class="stmade">' + T('Made with {heart} in Kosovo', { heart: '<svg viewBox="0 0 24 24" fill="currentColor" aria-label="heart" role="img"><path d="M12 21s-7.5-4.6-9.6-9.4C.9 8 3.1 4 6.9 4c2.2 0 3.9 1.2 5.1 3 1.2-1.8 2.9-3 5.1-3 3.8 0 6 4 4.5 7.6C19.5 16.4 12 21 12 21z"/></svg>' }) + '</div><div class="stver">Flyntro web · ' + esc(String(window.APP_VERSION || '')) + '</div>';
   B.innerHTML = h;
   const d = me || {}, p = me ? toPerson(SESSION.uid, me) : { id: 'u_' + SESSION.uid, uid: SESSION.uid, real: true, g: 'm', name: SESSION.name, city: '', country: '', skin: SKIN[1], hair: HAIR[0], pics: [0, 0, 0, 0] };
   setAv($('stAv'), p);
@@ -3074,7 +3134,7 @@ function renderSettings() {
   if (!isFounder(mp)) B.querySelector('.nm').insertAdjacentHTML('beforeend', tickFor(mp));
   if (p.country && ISO[p.country]) B.querySelector('.nm').insertAdjacentHTML('beforeend', flagImg(p.country));
   if (isFounder(mp)) B.querySelector('.nm').insertAdjacentHTML('beforeend', tickFor(mp));
-  B.querySelector('.sub').textContent = d.city ? d.city + (d.country ? ', ' + d.country : '') : 'Your profile';
+  B.querySelector('.sub').textContent = d.city ? d.city + (d.country ? ', ' + cName(d.country) : '') : T('Your profile');
   if (d.bio) { const b = B.querySelector('.bio'); b.hidden = false; b.textContent = '“' + d.bio + '”'; }
 }
 $('stBody').addEventListener('click', async e => {
@@ -3091,20 +3151,21 @@ $('stBody').addEventListener('click', async e => {
   if (!act) return;
   const a = act.dataset.act;
   if (a === 'profile') { if (window.openProfile) window.openProfile(false); }   // the pencil: edit my profile
-  else if (a === 'viewme') { if (!me || !me.name) { toast('user', 'Save your profile first', 2400); return; } openGallery(toPerson(SESSION.uid, me)); }   // the rest of the card: my profile as others see it (owner, 2026-12-09)
-  else if (a === 'pw') { try { await Auth.reset(SESSION.email); toast('mail', 'We sent a link to ' + SESSION.email + ' to set a new password.', 4200); } catch (x) { toast('x', 'Could not send the email. Try again later.', 3200); } }
+  else if (a === 'viewme') { if (!me || !me.name) { toast('user', T('Save your profile first'), 2400); return; } openGallery(toPerson(SESSION.uid, me)); }   // the rest of the card: my profile as others see it (owner, 2026-12-09)
+  else if (a === 'pw') { try { await Auth.reset(SESSION.email); toast('mail', T('We sent a link to {email} to set a new password.', { email: SESSION.email }), 4200); } catch (x) { toast('x', T('Could not send the email. Try again later.'), 3200); } }
   else if (a === 'logout') { await Auth.logout(); location.reload(); }
   else if (a === 'admin') openAdmin();
   else if (a === 'verify') openVerify();
   else if (a === 'filters') openFilters();
   else if (a === 'blocked') openBlocked();
   else if (a === 'help') location.href = 'mailto:' + CONTACT + '?subject=' + encodeURIComponent('Flyntro help');
+  else if (a === 'lang') openLang();
   else if (a === 'rules') window.open('terms#rules', '_blank', 'noopener');
   else if (a === 'rate') window.open(PLAY_URL, '_blank', 'noopener');
   else if (a === 'feedback') openFeedback();
   else if (a === 'share') {
-    const data = { title: 'Flyntro', text: 'Fly around the globe and meet people from other countries on Flyntro.', url: 'https://flyntro.com' };
-    try { if (navigator.share) await navigator.share(data); else { await navigator.clipboard.writeText(data.url); toast('share', 'Link copied: flyntro.com', 2600); } } catch (x) {}
+    const data = { title: 'Flyntro', text: T('Fly around the globe and meet people from other countries on Flyntro.'), url: 'https://flyntro.com' };
+    try { if (navigator.share) await navigator.share(data); else { await navigator.clipboard.writeText(data.url); toast('share', T('Link copied: flyntro.com'), 2600); } } catch (x) {}
   }
   else if (a === 'terms') window.open('terms', '_blank', 'noopener');
   else if (a === 'privacy') window.open('privacy', '_blank', 'noopener');
@@ -3112,16 +3173,16 @@ $('stBody').addEventListener('click', async e => {
   else if (a === 'install') { $('aInstall').click(); setTimeout(renderSettings, 1500); }
 });
 async function openBlocked() {
-  const L = $('bList'); L.innerHTML = save.blocked.length ? '' : '<div class="empty" style="text-align:center;color:var(--muted);padding:14px">You have not blocked anyone.</div>';
+  const L = $('bList'); L.innerHTML = save.blocked.length ? '' : '<div class="empty" style="text-align:center;color:var(--muted);padding:14px">' + T('You have not blocked anyone.') + '</div>';
   $('bmodal').classList.add('open');
   for (const id of save.blocked.slice()) {
     let p = null;
-    if (id.startsWith('u_')) { const uid = id.slice(2); try { await loadProfile(uid); } catch (e) {} p = realById.get(uid) || profiles.get(uid) || { id, uid, real: true, g: 'm', name: 'Someone', city: '', country: '', skin: SKIN[1], hair: HAIR[0] }; }
+    if (id.startsWith('u_')) { const uid = id.slice(2); try { await loadProfile(uid); } catch (e) {} p = realById.get(uid) || profiles.get(uid) || { id, uid, real: true, g: 'm', name: T('Someone'), city: '', country: '', skin: SKIN[1], hair: HAIR[0] }; }
     if (!p) continue;
     const b = document.createElement('div'); b.className = 'item';
-    b.innerHTML = '<div class="av"></div><div style="min-width:0;flex:1"><strong></strong><small></small></div><button class="bun" type="button">Unblock</button>';
-    setAv(b.querySelector('.av'), p); b.querySelector('strong').textContent = p.name; b.querySelector('small').textContent = p.city ? p.city + (p.country ? ', ' + p.country : '') : '';
-    b.querySelector('.bun').onclick = () => { save.blocked = save.blocked.filter(x => x !== id); persist(); b.remove(); toast('check', p.name + ' was unblocked', 2400); if (!save.blocked.length) L.innerHTML = '<div class="empty" style="text-align:center;color:var(--muted);padding:14px">You have not blocked anyone.</div>'; renderSettings(); };
+    b.innerHTML = '<div class="av"></div><div style="min-width:0;flex:1"><strong></strong><small></small></div><button class="bun" type="button">' + T('Unblock') + '</button>';
+    setAv(b.querySelector('.av'), p); b.querySelector('strong').textContent = p.name; b.querySelector('small').textContent = p.city ? p.city + (p.country ? ', ' + cName(p.country) : '') : '';
+    b.querySelector('.bun').onclick = () => { save.blocked = save.blocked.filter(x => x !== id); persist(); b.remove(); toast('check', T('{name} was unblocked', { name: p.name }), 2400); if (!save.blocked.length) L.innerHTML = '<div class="empty" style="text-align:center;color:var(--muted);padding:14px">' + T('You have not blocked anyone.') + '</div>'; renderSettings(); };
     L.appendChild(b);
   }
 }
@@ -3141,7 +3202,7 @@ $('bmodal').addEventListener('click', e => { if (e.target === $('bmodal')) $('bm
 // open the globe only when everything is in place: land texture, borders, the exact time (so day and night are right) and two drawn frames
 const clockWait = Promise.race([clockReady.catch(() => {}), new Promise(res => setTimeout(res, 2000))]);
 const locWait = Promise.race([Promise.resolve().then(() => locEarly).catch(() => {}), new Promise(res => setTimeout(res, 6000))]);   // (locEarly is defined further down, so it is read a moment later)
-clockWait.then(() => { if (SESSION && FIREBASE_CONFIG && !myLoc && !entered) $('loadmsg').textContent = 'Finding your location…'; });   // the loading screen says what it waits for
+clockWait.then(() => { if (SESSION && FIREBASE_CONFIG && !myLoc && !entered) $('loadmsg').textContent = T('Finding your location…'); });   // the loading screen says what it waits for
 Promise.all([borderPromise.catch(() => {}), clockWait, locWait]).then(() => new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res)))).then(enterApp);
 setTimeout(enterApp, 9000);
 
@@ -3193,7 +3254,7 @@ async function prefsPush(f, uid) {
 async function realtimeInit() {
   if (!SESSION || !FIREBASE_CONFIG) return;
   let f;
-  try { f = await fbInit(); } catch (e) { console.warn('firebase', e); fbFails++; return rtRetry('Online features could not load. Check your connection.'); }
+  try { f = await fbInit(); } catch (e) { console.warn('firebase', e); fbFails++; return rtRetry(T('Online features could not load. Check your connection.')); }
   const user = await new Promise(res => { const un = f.onAuthStateChanged(f.auth, u => { un(); res(u); }); });
   if (!user || user.uid !== SESSION.uid) { await Auth.logout(); location.reload(); return; }   // old device-only account or expired sign-in
   prefsPull(f, user.uid);   // my settings and filters from my account (any device)
@@ -3205,7 +3266,7 @@ async function realtimeInit() {
   if (await claimDevice(f) === 'taken') { await devOwner(f); await dropNewAccount(f, user); graceDone(); $('devGate').hidden = false; return; }   // one account per device
   let snap;
   try { snap = await f.getDoc(f.doc(f.db, 'users', user.uid)); }
-  catch (e) { console.warn('profile read', e); return rtRetry('Your profile could not load. Check your connection.'); }   // (never show "create your profile" because of a network error)
+  catch (e) { console.warn('profile read', e); return rtRetry(T('Your profile could not load. Check your connection.')); }   // (never show "create your profile" because of a network error)
   rtTry = 0;
   loadFlights(f);
   if (snap.exists()) { setMe(snap.data()); startRealtime(); syncLocation(); }   // (syncLocation waits for the location, then keeps the profile city right)
@@ -3252,12 +3313,14 @@ async function devOwner(f) {
     const d = await f.getDoc(f.doc(f.db, 'devices', devId())); if (!d.exists()) return;
     const dv = d.data() || {}, now = nowMs(), pz = dv.pause && dv.pause.toMillis ? dv.pause.toMillis() : 0;
     const closed = !!dv.banned, paused = !closed && pz > now;
-    let lbl = 'LOG IN WITH ANOTHER ACCOUNT', red = '';
-    if (closed) { lbl = 'ACCOUNT CLOSED'; red = 'The account on this phone was closed for breaking the community rules, so this phone can no longer be used for Flyntro.'; }
+    let lbl = T('LOG IN WITH ANOTHER ACCOUNT'), red = '';
+    if (closed) { lbl = T('ACCOUNT CLOSED'); red = T('The account on this phone was closed for breaking the community rules, so this phone can no longer be used for Flyntro.'); }
     else if (paused) {
-      const h = Math.ceil((pz - now) / 36e5), left = h < 24 ? h + (h === 1 ? ' HOUR' : ' HOURS') : Math.ceil(h / 24) + (Math.ceil(h / 24) === 1 ? ' DAY' : ' DAYS');
-      lbl = 'SUSPENDED · ' + left + ' LEFT';
-      red = 'The account on this phone is suspended for breaking the community rules (' + left.toLowerCase() + ' left). A new account cannot be made on this phone.';
+      const h = Math.ceil((pz - now) / 36e5), dd = Math.ceil(h / 24);
+      const left = h < 24 ? (h === 1 ? T('1 HOUR') : T('{n} HOURS', { n: h })) : (dd === 1 ? T('1 DAY') : T('{n} DAYS', { n: dd }));
+      const lft = h < 24 ? (h === 1 ? T('1 hour') : T('{n} hours', { n: h })) : (dd === 1 ? T('1 day') : T('{n} days', { n: dd }));
+      lbl = T('SUSPENDED · {t} LEFT', { t: left });
+      red = T('The account on this phone is suspended for breaking the community rules ({t} left). A new account cannot be made on this phone.', { t: lft });
     }
     $('devBan').textContent = red; $('devBan').hidden = !red; $('devOut').classList.toggle('ban', !!red);
     let av = '', who = '';
@@ -3266,7 +3329,7 @@ async function devOwner(f) {
       const ud = u && u.exists() ? u.data() || {} : {}, nm = String(ud.name || '').trim().split(/\s+/)[0].slice(0, 20);
       who = nm;
       if (nm) {
-        if (!red) lbl = 'LOG IN AS ' + nm.toUpperCase();
+        if (!red) lbl = T('LOG IN AS {name}', { name: nm.toUpperCase() });
         const mp = mainPic({ uid: dv.uid, pics: ud.pics }), url = mp ? await picURL(dv.uid, mp.slot, mp.ver) : null;
         av = url ? `<img class="devav" alt="" src="${url}">` : `<span class="devav">${esc(nm[0].toUpperCase())}</span>`;
       }
@@ -3301,12 +3364,12 @@ async function requireVerified(f) {
   if (end && nowMs() < end - 5000) { graceOpen(f, end, true); return; }   // inside the first hour: the app works, the sheet says how long
   await mailLock(f);
 }
-function graceLeftTxt() { const m = Math.max(1, Math.ceil((graceEndAt - nowMs()) / 60000)); return m >= 60 ? '1 hour' : m + (m === 1 ? ' minute' : ' minutes'); }
+function graceLeftTxt() { const m = Math.max(1, Math.ceil((graceEndAt - nowMs()) / 60000)); return m >= 60 ? T('1 hour') : m === 1 ? T('1 minute') : T('{n} minutes', { n: m }); }
 function graceOpen(f, end, wait) {
   graceEndAt = end;
-  $('gMail').textContent = f.auth.currentUser.email || 'your email'; $('gLeft').textContent = graceLeftTxt(); $('gMsg').textContent = '';
+  $('gMail').textContent = f.auth.currentUser.email || T('your email'); $('gLeft').textContent = graceLeftTxt(); $('gMsg').textContent = '';
   const b = $('gOk'); let n = wait ? 10 : 0;
-  const paint = () => { b.disabled = n > 0; b.textContent = n > 0 ? 'GOT IT (' + n + ')' : 'GOT IT'; };
+  const paint = () => { b.disabled = n > 0; b.textContent = n > 0 ? T('GOT IT') + ' (' + n + ')' : T('GOT IT'); };
   paint(); clearInterval(graceTick);
   graceTick = setInterval(() => { if (n > 0) n--; paint(); $('gLeft').textContent = graceLeftTxt(); if (n <= 0 && !$('graceSheet').classList.contains('open')) clearInterval(graceTick); }, 1000);   // (the user reads it first: the button opens after 10 seconds)
   $('graceSheet').classList.add('open');
@@ -3314,7 +3377,7 @@ function graceOpen(f, end, wait) {
   const check = async () => {   // confirmed meanwhile? (checked when the app comes back and every 30 s)
     try { await f.auth.currentUser.reload(); } catch (e) {}
     const cu = f.auth.currentUser;
-    if (cu && cu.emailVerified) { try { await cu.getIdToken(true); } catch (e) {} graceDone(); toast('check', 'Email confirmed. Thank you!', 2600); return true; }
+    if (cu && cu.emailVerified) { try { await cu.getIdToken(true); } catch (e) {} graceDone(); toast('check', T('Email confirmed. Thank you!'), 2600); return true; }
     return false;
   };
   graceCheck = check;
@@ -3329,22 +3392,22 @@ function graceOpen(f, end, wait) {
 let graceCheck = null;
 function graceDone() { clearTimeout(graceT); graceT = null; graceCheck = null; clearInterval(graceTick); $('graceSheet').classList.remove('open'); }
 $('gOk').onclick = () => { if (!$('gOk').disabled) $('graceSheet').classList.remove('open'); };
-$('gResend').onclick = async e => { e.preventDefault(); try { await fb.sendEmailVerification(fb.auth.currentUser); $('gMsg').style.color = ''; $('gMsg').textContent = 'Email sent again. Check your inbox and spam folder.'; } catch (er) { $('gMsg').style.color = '#ffb3b3'; $('gMsg').textContent = authErr(er); } };
+$('gResend').onclick = async e => { e.preventDefault(); try { await fb.sendEmailVerification(fb.auth.currentUser); $('gMsg').style.color = ''; $('gMsg').textContent = T('Email sent again. Check your inbox and spam folder.'); } catch (er) { $('gMsg').style.color = '#ffb3b3'; $('gMsg').textContent = authErr(er); } };
 document.addEventListener('visibilitychange', () => { if (!document.hidden && graceCheck) graceCheck(); });
 async function mailLock(f) {
   const u = f.auth.currentUser; if (!u || u.emailVerified) return;
-  $('mailTo').textContent = u.email || 'your email'; $('mailMsg').textContent = ''; $('mailGate').hidden = false;
+  $('mailTo').textContent = u.email || T('your email'); $('mailMsg').textContent = ''; $('mailGate').hidden = false;
   mailT = setInterval(() => { if (!document.hidden && mailPoke) mailPoke(false); }, 6000);   // notices the click on the link by itself
   for (;;) {
     const manual = await new Promise(res => { mailPoke = res; });
     try { await f.auth.currentUser.reload(); } catch (e) {}
     const cu = f.auth.currentUser;
     if (cu && cu.emailVerified) { try { await cu.getIdToken(true); } catch (e) {} clearInterval(mailT); mailPoke = null; $('mailGate').hidden = true; return; }
-    if (manual) $('mailMsg').style.color = '', $('mailMsg').textContent = 'Not verified yet. Open the link in the email from Flyntro (check spam too), then tap the button again.';
+    if (manual) $('mailMsg').style.color = '', $('mailMsg').textContent = T('Not verified yet. Open the link in the email from Flyntro (check spam too), then tap the button again.');
   }
 }
 $('mailBtn').onclick = () => mailPoke && mailPoke(true);
-$('mailResend').onclick = async e => { e.preventDefault(); try { await fb.sendEmailVerification(fb.auth.currentUser); $('mailMsg').style.color = '#9fe6b0'; $('mailMsg').textContent = 'Email sent again. Check your inbox and spam folder.'; } catch (er) { $('mailMsg').style.color = ''; $('mailMsg').textContent = authErr(er); } };
+$('mailResend').onclick = async e => { e.preventDefault(); try { await fb.sendEmailVerification(fb.auth.currentUser); $('mailMsg').style.color = '#9fe6b0'; $('mailMsg').textContent = T('Email sent again. Check your inbox and spam folder.'); } catch (er) { $('mailMsg').style.color = ''; $('mailMsg').textContent = authErr(er); } };
 $('mailOut').onclick = async e => { e.preventDefault(); await Auth.logout(); location.reload(); };
 document.addEventListener('visibilitychange', () => { if (!document.hidden && mailPoke) mailPoke(false); });
 let rtGo = null;   // the waiting retry (FLY starts it at once)
@@ -3374,7 +3437,7 @@ function setMe(d) {
   if (!finding && !flyWaitT) resetFlyBtn();   // (VERIFY TO FLY after 10 flights without the tick)
   if (!pushStarted) { pushStarted = true; pushMutedSync(); pushSync(false); }   // (this browser's notifications, once per start)
   // the jet starts in my city (only before the first flight)
-  placeAt(me.lat, me.lng, me.city + (me.country ? ', ' + me.country : ''));
+  placeAt(me.lat, me.lng, me.city + (me.country ? ', ' + cName(me.country) : ''));
 }
 function toPerson(uid, d) {
   return { id: 'u_' + uid, uid, real: true, g: d.gender, name: d.name, age: d.age, city: d.city || '', country: canon(d.country || ''),
@@ -3383,11 +3446,11 @@ function toPerson(uid, d) {
 }
 // more about me: the keys are the same in the Android app (data/About.kt); never rename one (they are stored in users/{uid})
 const LANGS = 'sq Albanian|Shqip|al;en English||gb;de German|Deutsch|de;it Italian|Italiano|it;fr French|Français|fr;es Spanish|Español|es;pt Portuguese|Português|pt;tr Turkish|Türkçe|tr;ar Arabic|العربية|sa;ru Russian|Русский|ru;uk Ukrainian|Українська|ua;pl Polish|Polski|pl;nl Dutch|Nederlands|nl;sv Swedish|Svenska|se;no Norwegian|Norsk|no;da Danish|Dansk|dk;fi Finnish|Suomi|fi;el Greek|Ελληνικά|gr;sr Serbian|Srpski|rs;hr Croatian|Hrvatski|hr;bs Bosnian|Bosanski|ba;mk Macedonian|Македонски|mk;bg Bulgarian|Български|bg;ro Romanian|Română|ro;hu Hungarian|Magyar|hu;cs Czech|Čeština|cz;sk Slovak|Slovenčina|sk;sl Slovenian|Slovenščina|si;et Estonian|Eesti|ee;lv Latvian|Latviešu|lv;lt Lithuanian|Lietuvių|lt;is Icelandic|Íslenska|is;ga Irish|Gaeilge|ie;ca Catalan|Català|ad;zh Chinese|中文|cn;ja Japanese|日本語|jp;ko Korean|한국어|kr;hi Hindi|हिन्दी|in;bn Bengali|বাংলা|bd;pa Punjabi|ਪੰਜਾਬੀ|in;ta Tamil|தமிழ்|in;ur Urdu|اردو|pk;fa Persian|فارسی|ir;ps Pashto|پښتو|af;ku Kurdish|Kurdî|iq;he Hebrew|עברית|il;id Indonesian|Bahasa Indonesia|id;ms Malay|Bahasa Melayu|my;tl Filipino|Filipino|ph;th Thai|ไทย|th;vi Vietnamese|Tiếng Việt|vn;sw Swahili|Kiswahili|ke;am Amharic|አማርኛ|et;ha Hausa|Hausa|ng;yo Yoruba|Yorùbá|ng;ka Georgian|ქართული|ge;hy Armenian|Հայերեն|am;az Azerbaijani|Azərbaycan|az;kk Kazakh|Қазақ|kz;uz Uzbek|Oʻzbek|uz'
-  .split(';').map(r => { const i = r.indexOf(' '), [n, nat, f] = r.slice(i + 1).split('|'); return { k: r.slice(0, i), n, nat, f }; });
+  .split(';').map(r => { const i = r.indexOf(' '), [n, nat, f] = r.slice(i + 1).split('|'), k = r.slice(0, i), ln = lName(k); return { k, n: ln ? ln.charAt(0).toLocaleUpperCase(LOC) + ln.slice(1) : n, en: n, nat, f }; });   // n = the name in the app language
 const INTS = 'travel ✈️ Travel;football ⚽ Football;music 🎵 Music;photo 📷 Photography;cooking 🍳 Cooking;books 📚 Books;games 🎮 Games;fitness 🏋️ Fitness;movies 🎬 Movies;art 🎨 Art;hiking 🏔️ Hiking;tech 💻 Tech;animals 🐶 Animals;coffee ☕ Coffee;history 🏛️ History;languages 🗣️ Languages;dance 💃 Dance;nature 🌿 Nature;food 🍜 Food;fashion 👗 Fashion;cars 🚗 Cars;science 🔬 Science;basketball 🏀 Basketball;beach 🏖️ Beach'
-  .split(';').map(r => { const [k, e, ...n] = r.split(' '); return { k, e, n: n.join(' ') }; });
+  .split(';').map(r => { const [k, e, ...n] = r.split(' '); return { k, e, n: T(n.join(' ')) }; });
 const HERE = 'friends 🤝 Make friends;practice 🗣️ Practice languages;cultures 🌍 Learn about cultures;tips 🧭 Travel tips;chat 💬 Just chat'
-  .split(';').map(r => { const [k, e, ...n] = r.split(' '); return { k, e, n: n.join(' ') }; });
+  .split(';').map(r => { const [k, e, ...n] = r.split(' '); return { k, e, n: T(n.join(' ')) }; });
 const MAX_LANGS = 5, MAX_INTS = 6, MAX_HERE = 3;
 const byKey = (list, ks) => (Array.isArray(ks) ? ks : []).map(k => list.find(x => x.k === k)).filter(Boolean);
 const flagSrc = c => 'https://flagcdn.com/w40/' + c + '.png';
@@ -3523,7 +3586,7 @@ function onChats(snap) {
     c.unread = !isOpen && !!c.lastFrom && c.lastFrom !== SESSION.uid && mt > (save.read[id] || 0) && mt > hidAt(d) && !chatEnded(d) && !save.blocked.includes('u_' + other);
     if (chatEnded(d) && !pend) addUnf(other, tms(d.un.at));   // one of us left: FLY does not pair us again for a day
     if (isOpen && mt > (save.read[id] || 0)) { save.read[id] = mt; changed = true; }
-    if (c.unread && live && chatsLive && mt > (prev ? prev.mt : 0)) { const p = realById.get(other) || profiles.get(other); if (PREF.alerts() && !save.muted.includes('u_' + other)) { toast('chat', 'New message from ' + (p ? p.name : 'someone'), 3000); if (PREF.vibrate()) try { navigator.vibrate && navigator.vibrate(40); } catch (e) {} } }
+    if (c.unread && live && chatsLive && mt > (prev ? prev.mt : 0)) { const p = realById.get(other) || profiles.get(other); if (PREF.alerts() && !save.muted.includes('u_' + other)) { toast('chat', T('New message from {name}', { name: p ? p.name : T('someone') }), 3000); if (PREF.vibrate()) try { navigator.vibrate && navigator.vibrate(40); } catch (e) {} } }
     realChats.set(id, c);
     if (live && !pend && d.lastFrom === other && d.lastId && !chatEnded(d) && !save.blocked.includes('u_' + other)) delivered(id, d);
     if (!pend) frEvent(id, d, other);
@@ -3583,9 +3646,9 @@ const chatShown = c => (!!c.last && c.mt > hidAt(c.d)) || (c.ok && flyAt(c.d) > 
 const docOnly = d => !!d && ((d.rs === true && !oldMsg(d)) || (!d.lastText && !!d.fly && d.rs !== false));
 async function openRealChat(p, isNew) {
   stopRealChat();
-  const id = chatIdOf(p.uid), hello = 'You landed in ' + (p.city || 'their city') + '. Say hi to ' + p.name + '!';
+  const id = chatIdOf(p.uid), hello = T('You landed in {city}. Say hi to {name}!', { city: p.city || T('their city'), name: p.name });
   $('messages').innerHTML = '';
-  const cv = chatView = { id, p, isNew, hello, sys: bubble(isNew ? hello : 'Chat with ' + p.name, 'sys'), msgs: new Map(), els: new Map(), okIds: new Set(),
+  const cv = chatView = { id, p, isNew, hello, sys: bubble(isNew ? hello : T('Chat with {name}', { name: p.name }), 'sys'), msgs: new Map(), els: new Map(), okIds: new Set(),
     more: null, oldest: null, floor: -Infinity, sub: false, seenUpTo: 0, d0: null, painted: false };
   if (!me) return;
   if (!realChats.has(id)) {   // an older chat that is not among the newest 50: read its document once
@@ -3656,7 +3719,7 @@ function startSubChat(cv) {
 }
 function moreButton(cv) {   // "Load earlier messages" (chats that keep every message in the messages collection)
   if (cv.more) return;
-  const b = cv.more = document.createElement('button'); b.className = 'moremsg'; b.textContent = 'Load earlier messages';
+  const b = cv.more = document.createElement('button'); b.className = 'moremsg'; b.textContent = T('Load earlier messages');
   b.onclick = async () => {
     b.disabled = true;
     try {
@@ -3691,9 +3754,9 @@ function paintChat(cv, keep) {
     prev = el;
   }
   cv.els.forEach((el, id) => { const m = cv.msgs.get(id); if (!m || m.t < cv.floor || m.t <= (cv.hid || 0)) { el.remove(); cv.els.delete(id); } });
-  cv.sys.textContent = cv.isNew && !list.length ? cv.hello : 'Chat with ' + cv.p.name;
+  cv.sys.textContent = cv.isNew && !list.length ? cv.hello : T('Chat with {name}', { name: cv.p.name });
   sheetEl.classList.toggle('left', !!cv.left);
-  if (cv.left) { if (!cv.leftEl) { cv.leftEl = document.createElement('div'); cv.leftEl.className = 'bubble leftmsg'; } cv.leftEl.textContent = cv.p.name + ' left the chat'; box.appendChild(cv.leftEl); }
+  if (cv.left) { if (!cv.leftEl) { cv.leftEl = document.createElement('div'); cv.leftEl.className = 'bubble leftmsg'; } cv.leftEl.textContent = T('{name} left the chat', { name: cv.p.name }); box.appendChild(cv.leftEl); }
   else if (cv.leftEl) { cv.leftEl.remove(); cv.leftEl = null; }
   if (cv.frEl && box.lastChild !== cv.frEl) box.appendChild(cv.frEl);
   snapLock(cv);
@@ -3726,11 +3789,11 @@ function flushSeen(force) {   // (also right away when the chat closes or the ap
   fb.updateDoc(fb.doc(fb.db, 'chats', cv.id), upd).catch(() => {});
 }
 async function sendReal(p, text, extra) {
-  if (!me) { toast('user', 'Finish your profile first', 2600); return false; }
+  if (!me) { toast('user', T('Finish your profile first'), 2600); return false; }
   text = text.slice(0, 500);
   const id = chatIdOf(p.uid), ref = fb.doc(fb.db, 'chats', id), c = realChats.get(id);
   const d = c ? c.d : (chatView && chatView.id === id ? chatView.d0 : null);
-  if (chatEnded(d)) { toast('userx', p.name + ' left the chat.', 3000); return false; }
+  if (chatEnded(d)) { toast('userx', T('{name} left the chat.', { name: p.name }), 3000); return false; }
   try {
     if (!d) await ensureChat(p);   // (normally the chat document exists: FLY wrote it)
     const mref = fb.doc(fb.collection(fb.db, 'chats', id, 'messages')), ST = fb.serverTimestamp();
@@ -3746,7 +3809,7 @@ async function sendReal(p, text, extra) {
     else { const b = fb.writeBatch(fb.db); b.set(mref, { from: SESSION.uid, text, at: ST }); b.update(ref, upd); await b.commit(); }
     pushNotify(p.uid, mref.id);   // (their phone or browser gets a notification if Flyntro is closed there)
     return true;
-  } catch (e) { console.warn('send', e); toast('x', 'Message not sent. Check your connection.', 3000); return false; }
+  } catch (e) { console.warn('send', e); toast('x', T('Message not sent. Check your connection.'), 3000); return false; }
 }
 /* ----- chat photos: view once, shown for a few seconds, then gone from the server (worker /v1/s). Unlock after 5 messages from each person. ----- */
 const SNAP_NEED = 5;
@@ -3768,7 +3831,7 @@ function snapBubble(el, m, cv) {
     el.classList.toggle('view', !mine && !gone); el.classList.toggle('gone', gone);
     const op = mine && cv.opened && cv.opened.has(m.snap);   // (they opened it: they write the id into op.<them> in the chat document)
     el.classList.toggle('gone', gone || op);
-    el.innerHTML = icon('camera') + '<span>' + (mine ? (op ? 'Opened' : 'Photo · ' + m.secs + ' s · view once') : gone ? 'Opened' : 'Tap to view photo') + '</span>';
+    el.innerHTML = icon('camera') + '<span>' + (mine ? (op ? T('Opened') : T('Photo · {n} s · view once', { n: m.secs })) : gone ? T('Opened') : T('Tap to view photo')) + '</span>';
   };
   el._sp = paint;
   paint(); if (!mine) el.onclick = () => { if (!snapSeen(m.snap) && !(cv.myOpened && cv.myOpened.has(m.snap))) openSnap(m, cv.p, paint); };
@@ -3776,8 +3839,8 @@ function snapBubble(el, m, cv) {
 // chat photos still locked: a small sheet from below explains why, with dots for both people (owner chose idea 5, 2026-12-08)
 function openLockSheet(c, name) {
   const dots = n => Array.from({ length: SNAP_NEED }, (_, i) => '<i' + (i < n ? ' class="on"' : '') + '></i>').join('');
-  $('lsText').textContent = 'Get to know each other first: photos unlock after ' + SNAP_NEED + ' messages from each of you.';
-  $('lsMe').innerHTML = dots(Math.min(c.mine, SNAP_NEED)); $('lsThem').innerHTML = dots(Math.min(c.theirs, SNAP_NEED)); $('lsName').textContent = name || 'Them';
+  $('lsText').textContent = T('Get to know each other first: photos unlock after {n} messages from each of you.', { n: SNAP_NEED });
+  $('lsMe').innerHTML = dots(Math.min(c.mine, SNAP_NEED)); $('lsThem').innerHTML = dots(Math.min(c.theirs, SNAP_NEED)); $('lsName').textContent = name || T('Them');
   $('lockSheet').classList.add('open');
 }
 $('lsOk').onclick = () => $('lockSheet').classList.remove('open');
@@ -3788,26 +3851,26 @@ $('flsLater').onclick = () => { flsClose(); flightsOk = true; fly(); };
 swipeDown(document.querySelector('#flySheet .sh'), document.querySelector('#flySheet .sh'), flsClose);
 $('flySheet').addEventListener('click', e => { if (e.target === $('flySheet')) flsClose(); });
 // Report a problem / feedback (Settings): goes to feedback/{id}, the administrator reads it in Admin → Feedback
-const FB_HINT = { bug: 'What went wrong? What did you tap, and what happened?', idea: 'What would make Flyntro better for you?', other: 'Write to the Flyntro team…' };
+const FB_HINT = { bug: T('What went wrong? What did you tap, and what happened?'), idea: T('What would make Flyntro better for you?'), other: T('Write to the Flyntro team…') };
 let fbKind = '';
 function fbPaint() {
   document.querySelectorAll('#fbKind button').forEach(b => b.classList.toggle('on', b.dataset.k === fbKind));
-  $('fbText').placeholder = FB_HINT[fbKind] || 'First choose what it is about';
+  $('fbText').placeholder = FB_HINT[fbKind] || T('First choose what it is about');
   const n = $('fbText').value.trim().length; $('fbN').textContent = $('fbText').value.length + ' / 1000';
   $('fbSend').disabled = !fbKind || n < 3;
 }
-function openFeedback() { fbKind = ''; $('fbText').value = ''; $('fbSend').textContent = 'SEND'; fbPaint(); $('fbSheet').classList.add('open'); }
+function openFeedback() { fbKind = ''; $('fbText').value = ''; $('fbSend').textContent = T('SEND'); fbPaint(); $('fbSheet').classList.add('open'); }
 const fbClose = () => { $('fbSheet').classList.remove('open'); try { document.activeElement.blur(); } catch (e) {} };
 $('fbKind').onclick = e => { const b = e.target.closest('button'); if (!b) return; fbKind = b.dataset.k; fbPaint(); $('fbText').focus(); };
 $('fbText').oninput = fbPaint;
 $('fbSend').onclick = async () => {
   const text = $('fbText').value.trim().slice(0, 1000);
   if (!fbKind || text.length < 3 || !fb || !SESSION) return;
-  $('fbSend').disabled = true; $('fbSend').textContent = 'SENDING…';
+  $('fbSend').disabled = true; $('fbSend').textContent = T('SENDING…');
   try {
     await fb.addDoc(fb.collection(fb.db, 'feedback'), { from: SESSION.uid, kind: fbKind, text, at: fb.serverTimestamp(), v: String(window.APP_VERSION || '').slice(0, 20), plat: 'web', name: String((me && me.name) || SESSION.name || '').slice(0, 40) });
-    fbClose(); toast('check', 'Thank you! The Flyntro team got your message.');
-  } catch (e) { console.warn('feedback', e); $('fbSend').textContent = 'SEND'; fbPaint(); toast('x', 'Could not send it. Check your connection and try again.'); }
+    fbClose(); toast('check', T('Thank you! The Flyntro team got your message.'));
+  } catch (e) { console.warn('feedback', e); $('fbSend').textContent = T('SEND'); fbPaint(); toast('x', T('Could not send it. Check your connection and try again.')); }
 };
 swipeDown(document.querySelector('#fbSheet .grab'), document.querySelector('#fbSheet .sh'), fbClose);
 $('fbSheet').addEventListener('click', e => { if (e.target === $('fbSheet')) fbClose(); });
@@ -3827,7 +3890,7 @@ let snapBlob = null, snapSecs = 5;
 document.querySelectorAll('#sSecs button').forEach(x => x.onclick = () => { snapSecs = +x.dataset.s; document.querySelectorAll('#sSecs button').forEach(y => y.classList.toggle('on', y === x)); });
 $('snapFile').onchange = async () => {
   const f = $('snapFile').files[0]; if (!f) return;
-  try { snapBlob = await shrinkPhoto(f); } catch (e) { toast('x', 'This photo could not be used. Try another one.', 3000); return; }
+  try { snapBlob = await shrinkPhoto(f); } catch (e) { toast('x', T('This photo could not be used. Try another one.'), 3000); return; }
   if ($('sPrev').src) URL.revokeObjectURL($('sPrev').src);
   $('sPrev').src = URL.createObjectURL(snapBlob); $('sErr').textContent = ''; $('sSend').disabled = false;
   document.querySelectorAll('#sSecs button').forEach(y => y.classList.toggle('on', +y.dataset.s === snapSecs));
@@ -3839,13 +3902,13 @@ $('sSend').onclick = async () => {
   const p = active; if (!p || !p.real || !snapBlob) return;
   $('sSend').disabled = true; $('sErr').textContent = '';
   try {
-    const t = await picToken(); if (!t) throw new Error('Sign in again to send photos');
+    const t = await picToken(); if (!t) throw new Error(T('Sign in again to send photos'));
     const r = await fetch(`${PHOTOS}/s/${encodeURIComponent(p.uid)}?secs=${snapSecs}`, { method: 'PUT', headers: { authorization: 'Bearer ' + t, 'content-type': snapBlob.type }, body: snapBlob });
-    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Photo not sent. Check your connection.');
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || T('Photo not sent. Check your connection.'));
     const ok = await sendReal(p, '📷 Photo', { s: j.id, d: snapSecs });
-    if (!ok) { fetch(`${PHOTOS}/s/${j.id}`, { method: 'DELETE', headers: { authorization: 'Bearer ' + t } }).catch(() => {}); throw new Error('Photo not sent. Check your connection.'); }
+    if (!ok) { fetch(`${PHOTOS}/s/${j.id}`, { method: 'DELETE', headers: { authorization: 'Bearer ' + t } }).catch(() => {}); throw new Error(T('Photo not sent. Check your connection.')); }
     snapClose();
-  } catch (e) { $('sErr').textContent = e.message || 'Photo not sent.'; $('sSend').disabled = false; }
+  } catch (e) { $('sErr').textContent = e.message || T('Photo not sent.'); $('sSend').disabled = false; }
 };
 // the viewer: the photo is fetched once (the server deletes it in the same request), shown for its seconds, then thrown away.
 // Screenshots: the Android app blocks them (FLAG_SECURE). A web page cannot block them, so the photo hides whenever the page loses focus,
@@ -3856,12 +3919,12 @@ async function openSnap(m, p, repaint) {
   const t = await picToken(); if (!t) return;
   snapMark(m.snap); repaint();   // once asked, it is gone from the server either way
   snapOpened(p, m.snap);
-  let r; try { r = await fetch(`${PHOTOS}/s/${m.snap}`, { headers: { authorization: 'Bearer ' + t } }); } catch (e) { toast('x', 'Could not load the photo.', 2600); return; }
-  if (!r.ok) { toast('camera', 'This photo was already opened or has expired.', 3000); return; }
+  let r; try { r = await fetch(`${PHOTOS}/s/${m.snap}`, { headers: { authorization: 'Bearer ' + t } }); } catch (e) { toast('x', T('Could not load the photo.'), 2600); return; }
+  if (!r.ok) { toast('camera', T('This photo was already opened or has expired.'), 3000); return; }
   const url = URL.createObjectURL(await r.blob()), secs = +r.headers.get('x-snap-secs') || m.secs || 5;
   const box = $('sImg'); box.querySelectorAll('img').forEach(x => x.remove());
   const img = document.createElement('img'); img.alt = ''; img.draggable = false; img.src = url; box.insertBefore(img, box.firstChild);
-  const who = (me && me.name ? me.name : 'Flyntro') + ' · ' + new Date(nowMs()).toLocaleDateString();
+  const who = (me && me.name ? me.name : 'Flyntro') + ' · ' + new Date(nowMs()).toLocaleDateString(LOC);
   $('sWm').innerHTML = Array.from({ length: 40 }, () => '<span>' + esc(who) + '</span>').join('');
   $('sview').classList.add('open'); $('sview').classList.toggle('hid', document.hidden || !document.hasFocus());
   const t0 = performance.now(), bar = $('sBarI');
@@ -3888,7 +3951,7 @@ $('sClose').onclick = closeSnap;
 const svHide = on => { if (sv) $('sview').classList.toggle('hid', on); };
 addEventListener('blur', () => svHide(true)); addEventListener('focus', () => svHide(false));
 document.addEventListener('visibilitychange', () => svHide(document.hidden));
-addEventListener('keydown', e => { if (sv && (e.key === 'PrintScreen' || e.key === 'Snapshot' || ((e.metaKey || e.ctrlKey) && e.shiftKey))) { svHide(true); toast('lock', 'Screenshots of photos are not allowed.', 2400); } });
+addEventListener('keydown', e => { if (sv && (e.key === 'PrintScreen' || e.key === 'Snapshot' || ((e.metaKey || e.ctrlKey) && e.shiftKey))) { svHide(true); toast('lock', T('Screenshots of photos are not allowed.'), 2400); } });
 addEventListener('keyup', e => { if (sv && e.key === 'PrintScreen') { try { navigator.clipboard.writeText(''); } catch (x) {} } });
 $('sview').addEventListener('contextmenu', e => e.preventDefault());
 
@@ -3905,7 +3968,7 @@ const isAdminMe = () => !!(SESSION && SESSION.uid === ADMIN_UID);
 let modDoc = null, unsubMod = null, banTimer = 0, warnShown = 0;
 const tsMs = t => t && t.toMillis ? t.toMillis() : (typeof t === 'number' ? t : 0);
 const banActive = d => !!(d && d.ban === true && (!d.until || tsMs(d.until) > nowMs()));
-const fmtWhen = ms => new Date(ms).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: !LS.get('flyntro_clock24', false) });
+const fmtWhen = ms => new Date(ms).toLocaleString(LOC, { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: !LS.get('flyntro_clock24', false) });
 function watchMod(f) {   // my own moderation document, live; resolves after the first answer (true = my account is closed or paused)
   return new Promise(res => {
     let first = true;
@@ -3923,10 +3986,10 @@ function showBan(d) {
   const g = $('banGate');
   if (!d) { if (!g.hidden) { g.hidden = true; location.reload(); } return; }   // reopened: start again
   const until = tsMs(d.until);
-  $('banT').textContent = until ? 'ACCOUNT PAUSED' : 'ACCOUNT CLOSED';
-  $('banP').textContent = until ? 'Your account is paused until ' + fmtWhen(until) + ' because it broke the Flyntro community rules. After that you can use Flyntro again.'
-    : 'Your account was closed because it broke the Flyntro community rules. If you think this is a mistake, write to us.';
-  $('banWhy').textContent = d.why ? 'Reason: ' + d.why : '';
+  $('banT').textContent = until ? T('ACCOUNT PAUSED') : T('ACCOUNT CLOSED');
+  $('banP').textContent = until ? T('Your account is paused until {time} because it broke the Flyntro community rules. After that you can use Flyntro again.', { time: fmtWhen(until) })
+    : T('Your account was closed because it broke the Flyntro community rules. If you think this is a mistake, write to us.');
+  $('banWhy').textContent = d.why ? T('Reason: {r}', { r: T(d.why) }) : '';
   g.hidden = false; $('warnSheet').classList.remove('open');
   try { stopSearch(); stopFlyWait(); } catch (e) {}
   if (rtStarted) leaveQueue();
@@ -3941,8 +4004,8 @@ function watchFlag(f) {
     const d = s.exists() ? s.data({ serverTimestamps: 'estimate' }) : null, at = tsMs(d && d.at);
     if (!at || at === flagShown || tsMs(d.ack) >= at || $('warnSheet').classList.contains('open') || !$('banGate').hidden) return;
     warnKind = 'flag'; flagShown = at;
-    $('warnT').textContent = 'Someone reported your account. Please be kind and follow the Flyntro community rules.';
-    $('warnN').textContent = 'If people report you again, your account can be closed.';
+    $('warnT').textContent = T('Someone reported your account. Please be kind and follow the Flyntro community rules.');
+    $('warnN').textContent = T('If people report you again, your account can be closed.');
     $('warnSheet').classList.add('open');
   }, e => console.warn('flag', e));
 }
@@ -3950,8 +4013,8 @@ function showWarn(d) {
   const w = d && d.warn; if (!w || !w.t) return;
   const at = tsMs(w.at); if (!at || tsMs(d.ack) >= at || warnShown === at) return;
   warnShown = at; warnKind = 'mod';
-  $('warnT').textContent = w.t;
-  $('warnN').textContent = (w.n > 1 ? 'This is warning ' + w.n + '. ' : '') + 'If it happens again, your account can be paused or closed.';
+  $('warnT').textContent = T(w.t);
+  $('warnN').textContent = (w.n > 1 ? T('This is warning {n}.', { n: w.n }) + ' ' : '') + T('If it happens again, your account can be paused or closed.');
   $('warnSheet').classList.add('open');
 }
 $('warnOk').onclick = () => { $('warnSheet').classList.remove('open'); if (fb && SESSION) fb.updateDoc(fb.doc(fb.db, warnKind === 'flag' ? 'flag' : 'mod', SESSION.uid), { ack: fb.serverTimestamp() }).catch(e => console.warn('ack', e)); };
@@ -3961,14 +4024,14 @@ $('banHelp').onclick = () => { location.href = 'mailto:' + CONTACT + '?subject='
 /* ---------- Admin page: only the administrator sees it (Settings -> Administrator); the database rules allow these reads and writes only for ADMIN_UID ---------- */
 const REASONS = { spam: 'Spam', inappropriate: 'Inappropriate', harassment: 'Harassment', underage: 'Under 18', other: 'Other' };
 const WARN_PRESETS = [
-  ['Be respectful', 'Please be respectful to other people on Flyntro. Insults, threats and harassment are not allowed.'],
-  ['No spam', 'Please do not send spam, ads or links to other apps or websites on Flyntro.'],
-  ['Inappropriate', 'Please do not send sexual or offensive messages or photos on Flyntro.'],
-  ['Fake profile', 'Your profile must show the real you: your own first name, age and photos.'],
-  ['Photos', 'One of your profile photos breaks our community rules. Please use photos that show you and nothing offensive.'],
-  ['Under 18', 'Flyntro is only for people who are 18 or older.']
+  ['Be respectful', TK('Please be respectful to other people on Flyntro. Insults, threats and harassment are not allowed.')],
+  ['No spam', TK('Please do not send spam, ads or links to other apps or websites on Flyntro.')],
+  ['Inappropriate', TK('Please do not send sexual or offensive messages or photos on Flyntro.')],
+  ['Fake profile', TK('Your profile must show the real you: your own first name, age and photos.')],
+  ['Photos', TK('One of your profile photos breaks our community rules. Please use photos that show you and nothing offensive.')],
+  ['Under 18', TK('Flyntro is only for people who are 18 or older.')]
 ];
-const VREASONS = ['The pose is not the one we asked for', 'Not the same person as the profile photos', 'The new photos show someone else', 'The face is not clear', 'A photo of a photo or a screen'];
+const VREASONS = [TK('The pose is not the one we asked for'), TK('Not the same person as the profile photos'), TK('The new photos show someone else'), TK('The face is not clear'), TK('A photo of a photo or a screen')];
 const PAUSES = [['1', '24 hours', 864e5], ['7', '7 days', 7 * 864e5], ['30', '30 days', 30 * 864e5]];
 const ACTS = { warn: ['flag', 'Warning sent'], pause: ['clock', 'Account paused'], close: ['ban', 'Account closed'], reopen: ['check', 'Account reopened'], hide: ['eye', 'Photos hidden'], show: ['eye', 'Photos shown again'],
   delpics: ['trash', 'Photos deleted'], bio: ['pen', 'Bio cleared'], verify: ['vcheck', 'Blue tick given'], vno: ['x', 'Verification refused'], unverify: ['x', 'Blue tick removed'], unqueue: ['x', 'Removed from search'], done: ['check', 'Reports handled'], delprof: ['trash', 'Profile deleted'] };
@@ -4308,13 +4371,13 @@ $('closeAdmUser').onclick = () => { $('admUser').classList.remove('open'); adm.u
 // the 20 poses for the blue tick; each has a photo of a man (icons/poses/mNN.webp) and of a woman (fNN.webp): people see the one that fits their profile.
 // The photos server picks the pose at random by its number, so the order must stay the same as data/Poses.kt (Android).
 const POSES = [
-  ['Touch your forehead with one finger'], ['Touch the tip of your nose with one finger'], ['Touch your chin with one finger'],
-  ['Put one hand flat on top of your head'], ['Touch one ear with one finger'], ['Put one hand on your cheek'],
-  ['Give a thumbs up next to your face'], ['Make a peace sign (V) next to your face'], ['Make an OK sign next to your face'],
-  ['Wave with an open hand next to your face'], ['Rest your chin on your fist'], ['Point up with one finger next to your face'],
-  ['Cover one eye with your hand'], ['Cover your mouth with your hand'], ['Hold one earlobe between two fingers'],
-  ['Make a “call me” sign (thumb and little finger) at your ear'], ['Salute: a flat hand at the side of your forehead'], ['Make a fist next to your face'],
-  ['Put one finger on your lips'], ['Cross your fingers next to your face']];
+  [T('Touch your forehead with one finger')], [T('Touch the tip of your nose with one finger')], [T('Touch your chin with one finger')],
+  [T('Put one hand flat on top of your head')], [T('Touch one ear with one finger')], [T('Put one hand on your cheek')],
+  [T('Give a thumbs up next to your face')], [T('Make a peace sign (V) next to your face')], [T('Make an OK sign next to your face')],
+  [T('Wave with an open hand next to your face')], [T('Rest your chin on your fist')], [T('Point up with one finger next to your face')],
+  [T('Cover one eye with your hand')], [T('Cover your mouth with your hand')], [T('Hold one earlobe between two fingers')],
+  [T('Make a “call me” sign (thumb and little finger) at your ear')], [T('Salute: a flat hand at the side of your forehead')], [T('Make a fist next to your face')],
+  [T('Put one finger on your lips')], [T('Cross your fingers next to your face')]];
 let gtkN = 0;
 const gTick = () => { const id = 'gtk' + (++gtkN); return '<svg class="vtick" viewBox="0 0 24 24" role="img" aria-label="Founder"><defs><linearGradient id="' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#e0a21b"/></linearGradient></defs><circle cx="12" cy="12" r="11" fill="url(#' + id + ')"/><path d="M7.2 12.4l3.1 3.1 6.6-6.7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'; };
 // the founder (the administrator's account) gets the gold tick, verified people the blue one; a tap explains it (owner, 2026-12-11)
@@ -4323,9 +4386,9 @@ const tickFor = p => isFounder(p) ? '<span class="tkb" data-tk="f" data-n="' + e
 function openTick(kind, name) {
   const f = kind === 'f';
   $('tkIco').innerHTML = f ? gTick() : vTick();
-  $('tkH').textContent = f ? 'Founder of Flyntro' : 'Verified profile';
-  $('tkP').textContent = f ? (name || 'This person') + ' is the founder of Flyntro, the person who created it. Only the founder\'s account has the gold tick.'
-    : (name || 'This person') + ' verified their profile with a photo: a selfie in a pose Flyntro chose at random, checked against their profile photos. It shows the photos are really them.';
+  $('tkH').textContent = f ? T('Founder of Flyntro') : T('Verified profile');
+  $('tkP').textContent = f ? T('{name} is the founder of Flyntro, the person who created it. Only the founder\'s account has the gold tick.', { name: name || T('This person') })
+    : T('{name} verified their profile with a photo: a selfie in a pose Flyntro chose at random, checked against their profile photos. It shows the photos are really them.', { name: name || T('This person') });
   $('tkSheet').classList.add('open');
 }
 document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('[data-tk]'); if (!t) return; e.stopPropagation(); e.preventDefault(); openTick(t.dataset.tk, t.dataset.n); }, true);
@@ -4343,14 +4406,14 @@ async function vApi(method, body) {
   const t = await picToken(); if (!t) throw new Error('signed out');
   const r = await fetch(`${PHOTOS}/v`, { method, headers: { authorization: 'Bearer ' + t }, body });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) { const e = new Error(j.error || 'Something went wrong. Try again.'); e.info = j; throw e; }
+  if (!r.ok) { const e = new Error(j.error || T('Something went wrong. Try again.')); e.info = j; throw e; }
   return j;
 }
 // 4 different poses at random for the examples (the real pose is picked by the server)
 function vExamples() { const a = [...Array(POSES.length).keys()]; for (let i = a.length - 1; i > 0; i--) { const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a.slice(0, 4); }
 async function openVerify() {
-  if (!me || !me.name) { toast('user', 'Save your profile first', 2400); return; }
-  $('vSheet').classList.add('open'); $('vBody').innerHTML = '<p class="vc" style="padding:30px 0">Loading…</p>';
+  if (!me || !me.name) { toast('user', T('Save your profile first'), 2400); return; }
+  $('vSheet').classList.add('open'); $('vBody').innerHTML = '<p class="vc" style="padding:30px 0">' + T('Loading…') + '</p>';
   try { vState = await vApi('GET'); } catch (e) { vState = { status: 'none', err: e.message }; }
   if (vState.status === 'ok' && !me.vf) {   // just approved? (the profile on this device is older)
     try { const s = await fb.getDoc(fb.doc(fb.db, 'users', SESSION.uid)); if (s.exists()) { me.vf = s.data().vf === true; me.vr = s.data().vr || null; renderSettings(); if (!finding && !flyWaitT) resetFlyBtn(); } } catch (e) {}
@@ -4363,31 +4426,31 @@ function vPaint(err) {
   let h = '';
   if (me && me.vf) {
     h = '<svg class="vbig" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#1d9bf0"/><path d="M7.2 12.4l3.1 3.1 6.6-6.7" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
-      + '<h4>Your profile is verified</h4><p class="vc">People see the blue tick next to your name. Your verification selfie was deleted after the review.</p>' + btn('vClose', '', 'DONE');
+      + '<h4>' + T('Your profile is verified') + '</h4><p class="vc">' + T('People see the blue tick next to your name. Your verification selfie was deleted after the review.') + '</p>' + btn('vClose', '', T('DONE'));
   } else if (st.status === 're' || (me && me.vr && st.status !== 'no')) {   // a verified person changed their photos: the administrator looks again, no new selfie
-    h = '<div class="ico vc"><i data-i="clock"></i></div><h4>Your new photos are in review</h4><p class="vc">You changed your profile photos, so your blue tick is hidden until we check that the new photos are still you, usually within a day. You don’t need to take a new selfie.</p>'
-      + btn('vClose', '', 'GOT IT');
+    h = '<div class="ico vc"><i data-i="clock"></i></div><h4>' + T('Your new photos are in review') + '</h4><p class="vc">' + T('You changed your profile photos, so your blue tick is hidden until we check that the new photos are still you, usually within a day. You don’t need to take a new selfie.') + '</p>'
+      + btn('vClose', '', T('GOT IT'));
   } else if (st.status === 'pending') {
-    h = '<div class="ico vc"><i data-i="clock"></i></div><h4>Waiting for review</h4><p class="vc">We got your selfie and will compare it with your profile photos soon, usually within a day. It is deleted after the review.</p>'
-      + btn('vClose', '', 'GOT IT') + '<button class="vlink" id="vCancel" type="button">Cancel my request</button>';
+    h = '<div class="ico vc"><i data-i="clock"></i></div><h4>' + T('Waiting for review') + '</h4><p class="vc">' + T('We got your selfie and will compare it with your profile photos soon, usually within a day. It is deleted after the review.') + '</p>'
+      + btn('vClose', '', T('GOT IT')) + '<button class="vlink" id="vCancel" type="button">' + T('Cancel my request') + '</button>';
   } else if (st.status === 'pose' && st.left > 0) {
     const end = Date.now() + st.left;
-    h = '<h4>Your pose</h4>' + poseImg(st.pose, me && me.gender) + '<div class="vpose">' + esc(POSES[st.pose][0]) + '</div><div class="vleft" id="vLeft"></div>'
-      + '<p>Take a selfie doing exactly this. Your <b>whole face</b> in good light, no sunglasses, mask or filter, and only you in the photo.</p>'
-      + btn('vShot', 'camera', 'TAKE THE SELFIE') + '<p class="verr" id="vErr"></p>';
+    h = '<h4>' + T('Your pose') + '</h4>' + poseImg(st.pose, me && me.gender) + '<div class="vpose">' + esc(POSES[st.pose][0]) + '</div><div class="vleft" id="vLeft"></div>'
+      + '<p>' + T('Take a selfie doing exactly this. Your <b>whole face</b> in good light, no sunglasses, mask or filter, and only you in the photo.') + '</p>'
+      + btn('vShot', 'camera', T('TAKE THE SELFIE')) + '<p class="verr" id="vErr"></p>';
     B.innerHTML = h;
-    const tick = () => { const l = end - Date.now(); if (l <= 0) { vState = { status: 'none', why: '' }; vPaint('The 15 minutes for that pose are over. Ask for a new one.'); return; } const m = Math.floor(l / 60000), sx = Math.floor(l / 1000) % 60; $('vLeft').textContent = 'Time left: ' + m + ':' + String(sx).padStart(2, '0'); };
+    const tick = () => { const l = end - Date.now(); if (l <= 0) { vState = { status: 'none', why: '' }; vPaint(T('The 15 minutes for that pose are over. Ask for a new one.')); return; } const m = Math.floor(l / 60000), sx = Math.floor(l / 1000) % 60; $('vLeft').textContent = T('Time left: {t}', { t: m + ':' + String(sx).padStart(2, '0') }); };
     tick(); vTimer = setInterval(tick, 1000);
   } else {
     const ex = vExamples().map(i => '<div>' + poseImg(i, me && me.gender) + '<small>' + esc(POSES[i][0].split(' ').slice(0, 3).join(' ')) + '…</small></div>').join('');
     h = '<svg class="vbig" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#1d9bf0"/><path d="M7.2 12.4l3.1 3.1 6.6-6.7" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
-      + '<h4>Get the blue tick</h4><p class="vc">Show people that you are really the person in your photos.</p>'
-      + (st.status === 'no' ? '<div class="vno"><b>Your last request was not approved.</b>' + (st.why ? ' ' + esc(st.why) + '.' : '') + ' You can try again.</div>' : '')
-      + '<div class="gl"><i data-i="star"></i><span>We give you <b>one pose at random</b>, like these:</span></div><div class="vex">' + ex + '</div>'
-      + '<div class="gl"><i data-i="camera"></i><span>You take a <b>selfie doing that pose</b> within 15 minutes.</span></div>'
-      + '<div class="gl"><i data-i="users"></i><span>Our team compares it with your profile photos. You need at least one photo of yourself in your profile.</span></div>'
-      + '<div class="gl"><i data-i="trash"></i><span>The selfie is <b>never shown to anyone</b> and is deleted after the review. Only the tick is shown.</span></div>'
-      + btn('vStart', '', 'SHOW MY POSE') + '<p class="verr" id="vErr"></p>';
+      + '<h4>' + T('Get the blue tick') + '</h4><p class="vc">' + T('Show people that you are really the person in your photos.') + '</p>'
+      + (st.status === 'no' ? '<div class="vno"><b>' + T('Your last request was not approved.') + '</b>' + (st.why ? ' ' + esc(T(st.why)) + '.' : '') + ' ' + T('You can try again.') + '</div>' : '')
+      + '<div class="gl"><i data-i="star"></i><span>' + T('We give you <b>one pose at random</b>, like these:') + '</span></div><div class="vex">' + ex + '</div>'
+      + '<div class="gl"><i data-i="camera"></i><span>' + T('You take a <b>selfie doing that pose</b> within 15 minutes.') + '</span></div>'
+      + '<div class="gl"><i data-i="users"></i><span>' + T('Our team compares it with your profile photos. You need at least one photo of yourself in your profile.') + '</span></div>'
+      + '<div class="gl"><i data-i="trash"></i><span>' + T('The selfie is <b>never shown to anyone</b> and is deleted after the review. Only the tick is shown.') + '</span></div>'
+      + btn('vStart', '', T('SHOW MY POSE')) + '<p class="verr" id="vErr"></p>';
   }
   if (!(st.status === 'pose' && st.left > 0) || (me && me.vf)) B.innerHTML = h;
   B.querySelectorAll('i[data-i]').forEach(x => { x.outerHTML = icon(x.dataset.i); });
@@ -4402,10 +4465,10 @@ function vPaint(err) {
 $('vFile').onchange = async () => {
   const f = $('vFile').files[0]; if (!f) return;
   // only a photo taken now: an older picture from the gallery is refused (the pose was given a moment ago)
-  if (vState && vState.posed && f.lastModified && f.lastModified < vState.posed - 60000) { const x = $('vErr'); if (x) x.textContent = 'Take a new selfie with your camera now, not an older photo.'; return; }
-  const b = $('vShot'); if (b) { b.disabled = true; b.textContent = 'Sending…'; }
-  try { const blob = await shrinkPhoto(f); vState = await vApi('PUT', blob); vPaint(); toast('check', 'Selfie sent for review', 2600); }
-  catch (e) { if (b) { b.disabled = false; b.innerHTML = icon('camera') + ' TAKE THE SELFIE'; } const x = $('vErr'); if (x) x.textContent = e.message === 'too big' ? 'That photo is too big. Try again.' : e.message; }
+  if (vState && vState.posed && f.lastModified && f.lastModified < vState.posed - 60000) { const x = $('vErr'); if (x) x.textContent = T('Take a new selfie with your camera now, not an older photo.'); return; }
+  const b = $('vShot'); if (b) { b.disabled = true; b.textContent = T('Sending…'); }
+  try { const blob = await shrinkPhoto(f); vState = await vApi('PUT', blob); vPaint(); toast('check', T('Selfie sent for review'), 2600); }
+  catch (e) { if (b) { b.disabled = false; b.innerHTML = icon('camera') + ' ' + T('TAKE THE SELFIE'); } const x = $('vErr'); if (x) x.textContent = e.message === 'too big' ? T('That photo is too big. Try again.') : e.message; }
 };
 swipeDown(document.querySelector('#vSheet .grab'), document.querySelector('#vSheet .sh'), () => { $('vSheet').classList.remove('open'); clearInterval(vTimer); });
 $('vSheet').addEventListener('click', e => { if (e.target === $('vSheet')) { $('vSheet').classList.remove('open'); clearInterval(vTimer); } });
@@ -4416,7 +4479,7 @@ document.querySelectorAll('#pfGender button').forEach(b => b.onclick = () => { p
 const pfState = () => JSON.stringify([$('pfName').value.trim(), $('pfAge').value, pfGender, $('pfBio').value.trim(), $('pfWork').value.trim(), $('pfTalk').value.trim(), pfx]);
 function openProfile(first) {
   pfFirst = first; const d = me || {};
-  $('pfTitle').textContent = first ? 'Create your profile' : 'Edit profile';
+  $('pfTitle').textContent = first ? T('Create your profile') : T('Edit profile');
   // a new profile: only the first name from the sign-in name (Google gives the full name; other people see this field)
   $('pfName').value = d.name || (SESSION && SESSION.name || '').trim().split(/\s+/)[0].slice(0, 40);
   $('pfAge').value = d.age || '';
@@ -4427,7 +4490,7 @@ function openProfile(first) {
   for (const id of ['pfAgeRow', 'pfTermsRow']) $(id).hidden = !first;
   $('pfAge18').checked = false; $('pfTerms').checked = false;
   $('pfClose').style.display = first ? 'none' : '';
-  $('pfSave2').hidden = !first; $('pfSave2').innerHTML = icon('check') + 'CREATE MY PROFILE';
+  $('pfSave2').hidden = !first; $('pfSave2').innerHTML = icon('check') + T('CREATE MY PROFILE');
   $('pfVf').parentElement.hidden = $('pfVf').parentElement.previousElementSibling.hidden = first;   // (the blue tick needs a saved profile)
   $('acctPanel').classList.remove('open'); $('profile').classList.add('open'); $('profile').scrollTop = 0;
   pfPaint(); pfStart = pfState();
@@ -4435,7 +4498,7 @@ function openProfile(first) {
 window.openProfile = openProfile;
 // the draft as a person (my profile the way others will see it, before saving)
 function pfDraft() {
-  const d = Object.assign({}, me || {}, { name: $('pfName').value.trim() || 'You', age: parseInt($('pfAge').value, 10) || '', gender: pfGender || (me && me.gender) || 'm', bio: $('pfBio').value.trim(), pics: pfPics.slice(),
+  const d = Object.assign({}, me || {}, { name: $('pfName').value.trim() || T('You'), age: parseInt($('pfAge').value, 10) || '', gender: pfGender || (me && me.gender) || 'm', bio: $('pfBio').value.trim(), pics: pfPics.slice(),
     work: $('pfWork').value.trim(), talk: $('pfTalk').value.trim(), from: pfx.from, next: pfx.next, langs: pfx.langs, ints: pfx.ints, here: pfx.here });
   if (myLoc) Object.assign(d, { city: myLoc.city, country: myLoc.country || '', lat: myLoc.lat, lng: myLoc.lng });
   return toPerson(SESSION.uid, d);
@@ -4449,26 +4512,26 @@ const chipHTML = x => '<span class="pchip">' + (x.f ? '<img src="' + flagSrc(x.f
 function pfPaint() {
   const p = pfDraft(), d = me || {};
   setAv($('pfAv'), p);
-  $('pfWho').innerHTML = '<span>' + esc($('pfName').value.trim() || 'Your name') + ($('pfAge').value ? ', ' + esc($('pfAge').value) : '') + '</span>' + (d.vf ? tickFor(p) : '');
-  $('pfPlace').innerHTML = myLoc ? esc(myLoc.city + (myLoc.country ? ', ' + myLoc.country : '')) + flagImg(myLoc.country) : 'Finding your city…';
+  $('pfWho').innerHTML = '<span>' + esc($('pfName').value.trim() || T('Your name')) + ($('pfAge').value ? ', ' + esc($('pfAge').value) : '') + '</span>' + (d.vf ? tickFor(p) : '');
+  $('pfPlace').innerHTML = myLoc ? esc(myLoc.city + (myLoc.country ? ', ' + cName(myLoc.country) : '')) + flagImg(myLoc.country) : T('Finding your city…');
   $('pfCityV').innerHTML = myLoc ? esc(myLoc.city) + flagImg(myLoc.country) : '…';
   const st = pfSteps(), done = st.filter(Boolean).length, pct = Math.round(done / st.length * 100), left = st.length - done;
-  $('pfPctT').innerHTML = 'Profile <b>' + pct + ' %</b> complete'; $('pfLeft').textContent = left ? left + (left === 1 ? ' thing' : ' things') + ' left' : 'All done';
+  $('pfPctT').innerHTML = T('Profile <b>{n} %</b> complete', { n: pct }); $('pfLeft').textContent = left ? (left === 1 ? T('1 thing left') : T('{n} things left', { n: left })) : T('All done');
   $('pfBar').style.width = Math.max(4, pct) + '%';
-  const n = pfPics.filter(Boolean).length; $('pfPhL').textContent = 'Photos · ' + n + ' of 4';
-  $('pfPhHint').textContent = n > 1 ? 'The first photo is your main photo. Press and hold a photo to move it.' : 'The first photo is your main photo. Tap a box to add a photo.';
-  const val = (id, v, add = 'Add') => { const e = $(id); e.classList.toggle('add', !v); e.innerHTML = v || add; };
-  val('pfFromV', pfx.from ? esc(pfx.from) + flagImg(pfx.from) : '');
+  const n = pfPics.filter(Boolean).length; $('pfPhL').textContent = T('Photos · {n} of 4', { n });
+  $('pfPhHint').textContent = n > 1 ? T('The first photo is your main photo. Press and hold a photo to move it.') : T('The first photo is your main photo. Tap a box to add a photo.');
+  const val = (id, v, add = T('Add')) => { const e = $(id); e.classList.toggle('add', !v); e.innerHTML = v || add; };
+  val('pfFromV', pfx.from ? esc(cName(pfx.from)) + flagImg(pfx.from) : '');
   val('pfWorkV', esc($('pfWork').value.trim()));
-  for (const k of ['Bio', 'Talk']) { const t = $('pf' + k).value.trim(); $('pf' + k + 'P').textContent = t; $('pf' + k + 'V').classList.toggle('add', !t); $('pf' + k + 'V').innerHTML = t ? '' : 'Add'; }
-  val('pfLangsV', pfx.langs.length ? '' : '', 'Add'); $('pfLangsV').hidden = pfx.langs.length > 0;
+  for (const k of ['Bio', 'Talk']) { const t = $('pf' + k).value.trim(); $('pf' + k + 'P').textContent = t; $('pf' + k + 'V').classList.toggle('add', !t); $('pf' + k + 'V').innerHTML = t ? '' : T('Add'); }
+  val('pfLangsV', pfx.langs.length ? '' : '', T('Add')); $('pfLangsV').hidden = pfx.langs.length > 0;
   val('pfIntsV', ''); $('pfIntsV').hidden = pfx.ints.length > 0;
   val('pfHereV', ''); $('pfHereV').hidden = pfx.here.length > 0;
   $('pfLangsC').innerHTML = byKey(LANGS, pfx.langs).map(chipHTML).join('');
   $('pfIntsC').innerHTML = byKey(INTS, pfx.ints).map(chipHTML).join('');
   $('pfHereC').innerHTML = byKey(HERE, pfx.here).map(chipHTML).join('');
-  $('pfVfS').textContent = d.vf ? 'People see the blue tick next to your name' : d.vr ? 'In review: you changed your photos' : 'One quick selfie gets you the blue tick';
-  $('pfVfV').classList.toggle('add', !d.vf); $('pfVfV').innerHTML = d.vf ? vTick() : d.vr ? 'In review' : 'Verify';
+  $('pfVfS').textContent = d.vf ? T('People see the blue tick next to your name') : d.vr ? T('In review: you changed your photos') : T('One quick selfie gets you the blue tick');
+  $('pfVfV').classList.toggle('add', !d.vf); $('pfVfV').innerHTML = d.vf ? vTick() : d.vr ? T('In review') : T('Verify');
 }
 for (const id of ['pfName', 'pfAge']) $(id).addEventListener('input', pfPaint);
 $('pfPrev').onclick = () => openGallery(pfDraft());
@@ -4481,38 +4544,38 @@ $('pfLeave').addEventListener('click', e => { if (e.target === $('pfLeave')) $('
 /* the picker sheet: countries (one), languages (up to 5, with search), interests (up to 6), here to (up to 3) */
 let pk = null;
 const PICK = {
-  from: { h: 'Where are you from?', p: 'The country where you grew up, if it is not the one you live in now.', one: true },
-  langs: { h: 'Languages I speak', p: 'Up to 5. People can find someone to practice with.', max: MAX_LANGS, search: 'Search a language' },
-  ints: { h: 'Interests', p: 'Pick up to 6. Good ways to start a chat.', max: MAX_INTS, chips: true },
-  here: { h: 'Here to', p: 'Up to 3. What you would like from Flyntro.', max: MAX_HERE, chips: true }
+  from: { h: T('Where are you from?'), p: T('The country where you grew up, if it is not the one you live in now.'), one: true },
+  langs: { h: T('Languages I speak'), p: T('Up to 5. People can find someone to practice with.'), max: MAX_LANGS, search: T('Search a language') },
+  ints: { h: T('Interests'), p: T('Pick up to 6. Good ways to start a chat.'), max: MAX_INTS, chips: true },
+  here: { h: T('Here to'), p: T('Up to 3. What you would like from Flyntro.'), max: MAX_HERE, chips: true }
 };
 function openPick(f) {
   const c = PICK[f]; pk = { f, sel: c.one ? [pfx[f]].filter(Boolean) : pfx[f].slice() };
   $('pkH').textContent = c.h; $('pkP').textContent = c.p;
-  $('pkSr').hidden = !!c.chips; $('pkQ').value = ''; $('pkQ').placeholder = c.search || 'Search a country';
+  $('pkSr').hidden = !!c.chips; $('pkQ').value = ''; $('pkQ').placeholder = c.search || T('Search a country');
   $('pkOk').hidden = !!c.one; $('pkL').className = 'pkl' + (c.chips ? ' chips' : '');
   pkPaint(); $('pkSheet').classList.add('open'); $('pkL').scrollTop = 0;
 }
 function pkItems() {
   const f = pk.f, q = $('pkQ').value.trim().toLowerCase();
   if (f === 'from' || f === 'next') {
-    const all = COUNTRY_LIST.split(';').map(r => r.slice(r.indexOf(' ') + 1)).sort((a, b) => a.localeCompare(b));
-    return all.filter(n => !q || n.toLowerCase().includes(q)).map(n => ({ k: n, n, f: ISO[n] }));
+    const all = COUNTRY_LIST.split(';').map(r => r.slice(r.indexOf(' ') + 1)).map(n => ({ k: n, n: cName(n), f: ISO[n], q: (n + ' ' + cName(n)).toLowerCase() })).sort((a, b) => a.n.localeCompare(b.n, LOC));
+    return all.filter(x => !q || x.q.includes(q));
   }
   const list = f === 'langs' ? LANGS : f === 'ints' ? INTS : HERE;
-  return list.filter(x => !q || (x.n + ' ' + (x.nat || '')).toLowerCase().includes(q));
+  return list.filter(x => !q || (x.n + ' ' + (x.en || '') + ' ' + (x.nat || '')).toLowerCase().includes(q));
 }
 function pkPaint() {
   const c = PICK[pk.f], items = pkItems(), full = c.max && pk.sel.length >= c.max;
   let h = '';
-  if (c.one && pk.sel.length && !$('pkQ').value.trim()) h += '<button class="pkr" type="button" data-k=""><span class="pkn" style="color:#ff9d9d">Remove</span></button>';
+  if (c.one && pk.sel.length && !$('pkQ').value.trim()) h += '<button class="pkr" type="button" data-k=""><span class="pkn" style="color:#ff9d9d">' + T('Remove') + '</span></button>';
   for (const x of items) {
     const on = pk.sel.includes(x.k), off = !on && full;
     if (c.chips) h += '<button class="pkc' + (on ? ' on' : '') + (off ? ' off' : '') + '" type="button" data-k="' + esc(x.k) + '">' + esc(x.e) + ' ' + esc(x.n) + '</button>';
     else h += '<button class="pkr' + (on ? ' on' : '') + (off ? ' off' : '') + '" type="button" data-k="' + esc(x.k) + '">' + (x.f ? '<img src="' + flagSrc(x.f) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">' : '') + '<span class="pkn">' + esc(x.n) + (x.nat && x.nat !== x.n ? ' <small>' + esc(x.nat) + '</small>' : '') + '</span><span class="ck">' + icon('check') + '</span></button>';
   }
-  $('pkL').innerHTML = h || '<div class="none">Nothing found</div>';
-  $('pkOk').textContent = c.max ? 'DONE' + (pk.sel.length ? ' · ' + pk.sel.length + ' SELECTED' : '') : 'DONE';
+  $('pkL').innerHTML = h || '<div class="none">' + T('Nothing found') + '</div>';
+  $('pkOk').textContent = c.max ? T('DONE') + (pk.sel.length ? ' · ' + T('{n} SELECTED', { n: pk.sel.length }) : '') : T('DONE');
 }
 $('pkL').onclick = e => {
   const b = e.target.closest('[data-k]'); if (!b || !pk) return;
@@ -4520,7 +4583,7 @@ $('pkL').onclick = e => {
   if (c.one) { pfx[pk.f] = k; closePick(); pfPaint(); return; }
   const i = pk.sel.indexOf(k);
   if (i >= 0) pk.sel.splice(i, 1);
-  else if (pk.sel.length >= c.max) { toast('x', 'Up to ' + c.max + '. Remove one first.', 2000); return; }
+  else if (pk.sel.length >= c.max) { toast('x', T('Up to {n}. Remove one first.', { n: c.max }), 2000); return; }
   else pk.sel.push(k);
   const top = $('pkL').scrollTop; pkPaint(); $('pkL').scrollTop = top;
 };
@@ -4532,9 +4595,9 @@ swipeDown(document.querySelector('#pkSheet .grab'), document.querySelector('#pkS
 document.querySelectorAll('#profile [data-f]').forEach(b => b.onclick = () => openPick(b.dataset.f));
 // Work or study, About you, I'd like to talk about: typed in their own box in a small sheet (not inside the row)
 const TX = {
-  work: { id: 'pfWork', ic: 'work', max: 60, h: 'Work or study', p: 'Your job or what you study, for example: Nurse, Architect, Law student.' },
-  bio: { id: 'pfBio', ic: 'chat', max: 160, multi: true, h: 'About you', p: 'A few words about you: what you enjoy, places you have been, what you would like to find here.' },
-  talk: { id: 'pfTalk', ic: 'bulb', max: 80, h: 'I\u2019d like to talk about', p: 'Things you enjoy talking about, for example: old movies, football, food from home.' } };
+  work: { id: 'pfWork', ic: 'work', max: 60, h: T('Work or study'), p: T('Your job or what you study, for example: Nurse, Architect, Law student.') },
+  bio: { id: 'pfBio', ic: 'chat', max: 160, multi: true, h: T('About you'), p: T('A few words about you: what you enjoy, places you have been, what you would like to find here.') },
+  talk: { id: 'pfTalk', ic: 'bulb', max: 80, h: T('I\u2019d like to talk about'), p: T('Things you enjoy talking about, for example: old movies, football, food from home.') } };
 let tx = null;
 const txEl = () => tx && tx.multi ? $('txTa') : $('txIn');
 const txCount = () => { $('txN').textContent = txEl().value.length + '/' + tx.max; };
@@ -4557,14 +4620,14 @@ swipeDown(document.querySelector('#txSheet .grab'), document.querySelector('#txS
 $('pAvatar').onclick = document.querySelector('#sheet .pnm').onclick = () => openGallery(hdrP);
 // my own profile, the way other people see it (with the photos as they are in the form right now)
 // the account button (top right) shows my own profile the way other people see it (owner, 2026-12-08)
-$('btnAcct').onclick = () => { if (!me || !me.name) { toast('user', 'Save your profile first', 2400); return; } openGallery(toPerson(SESSION.uid, me)); };
+$('btnAcct').onclick = () => { if (!me || !me.name) { toast('user', T('Save your profile first'), 2400); return; } openGallery(toPerson(SESSION.uid, me)); };
 // profile form: up to 4 photos, each uploaded at once (the list of photo versions is saved in the profile as "pics")
 let pfPics = [0, 0, 0, 0], pfSlot = -1, pfDrag = null;
 function paintPfPics() {
   const box = $('pfPics'); box.innerHTML = '';
   pfPics.forEach((v, i) => {
     const b = document.createElement('div'); b.className = 'pic' + (v ? ' has' : ''); b.dataset.i = i;
-    b.innerHTML = v ? '<button class="rm" type="button" title="Remove photo">' + icon('x') + '</button>' + (i === pfPics.findIndex(x => x) ? '<small>MAIN</small>' : '') : icon('plus');
+    b.innerHTML = v ? '<button class="rm" type="button" title="Remove photo">' + icon('x') + '</button>' + (i === pfPics.findIndex(x => x) ? '<small>' + T('MAIN') + '</small>' : '') : icon('plus');
     if (v) picURL(SESSION.uid, i, v).then(u => { if (u && pfPics[i] === v) b.insertAdjacentHTML('afterbegin', '<img src="' + u + '" alt="" draggable="false">'); });
     b.onclick = e => {
       if (b.classList.contains('busy') || pfDrag || Date.now() - (box._moved || 0) < 400) return;
@@ -4610,7 +4673,7 @@ async function movePfPic(from, to) {
     const r = await fetch(`${PHOTOS}/p/order`, { method: 'POST', headers: { authorization: 'Bearer ' + t, 'content-type': 'application/json' }, body: JSON.stringify({ order }) });
     const j = await r.json().catch(() => ({})); if (!r.ok || !Array.isArray(j.pics)) throw Error(j.error || 'move failed');
     pfPics = picsOf(j); paintPfPics(); await savePics();
-  } catch (e) { console.warn('move photo', e); pfPics = old; paintPfPics(); toast('x', 'Could not move the photo. Try again.', 3000); }
+  } catch (e) { console.warn('move photo', e); pfPics = old; paintPfPics(); toast('x', T('Could not move the photo. Try again.'), 3000); }
   tiles.forEach(e => e.classList.remove('busy'));
 }
 // a verified profile whose photos change: the tick is hidden (vr = in review) until the administrator has looked at the new photos (owner, 2026-12-11)
@@ -4620,11 +4683,11 @@ function tickPatch(next) {
   const was = picsOf(me || {}), ch = !sameSet(next, was);
   return me && me.vf === true && ch ? { vf: false, vr: fb.serverTimestamp() } : {};
 }
-function tickApplied(patch) { if (patch.vr) { me.vf = false; me.vr = Date.now(); toast('vcheck', 'New photos: your blue tick is in review', 3200); renderSettings(); } }
+function tickApplied(patch) { if (patch.vr) { me.vf = false; me.vr = Date.now(); toast('vcheck', T('New photos: your blue tick is in review'), 3200); renderSettings(); } }
 async function savePics() { if (me) { const tp = tickPatch(pfPics); try { await fb.updateDoc(fb.doc(fb.db, 'users', SESSION.uid), Object.assign({ pics: pfPics.slice() }, tp)); me.pics = pfPics.slice(); tickApplied(tp); renderSettings(); } catch (e) { console.warn('pics', e); } } }
 async function removePfPic(i) {
   const old = pfPics[i]; pfPics[i] = 0; paintPfPics();
-  try { await deletePic(i); await savePics(); } catch (e) { pfPics[i] = old; paintPfPics(); toast('x', 'Could not remove the photo. Try again.', 3000); }
+  try { await deletePic(i); await savePics(); } catch (e) { pfPics[i] = old; paintPfPics(); toast('x', T('Could not remove the photo. Try again.'), 3000); }
 }
 $('pfFile').onchange = async () => {
   const f = $('pfFile').files[0], i = pfSlot; if (!f || i < 0) return;
@@ -4632,7 +4695,7 @@ $('pfFile').onchange = async () => {
   try {
     const blob = await shrinkPhoto(f);
     pfPics[i] = await uploadPic(i, blob); await savePics();
-  } catch (e) { console.warn('photo', e); $('pfErr').textContent = /too many/i.test(e.message) ? e.message : 'This photo could not be added. Try another photo (JPEG, PNG or WebP).'; }
+  } catch (e) { console.warn('photo', e); $('pfErr').textContent = /too many/i.test(e.message) ? e.message : T('This photo could not be added. Try another photo (JPEG, PNG or WebP).'); }
   paintPfPics();
 };
 /* city picker: type any city in the world (Open-Meteo search), or use the device location */
@@ -4688,13 +4751,13 @@ async function ipPlace() {
 const pokeGate = () => { if (gateResolve) { const f = gateResolve; gateResolve = null; f(); } };
 function showGate(err) {
   const denied = err && err.code === 1;
-  $('locMsg').textContent = err && err.code === 'wait' ? 'Finding your location… If your browser asks for your location, tap Allow. Make sure your phone\'s Location is on.'
+  $('locMsg').textContent = err && err.code === 'wait' ? T('Finding your location… If your browser asks for your location, tap Allow. Make sure your phone\'s Location is on.')
     : denied
     ? (matchMedia('(display-mode: standalone)').matches
-      ? 'Location is blocked. The installed app uses Chrome\'s permissions: open Chrome > ⋮ > Settings > Site settings > Location and allow ' + location.hostname + '. Also make sure Location is allowed for Chrome in your phone\'s Settings > Apps > Chrome > Permissions. Then come back here.'
-      : 'Location is blocked for Flyntro. Tap the lock icon next to the address > Permissions > Location > Allow, then come back here.')
-    : 'We could not find your location. Turn on your phone\'s location (GPS) and check your internet connection, then try again.';
-  $('locBtn').innerHTML = icon('pin') + (denied ? 'TRY AGAIN' : 'ALLOW LOCATION');
+      ? T('Location is blocked. The installed app uses Chrome\'s permissions: open Chrome > ⋮ > Settings > Site settings > Location and allow {host}. Also make sure Location is allowed for Chrome in your phone\'s Settings > Apps > Chrome > Permissions. Then come back here.', { host: location.hostname })
+      : T('Location is blocked for Flyntro. Tap the lock icon next to the address > Permissions > Location > Allow, then come back here.'))
+    : T('We could not find your location. Turn on your phone\'s location (GPS) and check your internet connection, then try again.');
+  $('locBtn').innerHTML = icon('pin') + (denied ? T('TRY AGAIN') : T('ALLOW LOCATION'));
   $('locGate').hidden = false; gateOpen = true;
 }
 async function requireLocation() {   // does not return until the person allows location; the app stays locked meanwhile
@@ -4707,7 +4770,7 @@ async function requireLocation() {   // does not return until the person allows 
         catch (e) { if (e && e.code === 1) throw e; place = await ipPlace(); if (!place) throw e; }   // no position from the phone: the internet connection
         if (pos) place = pos.ip || await placeFromCoords(pos.coords.latitude, pos.coords.longitude) || await ipPlace();
         if (!place) throw { code: -1 };
-        myLoc = place; myLocAt = Date.now(); if ($('profile').classList.contains('open')) pfPaint(); $('locGate').hidden = true; gateOpen = false; lastLocCheck = Date.now(); placeAt(place.lat, place.lng, place.city + (place.country ? ', ' + place.country : '')); return place;
+        myLoc = place; myLocAt = Date.now(); if ($('profile').classList.contains('open')) pfPaint(); $('locGate').hidden = true; gateOpen = false; lastLocCheck = Date.now(); placeAt(place.lat, place.lng, place.city + (place.country ? ', ' + cName(place.country) : '')); return place;
       } catch (e) { showGate(e); await new Promise(res => { gateResolve = res; }); }
     }
   })().finally(() => { locBusy = null; });
@@ -4740,16 +4803,16 @@ document.addEventListener('visibilitychange', () => {
   if (me && Date.now() - lastLocCheck > 60000) { lastLocCheck = Date.now(); geoPos(300000).then(() => syncLocation(), () => syncLocation()); }
 });
 if (navigator.permissions && navigator.permissions.query) navigator.permissions.query({ name: 'geolocation' }).then(st => { st.onchange = () => { if (st.state === 'granted') pokeGate(); else if (st.state === 'denied' && SESSION && FIREBASE_CONFIG && me) syncLocation(); }; }).catch(() => {});
-$('pfSave').onclick = async () => { await pfSaveNow(); if ($('pfErr').textContent && $('pfErr').textContent !== 'Saving…') $('pfErr').scrollIntoView({ block: 'center', behavior: 'smooth' }); };
+$('pfSave').onclick = async () => { await pfSaveNow(); if ($('pfErr').textContent && $('pfErr').textContent !== T('Saving…')) $('pfErr').scrollIntoView({ block: 'center', behavior: 'smooth' }); };
 async function pfSaveNow() {
   $('pfErr').style.color = '';
   const name = $('pfName').value.trim().slice(0, 40), age = parseInt($('pfAge').value, 10), c = myLoc;
-  if (!name) { $('pfErr').textContent = 'Please type your first name.'; return; }
-  if (!(age >= 18 && age <= 99)) { $('pfErr').textContent = 'You must be between 18 and 99 years old.'; return; }
-  if (!pfGender) { $('pfErr').textContent = 'Please choose Woman or Man.'; return; }
-  if (!c) { $('pfErr').textContent = 'Your location is needed. Allow location and try again.'; syncLocation(); return; }
-  if (pfFirst && !$('pfAge18').checked) { $('pfErr').textContent = 'Please confirm that you are 18 or older.'; return; }
-  if (pfFirst && !$('pfTerms').checked) { $('pfErr').textContent = 'Please accept the Terms of Service and Privacy Policy.'; return; }
+  if (!name) { $('pfErr').textContent = T('Please type your first name.'); return; }
+  if (!(age >= 18 && age <= 99)) { $('pfErr').textContent = T('You must be between 18 and 99 years old.'); return; }
+  if (!pfGender) { $('pfErr').textContent = T('Please choose Woman or Man.'); return; }
+  if (!c) { $('pfErr').textContent = T('Your location is needed. Allow location and try again.'); syncLocation(); return; }
+  if (pfFirst && !$('pfAge18').checked) { $('pfErr').textContent = T('Please confirm that you are 18 or older.'); return; }
+  if (pfFirst && !$('pfTerms').checked) { $('pfErr').textContent = T('Please accept the Terms of Service and Privacy Policy.'); return; }
   const data = { name, age, gender: pfGender, bio: $('pfBio').value.trim().slice(0, 160), city: c.city.slice(0, 60),
     from: pfx.from === c.country ? '' : pfx.from.slice(0, 60), work: $('pfWork').value.trim().slice(0, 60), next: '', talk: $('pfTalk').value.trim().slice(0, 80),
     langs: pfx.langs.slice(0, MAX_LANGS), ints: pfx.ints.slice(0, MAX_INTS), here: pfx.here.slice(0, MAX_HERE),
@@ -4757,12 +4820,12 @@ async function pfSaveNow() {
     photo: (fb.auth.currentUser && fb.auth.currentUser.photoURL) || '', pics: pfPics.slice(), lastSeen: fb.serverTimestamp(), updatedAt: fb.serverTimestamp() };
   if (pfFirst) data.accepted = { terms: LEGAL_VERSION, age18: true, at: new Date().toISOString() };
   const tp = tickPatch(data.pics); Object.assign(data, tp);
-  $('pfSave').disabled = $('pfSave2').disabled = true; $('pfErr').textContent = 'Saving…';
+  $('pfSave').disabled = $('pfSave2').disabled = true; $('pfErr').textContent = T('Saving…');
   try {
     await fb.setDoc(fb.doc(fb.db, 'users', SESSION.uid), data, { merge: true });
     setMe(Object.assign({}, me, data, tp.vr ? { vr: Date.now() } : {})); tickApplied(tp); $('profile').classList.remove('open'); startRealtime();
-    LS.set('flyntro_session', Object.assign({}, SESSION, { name })); toast('check', 'Profile saved', 2400);
-  } catch (e) { console.warn('save profile', e); $('pfErr').textContent = 'Could not save. Check your connection and try again.'; }
+    LS.set('flyntro_session', Object.assign({}, SESSION, { name })); toast('check', T('Profile saved'), 2400);
+  } catch (e) { console.warn('save profile', e); $('pfErr').textContent = T('Could not save. Check your connection and try again.'); }
   finally { $('pfSave').disabled = $('pfSave2').disabled = false; }
 }
 $('pfSave2').onclick = () => $('pfSave').onclick();
@@ -4773,7 +4836,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 let installEvt = null;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; $('aInstall').hidden = false; });
 $('aInstall').onclick = async () => { if (!installEvt) return; installEvt.prompt(); try { await installEvt.userChoice; } catch (e) {} installEvt = null; $('aInstall').hidden = true; };
-addEventListener('appinstalled', () => { $('aInstall').hidden = true; toast('check', 'Flyntro is installed', 2600); });
+addEventListener('appinstalled', () => { $('aInstall').hidden = true; toast('check', T('Flyntro is installed'), 2600); });
 
 </script>
 </body>
