@@ -1,5 +1,7 @@
 package com.flyntro.app.gl
 
+import com.flyntro.app.T
+
 import com.flyntro.app.data.Countries
 import com.flyntro.app.data.Geo
 import com.flyntro.app.data.Person
@@ -185,7 +187,7 @@ class World(val ui: WorldUi) {
     private fun land() {
         mode = "landed"; phase = ""; v = 0.0; val t = target ?: return; last = t
         country = t.country
-        ui.country("pin", t.city + if (t.country.isNotEmpty()) ", " + t.country else "")
+        ui.country("pin", t.city + if (t.country.isNotEmpty()) ", " + com.flyntro.app.I18n.cName(t.country) else "")
         ui.status("clock", "")   // no "Landed" chip: the chip shows the local time of the city once the app knows it
         ui.landed(t)
     }
@@ -297,7 +299,7 @@ class World(val ui: WorldUi) {
                 cTimer = 0.25; val ll = v2ll(p); val c = Countries.countryAt(ll.lat, ll.lng)
                 if (c != country) {
                     country = c
-                    if (c != null) ui.country("pin", c) else ui.country("waves", "Over the ocean")
+                    if (c != null) ui.country("pin", com.flyntro.app.I18n.cName(c)) else ui.country("waves", T("Over the ocean"))
                     if (c != null) ui.visitedCountry(c)
                 }
             }

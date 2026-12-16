@@ -55,7 +55,7 @@ object Tz {
     /** "Thu 3:42 PM" (or "Thu 15:42") in that zone, from the synced real time: summer / winter time is always right */
     fun localTime(zone: String, nowMs: Long, h24: Boolean): String {
         val t = java.time.ZonedDateTime.ofInstant(java.time.Instant.ofEpochMilli(nowMs), java.time.ZoneId.of(zone))
-        val f = java.time.format.DateTimeFormatter.ofPattern(if (h24) "EEE HH:mm" else "EEE h:mm a", java.util.Locale.US)
+        val f = java.time.format.DateTimeFormatter.ofPattern(if (h24) "EEE HH:mm" else "EEE h:mm a", com.flyntro.app.I18n.locale)
         return t.format(f)
     }
 }

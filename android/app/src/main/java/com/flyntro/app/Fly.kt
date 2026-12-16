@@ -278,8 +278,8 @@ class Fly(
         catch (e: Exception) {
             if (cur === s) {
                 stop()
-                onFailed(if ((e as? FirebaseFirestoreException)?.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) "Search is not ready yet: the database rules need an update."
-                    else "Search could not start. Check your connection and try again.")
+                onFailed(if ((e as? FirebaseFirestoreException)?.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) T("Search is not ready yet: the database rules need an update.")
+                    else T("Search could not start. Check your connection and try again."))
             }
             return
         }

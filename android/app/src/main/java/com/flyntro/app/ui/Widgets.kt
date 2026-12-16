@@ -1,5 +1,7 @@
 package com.flyntro.app.ui
 
+import com.flyntro.app.Th
+
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
@@ -194,15 +196,11 @@ fun CheckRow(checked: Boolean, onChange: (Boolean) -> Unit, content: @Composable
 }
 
 @Composable
-fun LegalText(prefix: String, onTerms: () -> Unit, onPrivacy: () -> Unit, bold18: Boolean = false) {
+fun LegalText(onTerms: () -> Unit, onPrivacy: () -> Unit) {
     val st = Ui.sans(12.5.sp, 400, Ui.soft)
-    val txt = buildAnnotatedString {
-        append(prefix)
-        pushStringAnnotation("l", "t"); withStyle(SpanStyle(color = Ui.link, textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline)) { append("Terms of Service") }; pop()
-        append(" and the ")
-        pushStringAnnotation("l", "p"); withStyle(SpanStyle(color = Ui.link, textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline)) { append("Privacy Policy") }; pop()
-        append(".")
-    }
+    // the same text as the web (links: annotation "l" = t for terms, p for privacy)
+    val txt = Th("I have read and agree to the <a href=\"terms\" target=\"_blank\" rel=\"noopener\">Terms of Service</a> and the <a href=\"privacy\" target=\"_blank\" rel=\"noopener\">Privacy Policy</a>.",
+        link = SpanStyle(color = Ui.link, textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline))
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     Text(txt, style = st.copy(lineHeight = 18.sp), onTextLayout = { layout = it }, modifier = Modifier.pointerTapLinks(txt, { layout }) { if (it == "t") onTerms() else onPrivacy() })
 }

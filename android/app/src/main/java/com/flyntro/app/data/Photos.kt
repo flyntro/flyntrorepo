@@ -1,5 +1,7 @@
 package com.flyntro.app.data
 
+import com.flyntro.app.T
+
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -102,10 +104,10 @@ object Photos {
     private fun verifOf(txt: String, err: String = "") = try { JSONObject(txt).let { Verif(it.optString("status", "none"), it.optInt("pose"), it.optLong("left"), it.optString("why"), err) } } catch (e: Exception) { Verif("none", 0, 0, "", err) }
     /** GET my status, POST a new pose, PUT the selfie, DELETE (cancel) */
     suspend fun verif(method: String, bytes: ByteArray? = null, type: String? = null): Verif {
-        val (code, txt) = try { call(method, "/v", bytes, type) } catch (e: Exception) { return Verif("err", 0, 0, "", "No connection. Try again.") }
+        val (code, txt) = try { call(method, "/v", bytes, type) } catch (e: Exception) { return Verif("err", 0, 0, "", T("No connection. Try again.")) }
         if (code in 200..299) return verifOf(txt)
         val j = try { JSONObject(txt) } catch (e: Exception) { JSONObject() }
-        val er = j.optString("error", "Something went wrong. Try again.")
+        val er = j.optString("error", T("Something went wrong. Try again."))
         return if (j.has("status")) verifOf(txt, er) else Verif("err", 0, 0, "", er)
     }
     class VReq(val uid: String, val pose: Int, val at: Long, val status: String = "pending")   // status 're' = a verified person changed their photos
@@ -140,7 +142,7 @@ object Photos {
     suspend fun snapSend(to: String, secs: Int, bytes: ByteArray, type: String): String {
         val (code, txt) = call("PUT", "/s/${Uri.encode(to)}?secs=$secs", bytes, type)
         val j = try { JSONObject(txt) } catch (e: Exception) { JSONObject() }
-        if (code !in 200..299) throw Exception(j.optString("error", "Photo not sent. Check your connection."))
+        if (code !in 200..299) throw Exception(j.optString("error", T("Photo not sent. Check your connection.")))
         return j.getString("id")
     }
     /** open a chat photo sent to me: the server deletes it in the same request. null = already opened or expired. */

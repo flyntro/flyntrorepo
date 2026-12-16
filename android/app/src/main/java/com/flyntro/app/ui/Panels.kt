@@ -1,5 +1,9 @@
 package com.flyntro.app.ui
 
+import com.flyntro.app.T
+import com.flyntro.app.Tb
+import com.flyntro.app.I18n
+
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -141,7 +145,7 @@ fun LocalStrip(m: AppModel, p: Person) {
         .background(Color(0x1228D3FF)).padding(horizontal = 10.dp, vertical = 7.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
         val st = Ui.sans(12.sp, 500, tint); val dot = @Composable { Text("  ·  ", style = Ui.sans(12.sp, 400, tint.copy(alpha = 0.4f))) }
         Ic("pin", 13.dp, tint); Spacer(Modifier.width(5.dp))
-        Text(p.city + (if (p.country.isNotEmpty()) ", " + p.country else ""), style = st, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false))
+        Text(p.city + (if (p.country.isNotEmpty()) ", " + I18n.cName(p.country) else ""), style = st, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false))
         if (zone.isNotEmpty()) runCatching { Tz.localTime(zone, now, m.clock24).substringAfter(' ') }.getOrNull()?.let { t -> dot(); Ic("clock", 13.dp, tint); Spacer(Modifier.width(5.dp)); Text(t, style = st, maxLines = 1) }
         m.myPlace?.let { me ->
             val km = com.flyntro.app.gl.ll2v(me.lat, me.lng, 1.0).let { a -> val b = com.flyntro.app.gl.ll2v(p.lat, p.lng, 1.0); kotlin.math.acos((a.x * b.x + a.y * b.y + a.z * b.z).coerceIn(-1.0, 1.0)) * 6371.0 }
@@ -207,7 +211,7 @@ fun BoxScope.ChatSheet(m: AppModel) {
                         val dot = when (online) { 2 -> Color(0xFF3DDC84); 1 -> Color(0xFFFFA63D); else -> Color(0xFF5C6F84) }
                         Box(Modifier.size(8.dp).clip(CircleShape).background(dot))
                         Spacer(Modifier.width(5.dp))
-                        Text(when (online) { 2 -> "Online"; 1 -> "Active recently"; else -> "Offline" }, style = Ui.sans(12.sp, 400, when (online) { 2 -> Color(0xFF7EE8A6); 1 -> Color(0xFFFFB566); else -> Ui.muted }), maxLines = 1)
+                        Text(when (online) { 2 -> T("Online"); 1 -> T("Active recently"); else -> T("Offline") }, style = Ui.sans(12.sp, 400, when (online) { 2 -> Color(0xFF7EE8A6); 1 -> Color(0xFFFFB566); else -> Ui.muted }), maxLines = 1)
                     }
                 }
                 // Add friend (owner chose idea 1, 2026-12-09): person + plus; a friend = person + check (same color); tapping it then asks "Unfriend …?"
@@ -230,7 +234,7 @@ fun BoxScope.ChatSheet(m: AppModel) {
                     }
                     if (i == 0 && m.moreBtn) item(key = "__more") {
                         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            Text("Load earlier messages", style = Ui.sans(12.sp, 400, Ui.soft), modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0x12FFFFFF)).border(1.dp, Ui.line, RoundedCornerShape(999.dp))
+                            Text(T("Load earlier messages"), style = Ui.sans(12.sp, 400, Ui.soft), modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0x12FFFFFF)).border(1.dp, Ui.line, RoundedCornerShape(999.dp))
                                 .alpha(if (m.moreBusy) 0.5f else 1f).tap(!m.moreBusy) { m.loadEarlier() }.padding(horizontal = 12.dp, vertical = 6.dp))
                         }
                     }
@@ -238,7 +242,7 @@ fun BoxScope.ChatSheet(m: AppModel) {
                 if (m.frSt == "got" || m.frSt == "sent") item(key = "__fr" + m.frSt) { FriendCard(m, p) }
                 if (m.chatLeft.isNotEmpty()) item(key = "__left") {   // the other person deleted (left) the chat
                     Box(Modifier.fillMaxWidth().padding(top = 6.dp), contentAlignment = Alignment.Center) {
-                        Text("${m.chatLeft} left the chat", style = Ui.sans(12.5.sp, 400, Color(0xFFFFC9C9)), modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0x14FF8A8A)).border(1.dp, Color(0x44FF8A8A), RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 8.dp))
+                        Text(T("{name} left the chat", "name" to m.chatLeft), style = Ui.sans(12.5.sp, 400, Color(0xFFFFC9C9)), modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0x14FF8A8A)).border(1.dp, Color(0x44FF8A8A), RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 8.dp))
                     }
                 }
             }
@@ -247,7 +251,7 @@ fun BoxScope.ChatSheet(m: AppModel) {
                 Box(Modifier.width(3.dp).fillMaxHeight().background(Ui.acc))
                 Spacer(Modifier.width(10.dp)); Ic("reply", 18.dp, Ui.acc); Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
-                    Text(if (rq.w == m.uid) "Replying to yourself" else "Replying to " + m.qName(rq.w), style = Ui.sans(12.sp, 700, Ui.acc), maxLines = 1)
+                    Text(if (rq.w == m.uid) T("Replying to yourself") else T("Replying to {name}", "name" to m.qName(rq.w)), style = Ui.sans(12.sp, 700, Ui.acc), maxLines = 1)
                     Text(rq.t, style = Ui.sans(12.5.sp, 400, Color(0xFFC9D8E6)), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Box(Modifier.padding(6.dp).size(32.dp).clip(CircleShape).background(Color(0x10FFFFFF)).tap { m.replyTo = null }, contentAlignment = Alignment.Center) { Ic("x", 16.dp, Color(0xFFC9D8E6)) }
@@ -256,7 +260,7 @@ fun BoxScope.ChatSheet(m: AppModel) {
                 Box(Modifier.size(46.dp).align(Alignment.CenterVertically).clip(CircleShape).background(Color(0x12FFFFFF)).border(1.dp, Ui.line, CircleShape).tap { m.snapButton() }, contentAlignment = Alignment.Center) {   // round, like the web (owner, 2026-12-15)
                     Ic("camera", 20.dp, if (m.snapOk) Color(0xFFDCEFFF) else Color(0xFF7F93A8))
                 }
-                Field(m.msgInput, { m.msgInput = it }, "Write a message…", Modifier.weight(1f), maxLen = 300, onDone = { m.send() }, radius = 23.dp)
+                Field(m.msgInput, { m.msgInput = it }, T("Write a message…"), Modifier.weight(1f), maxLen = 300, onDone = { m.send() }, radius = 23.dp)
                 Box(Modifier.size(46.dp).align(Alignment.CenterVertically).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0xFF5FF0FF), Color(0xFF3A6DFF)))).tap { m.send() }, contentAlignment = Alignment.Center) { Ic("send", 18.dp, Color(0xFF04121F)) }
             }
         }
@@ -302,19 +306,19 @@ fun Bubble(it: ChatItem, m: AppModel) = SwipeReply(it, m) { BubbleBody(it, m) }
 fun FriendCard(m: AppModel, p: Person) {
     Box(Modifier.fillMaxWidth().padding(top = 6.dp), contentAlignment = Alignment.Center) {
         if (m.frSt == "sent") Row(Modifier.clip(RoundedCornerShape(14.dp)).background(Color(0x08FFFFFF)).border(1.dp, Color(0x1AFFFFFF), RoundedCornerShape(14.dp)).padding(horizontal = 12.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-            Ic("uplus", 15.dp, Color(0xFF7F9AB4)); Spacer(Modifier.width(7.dp)); Text("Friend request sent", style = Ui.sans(12.sp, 400, Color(0xFF9FB6CC)))
+            Ic("uplus", 15.dp, Color(0xFF7F9AB4)); Spacer(Modifier.width(7.dp)); Text(T("Friend request sent"), style = Ui.sans(12.sp, 400, Color(0xFF9FB6CC)))
         } else Column(Modifier.fillMaxWidth(0.92f).clip(RoundedCornerShape(16.dp)).background(Brush.linearGradient(listOf(Color(0x1F28D3FF), Color(0x1F3A6DF0)))).border(1.dp, Color(0x555FE3FF), RoundedCornerShape(16.dp)).padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Ic("uplus", 20.dp, Color(0xFF5FE3FF)); Spacer(Modifier.width(9.dp))
-                Text(androidx.compose.ui.text.buildAnnotatedString { pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight(700))); append(p.name); pop(); append(" wants to add you as a friend") }, style = Ui.sans(13.5.sp, 400, Color(0xFFE6F6FF)))
+                Text(Tb("{name} wants to add you as a friend", "name", p.name, androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight(700))), style = Ui.sans(13.5.sp, 400, Color(0xFFE6F6FF)))
             }
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(Modifier.weight(1f).height(38.dp).clip(RoundedCornerShape(19.dp)).background(Color(0x0DFFFFFF)).border(1.dp, Color(0x2AFFFFFF), RoundedCornerShape(19.dp)).tap { m.friendAnswer(p, false) }, contentAlignment = Alignment.Center) {
-                    Text("Decline", style = Ui.sans(13.sp, 700, Color(0xFFDCE9F6)))
+                    Text(T("Decline"), style = Ui.sans(13.sp, 700, Color(0xFFDCE9F6)))
                 }
                 Box(Modifier.weight(1f).height(38.dp).clip(RoundedCornerShape(19.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF28D3FF), Color(0xFF3A6DF0)))).tap { m.friendAnswer(p, true) }, contentAlignment = Alignment.Center) {
-                    Text("Accept", style = Ui.sans(13.sp, 700, Color(0xFF04121F)))
+                    Text(T("Accept"), style = Ui.sans(13.sp, 700, Color(0xFF04121F)))
                 }
             }
         }
@@ -339,7 +343,7 @@ fun BubbleBody(it: ChatItem, m: AppModel) {
                 } else mod = if (mine) mod.background(Color(0x2228D3FF)).border(1.dp, Color(0x885FE3FF), shape) else mod.background(Color(0x14FFFFFF))
                 Row(mod.padding(horizontal = 11.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Ic("camera", 17.dp, Color.White); Spacer(Modifier.width(8.dp))
-                    Text(if (mine) (if (op) "Opened" else "Photo · ${it.secs} s · view once") else if (gone) "Opened" else "Tap to view photo", style = Ui.sans(13.sp, if (gone || op) 400 else 600))
+                    Text(if (mine) (if (op) T("Opened") else T("Photo · {n} s · view once", "n" to it.secs)) else if (gone) T("Opened") else T("Tap to view photo"), style = Ui.sans(13.sp, if (gone || op) 400 else 600))
                 }
             }
         }
@@ -374,19 +378,19 @@ fun BoxScope.ChatsPanel(m: AppModel) {
         val bg = Color(0xFF06101D); val box = Color(0xFF111D2E)
         Column(Modifier.fillMaxSize().background(bg).eatTouches().windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).navigationBarsPadding()) {
           val (ptr, ptrConn) = rememberPullRefresh { m.refreshChats() }   // pull the list down = refresh (owner, 2026-12-15)
-          CollapsePage("Chats", { m.chatsOpen = false }, Modifier.weight(1f), hpad = 0.dp, barColor = Color(0xFF0A1626), nested = ptrConn, belowTitle = { PullIndicator(ptr) }) {
+          CollapsePage(T("Chats"), { m.chatsOpen = false }, Modifier.weight(1f), hpad = 0.dp, barColor = Color(0xFF0A1626), nested = ptrConn, belowTitle = { PullIndicator(ptr) }) {
             // search
             Row(Modifier.padding(horizontal = 18.dp).fillMaxWidth().height(44.dp).clip(RoundedCornerShape(22.dp)).background(box).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Ic("search", 18.dp, Color(0xFF6F86A0)); Spacer(Modifier.width(10.dp))
                 BasicTextField(m.chatSearch, { m.chatSearch = it.take(60) }, Modifier.weight(1f), textStyle = Ui.sans(16.sp, 400, Color(0xFFE8F1FB)), singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search), cursorBrush = SolidColor(Ui.acc),
-                    decorationBox = { inner -> Box { if (m.chatSearch.isEmpty()) Text("Search people or cities", style = Ui.sans(16.sp, 400, Color(0xFF6F86A0))); inner() } })
+                    decorationBox = { inner -> Box { if (m.chatSearch.isEmpty()) Text(T("Search people or cities"), style = Ui.sans(16.sp, 400, Color(0xFF6F86A0))); inner() } })
                 if (m.chatSearch.isNotEmpty()) Box(Modifier.size(28.dp).clip(CircleShape).tap { m.chatSearch = "" }, contentAlignment = Alignment.Center) { Ic("x", 16.dp, Color(0xFF6F86A0)) }
             }
             // chips
             val nUnread = m.chatRows.count { it.new }
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("all" to "All", "unread" to (if (nUnread > 0) "Unread · $nUnread" else "Unread"), "friends" to "Friends", "online" to "Online").forEach { (k, label) ->
+                listOf("all" to T("All"), "unread" to (if (nUnread > 0) T("Unread") + " · $nUnread" else T("Unread")), "friends" to T("Friends"), "online" to T("Online")).forEach { (k, label) ->
                     val on = m.chatFilter == k
                     Box(Modifier.height(32.dp).clip(RoundedCornerShape(16.dp)).background(if (on) Color(0xFFE8F1FB) else box).tap { m.chatFilter = k }.padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
                         Text(label, style = Ui.sans(13.sp, 600, if (on) bg else Color(0xFF9FB3C9)))
@@ -396,18 +400,18 @@ fun BoxScope.ChatsPanel(m: AppModel) {
             val q = m.chatSearch.trim().lowercase()
             val rows = m.chatRows.filter { r ->
                 (m.chatFilter == "all" || (m.chatFilter == "unread" && r.new) || (m.chatFilter == "friends" && r.friend) || (m.chatFilter == "online" && r.online)) &&
-                    (q.isEmpty() || "${r.p.name} ${r.p.city} ${r.p.country}".lowercase().contains(q))
+                    (q.isEmpty() || "${r.p.name} ${r.p.city} ${r.p.country} ${I18n.cName(r.p.country)}".lowercase().contains(q))
             }
             Column {
                 if (rows.isEmpty()) Text(when {
-                    m.chatRows.isEmpty() -> "No chats yet. Tap FLY to meet someone."
-                    q.isNotEmpty() -> "No one found for \u201C${m.chatSearch.trim()}\u201D."
-                    m.chatFilter == "unread" -> "No new messages."
-                    m.chatFilter == "friends" -> "No friends yet. Open a chat and tap Add friend."
-                    else -> "Nobody is online right now."
+                    m.chatRows.isEmpty() -> T("No chats yet. Tap FLY to meet someone.")
+                    q.isNotEmpty() -> T("No one found for \u201C{q}\u201D.", "q" to m.chatSearch.trim())
+                    m.chatFilter == "unread" -> T("No new messages.")
+                    m.chatFilter == "friends" -> T("No friends yet. Open a chat and tap Add friend.")
+                    else -> T("Nobody is online right now.")
                 }, style = Ui.sans(14.sp, 400, Ui.muted), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 40.dp))
                 rows.forEachIndexed { i, r -> ChatRowView(r, m.chatWhen(r.t), i == rows.lastIndex, { m.chatMenu = AppModel.ChatMenu(r.p, "", r) }, { m.tickInfo = it }) { m.openChat(r.p, false) } }
-                if (rows.isNotEmpty()) Text("Press and hold a chat for more options.", style = Ui.sans(11.5.sp, 400, Ui.muted), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 10.dp))
+                if (rows.isNotEmpty()) Text(T("Press and hold a chat for more options."), style = Ui.sans(11.5.sp, 400, Ui.muted), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 10.dp))
             }
           }
         }
@@ -469,7 +473,7 @@ fun BoxScope.SettingsPanel(m: AppModel) {
         val bg = Color(0xFF06101D)
         Box(Modifier.fillMaxSize().background(bg).background(Brush.radialGradient(listOf(Color(0xFF173566), Color.Transparent), center = androidx.compose.ui.geometry.Offset(1400f, 0f), radius = 1400f)).eatTouches()) {
             Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).navigationBarsPadding()) {
-                CollapsePage("Settings", { m.settingsOpen = false }, Modifier.weight(1f)) { SettingsBody(m) }
+                CollapsePage(T("Settings"), { m.settingsOpen = false }, Modifier.weight(1f)) { SettingsBody(m) }
             }
         }
     }
@@ -493,7 +497,7 @@ private fun SettingsBody(m: AppModel) {
                     if (isFounder(m.uid)) NameTick({ m.tickInfo = it }, m.uid, me?.get("vf") == true, name, 18.dp)
                 }
                 val city = me?.get("city") as? String ?: ""; val country = me?.get("country") as? String ?: ""
-                Text(if (city.isNotEmpty()) city + (if (country.isNotEmpty()) ", $country" else "") else "Your profile", style = Ui.sans(13.sp, 400, soft), modifier = Modifier.padding(top = 3.dp))
+                Text(if (city.isNotEmpty()) city + (if (country.isNotEmpty()) ", $country" else "") else T("Your profile"), style = Ui.sans(13.sp, 400, soft), modifier = Modifier.padding(top = 3.dp))
                 val bio = me?.get("bio") as? String ?: ""
                 if (bio.isNotEmpty()) Text("\u201C$bio\u201D", style = Ui.sans(13.sp, 400, Color(0xFFB5C6D8)).copy(fontStyle = androidx.compose.ui.text.font.FontStyle.Italic), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
             }
@@ -502,49 +506,50 @@ private fun SettingsBody(m: AppModel) {
     }
     Spacer(Modifier.height(16.dp))
     val f = remember(m.filtersOpen) { m.store?.filters?.copy() ?: Filters() }   // (read again when the filters window closes)
-    if (m.admin.isMe) SGroup("Administrator") { SRow("shield", "Admin panel", sub = "Reports, warnings, closed accounts") { m.admin.openPage() } }
-    SGroup("Account") {
+    if (m.admin.isMe) SGroup(T("Administrator")) { SRow("shield", T("Admin panel"), sub = T("Reports, warnings, closed accounts")) { m.admin.openPage() } }
+    SGroup(T("Account")) {
         val vf = me?.get("vf") == true
-        SRow("vcheck", "Verified profile", sub = if (vf) "You have the blue tick" else if (me?.get("vr") != null) "In review: you changed your photos" else "Get the blue tick with one quick selfie", right = if (vf) ({ VTick(20.dp) }) else null) { m.openVerify() }
-        SRow("mail", "Email", value = m.sessionEmail, chevron = false)
-        if (m.usesPassword()) SRow("key", "Change password", sub = "We email you a link to set a new one") { m.changePassword() }
-        else SRow("google", "Signed in with Google", chevron = false, tint = Color.Unspecified)
-        SRow("out", "Log out") { m.logout() }
+        SRow("vcheck", T("Verified profile"), sub = if (vf) T("You have the blue tick") else if (me?.get("vr") != null) T("In review: you changed your photos") else T("Get the blue tick with one quick selfie"), right = if (vf) ({ VTick(20.dp) }) else null) { m.openVerify() }
+        SRow("mail", T("Email"), value = m.sessionEmail, chevron = false)
+        if (m.usesPassword()) SRow("key", T("Change password"), sub = T("We email you a link to set a new one")) { m.changePassword() }
+        else SRow("google", T("Signed in with Google"), chevron = false, tint = Color.Unspecified)
+        SRow("out", T("Log out")) { m.logout() }
     }
-    SGroup("Meeting people") {
-        SRow("users", "Interested in", right = { SSeg(listOf("f" to "Women", "m" to "Men", "all" to "All"), m.pref) { m.choosePref(it) } })
-        SRow("sliders", "Age range", value = "${f.ageMin}\u2013${f.ageMax}") { m.filtersOpen = true }
-        SRow("globe", "Countries", value = when (f.mode) { "only" -> "Only ${f.countries.size}"; "except" -> "All but ${f.countries.size}"; else -> "All" }) { m.filtersOpen = true }
+    SGroup(T("Meeting people")) {
+        SRow("users", T("Interested in"), right = { SSeg(listOf("f" to T("Women"), "m" to T("Men"), "all" to T("All")), m.pref) { m.choosePref(it) } })
+        SRow("sliders", T("Age range"), value = "${f.ageMin}\u2013${f.ageMax}") { m.filtersOpen = true }
+        SRow("globe", T("Countries"), value = when (f.mode) { "only" -> T("Only {n}", "n" to f.countries.size); "except" -> T("All but {n}", "n" to f.countries.size); else -> T("All") }) { m.filtersOpen = true }
     }
-    SGroup("Privacy", note = "If you turn these off, you also won't see them for other people.") {
-        SRow("eye", "Online status", right = { SSwitch(m.showOnline) }) { m.setting("online", !m.showOnline) }
-        SRow("ticks", "Read receipts", right = { SSwitch(m.receipts) }) { m.setting("receipts", !m.receipts) }
+    SGroup(T("Privacy"), note = T("If you turn these off, you also won't see them for other people.")) {
+        SRow("eye", T("Online status"), right = { SSwitch(m.showOnline) }) { m.setting("online", !m.showOnline) }
+        SRow("ticks", T("Read receipts"), right = { SSwitch(m.receipts) }) { m.setting("receipts", !m.receipts) }
         val nb = remember(m.blockedOpen) { m.store?.blocked?.size ?: 0 }
-        SRow("ban", "Blocked people", value = if (nb > 0) nb.toString() else "None") { m.openBlocked() }
+        SRow("ban", T("Blocked people"), value = if (nb > 0) nb.toString() else T("None")) { m.openBlocked() }
     }
-    SGroup("Notifications", note = if (m.pushText) "Message text is shown only between two people who both turned it on. Otherwise: “Name sent you a message”." else "Notifications only say who wrote to you, never what they wrote.") {
+    SGroup(T("Notifications"), note = if (m.pushText) T("Message text is shown only between two people who both turned it on. Otherwise: “Name sent you a message”.") else T("Notifications only say who wrote to you, never what they wrote.")) {
         val pOn = m.push && m.pushAllowed
-        SRow("bell", "Notifications", sub = if (m.push && !m.pushAllowed) "Turned off in your phone's settings" else "Even when Flyntro is closed", right = { SSwitch(pOn) }) { m.setting("push", !pOn) }
-        SRow("eye", "Show message text", sub = "Only when you both turn it on", right = { SSwitch(m.pushText) }) { m.setting("pushtext", !m.pushText) }
-        SRow("chat", "In-app alerts", sub = "While Flyntro is open", right = { SSwitch(m.alerts) }) { m.setting("alerts", !m.alerts) }
-        SRow("vib", "Vibrate", right = { SSwitch(m.vibrate) }) { m.setting("vibrate", !m.vibrate) }
+        SRow("bell", T("Notifications"), sub = if (m.push && !m.pushAllowed) T("Turned off in your phone's settings") else T("Even when Flyntro is closed"), right = { SSwitch(pOn) }) { m.setting("push", !pOn) }
+        SRow("eye", T("Show message text"), sub = T("Only when you both turn it on"), right = { SSwitch(m.pushText) }) { m.setting("pushtext", !m.pushText) }
+        SRow("chat", T("In-app alerts"), sub = T("While Flyntro is open"), right = { SSwitch(m.alerts) }) { m.setting("alerts", !m.alerts) }
+        SRow("vib", T("Vibrate"), right = { SSwitch(m.vibrate) }) { m.setting("vibrate", !m.vibrate) }
     }
-    SGroup("Display") {
-        SRow("clock", "Clock", right = { SSeg(listOf("12" to "12h", "24" to "24h"), if (m.clock24) "24" else "12") { m.chooseClock24(it == "24") } })
-        SRow("ruler", "Distance", right = { SSeg(listOf("mi" to "mi", "km" to "km"), if (m.km) "km" else "mi") { m.setting("km", it == "km") } })
-        SRow("map", "City names on the map", right = { SSwitch(m.cities) }) { m.setting("cities", !m.cities) }
-        SRow("text", "Text size", right = { SSeg(listOf("n" to "Normal", "s" to "Small"), if (m.small) "s" else "n") { m.setting("small", it == "s") } })
+    SGroup(T("Display")) {
+        SRow("clock", T("Clock"), right = { SSeg(listOf("12" to "12h", "24" to "24h"), if (m.clock24) "24" else "12") { m.chooseClock24(it == "24") } })
+        SRow("ruler", T("Distance"), right = { SSeg(listOf("mi" to "mi", "km" to "km"), if (m.km) "km" else "mi") { m.setting("km", it == "km") } })
+        SRow("map", T("City names on the map"), right = { SSwitch(m.cities) }) { m.setting("cities", !m.cities) }
+        SRow("text", T("Text size"), right = { SSeg(listOf("n" to T("Normal"), "s" to T("Small")), if (m.small) "s" else "n") { m.setting("small", it == "s") } })
+        SRow("globe", T("Language"), value = I18n.NAMES.firstOrNull { it.first == I18n.lang }?.second ?: "English") { m.langOpen = true }
     }
-    SGroup("Help and info") {
-        SRow("help", "Help and contact") { m.act.openUrl("mailto:mendurb@gmail.com?subject=Flyntro%20help") }
-        SRow("flag", "Community rules") { m.act.openUrl(AppModel.SITE + "terms#rules") }
-        SRow("star", "Rate Flyntro on Google Play") { m.act.openUrl("https://play.google.com/store/apps/details?id=com.flyntro.app") }
-        SRow("share", "Invite friends") { m.share() }
-        SRow("bug", "Report a problem or send feedback") { m.openFeedback() }
-        SRow("doc", "Terms of Service") { m.act.openUrl(AppModel.SITE + "terms") }
-        SRow("shield", "Privacy Policy") { m.act.openUrl(AppModel.SITE + "privacy") }
+    SGroup(T("Help and info")) {
+        SRow("help", T("Help and contact")) { m.act.openUrl("mailto:mendurb@gmail.com?subject=Flyntro%20help") }
+        SRow("flag", T("Community rules")) { m.act.openUrl(AppModel.SITE + "terms#rules") }
+        SRow("star", T("Rate Flyntro on Google Play")) { m.act.openUrl("https://play.google.com/store/apps/details?id=com.flyntro.app") }
+        SRow("share", T("Invite friends")) { m.share() }
+        SRow("bug", T("Report a problem or send feedback")) { m.openFeedback() }
+        SRow("doc", T("Terms of Service")) { m.act.openUrl(AppModel.SITE + "terms") }
+        SRow("shield", T("Privacy Policy")) { m.act.openUrl(AppModel.SITE + "privacy") }
     }
-    SGroup(null) { SRow("trash", "Delete account", chevron = false, danger = true) { m.confirmDelete = true } }
+    SGroup(null) { SRow("trash", T("Delete account"), chevron = false, danger = true) { m.confirmDelete = true } }
     MadeIn(com.flyntro.app.BuildConfig.VERSION_NAME)
 }
 
@@ -563,11 +568,12 @@ internal fun LedFrame(content: @Composable BoxScope.() -> Unit) {
 @Composable
 internal fun MadeIn(version: String) {
     Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-        Text("Made with ", style = Ui.sans(14.sp, 500, Color(0xFF8AA0B8)))
+        val mi = T("Made with {heart} in Kosovo").split("{heart}")
+        Text(mi[0], style = Ui.sans(14.sp, 500, Color(0xFF8AA0B8)))
         Ic("heart", 15.dp, Color(0xFFFF4D6D))
-        Text(" in Kosovo", style = Ui.sans(14.sp, 500, Color(0xFF8AA0B8)))
+        Text(mi.getOrElse(1) { "" }, style = Ui.sans(14.sp, 500, Color(0xFF8AA0B8)))
     }
-    Text("Flyntro for Android $version", style = Ui.sans(11.sp, 400, Color(0xFF4D6683)), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 18.dp))
+    Text(T("Flyntro for Android {v}", "v" to version), style = Ui.sans(11.sp, 400, Color(0xFF4D6683)), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 18.dp))
 }
 
 @Composable
@@ -621,20 +627,20 @@ internal fun SSeg(opts: List<Pair<String, String>>, cur: String, onPick: (String
 fun BlockedModal(m: AppModel) {
     androidx.activity.compose.BackHandler { m.blockedOpen = false }
     Modal({ m.blockedOpen = false }) {
-        Text("Blocked people", style = Ui.grotesk(17.sp))
-        Text("People you blocked are never met again. Unblock someone to let FLY connect you two again.", style = Ui.sans(12.5.sp, 400, Ui.soft).copy(lineHeight = 19.sp))
-        if (m.blockedList.isEmpty()) Text(if ((m.store?.blocked?.size ?: 0) == 0) "You have not blocked anyone." else "Loading\u2026", style = Ui.sans(13.sp, 400, Ui.muted), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(14.dp))
+        Text(T("Blocked people"), style = Ui.grotesk(17.sp))
+        Text(T("People you blocked are never met again. Unblock someone to let FLY connect you two again."), style = Ui.sans(12.5.sp, 400, Ui.soft).copy(lineHeight = 19.sp))
+        if (m.blockedList.isEmpty()) Text(if ((m.store?.blocked?.size ?: 0) == 0) T("You have not blocked anyone.") else T("Loading\u2026"), style = Ui.sans(13.sp, 400, Ui.muted), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(14.dp))
         m.blockedList.toList().forEach { p ->
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0x0FFFFFFF)).padding(9.dp), verticalAlignment = Alignment.CenterVertically) {
                 Avatar(p, 40.dp); Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text(p.name, style = Ui.sans(14.sp, 700), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (p.city.isNotEmpty()) Text(p.city + if (p.country.isNotEmpty()) ", ${p.country}" else "", style = Ui.sans(11.sp, 400, Ui.muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (p.city.isNotEmpty()) Text(p.city + if (p.country.isNotEmpty()) ", ${I18n.cName(p.country)}" else "", style = Ui.sans(11.sp, 400, Ui.muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                Box(Modifier.clip(RoundedCornerShape(10.dp)).background(Color(0x0CFFFFFF)).border(1.dp, Ui.line, RoundedCornerShape(10.dp)).tap { m.unblock(p) }.padding(horizontal = 12.dp, vertical = 7.dp)) { Text("Unblock", style = Ui.sans(13.sp, 600)) }
+                Box(Modifier.clip(RoundedCornerShape(10.dp)).background(Color(0x0CFFFFFF)).border(1.dp, Ui.line, RoundedCornerShape(10.dp)).tap { m.unblock(p) }.padding(horizontal = 12.dp, vertical = 7.dp)) { Text(T("Unblock"), style = Ui.sans(13.sp, 600)) }
             }
         }
-        Btn("Close", Modifier.fillMaxWidth()) { m.blockedOpen = false }
+        Btn(T("Close"), Modifier.fillMaxWidth()) { m.blockedOpen = false }
     }
 }
 
@@ -650,34 +656,34 @@ fun FiltersModal(m: AppModel) {
     var err by remember { mutableStateOf("") }
     Modal({ m.filtersOpen = false }) {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Who do you want to meet?", style = Ui.grotesk(17.sp))
-            H4("Age")
+            Text(T("Who do you want to meet?"), style = Ui.grotesk(17.sp))
+            H4(T("Age"))
             Text("${draft.ageMin} – " + if (draft.ageMax >= 99) "99+" else "${draft.ageMax}", style = Ui.grotesk(22.sp, 700, Color.White), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             key(ver) {
                 RangeSlider(draft.ageMin.toFloat()..draft.ageMax.toFloat(), { r -> draft = draft.copy().also { it.ageMin = r.start.roundToInt(); it.ageMax = r.endInclusive.roundToInt() } }, valueRange = 18f..99f, steps = 80,
                     colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Ui.acc, inactiveTrackColor = Color(0x1CFFFFFF), activeTickColor = Color.Transparent, inactiveTickColor = Color.Transparent))
             }
-            H4("Countries")
-            Toggle3(listOf(Triple("all", "All countries", null), Triple("only", "Only these", null), Triple("except", "All except", null)), draft.mode, { Color(0x2254E1FF) to Ui.acc }, 12.sp, 10.dp) { mode -> draft = draft.copy().also { it.mode = mode } }
+            H4(T("Countries"))
+            Toggle3(listOf(Triple("all", T("All countries"), null), Triple("only", T("Only these"), null), Triple("except", T("All except"), null)), draft.mode, { Color(0x2254E1FF) to Ui.acc }, 12.sp, 10.dp) { mode -> draft = draft.copy().also { it.mode = mode } }
             if (draft.mode != "all") {
-                Field(q, { q = it }, "Search countries", radius = 10.dp, pad = 9.dp)
+                Field(q, { q = it }, T("Search countries"), radius = 10.dp, pad = 9.dp)
                 Column(Modifier.heightIn(max = 240.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Geo.sortedCountryNames.filter { q.isBlank() || it.lowercase().contains(q.trim().lowercase()) }.forEach { n ->
+                    I18n.sortedCountries().filter { q.isBlank() || (it + " " + I18n.cName(it)).lowercase().contains(q.trim().lowercase()) }.forEach { n ->
                         val on = draft.countries.contains(n)
                         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).border(1.dp, Ui.line, RoundedCornerShape(12.dp))
                             .tap { draft = draft.copy().also { if (on) it.countries.remove(n) else it.countries.add(n) } }.padding(horizontal = 11.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.size(16.dp).clip(RoundedCornerShape(3.dp)).background(if (on) Ui.acc else Color.White), contentAlignment = Alignment.Center) { if (on) Ic("check", 12.dp, Color(0xFF03111B)) }
                             Spacer(Modifier.width(10.dp)); Flag(n, 12.dp); Spacer(Modifier.width(10.dp))
-                            Text(n, style = Ui.sans(14.sp, 400), maxLines = 1)
+                            Text(I18n.cName(n), style = Ui.sans(14.sp, 400), maxLines = 1)
                         }
                     }
                 }
             }
             Text(err, style = Ui.sans(12.5.sp, 400, Ui.err), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Btn("Reset", Modifier.weight(1f)) { draft = Filters(); q = ""; err = ""; ver++ }
-                Btn("Save", Modifier.weight(1f), primary = true) {
-                    if (draft.mode != "all" && draft.countries.isEmpty()) { err = "Pick at least one country, or choose \"All countries\"."; return@Btn }
+                Btn(T("Reset"), Modifier.weight(1f)) { draft = Filters(); q = ""; err = ""; ver++ }
+                Btn(T("Save"), Modifier.weight(1f), primary = true) {
+                    if (draft.mode != "all" && draft.countries.isEmpty()) { err = T("Pick at least one country, or choose \"All countries\"."); return@Btn }
                     m.saveFilters(draft); m.filtersOpen = false
                 }
             }
@@ -692,9 +698,9 @@ fun ReportModal(m: AppModel) {
     val p = m.active ?: run { m.reportOpen = false; return }
     var reason by remember { mutableStateOf("") }
     Modal({ m.reportOpen = false }) {
-        Text("Report and block ${p.name}", style = Ui.grotesk(17.sp))
-        Text("The person will be blocked: you won't meet them again and the chat is deleted. Why are you reporting?", style = Ui.sans(12.5.sp, 400, Ui.soft).copy(lineHeight = 19.sp))
-        for ((k, t) in listOf("spam" to "Spam or fake profile", "inappropriate" to "Inappropriate or sexual content", "harassment" to "Harassment or hate", "underage" to "Seems under 18", "other" to "Something else")) {
+        Text(T("Report and block {name}", "name" to p.name), style = Ui.grotesk(17.sp))
+        Text(T("The person will be blocked: you won't meet them again and the chat is deleted. Why are you reporting?"), style = Ui.sans(12.5.sp, 400, Ui.soft).copy(lineHeight = 19.sp))
+        for ((k, t) in listOf("spam" to T("Spam or fake profile"), "inappropriate" to T("Inappropriate or sexual content"), "harassment" to T("Harassment or hate"), "underage" to T("Seems under 18"), "other" to T("Something else"))) {
             val on = reason == k
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (on) Color(0x18FF8A8A) else Color.Transparent).border(1.dp, if (on) Color(0xFFFF8A8A) else Ui.line, RoundedCornerShape(12.dp)).tap { reason = k }.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(16.dp).clip(CircleShape).border(2.dp, if (on) Color(0xFFFF6B6B) else Color(0xFF767676), CircleShape).padding(3.dp)) { if (on) Box(Modifier.fillMaxSize().clip(CircleShape).background(Color(0xFFFF6B6B))) }
@@ -702,8 +708,8 @@ fun ReportModal(m: AppModel) {
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
-            Btn("Cancel", Modifier.weight(1f)) { m.reportOpen = false }
-            Btn("Report & block", Modifier.weight(1f), danger = true, enabled = reason.isNotEmpty()) { m.reportAndBlock(reason) }
+            Btn(T("Cancel"), Modifier.weight(1f)) { m.reportOpen = false }
+            Btn(T("Report & block"), Modifier.weight(1f), danger = true, enabled = reason.isNotEmpty()) { m.reportAndBlock(reason) }
         }
     }
 }
@@ -747,7 +753,7 @@ fun Gallery(m: AppModel) {
                 style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = fs.sp, lineHeight = (fs * 0.92f).sp, letterSpacing = (-2).sp, color = Color(0xFFF4F8FC)))
             // under the name: small labels over the values, so "30" reads as the age (owner chose idea 6, 2026-12-12; no online status here)
             Row(Modifier.padding(start = 18.dp, end = 18.dp, top = 14.dp), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
-                listOf("AGE" to (if (p.age > 0) p.age.toString() else ""), "LOCATED IN" to p.country).filter { it.second.isNotEmpty() }.forEach { (l, v) ->
+                listOf(T("AGE") to (if (p.age > 0) p.age.toString() else ""), T("LOCATED IN") to I18n.cName(p.country)).filter { it.second.isNotEmpty() }.forEach { (l, v) ->
                     Column {
                         Text(l, style = Ui.sans(10.sp, 600, Color(0xFF8AA3BF)).copy(letterSpacing = 2.sp))
                         Text(v, maxLines = 1, modifier = Modifier.padding(top = 3.dp), style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 22.sp, lineHeight = 25.sp, color = Color(0xFFF4F8FC),
@@ -762,7 +768,7 @@ fun Gallery(m: AppModel) {
             if (p.vf || fo || list.size > 1) Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (p.vf || fo) Row(Modifier.clip(RoundedCornerShape(99.dp)).background(Color(0xCC0B1626)).border(1.dp, if (fo) Color(0x77E0A21B) else Color(0x551D9BF0), RoundedCornerShape(99.dp))
                     .tap { m.tickInfo = (if (fo) "f" else "v") to p.name }.height(28.dp).padding(start = 6.dp, end = 11.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (fo) GTick(16.dp) else VTick(16.dp); Spacer(Modifier.width(6.dp)); Text(if (fo) "Founder" else "Verified", style = Ui.sans(12.sp, 600, Color(0xFFE8F1FB)))
+                    if (fo) GTick(16.dp) else VTick(16.dp); Spacer(Modifier.width(6.dp)); Text(if (fo) T("Founder") else T("Verified"), style = Ui.sans(12.sp, 600, Color(0xFFE8F1FB)))
                 }
                 Spacer(Modifier.weight(1f))
                 if (list.size > 1) Row(Modifier.clip(RoundedCornerShape(99.dp)).background(Color(0xCC0B1626)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(99.dp)).height(28.dp).padding(horizontal = 11.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -772,23 +778,23 @@ fun Gallery(m: AppModel) {
             if (p.bio.isNotEmpty()) Text(p.bio, style = Ui.sans(14.sp, 400, Color(0xFFDCEAF8)).copy(lineHeight = 20.sp), modifier = Modifier.padding(bottom = 10.dp))
             val line = @Composable { label: String, value: @Composable RowScope.() -> Unit -> GalLine(label, value) }
             val vs = Ui.sans(14.sp, 600, Color(0xFFEEF4FB))
-            line("CITY") { Text(p.city, style = vs, maxLines = 1, overflow = TextOverflow.Ellipsis); if (Geo.flagUrl(p.country) != null) { Spacer(Modifier.width(8.dp)); Flag(p.country, 15.dp) } }
-            if (zone.isNotEmpty()) runCatching { Tz.localTime(zone, now, m.clock24).substringAfter(' ') }.getOrNull()?.let { t -> line("LOCAL TIME") { Text(t, style = vs) } }
+            line(T("CITY")) { Text(p.city, style = vs, maxLines = 1, overflow = TextOverflow.Ellipsis); if (Geo.flagUrl(p.country) != null) { Spacer(Modifier.width(8.dp)); Flag(p.country, 15.dp) } }
+            if (zone.isNotEmpty()) runCatching { Tz.localTime(zone, now, m.clock24).substringAfter(' ') }.getOrNull()?.let { t -> line(T("LOCAL TIME")) { Text(t, style = vs) } }
             if (!mine) m.myPlace?.let { me ->
                 val km = com.flyntro.app.gl.ll2v(me.lat, me.lng, 1.0).let { a -> val b = com.flyntro.app.gl.ll2v(p.lat, p.lng, 1.0); kotlin.math.acos((a.x * b.x + a.y * b.y + a.z * b.z).coerceIn(-1.0, 1.0)) * 6371.0 }
-                line("DISTANCE") { Text(String.format(java.util.Locale.US, "%,d", (if (m.km) km else km * 0.621371).roundToLong()) + if (m.km) " km" else " mi", style = vs) }
+                line(T("DISTANCE")) { Text(String.format(I18n.locale, "%,d", (if (m.km) km else km * 0.621371).roundToLong()) + if (m.km) " km" else " mi", style = vs) }
             }
             // more about them (owner, 2026-12-12; the web galLines the same)
             val ab = p.about
             val txt = @Composable { t: String -> Text(t, style = vs, textAlign = TextAlign.End, modifier = Modifier.weight(1f, false).padding(start = 16.dp)) }
-            if (ab.from.isNotEmpty() && ab.from != p.country) line("FROM") { txt(ab.from); if (Geo.flagUrl(ab.from) != null) { Spacer(Modifier.width(8.dp)); Flag(ab.from, 15.dp) } }
-            if (ab.work.isNotEmpty()) line("WORK") { txt(ab.work) }
-            if (ab.langs.isNotEmpty()) line("SPEAKS") { txt(com.flyntro.app.data.About.byKey(com.flyntro.app.data.About.LANGS, ab.langs).joinToString(" · ") { it.n }) }
-            if (ab.here.isNotEmpty()) line("HERE TO") { txt(com.flyntro.app.data.About.byKey(com.flyntro.app.data.About.HERE, ab.here).joinToString(" · ") { it.n }) }
-            if (ab.ints.isNotEmpty()) line("INTERESTS") { GalChips(com.flyntro.app.data.About.byKey(com.flyntro.app.data.About.INTS, ab.ints).map { it.e + " " + it.n }) }
+            if (ab.from.isNotEmpty() && ab.from != p.country) line(T("FROM")) { txt(I18n.cName(ab.from)); if (Geo.flagUrl(ab.from) != null) { Spacer(Modifier.width(8.dp)); Flag(ab.from, 15.dp) } }
+            if (ab.work.isNotEmpty()) line(T("WORK")) { txt(ab.work) }
+            if (ab.langs.isNotEmpty()) line(T("SPEAKS")) { txt(com.flyntro.app.data.About.byKey(com.flyntro.app.data.About.LANGS, ab.langs).joinToString(" · ") { it.n }) }
+            if (ab.here.isNotEmpty()) line(T("HERE TO")) { txt(com.flyntro.app.data.About.byKey(com.flyntro.app.data.About.HERE, ab.here).joinToString(" · ") { it.n }) }
+            if (ab.ints.isNotEmpty()) line(T("INTERESTS")) { GalChips(com.flyntro.app.data.About.byKey(com.flyntro.app.data.About.INTS, ab.ints).map { it.e + " " + it.n }) }
             if (ab.talk.isNotEmpty()) {
                 Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x2EFFFFFF)))
-                Text("LIKES TO TALK ABOUT", style = Ui.sans(11.sp, 600, Color(0xFF8AA3BF)).copy(letterSpacing = 2.sp), modifier = Modifier.padding(top = 10.dp))
+                Text(T("LIKES TO TALK ABOUT"), style = Ui.sans(11.sp, 600, Color(0xFF8AA3BF)).copy(letterSpacing = 2.sp), modifier = Modifier.padding(top = 10.dp))
                 Text(ab.talk, style = Ui.sans(14.sp, 500, Color(0xFFDCEAF8)), modifier = Modifier.padding(top = 4.dp, bottom = 10.dp))
             }
             if (inChat) Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -796,7 +802,7 @@ fun Gallery(m: AppModel) {
                 Row(Modifier.weight(1f).height(50.dp).clip(sh).then(if (fr) Modifier.background(Color(0x14FFFFFF)).border(1.dp, Color(0x2EFFFFFF), sh) else Modifier.background(Brush.horizontalGradient(listOf(Color(0xFF3FD8FF), Color(0xFF3A6DFF)))))
                     .tap { if (fr) m.chatMenu = AppModel.ChatMenu(p, "unf") else m.addFriend() }, horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                     val c = if (fr) Color(0xFFEEF4FB) else Color(0xFF04121F)
-                    Ic(if (fr) "ucheck" else "uplus", 18.dp, c); Spacer(Modifier.width(8.dp)); Text(if (fr) "Friends" else when (m.frSt) { "sent" -> "Request sent"; "got" -> "Accept request"; else -> "Add friend" }, style = Ui.sans(15.sp, 700, c))
+                    Ic(if (fr) "ucheck" else "uplus", 18.dp, c); Spacer(Modifier.width(8.dp)); Text(if (fr) T("Friends") else when (m.frSt) { "sent" -> T("Request sent"); "got" -> T("Accept request"); else -> T("Add friend") }, style = Ui.sans(15.sp, 700, c))
                 }
                 Spacer(Modifier.width(10.dp))
                 Box(Modifier.size(50.dp).clip(CircleShape).background(Color(0x1FFF4D5A)).border(1.dp, Color(0x55FF4D5A), CircleShape).tap { m.gallery = null; m.reportOpen = true }, contentAlignment = Alignment.Center) { Ic("flag", 18.dp, Color(0xFFFF6B75)) }
@@ -837,7 +843,7 @@ fun BoxScope.ChatMenuModal(m: AppModel) {
     }
     AnimatedVisibility(open, Modifier.align(Alignment.BottomCenter), enter = slideInVertically(tween(300)) { it }, exit = slideOutVertically(tween(250)) { it }) {
         val cm = last ?: return@AnimatedVisibility; val p = cm.p
-        val after = if (m.chatGone(p)) "" else " ${p.name} will see that you left the chat and can no longer write to you. FLY won't connect you two again for 24 hours."
+        val after = if (m.chatGone(p)) "" else " " + T("{name} will see that you left the chat and can no longer write to you. FLY won't connect you two again for 24 hours.", "name" to p.name)
         val shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
         Column(Modifier.widthIn(max = 480.dp).fillMaxWidth().swipeDownMove(sw).swipeDownGrip(sw).clip(shape).background(Color(0xFF0B1626))
             .border(1.dp, Color(0x5528D3FF), shape).eatTouches().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 14.dp)) {
@@ -846,13 +852,13 @@ fun BoxScope.ChatMenuModal(m: AppModel) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Avatar(p, 46.dp); Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(when (cm.step) { "" -> p.name; "del" -> if (p.real) "Leave this chat?" else "Delete this chat?"; else -> "Unfriend ${p.name}?" },
+                    Text(when (cm.step) { "" -> p.name; "del" -> if (p.real) T("Leave this chat?") else T("Delete this chat?"); else -> T("Unfriend {name}?", "name" to p.name) },
                         style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 16.sp, color = Ui.text), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     val sub = when {
-                        cm.step.isEmpty() -> if (p.city.isNotEmpty()) p.city + (if (p.country.isNotEmpty()) ", " + p.country else "") else ""
-                        !p.real -> "The chat with ${p.name} will be deleted."
-                        cm.step == "del" -> "The chat with ${p.name} will be deleted for you.$after"
-                        else -> "${p.name} will be removed from your friends and you leave the chat.$after"
+                        cm.step.isEmpty() -> if (p.city.isNotEmpty()) p.city + (if (p.country.isNotEmpty()) ", " + I18n.cName(p.country) else "") else ""
+                        !p.real -> T("The chat with {name} will be deleted.", "name" to p.name)
+                        cm.step == "del" -> T("The chat with {name} will be deleted for you.", "name" to p.name) + after
+                        else -> T("{name} will be removed from your friends and you leave the chat.", "name" to p.name) + after
                     }
                     if (sub.isNotEmpty()) Text(sub, style = Ui.sans(12.5.sp, 400, Color(0xFF8AA0B8)).copy(lineHeight = 17.sp), modifier = Modifier.padding(top = 2.dp))
                 }
@@ -861,14 +867,14 @@ fun BoxScope.ChatMenuModal(m: AppModel) {
             if (cm.step.isEmpty()) {
                 val r = cm.r; val fr = m.isFriendOf(p); val gone = m.chatGone(p); val s = m.store
                 val opts = ArrayList<Triple<String, String, String>>()   // icon, label, action
-                opts.add(Triple("user", "View profile", "view"))
-                opts.add(Triple("tack", if (r?.pin == true) "Unpin" else "Pin to top", "pin"))
-                opts.add(if (r?.new == true) Triple("check", "Mark as read", "read") else Triple("chat", "Mark as unread", "unread"))
-                if (p.real) opts.add(if (s?.muted?.contains(p.id) == true) Triple("bell", "Turn on alerts", "mute") else Triple("bellx", "Mute alerts", "mute"))
-                if (!fr && !gone) opts.add(Triple("plus", "Add friend", "friend"))
-                opts.add(Triple("flag", "Report and block", "report"))
-                opts.add(Triple("trash", "Delete chat", "del"))
-                if (fr) opts.add(Triple("userx", "Unfriend", "unf"))   // only people added with "Add friend"
+                opts.add(Triple("user", T("View profile"), "view"))
+                opts.add(Triple("tack", if (r?.pin == true) T("Unpin") else T("Pin to top"), "pin"))
+                opts.add(if (r?.new == true) Triple("check", T("Mark as read"), "read") else Triple("chat", T("Mark as unread"), "unread"))
+                if (p.real) opts.add(if (s?.muted?.contains(p.id) == true) Triple("bell", T("Turn on alerts"), "mute") else Triple("bellx", T("Mute alerts"), "mute"))
+                if (!fr && !gone) opts.add(Triple("plus", T("Add friend"), "friend"))
+                opts.add(Triple("flag", T("Report and block"), "report"))
+                opts.add(Triple("trash", T("Delete chat"), "del"))
+                if (fr) opts.add(Triple("userx", T("Unfriend"), "unf"))   // only people added with "Add friend"
                 opts.forEachIndexed { i, (ic, label, a) ->
                     val danger = a == "report" || a == "del" || a == "unf"; val col = if (danger) Color(0xFFFF8A8A) else Ui.text
                     Row(Modifier.fillMaxWidth().tap { if (a == "del" || a == "unf") m.chatMenu = AppModel.ChatMenu(p, a, r) else m.chatMenuOpt(a) }.padding(horizontal = 4.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -878,8 +884,8 @@ fun BoxScope.ChatMenuModal(m: AppModel) {
                     if (i < opts.lastIndex) Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x0AFFFFFF)))
                 }
             } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 14.dp)) {
-                Btn("No", Modifier.weight(1f)) { m.chatMenu = null }
-                Btn("Yes", Modifier.weight(1f), danger = true) { m.chatMenuDo() }
+                Btn(T("No"), Modifier.weight(1f)) { m.chatMenu = null }
+                Btn(T("Yes"), Modifier.weight(1f), danger = true) { m.chatMenuDo() }
             }
         }
     }
@@ -891,9 +897,9 @@ fun SnapSend(m: AppModel) {
     androidx.activity.compose.BackHandler { m.snapDraft = null }
     Box(Modifier.fillMaxSize().background(Color(0xD9020710)).eatTouches().padding(20.dp), contentAlignment = Alignment.Center) {
         Column(Modifier.widthIn(max = 380.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFF0A1A2C)).border(1.dp, Ui.line, RoundedCornerShape(18.dp)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Send a photo", style = Ui.grotesk(17.sp))
+            Text(T("Send a photo"), style = Ui.grotesk(17.sp))
             androidx.compose.foundation.Image(d.preview.asImageBitmap(), null, Modifier.fillMaxWidth().heightIn(max = 300.dp).clip(RoundedCornerShape(12.dp)).background(Color.Black), contentScale = ContentScale.Fit)
-            Text("They can open it once. Choose how long it stays on their screen; after that it is deleted from our server.", style = Ui.sans(12.5.sp, 400, Ui.soft).copy(lineHeight = 18.sp))
+            Text(T("They can open it once. Choose how long it stays on their screen; after that it is deleted from our server."), style = Ui.sans(12.5.sp, 400, Ui.soft).copy(lineHeight = 18.sp))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (s in com.flyntro.app.data.Photos.SNAP_SECS) {
                     val on = m.snapSecs == s
@@ -904,8 +910,8 @@ fun SnapSend(m: AppModel) {
             }
             if (m.snapErr.isNotEmpty()) Text(m.snapErr, style = Ui.sans(12.sp, 400, Ui.err))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Btn("Cancel", Modifier.weight(1f)) { m.snapDraft = null }
-                Btn(if (m.snapBusy) "Sending…" else "Send", Modifier.weight(1f), "send", primary = true, enabled = !m.snapBusy) { m.sendSnap() }
+                Btn(T("Cancel"), Modifier.weight(1f)) { m.snapDraft = null }
+                Btn(if (m.snapBusy) T("Sending…") else T("Send"), Modifier.weight(1f), "send", primary = true, enabled = !m.snapBusy) { m.sendSnap() }
             }
         }
     }
@@ -928,9 +934,9 @@ fun BoxScope.LockSheet(m: AppModel) {
             Spacer(Modifier.height(14.dp))
             Box(Modifier.size(52.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0x3328D3FF), Color(0x333A6DF0)))), contentAlignment = Alignment.Center) { Ic("camera", 26.dp, acc) }
             Spacer(Modifier.height(10.dp))
-            Text("Photos are locked for now", style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 17.sp, color = Ui.text))
+            Text(T("Photos are locked for now"), style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 17.sp, color = Ui.text))
             Spacer(Modifier.height(4.dp))
-            Text("Get to know each other first: photos unlock after $need messages from each of you.", style = Ui.sans(13.sp, 400, Color(0xFF8AA0B8)).copy(lineHeight = 18.sp), textAlign = TextAlign.Center)
+            Text(T("Get to know each other first: photos unlock after {n} messages from each of you.", "n" to need), style = Ui.sans(13.sp, 400, Color(0xFF8AA0B8)).copy(lineHeight = 18.sp), textAlign = TextAlign.Center)
             Spacer(Modifier.height(14.dp))
             @Composable fun row(name: String, n: Int) {
                 Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x0AFFFFFF)))
@@ -939,10 +945,10 @@ fun BoxScope.LockSheet(m: AppModel) {
                     Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) { for (i in 0 until need) Box(Modifier.size(9.dp).clip(CircleShape).background(if (i < n) acc else Color(0xFF24364D))) }
                 }
             }
-            row("You", minOf(m.snapMine, need)); row(m.active?.name ?: "Them", minOf(m.snapTheirs, need))
+            row(T("You"), minOf(m.snapMine, need)); row(m.active?.name ?: T("Them"), minOf(m.snapTheirs, need))
             Spacer(Modifier.height(12.dp))
             Box(Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(23.dp)).background(Brush.horizontalGradient(listOf(acc, Color(0xFF3A6DF0)))).tap { m.lockOpen = false }, contentAlignment = Alignment.Center) {
-                Text("GOT IT", style = Ui.sans(14.sp, 700, Color(0xFF04121F)).copy(letterSpacing = 1.sp))
+                Text(T("GOT IT"), style = Ui.sans(14.sp, 700, Color(0xFF04121F)).copy(letterSpacing = 1.sp))
             }
         }
     }
@@ -965,22 +971,22 @@ fun BoxScope.FlightSheet(m: AppModel) {
             Spacer(Modifier.height(14.dp))
             VTick(46.dp)
             Spacer(Modifier.height(10.dp))
-            Text(if (left == 1) "1 flight left" else "$left flights left", style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 17.sp, color = Ui.text), textAlign = TextAlign.Center)
+            Text(if (left == 1) T("1 flight left") else T("{n} flights left", "n" to left), style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 17.sp, color = Ui.text), textAlign = TextAlign.Center)
             Spacer(Modifier.height(4.dp))
-            Text("You have to verify your profile after $free flights to keep finding people. It takes one quick selfie.",
+            Text(T("You have to verify your profile after {n} flights to keep finding people. It takes one quick selfie.", "n" to free),
                 style = Ui.sans(13.sp, 400, Color(0xFF8AA0B8)).copy(lineHeight = 18.sp), textAlign = TextAlign.Center)
             Spacer(Modifier.height(14.dp))
             Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x0AFFFFFF)))
             Row(Modifier.fillMaxWidth().padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Flights", style = Ui.sans(13.5.sp, 400, Ui.text), modifier = Modifier.weight(1f))
+                Text(T("Flights"), style = Ui.sans(13.5.sp, 400, Ui.text), modifier = Modifier.weight(1f))
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) { for (i in 0 until free) Box(Modifier.size(9.dp).clip(CircleShape).background(if (i < n) Color(0xFFFFB648) else Color(0xFF24364D))) }
             }
-            Text("For safety, verification is required.", style = Ui.sans(13.sp, 600, Color(0xFFE8F1FB)), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp))
+            Text(T("For safety, verification is required."), style = Ui.sans(13.sp, 600, Color(0xFFE8F1FB)), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp))
             Spacer(Modifier.height(12.dp))
             Box(Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(23.dp)).background(Brush.horizontalGradient(listOf(acc, Color(0xFF3A6DF0)))).tap { m.flySheetVerify() }, contentAlignment = Alignment.Center) {
-                Text("VERIFY MY PROFILE", style = Ui.sans(14.sp, 700, Color(0xFF04121F)).copy(letterSpacing = 1.sp))
+                Text(T("VERIFY MY PROFILE"), style = Ui.sans(14.sp, 700, Color(0xFF04121F)).copy(letterSpacing = 1.sp))
             }
-            Text("Not now, fly", style = Ui.sans(13.sp, 600, Color(0xFF8AA0B8)), modifier = Modifier.padding(top = 8.dp).tap { m.flySheetLater() }.padding(8.dp))
+            Text(T("Not now, fly"), style = Ui.sans(13.sp, 600, Color(0xFF8AA0B8)), modifier = Modifier.padding(top = 8.dp).tap { m.flySheetLater() }.padding(8.dp))
         }
     }
 }
@@ -1002,14 +1008,14 @@ fun BoxScope.NotifSheet(m: AppModel) {
             Spacer(Modifier.height(14.dp))
             Box(Modifier.size(52.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0x3328D3FF), Color(0x333A6DF0)))), contentAlignment = Alignment.Center) { Ic("bell", 26.dp, acc) }
             Spacer(Modifier.height(10.dp))
-            Text("Turn on notifications", style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 17.sp, color = Ui.text))
+            Text(T("Turn on notifications"), style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 17.sp, color = Ui.text))
             Spacer(Modifier.height(6.dp))
-            Text("So you know when someone writes to you, even when Flyntro is closed.", style = Ui.sans(13.sp, 400, grey).copy(lineHeight = 18.sp), textAlign = TextAlign.Center)
+            Text(T("So you know when someone writes to you, even when Flyntro is closed."), style = Ui.sans(13.sp, 400, grey).copy(lineHeight = 18.sp), textAlign = TextAlign.Center)
             Spacer(Modifier.height(14.dp))
             Box(Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(23.dp)).background(Brush.horizontalGradient(listOf(acc, Color(0xFF3A6DF0)))).tap { m.nfAllow() }, contentAlignment = Alignment.Center) {
-                Text("ALLOW NOTIFICATIONS", style = Ui.sans(14.sp, 700, Color(0xFF04121F)).copy(letterSpacing = 1.sp))
+                Text(T("ALLOW NOTIFICATIONS"), style = Ui.sans(14.sp, 700, Color(0xFF04121F)).copy(letterSpacing = 1.sp))
             }
-            Text("Not now, fly", style = Ui.sans(13.sp, 600, grey), modifier = Modifier.padding(top = 8.dp).tap { m.nfLater() }.padding(8.dp))
+            Text(T("Not now, fly"), style = Ui.sans(13.sp, 600, grey), modifier = Modifier.padding(top = 8.dp).tap { m.nfLater() }.padding(8.dp))
         }
     }
 }
@@ -1030,16 +1036,57 @@ fun BoxScope.PvSheet(m: AppModel) {
             Spacer(Modifier.height(14.dp))
             Box(Modifier.size(52.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0x3328D3FF), Color(0x333A6DF0)))), contentAlignment = Alignment.Center) { Ic("bell", 26.dp, acc) }
             Spacer(Modifier.height(10.dp))
-            Text("Message text in notifications", style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 17.sp, color = Ui.text))
+            Text(T("Message text in notifications"), style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 17.sp, color = Ui.text))
             Spacer(Modifier.height(6.dp))
-            Text("Your notifications can now show what people write to you, without opening Flyntro.", style = Ui.sans(13.sp, 400, grey).copy(lineHeight = 18.sp), textAlign = TextAlign.Center)
+            Text(T("Your notifications can now show what people write to you, without opening Flyntro."), style = Ui.sans(13.sp, 400, grey).copy(lineHeight = 18.sp), textAlign = TextAlign.Center)
             Spacer(Modifier.height(10.dp))
-            Text("It works only when the other person turned it on too.", style = Ui.sans(13.sp, 700, Ui.text).copy(lineHeight = 18.sp), textAlign = TextAlign.Center)
+            Text(T("It works only when the other person turned it on too."), style = Ui.sans(13.sp, 700, Ui.text).copy(lineHeight = 18.sp), textAlign = TextAlign.Center)
             Spacer(Modifier.height(4.dp))
-            Text("If they keep it off, you both just see “Name sent you a message”. Anyone can see notifications on a locked screen, so turn it off if others use your phone.", style = Ui.sans(13.sp, 400, grey).copy(lineHeight = 18.sp), textAlign = TextAlign.Center)
+            Text(T("If they keep it off, you both just see “Name sent you a message”. Anyone can see notifications on a locked screen, so turn it off if others use your phone."), style = Ui.sans(13.sp, 400, grey).copy(lineHeight = 18.sp), textAlign = TextAlign.Center)
             Spacer(Modifier.height(14.dp))
             Box(Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(23.dp)).background(Brush.horizontalGradient(listOf(acc, Color(0xFF3A6DF0)))).tap { m.pvSheet = false }, contentAlignment = Alignment.Center) {
-                Text("GOT IT", style = Ui.sans(14.sp, 700, Color(0xFF04121F)).copy(letterSpacing = 1.sp))
+                Text(T("GOT IT"), style = Ui.sans(14.sp, 700, Color(0xFF04121F)).copy(letterSpacing = 1.sp))
+            }
+        }
+    }
+}
+
+/** Settings > Display > Language (owner, 2026-12-16; the web the same): "Same as phone" (the phone's language when Flyntro has it,
+ *  else English), then the 7 languages by their own names, with the name in the app language under it */
+@Composable
+fun BoxScope.LangSheet(m: AppModel) {
+    val sw = rememberSwipeDown(m.langOpen) { m.langOpen = false }
+    if (m.langOpen) androidx.activity.compose.BackHandler { m.langOpen = false }
+    AnimatedVisibility(m.langOpen, Modifier.matchParentSize(), enter = fadeIn(tween(250)), exit = fadeOut(tween(250))) {
+        Box(Modifier.fillMaxSize().background(Color(0xAA000000)).pointerInput(Unit) { detectTapGestures { m.langOpen = false } })
+    }
+    AnimatedVisibility(m.langOpen, Modifier.align(Alignment.BottomCenter), enter = slideInVertically(tween(300)) { it }, exit = slideOutVertically(tween(250)) { it }) {
+        val acc = Color(0xFF28D3FF); val cyan = Color(0xFF5FE3FF)
+        Column(Modifier.widthIn(max = 480.dp).fillMaxWidth().swipeDownMove(sw).swipeDownGrip(sw).clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(Color(0xFF0B1626))
+            .border(1.dp, Color(0x5528D3FF), RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).eatTouches().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.size(40.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF24364D)))
+            Spacer(Modifier.height(14.dp))
+            Box(Modifier.size(52.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0x3328D3FF), Color(0x333A6DF0)))), contentAlignment = Alignment.Center) { Ic("globe", 26.dp, acc) }
+            Spacer(Modifier.height(10.dp))
+            Text(T("Language"), style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 17.sp, color = Ui.text))
+            Spacer(Modifier.height(6.dp))
+            val cur = I18n.picked
+            val phone = I18n.phoneLang()
+            @Composable fun LRow(code: String, name: String, sub: String?) {
+                val on = code == cur
+                Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x0DFFFFFF)))
+                Row(Modifier.fillMaxWidth().heightIn(min = 50.dp).tap { m.langPicked(code) }.padding(horizontal = 4.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(name, style = Ui.sans(15.sp, 600, if (on) cyan else Ui.text))
+                    if (sub != null) Text(sub, style = Ui.sans(12.5.sp, 500, Color(0xFF7F93A8)), modifier = Modifier.padding(start = 8.dp).weight(1f, fill = false), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Spacer(Modifier.weight(1f))
+                    if (on) Ic("check", 18.dp, cyan)
+                }
+            }
+            LRow("", T("Same as phone"), I18n.NAMES.firstOrNull { it.first == phone }?.second ?: "English")
+            for ((code, name) in I18n.NAMES) {
+                val loc = java.util.Locale.forLanguageTag(code).getDisplayLanguage(I18n.locale).replaceFirstChar { it.titlecase(I18n.locale) }
+                LRow(code, name, if (code != I18n.lang && !loc.equals(name, true)) loc else null)
             }
         }
     }
@@ -1063,12 +1110,12 @@ fun BoxScope.FeedbackSheet(m: AppModel) {
             }
             Box(Modifier.size(52.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0x3328D3FF), Color(0x333A6DF0)))), contentAlignment = Alignment.Center) { Ic("bug", 26.dp, acc) }
             Spacer(Modifier.height(10.dp))
-            Text("Report a problem or send feedback", style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 17.sp, color = Ui.text), textAlign = TextAlign.Center)
+            Text(T("Report a problem or send feedback"), style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 17.sp, color = Ui.text), textAlign = TextAlign.Center)
             Spacer(Modifier.height(4.dp))
-            Text("Only the Flyntro team reads it. Thank you for helping!", style = Ui.sans(13.sp, 400, grey), textAlign = TextAlign.Center)
+            Text(T("Only the Flyntro team reads it. Thank you for helping!"), style = Ui.sans(13.sp, 400, grey), textAlign = TextAlign.Center)
             Spacer(Modifier.height(14.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(Triple("bug", "bug", "Problem"), Triple("idea", "star", "Feedback"), Triple("other", "chat", "Other")).forEach { (k, ic, label) ->
+                listOf(Triple("bug", "bug", T("Problem")), Triple("idea", "star", T("Feedback")), Triple("other", "chat", T("Other"))).forEach { (k, ic, label) ->
                     val on = m.fbKind == k; val sh = RoundedCornerShape(14.dp)
                     Column(Modifier.weight(1f).clip(sh).background(if (on) Color(0x1F28D3FF) else Color(0x08FFFFFF)).border(1.dp, if (on) Color(0xFF5FE3FF) else Color(0x1AFFFFFF), sh)
                         .tap { m.fbKind = k }.padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -1079,7 +1126,7 @@ fun BoxScope.FeedbackSheet(m: AppModel) {
                 }
             }
             Spacer(Modifier.height(10.dp))
-            val hint = when (m.fbKind) { "bug" -> "What went wrong? What did you tap, and what happened?"; "idea" -> "What would make Flyntro better for you?"; "other" -> "Write to the Flyntro team…"; else -> "First choose what it is about" }
+            val hint = when (m.fbKind) { "bug" -> T("What went wrong? What did you tap, and what happened?"); "idea" -> T("What would make Flyntro better for you?"); "other" -> T("Write to the Flyntro team…"); else -> T("First choose what it is about") }
             val fs = RoundedCornerShape(14.dp)
             BasicTextField(m.fbText, { m.fbText = it.take(1000) }, Modifier.fillMaxWidth().heightIn(min = 110.dp, max = 180.dp).clip(fs).background(Color(0x08FFFFFF)).border(1.dp, Color(0x1AFFFFFF), fs).padding(horizontal = 12.dp, vertical = 10.dp),
                 textStyle = Ui.sans(14.sp, 400, Ui.text), cursorBrush = androidx.compose.ui.graphics.SolidColor(acc),
@@ -1089,7 +1136,7 @@ fun BoxScope.FeedbackSheet(m: AppModel) {
             val ok = m.fbKind.isNotEmpty() && m.fbText.trim().length >= 3 && !m.fbBusy
             Box(Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(23.dp)).background(Brush.horizontalGradient(listOf(acc, Color(0xFF3A6DF0)))).graphicsLayer { alpha = if (ok) 1f else 0.45f }
                 .tap { if (ok) m.sendFeedback() }, contentAlignment = Alignment.Center) {
-                Text(if (m.fbBusy) "SENDING…" else "SEND", style = Ui.sans(14.sp, 700, Color(0xFF04121F)).copy(letterSpacing = 1.sp))
+                Text(if (m.fbBusy) T("SENDING…") else T("SEND"), style = Ui.sans(14.sp, 700, Color(0xFF04121F)).copy(letterSpacing = 1.sp))
             }
         }
     }
@@ -1143,14 +1190,14 @@ fun BoxScope.GraceSheet(m: AppModel) {
         var now by remember { mutableLongStateOf(com.flyntro.app.gl.Clock.now()) }
         LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(1000); if (n > 0) n--; now = com.flyntro.app.gl.Clock.now() } }
         val mins = maxOf(1L, (m.graceEnd - now + 59_999L) / 60_000L)
-        val left = if (mins >= 60) "1 hour" else "$mins minute" + if (mins == 1L) "" else "s"
+        val left = if (mins >= 60) T("1 hour") else if (mins == 1L) T("1 minute") else T("{n} minutes", "n" to mins)
         Column(Modifier.widthIn(max = 480.dp).fillMaxWidth().clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(Color(0xFF0B1626))
             .border(1.dp, Color(0x5528D3FF), RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).eatTouches().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 22.dp)) {
             Box(Modifier.size(52.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0x3328D3FF), Color(0x333A6DF0)))).align(Alignment.CenterHorizontally), contentAlignment = Alignment.Center) { Ic("mail", 26.dp, acc) }
             Spacer(Modifier.height(10.dp))
-            Text("Confirm your email within 1 hour", Modifier.fillMaxWidth(), style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 17.sp, color = Ui.text), textAlign = TextAlign.Center)
+            Text(T("Confirm your email within 1 hour"), Modifier.fillMaxWidth(), style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 17.sp, color = Ui.text), textAlign = TextAlign.Center)
             Spacer(Modifier.height(6.dp))
-            Text("We sent a link to ${m.sessionEmail}. You can use Flyntro right now: just open the link in that email within the next hour.", Modifier.fillMaxWidth(), style = Ui.sans(13.sp, 400, Color(0xFF8AA0B8)).copy(lineHeight = 18.sp), textAlign = TextAlign.Center)
+            Text(T("We sent a link to {email}. You can use Flyntro right now: just open the link in that email within the next hour.", "email" to m.sessionEmail), Modifier.fillMaxWidth(), style = Ui.sans(13.sp, 400, Color(0xFF8AA0B8)).copy(lineHeight = 18.sp), textAlign = TextAlign.Center)
             Spacer(Modifier.height(14.dp))
             @Composable fun line(ic: String, t: androidx.compose.ui.text.AnnotatedString) {
                 Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1161,14 +1208,14 @@ fun BoxScope.GraceSheet(m: AppModel) {
             fun b(bold: String, rest: String) = androidx.compose.ui.text.buildAnnotatedString {
                 pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight(700), color = Ui.text)); append(bold); pop(); append(rest)
             }
-            line("shield", b("Why? ", "It keeps Flyntro free of fake accounts and spam: every person you meet here has a real email."))
-            line("key", b("", "With a confirmed email you can reset your password if you ever forget it."))
-            line("clock", androidx.compose.ui.text.buildAnnotatedString { append("Time left: "); pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight(700), color = Ui.text)); append(left); pop(); append(". After that Flyntro locks until you confirm. Nothing is lost: your profile and chats stay.") })
+            line("shield", b(T("Why?") + " ", T("It keeps Flyntro free of fake accounts and spam: every person you meet here has a real email.")))
+            line("key", b("", T("With a confirmed email you can reset your password if you ever forget it.")))
+            line("clock", Tb("Time left: {t}. After that Flyntro locks until you confirm. Nothing is lost: your profile and chats stay.", "t", left, androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight(700), color = Ui.text)))
             Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.padding(top = 1.dp)) { Ic("help", 18.dp, acc) }
                 Column {
-                    Text("No email? Check your spam folder, or send it again.", style = Ui.sans(13.sp, 400, soft).copy(lineHeight = 18.sp))
-                    Text("Send it again", Modifier.padding(top = 4.dp).tap { m.graceResend() }, style = Ui.sans(13.sp, 700, acc))
+                    Text(T("No email? Check your spam folder, or send it again."), style = Ui.sans(13.sp, 400, soft).copy(lineHeight = 18.sp))
+                    Text(T("Send it again"), Modifier.padding(top = 4.dp).tap { m.graceResend() }, style = Ui.sans(13.sp, 700, acc))
                 }
             }
             if (m.graceMsg.isNotEmpty()) Text(m.graceMsg, Modifier.fillMaxWidth().padding(top = 6.dp), style = Ui.sans(13.sp, 400, if (m.graceMsgOk) Color(0xFF9FE6B0) else Color(0xFFFFB3B3)), textAlign = TextAlign.Center)
@@ -1176,7 +1223,7 @@ fun BoxScope.GraceSheet(m: AppModel) {
             val on = n <= 0
             Box(Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(23.dp)).background(Brush.horizontalGradient(listOf(acc, Color(0xFF3A6DF0)))).alpha(if (on) 1f else 0.45f)
                 .then(if (on) Modifier.tap { m.graceSheet = false } else Modifier), contentAlignment = Alignment.Center) {
-                Text(if (on) "GOT IT" else "GOT IT ($n)", style = Ui.sans(14.sp, 700, Color(0xFF04121F)).copy(letterSpacing = 1.sp))
+                Text(if (on) T("GOT IT") else T("GOT IT") + " ($n)", style = Ui.sans(14.sp, 700, Color(0xFF04121F)).copy(letterSpacing = 1.sp))
             }
         }
     }

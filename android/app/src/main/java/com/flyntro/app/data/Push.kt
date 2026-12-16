@@ -1,5 +1,8 @@
 package com.flyntro.app.data
 
+import com.flyntro.app.T
+import com.flyntro.app.msgText
+
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -68,7 +71,7 @@ object Push {
 
     fun channel(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
-        if (nm.getNotificationChannel(CHANNEL) == null) nm.createNotificationChannel(NotificationChannel(CHANNEL, "Messages", NotificationManager.IMPORTANCE_HIGH).apply { description = "New messages while Flyntro is closed" })
+        if (nm.getNotificationChannel(CHANNEL) == null) nm.createNotificationChannel(NotificationChannel(CHANNEL, T("Messages"), NotificationManager.IMPORTANCE_HIGH).apply { description = T("New messages while Flyntro is closed") })
     }
     /** a message came in while the app is closed: one notification per chat (a newer one replaces it) */
     fun show(ctx: Context, from: String, name: String, text: String) {
@@ -79,14 +82,14 @@ object Push {
             for (k in listOf("muted", "blocked")) o.optJSONArray(k)?.let { a -> for (i in 0 until a.length()) if (a.optString(i) == "u_$from") return }
         } catch (e: Exception) { }
         channel(ctx)
-        val n = name.take(40).ifBlank { "Someone" }; val t = text.take(200)
+        val n = name.take(40).ifBlank { T("Someone") }; val t = msgText(text.take(200))
         val open = Intent(ctx, MainActivity::class.java).putExtra(EXTRA_CHAT, from).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         val pi = PendingIntent.getActivity(ctx, from.hashCode(), open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val b = NotificationCompat.Builder(ctx, CHANNEL).setSmallIcon(R.drawable.ic_stat_flyntro).setColor(0xFF28D3FF.toInt())
-            .setContentTitle(if (t.isNotEmpty()) n else "Flyntro").setContentText(if (t.isNotEmpty()) t else "$n sent you a message")
+            .setContentTitle(if (t.isNotEmpty()) n else "Flyntro").setContentText(if (t.isNotEmpty()) t else T("{name} sent you a message", "name" to n))
             .setStyle(if (t.isNotEmpty()) NotificationCompat.BigTextStyle().bigText(t) else null)
             .setAutoCancel(true).setContentIntent(pi).setCategory(NotificationCompat.CATEGORY_MESSAGE).setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setPublicVersion(NotificationCompat.Builder(ctx, CHANNEL).setSmallIcon(R.drawable.ic_stat_flyntro).setContentTitle("Flyntro").setContentText("New message").build())
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setPublicVersion(NotificationCompat.Builder(ctx, CHANNEL).setSmallIcon(R.drawable.ic_stat_flyntro).setContentTitle("Flyntro").setContentText(T("New message")).build())
         try { NotificationManagerCompat.from(ctx).notify("c-$from", 1, b.build()) } catch (e: SecurityException) { }
     }
     /** ✓✓ delivered (owner, 2026-12-15): the message reached this phone while Flyntro was closed: dl.<me> = the id of their newest message */

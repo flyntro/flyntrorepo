@@ -63,9 +63,9 @@ class AppModel(val act: MainActivity) : WorldUi {
 
     // ---------- screen state ----------
     var phase by mutableStateOf(if (uid == null) "auth" else "loading")   // auth | loading | app
-    var loadMsg by mutableStateOf("Loading the 3D Earth…")
+    var loadMsg by mutableStateOf(T("Loading the 3D Earth…"))
     var statusIcon by mutableStateOf("globe"); var statusText by mutableStateOf("")
-    var countryIcon by mutableStateOf("pin"); var countryText by mutableStateOf("Finding your location…")
+    var countryIcon by mutableStateOf("pin"); var countryText by mutableStateOf(T("Finding your location…"))
     var dockShown by mutableStateOf(false)
     var flyBusy by mutableStateOf(false)
     var toastIcon by mutableStateOf("check"); var toastText by mutableStateOf(""); var toastOn by mutableStateOf(false)
@@ -99,7 +99,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     var replyTo by mutableStateOf<Quote?>(null); var jumpTo by mutableStateOf<String?>(null); var flashId by mutableStateOf<String?>(null)
     fun replyOf(it: ChatItem) { val p = active ?: return; if (!p.real || chatLeft.isNotEmpty() || it.who == "sys") return
         replyTo = Quote(it.id, (if (it.snap != null) "📷 Photo" else it.text).take(80), if (it.who == "me") uid ?: "" else p.uid) }
-    fun qName(w: String) = if (w == uid) "You" else active?.name ?: ""
+    fun qName(w: String) = if (w == uid) T("You") else active?.name ?: ""
     var keepScrollAnchor by mutableIntStateOf(0)
 
     // panels and modals
@@ -116,7 +116,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     var confirmDelete by mutableStateOf(false)
     var devGate by mutableStateOf(false)
     var mailGate by mutableStateOf(false); var mailMsg by mutableStateOf(""); var mailMsgOk by mutableStateOf(false)
-    var gateOn by mutableStateOf(false); var gateMsg by mutableStateOf(""); var gateBtn by mutableStateOf("ALLOW LOCATION")
+    var gateOn by mutableStateOf(false); var gateMsg by mutableStateOf(""); var gateBtn by mutableStateOf(T("ALLOW LOCATION"))
     var myPlace by mutableStateOf<Place?>(null)
     var me: Map<String, Any?>? = null
     val meState = mutableStateOf<Map<String, Any?>?>(null)
@@ -140,7 +140,7 @@ class AppModel(val act: MainActivity) : WorldUi {
 
     // who it is stays a surprise until the chat opens
     override fun flightStarted(p: Person) = ui {
-        toast("users", "Found someone! Taking off…")
+        toast("users", T("Found someone! Taking off…"))
         main.postDelayed({ if (world.mode == "flying") { pinchHint = true; main.postDelayed({ pinchHint = false }, 10000) } }, 2400)
     }
     override fun landed(p: Person) = ui {
@@ -165,7 +165,7 @@ class AppModel(val act: MainActivity) : WorldUi {
             highlight()
         }
         refreshFilterText()
-        if (uid != null) loadMsg = "Loading the 3D Earth…"
+        if (uid != null) loadMsg = T("Loading the 3D Earth…")
     }
 
     private var glReady = false; private var entered = false
@@ -179,7 +179,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         locEarly = scope.async { requireLocation() }
         scope.launch {
             withTimeoutOrNull(2000) { clockDone.await() }
-            if (locEarly?.isActive == true) loadMsg = "Finding your location…"
+            if (locEarly?.isActive == true) loadMsg = T("Finding your location…")
             withTimeoutOrNull(6000) { try { locEarly?.await() } catch (e: Exception) { } }
             while (!glReady) delay(30)
             enterApp()
@@ -208,7 +208,8 @@ class AppModel(val act: MainActivity) : WorldUi {
     }
     fun refreshFilterText() {
         val f = store?.filters ?: Filters()
-        filterSummary = "Ages ${f.ageMin}–${f.ageMax} · " + if (f.mode == "all" || f.countries.isEmpty()) "All countries" else if (f.mode == "only") "${f.countries.size}" + (if (f.countries.size == 1) " country only" else " countries only") else "Except ${f.countries.size}" + if (f.countries.size == 1) " country" else " countries"
+        val n = f.countries.size
+        filterSummary = T("Ages {a}–{b}", "a" to f.ageMin, "b" to f.ageMax) + " · " + if (f.mode == "all" || n == 0) T("All countries") else if (f.mode == "only") (if (n == 1) T("1 country only") else T("{n} countries only", "n" to n)) else (if (n == 1) T("Except 1 country") else T("Except {n} countries", "n" to n))
     }
     fun saveFilters(f: Filters) { store?.let { it.filters = f; it.persist() }; refreshFilterText(); flyer?.restart(visible) }
 
@@ -252,7 +253,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         val mode = world.mode
         if (!searching() && flyWaitJob == null && mode != "searching" && mode != "flying" && notifGate()) return
         if (mode == "searching" || mode == "flying") return
-        if (searching() || flyWaitJob != null) { stopSearch(); stopFlyWait(); setStatus("globe", "Tap FLY to meet someone new"); toast("search", "Search stopped", 1800); return }
+        if (searching() || flyWaitJob != null) { stopSearch(); stopFlyWait(); setStatus("globe", "Tap FLY to meet someone new"); toast("search", T("Search stopped"), 1800); return }
         val f = flyer
         if (me == null || f == null || myPlace == null || flightsN == null) { flyWhenReady(); return }
         if (flyLocked) { flyVerify(); return }   // 10 flights without the blue tick: verify first
@@ -345,6 +346,22 @@ class AppModel(val act: MainActivity) : WorldUi {
     var pushText by mutableStateOf(prefs.getBoolean("pushtext", false))   // the message text in them: only when both people turned it on
     var pushAllowed by mutableStateOf(true)   // (false: notifications are turned off for Flyntro in Android's settings)
     var pvSheet by mutableStateOf(false)
+    /** Settings > Display > Language: the sheet with the languages */
+    var langOpen by mutableStateOf(false)
+    /** a language was picked: the texts change by themselves (Compose state); the place sign and the filter line are made again */
+    fun langPicked(code: String) {
+        langOpen = false
+        if (code == I18n.picked) return
+        I18n.pick(code)
+        refreshFilterText()
+        val t = world.last; val p = myPlace
+        when {
+            world.mode == "flying" -> world.country?.let { country("pin", I18n.cName(it)) } ?: country("waves", T("Over the ocean"))
+            t != null -> country("pin", t.city + if (t.country.isNotEmpty()) ", " + I18n.cName(t.country) else "")
+            p != null -> country("pin", p.city + if (p.country.isNotEmpty()) ", " + I18n.cName(p.country) else "")
+            else -> if (countryText.isEmpty() || countryText.endsWith("…")) country("pin", T("Finding your location…"))
+        }
+    }
     /** FLY asks for notifications when they are off (owner, 2026-12-15): ALLOW NOTIFICATIONS; "Not now" = not again for a day */
     var nfSheet by mutableStateOf(false)
     private fun nfSnooze() = prefs.edit().putLong("nf_snooze", System.currentTimeMillis() + 86_400_000L).apply()
@@ -374,8 +391,8 @@ class AppModel(val act: MainActivity) : WorldUi {
         fbBusy = true
         db.collection("feedback").add(hashMapOf("from" to u, "kind" to fbKind, "text" to t, "at" to FieldValue.serverTimestamp(),
             "v" to BuildConfig.VERSION_NAME.take(20), "plat" to "android", "name" to ((me?.get("name") as? String) ?: "").take(40)))
-            .addOnSuccessListener { fbBusy = false; fbOpen = false; toast("check", "Thank you! The Flyntro team got your message.", 3000) }
-            .addOnFailureListener { fbBusy = false; toast("x", "Could not send it. Check your connection and try again.", 3500) }
+            .addOnSuccessListener { fbBusy = false; fbOpen = false; toast("check", T("Thank you! The Flyntro team got your message."), 3000) }
+            .addOnFailureListener { fbBusy = false; toast("x", T("Could not send it. Check your connection and try again."), 3500) }
     }
     var km by mutableStateOf(prefs.getBoolean("km", false))
     var cities by mutableStateOf(!prefs.getBoolean("nocities", false))
@@ -393,7 +410,7 @@ class AppModel(val act: MainActivity) : WorldUi {
             "push" -> {
                 if (on) scope.launch {
                     e.putBoolean("push_asked", true).apply()
-                    if (!act.askNotifPermission()) { pushAllowed = false; toast("bell", "Allow notifications for Flyntro in your phone's settings.", 3600); act.openNotifSettings(); return@launch }
+                    if (!act.askNotifPermission()) { pushAllowed = false; toast("bell", T("Allow notifications for Flyntro in your phone's settings."), 3600); act.openNotifSettings(); return@launch }
                     pushAllowed = true; push = true; prefs.edit().putBoolean("nopush", false).apply(); Push.sync(act)
                 } else { push = false; e.putBoolean("nopush", true); scope.launch { delay(50); Push.sync(act) } }
             }
@@ -414,8 +431,8 @@ class AppModel(val act: MainActivity) : WorldUi {
     fun changePassword() {
         val email = sessionEmail; if (email.isEmpty()) return
         scope.launch {
-            try { resetPw(email); toast("mail", "We sent a link to $email to set a new password.", 4200) }
-            catch (e: CancellationException) { throw e } catch (e: Exception) { toast("x", "Could not send the email. Try again later.", 3200) }
+            try { resetPw(email); toast("mail", T("We sent a link to {email} to set a new password.", "email" to email), 4200) }
+            catch (e: CancellationException) { throw e } catch (e: Exception) { toast("x", T("Could not send the email. Try again later."), 3200) }
         }
     }
     fun mePerson(): Person? { val d = meState.value ?: return null; val u = uid ?: return null; return try { toPerson(u, d) } catch (e: Exception) { null } }
@@ -428,7 +445,7 @@ class AppModel(val act: MainActivity) : WorldUi {
                 if (id.startsWith("u_")) {
                     val u = id.removePrefix("u_")
                     try { loadProfile(u, null) } catch (e: CancellationException) { throw e } catch (e: Exception) { }
-                    p = realById[u] ?: profiles[u] ?: Person(id, "m", "Someone", 0, "", "", 0.0, 0.0, Looks.SKIN[1], Looks.HAIR[0], "", real = true, uid = u)
+                    p = realById[u] ?: profiles[u] ?: Person(id, "m", T("Someone"), 0, "", "", 0.0, 0.0, Looks.SKIN[1], Looks.HAIR[0], "", real = true, uid = u)
                 }
                 if (p != null) blockedList.add(p)
             }
@@ -437,13 +454,13 @@ class AppModel(val act: MainActivity) : WorldUi {
     fun unblock(p: Person) {
         val s = store ?: return
         s.blocked.remove(p.id); s.persist(); blockedList.remove(p); w { blocked = s.blocked.toSet(); highlight() }
-        toast("check", "${p.name} was unblocked", 2400)
+        toast("check", T("{name} was unblocked", "name" to p.name), 2400)
     }
     fun share() {
         try {
             val i = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
-                .putExtra(android.content.Intent.EXTRA_TEXT, "Fly around the globe and meet people from other countries on Flyntro: https://flyntro.com")
-            act.startActivity(android.content.Intent.createChooser(i, "Invite friends"))
+                .putExtra(android.content.Intent.EXTRA_TEXT, T("Fly around the globe and meet people from other countries on Flyntro: https://flyntro.com"))
+            act.startActivity(android.content.Intent.createChooser(i, T("Invite friends")))
         } catch (e: Exception) { }
     }
     fun chooseClock24(on: Boolean) { clock24 = on; prefs.edit().putBoolean("clock24", on).apply(); if (world.mode == "landed") world.target?.let { startLocalClock(it) } }
@@ -507,27 +524,27 @@ class AppModel(val act: MainActivity) : WorldUi {
     private fun frPaint() { val p = active ?: return; isFriend = store?.friends?.contains(p.id) == true; val st = if (chatLeft.isNotEmpty()) (if (isFriend) "friend" else "") else frState(p); if (frSt != st) { frSt = st; scrollToEnd++ } }
     fun friendAsk(p: Person) {
         val s = store ?: return
-        if (!p.real) { if (!s.friends.contains(p.id)) { s.friends.add(p.id); s.persist(); toast("users", "${p.name} was added to your friends", 2200) }; frPaint(); return }
+        if (!p.real) { if (!s.friends.contains(p.id)) { s.friends.add(p.id); s.persist(); toast("users", T("{name} was added to your friends", "name" to p.name), 2200) }; frPaint(); return }
         when (frState(p)) {
             "friend" -> return
             "got" -> { friendAnswer(p, true); return }
-            "sent" -> { toast("users", "Friend request sent. Waiting for ${p.name}.", 2600); return }
+            "sent" -> { toast("users", T("Friend request sent. Waiting for {name}.", "name" to p.name), 2600); return }
         }
         val id = chatIdOf(p.uid); val c = realChats[id]
-        if (c == null || ChatDoc.ended(c.d)) { toast("userx", "You can add friends only in an open chat.", 2600); return }
+        if (c == null || ChatDoc.ended(c.d)) { toast("userx", T("You can add friends only in an open chat."), 2600); return }
         prefs.edit().putBoolean("frask_${uid}_${p.uid}", true).apply()
         db.collection("chats").document(id).update("fr", mapOf("f" to uid, "st" to "ask", "at" to FieldValue.serverTimestamp()))
-            .addOnSuccessListener { toast("users", "Friend request sent to ${p.name}", 2400) }
-            .addOnFailureListener { toast("x", "Could not send the friend request. Check your connection.", 3000) }
+            .addOnSuccessListener { toast("users", T("Friend request sent to {name}", "name" to p.name), 2400) }
+            .addOnFailureListener { toast("x", T("Could not send the friend request. Check your connection."), 3000) }
     }
     fun friendAnswer(p: Person, yes: Boolean) {
         db.collection("chats").document(chatIdOf(p.uid)).update("fr", mapOf("f" to p.uid, "st" to if (yes) "ok" else "no", "at" to FieldValue.serverTimestamp()))
             .addOnSuccessListener {
                 val s = store ?: return@addOnSuccessListener
-                if (yes && !s.friends.contains(p.id)) { s.friends.add(p.id); s.persist(); toast("users", "${p.name} is now your friend", 2400) }
+                if (yes && !s.friends.contains(p.id)) { s.friends.add(p.id); s.persist(); toast("users", T("{name} is now your friend", "name" to p.name), 2400) }
                 frPaint(); chatsLiveUpdate()
             }
-            .addOnFailureListener { toast("x", "Could not answer. Check your connection.", 3000) }
+            .addOnFailureListener { toast("x", T("Could not answer. Check your connection."), 3000) }
     }
     /** what the other person did: my request was accepted (only if this phone sent it), or they unfriended me */
     private fun frEvent(id: String, d: Map<String, Any?>, other: String) {
@@ -536,7 +553,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         if (t > 0 && prefs.getLong(k, 0L) < t) {
             prefs.edit().putLong(k, t).apply(); val pid = "u_$other"
             if (f["st"] == "ok" && f["f"] == uid && prefs.getBoolean("frask_${uid}_$other", false) && !s.friends.contains(pid)) {
-                s.friends.add(pid); s.persist(); val p = realById[other] ?: profiles[other]; toast("users", (p?.name ?: "Someone") + " accepted your friend request", 2800)
+                s.friends.add(pid); s.persist(); val p = realById[other] ?: profiles[other]; toast("users", T("{name} accepted your friend request", "name" to (p?.name ?: T("Someone"))), 2800)
             }
             if (f["st"] == "un" && f["f"] == other && s.friends.remove(pid)) s.persist()
         }
@@ -578,7 +595,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         w { hideDest = false }
         reportOpen = false; chatOpen = false; act.hideKeyboard(); active = null
         if (world.mode != "flying" && world.mode != "searching") showDock()
-        toast("flag", "${p.name} was reported and blocked")
+        toast("flag", T("{name} was reported and blocked", "name" to p.name))
         showUnread()
     }
 
@@ -598,10 +615,10 @@ class AppModel(val act: MainActivity) : WorldUi {
         fun flip(l: ArrayList<String>, on: Boolean) { l.remove(p.id); if (on) l.add(p.id); s.persist() }
         when (a) {
             "view" -> { gallery = p; return }
-            "pin" -> { val on = !s.pinned.contains(p.id); flip(s.pinned, on); toast("tack", if (on) "Pinned to the top" else "Unpinned", 1800) }
+            "pin" -> { val on = !s.pinned.contains(p.id); flip(s.pinned, on); toast("tack", if (on) T("Pinned to the top") else T("Unpinned"), 1800) }
             "read" -> { flip(s.munread, false); cm.r?.c?.let { c -> if (c.mt > (s.read[c.id] ?: 0L)) s.read[c.id] = c.mt; c.unread = false; s.persist() }; showUnread() }
             "unread" -> { flip(s.munread, true); showUnread() }
-            "mute" -> { val on = !s.muted.contains(p.id); flip(s.muted, on); toast(if (on) "bellx" else "bell", if (on) "No alerts from ${p.name}" else "Alerts from ${p.name} are on", 2200) }
+            "mute" -> { val on = !s.muted.contains(p.id); flip(s.muted, on); toast(if (on) "bellx" else "bell", if (on) T("No alerts from {name}", "name" to p.name) else T("Alerts from {name} are on", "name" to p.name), 2200) }
             "friend" -> friendAsk(p)
             "report" -> { openChat(p, false); reportOpen = true; return }
         }
@@ -615,7 +632,7 @@ class AppModel(val act: MainActivity) : WorldUi {
             if (!ok) return@launch
             if (active?.id == p.id && chatOpen) closeChat()
             if (gallery != null && cm.step == "unf") gallery = null
-            toast(if (cm.step == "del") "trash" else "userx", if (cm.step == "del") "You left the chat" else "${p.name} was removed from your friends", 2600)
+            toast(if (cm.step == "del") "trash" else "userx", if (cm.step == "del") T("You left the chat") else T("{name} was removed from your friends", "name" to p.name), 2600)
             if (chatsOpen) openChatsList()
         }
     }
@@ -626,7 +643,7 @@ class AppModel(val act: MainActivity) : WorldUi {
             val id = chatIdOf(p.uid); val st = FieldValue.serverTimestamp(); val upd = hashMapOf<String, Any>("h.$uid" to st)
             if (!ChatDoc.ended(realChats[id]?.d)) upd["un"] = mapOf("by" to uid, "at" to st)   // (if they already left, only hide it for me)
             db.collection("chats").document(id).update(upd).await(); s.addUnf(p.uid); true
-        } catch (e: CancellationException) { throw e } catch (e: Exception) { toast("x", "Could not delete the chat. Check your connection.", 3000); false }
+        } catch (e: CancellationException) { throw e } catch (e: Exception) { toast("x", T("Could not delete the chat. Check your connection."), 3000); false }
     }
     private suspend fun unfriend(p: Person): Boolean {
         val s = store ?: return false
@@ -647,7 +664,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         real.forEach { c -> try { loadProfile(c.other, c.d) } catch (e: CancellationException) { throw e } catch (e: Exception) { } }
         val rows = ArrayList<ChatRow>()
         real.forEach { c ->
-            val p = realById[c.other] ?: profiles[c.other] ?: Person("u_" + c.other, "m", "Traveler", 0, "", "", 0.0, 0.0, Looks.SKIN[1], Looks.HAIR[0], "", real = true, uid = c.other)
+            val p = realById[c.other] ?: profiles[c.other] ?: Person("u_" + c.other, "m", T("Traveler"), 0, "", "", 0.0, 0.0, Looks.SKIN[1], Looks.HAIR[0], "", real = true, uid = c.other)
             val gone = ChatDoc.ended(c.d); val has = c.last.isNotEmpty() && c.mt > ChatDoc.hidAt(c.d, mine); val my = has && c.lastFrom == mine
             var n = 0
             if (c.unread) {
@@ -656,7 +673,7 @@ class AppModel(val act: MainActivity) : WorldUi {
                 n = maxOf(1, arr.count { ((it as? Map<*, *>)?.get("a") as? Number)?.toLong()?.let { a -> a > after } == true })
             }
             val frGot = !s.friends.contains(p.id) && (c.d["fr"] as? Map<*, *>)?.let { it["st"] == "ask" && it["f"] == p.uid } == true
-            rows.add(ChatRow(p, if (gone) "${p.name} left the chat" else if (frGot) "Sent you a friend request" else if (has) c.last else "Say hi!", c.t, n, my, my && c.seenOther >= c.mt && receipts, gone, s.friends.contains(p.id), !gone && isOnline(p), c, my && c.dlOther >= c.mt))
+            rows.add(ChatRow(p, if (gone) T("{name} left the chat", "name" to p.name) else if (frGot) T("Sent you a friend request") else if (has) msgText(c.last) else T("Say hi!"), c.t, n, my, my && c.seenOther >= c.mt && receipts, gone, s.friends.contains(p.id), !gone && isOnline(p), c, my && c.dlOther >= c.mt))
         }
         rows.forEach { it.pin = s.pinned.contains(it.p.id); it.mute = s.muted.contains(it.p.id); it.mu = it.n == 0 && s.munread.contains(it.p.id) }
         rows.sortWith(compareByDescending<ChatRow> { it.pin }.thenByDescending { it.t })   // pinned chats first
@@ -666,10 +683,10 @@ class AppModel(val act: MainActivity) : WorldUi {
     fun chatWhen(ms: Long): String {
         if (ms <= 0) return ""
         val z = java.time.ZoneId.systemDefault(); val t = java.time.Instant.ofEpochMilli(ms).atZone(z); val today = java.time.Instant.ofEpochMilli(Clock.now()).atZone(z).toLocalDate()
-        val d = t.toLocalDate(); val f = { p: String -> t.format(java.time.format.DateTimeFormatter.ofPattern(p, java.util.Locale.US)) }
+        val d = t.toLocalDate(); val f = { p: String -> t.format(java.time.format.DateTimeFormatter.ofPattern(p, I18n.locale)) }
         return when {
             d == today -> f(if (clock24) "HH:mm" else "h:mm a")
-            d == today.minusDays(1) -> "Yesterday"
+            d == today.minusDays(1) -> T("Yesterday")
             d.isAfter(today.minusDays(7)) -> f("EEE")
             else -> f("MMM d")
         }
@@ -757,7 +774,7 @@ class AppModel(val act: MainActivity) : WorldUi {
             launch { loadFlights() }
             val snap = try { db.collection("users").document(uid!!).get().await() } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
             // never show "create your profile" because of a network error (or an old copy on this phone that says there is none)
-            if (snap == null || (!snap.exists() && snap.metadata.isFromCache)) { rtRetry("Your profile could not load. Check your connection."); return@launch }
+            if (snap == null || (!snap.exists() && snap.metadata.isFromCache)) { rtRetry(T("Your profile could not load. Check your connection.")); return@launch }
             rtTry = 0
             if (snap.exists()) { applyMe(snap.data!!); startRealtime(); syncLocation() }   // (syncLocation waits for the location, then keeps the profile city right)
             else { try { locEarly?.await() } catch (e: CancellationException) { throw e } catch (e: Exception) { }; openProfile(true) }   // a new profile needs the city
@@ -776,11 +793,11 @@ class AppModel(val act: MainActivity) : WorldUi {
         if (!pushStarted) { pushStarted = true; pushAllowed = Push.allowed(act); scope.launch { Push.sync(act) } }   // (this phone's notifications, once per start)
         w { signedInWithProfile = true; placeAt(num(d["lat"]), num(d["lng"])); highlight() }
         val city = d["city"] as? String ?: ""; val co = d["country"] as? String ?: ""
-        if (world.last == null && (world.mode == "intro" || world.mode == "idle")) country("pin", city + if (co.isNotEmpty()) ", $co" else "")
+        if (world.last == null && (world.mode == "intro" || world.mode == "idle")) country("pin", city + if (co.isNotEmpty()) ", " + I18n.cName(co) else "")
     }
 
     fun toPerson(u: String, d: Map<String, Any?>): Person {
-        val p = Person("u_$u", d["gender"] as? String ?: "m", d["name"] as? String ?: "Traveler", num(d["age"]).toInt(), d["city"] as? String ?: "", Geo.canon(d["country"] as? String ?: ""),
+        val p = Person("u_$u", d["gender"] as? String ?: "m", d["name"] as? String ?: T("Traveler"), num(d["age"]).toInt(), d["city"] as? String ?: "", Geo.canon(d["country"] as? String ?: ""),
             num(d["lat"]), num(d["lng"]), Looks.SKIN[u[0].code % Looks.SKIN.size], Looks.HAIR[u.getOrElse(1) { 'a' }.code % Looks.HAIR.size], d["bio"] as? String ?: "", real = true, uid = u,
             photo = d["photo"] as? String ?: "", pics = Photos.picsOf(d["pics"]), vf = d["vf"] == true, about = About.of(d), seen = ChatDoc.tms(d["lastSeen"]).takeIf { it > 0 } ?: Clock.now())   // (no lastSeen: the copy came from a live search, so they are online now)
         return p
@@ -866,7 +883,7 @@ class AppModel(val act: MainActivity) : WorldUi {
             c.unread = !isOpen && c.lastFrom.isNotEmpty() && c.lastFrom != mine && mt > read && mt > ChatDoc.hidAt(d, mine) && !ChatDoc.ended(d) && !s.blocked.contains("u_$other")
             if (ChatDoc.ended(d) && !pend) s.addUnf(other, ChatDoc.unAt(d))   // one of us left: FLY does not pair us again for a day
             if (isOpen && mt > read) { s.read[id] = mt; changed = true }
-            if (c.unread && live && chatsLive && mt > (prev?.mt ?: 0L)) { val p = realById[other] ?: profiles[other]; if (alerts && !s.muted.contains("u_$other")) { toast("chat", "New message from " + (p?.name ?: "someone"), 3000); if (vibrate) buzz() } }
+            if (c.unread && live && chatsLive && mt > (prev?.mt ?: 0L)) { val p = realById[other] ?: profiles[other]; if (alerts && !s.muted.contains("u_$other")) { toast("chat", T("New message from {name}", "name" to (p?.name ?: T("someone"))), 3000); if (vibrate) buzz() } }
             realChats[id] = c
             if (live && !pend && d["lastFrom"] == other && (d["lastId"] as? String).orEmpty().isNotEmpty() && !ChatDoc.ended(d) && !s.blocked.contains("u_$other")) delivered(id, d)
             if (!pend) frEvent(id, d, other)
@@ -927,10 +944,10 @@ class AppModel(val act: MainActivity) : WorldUi {
     }
     private fun openRealChat(p: Person, isNew: Boolean) {
         stopRealChat()
-        val id = chatIdOf(p.uid); val hello = "You landed in ${p.city.ifEmpty { "their city" }}. Say hi to ${p.name}!"
+        val id = chatIdOf(p.uid); val hello = T("You landed in {city}. Say hi to {name}!", "city" to p.city.ifEmpty { T("their city") }, "name" to p.name)
         val cv = ChatView(id, p, isNew, hello); chatView = cv
         messages.clear(); seenOther = 0; dlOther = 0; snapOpened.clear()
-        messages.add(ChatItem("sys", if (isNew) hello else "Chat with ${p.name}", "sys"))
+        messages.add(ChatItem("sys", if (isNew) hello else T("Chat with {name}", "name" to p.name), "sys"))
         if (me == null) return
         if (realChats.containsKey(id)) { showChat(cv); return }
         scope.launch {   // an older chat that is not among the newest 50: read its document once
@@ -1024,7 +1041,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         if (chatView !== cv) return
         val list = cv.msgs.values.filter { it.t >= cv.floor && it.t > cv.hid }.sortedWith(compareBy<CMsg>({ it.t }, { it.id }))
         val out = ArrayList<ChatItem>(list.size + 1); var added = false
-        val sysText = if (cv.isNew && list.isEmpty()) cv.hello else "Chat with ${cv.p.name}"
+        val sysText = if (cv.isNew && list.isEmpty()) cv.hello else T("Chat with {name}", "name" to cv.p.name)
         out.add(messages.firstOrNull()?.takeIf { it.id == "sys" && it.text == sysText } ?: ChatItem("sys", sysText, "sys"))
         for (m in list) {
             var it = cv.items[m.id]
@@ -1062,11 +1079,11 @@ class AppModel(val act: MainActivity) : WorldUi {
         db.collection("chats").document(cv.id).update(upd)
     }
     private suspend fun sendReal(p: Person, text0: String, extra: Map<String, Any> = emptyMap()): Boolean {
-        if (me == null) { toast("user", "Finish your profile first", 2600); return false }
+        if (me == null) { toast("user", T("Finish your profile first"), 2600); return false }
         val text = text0.take(500); val mine = uid!!
         val id = chatIdOf(p.uid); val ref = db.collection("chats").document(id)
         val d = realChats[id]?.d ?: chatView?.takeIf { it.id == id }?.d0
-        if (ChatDoc.ended(d)) { toast("userx", "${p.name} left the chat.", 3000); return false }
+        if (ChatDoc.ended(d)) { toast("userx", T("{name} left the chat.", "name" to p.name), 3000); return false }
         return try {
             if (d == null) ensureChat(p)   // (normally the chat document exists: FLY wrote it)
             val mref = ref.collection("messages").document(); val st = FieldValue.serverTimestamp()
@@ -1076,7 +1093,7 @@ class AppModel(val act: MainActivity) : WorldUi {
             else { val b = db.batch(); b.set(mref, hashMapOf("from" to mine, "text" to text, "at" to st)); b.update(ref, upd); b.commit().await() }
             scope.launch { Photos.notify(p.uid, mref.id) }   // (their phone or browser gets a notification if Flyntro is closed there)
             true
-        } catch (e: CancellationException) { throw e } catch (e: Exception) { toast("x", "Message not sent. Check your connection.", 3000); false }
+        } catch (e: CancellationException) { throw e } catch (e: Exception) { toast("x", T("Message not sent. Check your connection."), 3000); false }
     }
     // ---------- chat photos: view once, shown for a few seconds, then gone from the server; unlock after 5 messages from each person ----------
     var snapMine by mutableIntStateOf(0); var snapTheirs by mutableIntStateOf(0); var snapOk by mutableStateOf(false)
@@ -1100,7 +1117,7 @@ class AppModel(val act: MainActivity) : WorldUi {
                     val (bytes, type) = Photos.shrink(act, uri)
                     val bmp = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: throw Exception("bad image")
                     snapErr = ""; snapBusy = false; snapDraft = SnapDraft(bytes, type, bmp)
-                } catch (e: CancellationException) { throw e } catch (e: Exception) { toast("x", "This photo could not be used. Try another one.", 3000) }
+                } catch (e: CancellationException) { throw e } catch (e: Exception) { toast("x", T("This photo could not be used. Try another one."), 3000) }
             }
         }
     }
@@ -1110,9 +1127,9 @@ class AppModel(val act: MainActivity) : WorldUi {
         scope.launch {
             try {
                 val id = Photos.snapSend(p.uid, snapSecs, dr.bytes, dr.type)
-                if (!sendReal(p, "📷 Photo", mapOf("s" to id, "d" to snapSecs))) { Photos.snapDelete(id); throw Exception("Photo not sent. Check your connection.") }
+                if (!sendReal(p, "📷 Photo", mapOf("s" to id, "d" to snapSecs))) { Photos.snapDelete(id); throw Exception(T("Photo not sent. Check your connection.")) }
                 snapDraft = null
-            } catch (e: CancellationException) { throw e } catch (e: Exception) { snapErr = e.message ?: "Photo not sent." } finally { snapBusy = false }
+            } catch (e: CancellationException) { throw e } catch (e: Exception) { snapErr = e.message ?: T("Photo not sent.") } finally { snapBusy = false }
         }
     }
     fun openSnap(it: ChatItem) {
@@ -1121,14 +1138,14 @@ class AppModel(val act: MainActivity) : WorldUi {
         active?.let { p -> snapOpenedWrite(p, id) }
         scope.launch {
             val r = try { Photos.snapOpen(id) } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
-            if (r == null) { toast("camera", "This photo was already opened or has expired.", 3000); return@launch }
+            if (r == null) { toast("camera", T("This photo was already opened or has expired."), 3000); return@launch }
             snapShow = SnapShow(r.first, r.second)
         }
     }
     /** my own profile as other people see it (with the photos as they are in the form right now) */
     fun previewMe() {
         val u = uid ?: return; val d = HashMap<String, Any?>(me ?: emptyMap()); if (profileOpen) d["pics"] = myPics.toList()
-        if ((d["name"] as? String).isNullOrEmpty()) { toast("user", "Save your profile first", 2400); return }
+        if ((d["name"] as? String).isNullOrEmpty()) { toast("user", T("Save your profile first"), 2400); return }
         gallery = toPerson(u, d)
     }
     /** tell the sender that the photo was opened: my own field op.<me> = the newest 30 opened photo ids */
@@ -1162,7 +1179,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     private fun tickPatch(next: List<Long>): Map<String, Any> =
         if (me?.get("vf") == true && next.sorted() != Photos.picsOf(me?.get("pics")).sorted()) mapOf("vf" to false, "vr" to FieldValue.serverTimestamp()) else emptyMap()
     private fun tickApplied(patch: Map<String, Any>, n: HashMap<String, Any?>) {
-        if (patch.containsKey("vr")) { n["vf"] = false; n["vr"] = Timestamp.now(); toast("vcheck", "New photos: your blue tick is in review", 3200) }
+        if (patch.containsKey("vr")) { n["vf"] = false; n["vr"] = Timestamp.now(); toast("vcheck", T("New photos: your blue tick is in review"), 3200) }
     }
     private suspend fun savePics() {
         val m = me ?: return
@@ -1172,7 +1189,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     // ---------- the blue tick (owner, 2026-12-11): a random pose, a selfie doing it, the administrator compares it with the profile photos ----------
     var verifyOpen by mutableStateOf(false); var verif by mutableStateOf<Photos.Verif?>(null); var verifBusy by mutableStateOf(false); var verifErr by mutableStateOf("")
     fun openVerify() {
-        if (me?.get("name") == null) { toast("user", "Save your profile first", 2400); return }
+        if (me?.get("name") == null) { toast("user", T("Save your profile first"), 2400); return }
         verifyOpen = true; verif = null; verifErr = ""
         scope.launch {
             val v = Photos.verif("GET"); verif = v; verifErr = v.err
@@ -1192,12 +1209,12 @@ class AppModel(val act: MainActivity) : WorldUi {
             if (uri == null) return@takeSelfie
             verifBusy = true; verifErr = ""
             scope.launch {
-                try { val (b, t) = Photos.shrink(act, uri); val v = Photos.verif("PUT", b, t); if (v.status != "err") verif = v; verifErr = v.err; if (v.status == "pending") toast("check", "Selfie sent for review", 2600) }
-                catch (e: CancellationException) { throw e } catch (e: Exception) { verifErr = "This photo could not be sent. Try again." }
+                try { val (b, t) = Photos.shrink(act, uri); val v = Photos.verif("PUT", b, t); if (v.status != "err") verif = v; verifErr = v.err; if (v.status == "pending") toast("check", T("Selfie sent for review"), 2600) }
+                catch (e: CancellationException) { throw e } catch (e: Exception) { verifErr = T("This photo could not be sent. Try again.") }
                 finally { verifBusy = false; act.forgetSelfie() }
             }
         }
-        if (!ok) verifErr = "No camera app found on this phone."
+        if (!ok) verifErr = T("No camera app found on this phone.")
     }
     fun pickPic(slot: Int) {
         if (picBusy[slot]) return
@@ -1207,7 +1224,7 @@ class AppModel(val act: MainActivity) : WorldUi {
             scope.launch {
                 try { val (b, t) = Photos.shrink(act, uri); myPics[slot] = Photos.upload(slot, b, t); savePics() }
                 catch (e: CancellationException) { throw e }
-                catch (e: Exception) { picErr = if (e.message?.contains("Too many", true) == true) e.message!! else "This photo could not be added. Try another photo." }
+                catch (e: Exception) { picErr = if (e.message?.contains("Too many", true) == true) e.message!! else T("This photo could not be added. Try another photo.") }
                 finally { picBusy[slot] = false }
             }
         }
@@ -1219,7 +1236,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         for (i in 0 until 4) picBusy[i] = true
         scope.launch {
             try { val np = Photos.order(order); np.forEachIndexed { i, v -> myPics[i] = v }; savePics() }
-            catch (e: CancellationException) { throw e } catch (e: Exception) { toast("x", "Could not move the photo. Try again.", 3000) }
+            catch (e: CancellationException) { throw e } catch (e: Exception) { toast("x", T("Could not move the photo. Try again."), 3000) }
             finally { for (i in 0 until 4) picBusy[i] = false }
         }
     }
@@ -1227,18 +1244,18 @@ class AppModel(val act: MainActivity) : WorldUi {
         val old = myPics[slot]; if (old == 0L || picBusy[slot]) return
         myPics[slot] = 0L; picBusy[slot] = true
         scope.launch {
-            try { Photos.delete(slot); savePics() } catch (e: CancellationException) { throw e } catch (e: Exception) { myPics[slot] = old; toast("x", "Could not remove the photo. Try again.", 3000) }
+            try { Photos.delete(slot); savePics() } catch (e: CancellationException) { throw e } catch (e: Exception) { myPics[slot] = old; toast("x", T("Could not remove the photo. Try again."), 3000) }
             finally { picBusy[slot] = false }
         }
     }
     suspend fun saveProfile(name: String, age: Int?, gender: String, bio: String, about: About.Me, age18: Boolean, terms: Boolean): String? {
         val c = myPlace
-        if (name.isEmpty()) return "Please type your first name."
-        if (age == null || age < 18 || age > 99) return "You must be between 18 and 99 years old."
-        if (gender.isEmpty()) return "Please choose Woman or Man."
-        if (c == null) { scope.launch { syncLocation() }; return "Your location is needed. Allow location and try again." }
-        if (profileFirst && !age18) return "Please confirm that you are 18 or older."
-        if (profileFirst && !terms) return "Please accept the Terms of Service and Privacy Policy."
+        if (name.isEmpty()) return T("Please type your first name.")
+        if (age == null || age < 18 || age > 99) return T("You must be between 18 and 99 years old.")
+        if (gender.isEmpty()) return T("Please choose Woman or Man.")
+        if (c == null) { scope.launch { syncLocation() }; return T("Your location is needed. Allow location and try again.") }
+        if (profileFirst && !age18) return T("Please confirm that you are 18 or older.")
+        if (profileFirst && !terms) return T("Please accept the Terms of Service and Privacy Policy.")
         val data = hashMapOf<String, Any>("name" to name.take(40), "age" to age, "gender" to gender, "bio" to bio.trim().take(160), "city" to c.city.take(60),
             "country" to c.country, "lat" to Math.round(c.lat * 100) / 100.0, "lng" to Math.round(c.lng * 100) / 100.0,
             "photo" to (auth.currentUser?.photoUrl?.toString() ?: ""), "pics" to myPics.toList(), "lastSeen" to FieldValue.serverTimestamp(), "updatedAt" to FieldValue.serverTimestamp())
@@ -1249,8 +1266,8 @@ class AppModel(val act: MainActivity) : WorldUi {
             db.collection("users").document(uid!!).set(data, SetOptions.merge()).await()
             val m = HashMap(me ?: emptyMap()); m.putAll(data); m["lastSeen"] = Timestamp.now(); tickApplied(tp, m); applyMe(m)
             profileOpen = false; startRealtime(); sessionName = name
-            toast("check", "Profile saved", 2400); null
-        } catch (e: Exception) { "Could not save. Check your connection and try again." }
+            toast("check", T("Profile saved"), 2400); null
+        } catch (e: Exception) { T("Could not save. Check your connection and try again.") }
     }
 
     // ---------- location: required, from the device, shown as a city only ----------
@@ -1268,25 +1285,26 @@ class AppModel(val act: MainActivity) : WorldUi {
     // who owns this phone (owner, 2026-12-12): DevGate says "LOG IN AS <name>" with their small main photo, and a red line when the phone
     // was banned (devices/{id}.banned). Read with the new account's token BEFORE dropNewAccount deletes it (the photo too).
     var devName by mutableStateOf(""); var devPic by mutableStateOf<android.graphics.Bitmap?>(null); var devBanned by mutableStateOf(false)
-    var devLabel by mutableStateOf("LOG IN WITH ANOTHER ACCOUNT"); var devRed by mutableStateOf("")
+    var devLabel by mutableStateOf(T("LOG IN WITH ANOTHER ACCOUNT")); var devRed by mutableStateOf("")
     private suspend fun devOwner() {
         withTimeoutOrNull(6000) {
             try {
                 val d = db.collection("devices").document(devId()).get(Source.SERVER).await(); if (!d.exists()) return@withTimeoutOrNull
                 val now = Clock.now(); val pz = d.getTimestamp("pause")?.toDate()?.time ?: 0L
                 val closed = d.getBoolean("banned") == true; val paused = !closed && pz > now
-                if (closed) { devLabel = "ACCOUNT CLOSED"; devRed = "The account on this phone was closed for breaking the community rules, so this phone can no longer be used for Flyntro." }
+                if (closed) { devLabel = T("ACCOUNT CLOSED"); devRed = T("The account on this phone was closed for breaking the community rules, so this phone can no longer be used for Flyntro.") }
                 else if (paused) {
                     val h = ((pz - now + 3_599_999L) / 3_600_000L).toInt(); val dd = (h + 23) / 24
-                    val left = if (h < 24) "$h " + (if (h == 1) "HOUR" else "HOURS") else "$dd " + (if (dd == 1) "DAY" else "DAYS")
-                    devLabel = "SUSPENDED · $left LEFT"
-                    devRed = "The account on this phone is suspended for breaking the community rules (${left.lowercase()} left). A new account cannot be made on this phone."
+                    val left = if (h < 24) (if (h == 1) T("1 HOUR") else T("{n} HOURS", "n" to h)) else (if (dd == 1) T("1 DAY") else T("{n} DAYS", "n" to dd))
+                    val lft = if (h < 24) (if (h == 1) T("1 hour") else T("{n} hours", "n" to h)) else (if (dd == 1) T("1 day") else T("{n} days", "n" to dd))
+                    devLabel = T("SUSPENDED · {t} LEFT", "t" to left)
+                    devRed = T("The account on this phone is suspended for breaking the community rules ({t} left). A new account cannot be made on this phone.", "t" to lft)
                 }
                 devBanned = closed || paused
                 val o = d.getString("uid") ?: return@withTimeoutOrNull
                 val u = db.collection("users").document(o).get(Source.SERVER).await(); if (!u.exists()) return@withTimeoutOrNull
                 devName = (u.getString("name") ?: "").trim().split(Regex("\\s+")).first().take(20)
-                if (devName.isNotEmpty() && !devBanned) devLabel = "LOG IN AS " + devName.uppercase()
+                if (devName.isNotEmpty() && !devBanned) devLabel = T("LOG IN AS {name}", "name" to devName.uppercase())
                 com.flyntro.app.data.Photos.main(com.flyntro.app.data.Photos.picsOf(u.get("pics")))?.let { (slot, ver) -> devPic = com.flyntro.app.data.Photos.bitmap(o, slot, ver) }
             } catch (e: CancellationException) { throw e } catch (e: Exception) { }
         }
@@ -1358,12 +1376,12 @@ class AppModel(val act: MainActivity) : WorldUi {
         val cu = auth.currentUser ?: return false
         if (!cu.isEmailVerified) return false
         try { cu.getIdToken(true).await() } catch (e: Exception) { }
-        graceSheet = false; graceEnd = 0L; graceJob?.cancel(); graceJob = null; toast("check", "Email confirmed. Thank you!", 2600)
+        graceSheet = false; graceEnd = 0L; graceJob?.cancel(); graceJob = null; toast("check", T("Email confirmed. Thank you!"), 2600)
         return true
     }
     fun graceResend() {
         scope.launch {
-            try { auth.currentUser?.sendEmailVerification()?.await(); graceMsgOk = true; graceMsg = "Email sent again. Check your inbox and spam folder." }
+            try { auth.currentUser?.sendEmailVerification()?.await(); graceMsgOk = true; graceMsg = T("Email sent again. Check your inbox and spam folder.") }
             catch (e: CancellationException) { throw e } catch (e: Exception) { graceMsgOk = false; graceMsg = authErr(e) }
         }
     }
@@ -1379,14 +1397,14 @@ class AppModel(val act: MainActivity) : WorldUi {
                 try { auth.currentUser?.reload()?.await() } catch (e: CancellationException) { throw e } catch (e: Exception) { }
                 val cu = auth.currentUser
                 if (cu != null && cu.isEmailVerified) { try { cu.getIdToken(true).await() } catch (e: Exception) { }; mailGate = false; return }
-                if (manual) { mailMsgOk = false; mailMsg = "Not verified yet. Open the link in the email from Flyntro (check spam too), then tap the button again." }
+                if (manual) { mailMsgOk = false; mailMsg = T("Not verified yet. Open the link in the email from Flyntro (check spam too), then tap the button again.") }
             }
         } finally { poll.cancel(); mailWait = null }
     }
     fun mailCheck(manual: Boolean) { mailWait?.complete(manual) }
     fun mailResend() {
         scope.launch {
-            try { auth.currentUser?.sendEmailVerification()?.await(); mailMsgOk = true; mailMsg = "Email sent again. Check your inbox and spam folder." }
+            try { auth.currentUser?.sendEmailVerification()?.await(); mailMsgOk = true; mailMsg = T("Email sent again. Check your inbox and spam folder.") }
             catch (e: CancellationException) { throw e } catch (e: Exception) { mailMsgOk = false; mailMsg = authErr(e) }
         }
     }
@@ -1412,17 +1430,17 @@ class AppModel(val act: MainActivity) : WorldUi {
                         ?: throw Places.LocError(if (pos != null) -1 else if (!Places.gpsOn(act)) 4 else 2)
                     myPlace = place; myPlaceAt = System.currentTimeMillis(); gateOn = false; lastLocCheck = myPlaceAt
                     w { placeAt(place.lat, place.lng) }
-                    if (world.last == null && (world.mode == "intro" || world.mode == "idle")) country("pin", place.city + if (place.country.isNotEmpty()) ", " + place.country else "")
+                    if (world.last == null && (world.mode == "intro" || world.mode == "idle")) country("pin", place.city + if (place.country.isNotEmpty()) ", " + I18n.cName(place.country) else "")
                     return@async place
                 } catch (e: CancellationException) { throw e } catch (e: Exception) {
                     val code = (e as? Places.LocError)?.code ?: 2
                     gateDenied = code == 1
-                    gateMsg = if (code == 1) "Location is blocked for Flyntro. Tap the button below, then Permissions > Location > Allow, and come back here."
-                        else if (code == 3) "Flyntro cannot use a fake location. Turn off any fake GPS or mock location app (and \"Select mock location app\" in Developer options), then try again."
-                        else if (code == 4) "Your phone's location is turned off. Tap the button below and turn on Location (Use location), then come back here."
-                        else if (code == -1) "We found your position but could not find the name of your city. Check your internet connection, then try again."
-                        else "We could not find your location. Make sure Location is on and Flyntro is allowed to use it, check your internet connection, then try again."
-                    gateBtn = if (code == 1) "OPEN SETTINGS" else if (code == 4) "TURN ON LOCATION" else "TRY AGAIN"
+                    gateMsg = if (code == 1) T("Location is blocked for Flyntro. Tap the button below, then Permissions > Location > Allow, and come back here.")
+                        else if (code == 3) T("Flyntro cannot use a fake location. Turn off any fake GPS or mock location app (and \"Select mock location app\" in Developer options), then try again.")
+                        else if (code == 4) T("Your phone's location is turned off. Tap the button below and turn on Location (Use location), then come back here.")
+                        else if (code == -1) T("We found your position but could not find the name of your city. Check your internet connection, then try again.")
+                        else T("We could not find your location. Make sure Location is on and Flyntro is allowed to use it, check your internet connection, then try again.")
+                    gateBtn = if (code == 1) T("OPEN SETTINGS") else if (code == 4) T("TURN ON LOCATION") else T("TRY AGAIN")
                     gateOn = true
                     val wt = CompletableDeferred<Unit>(); gateWait = wt; wt.await()
                 }
@@ -1449,15 +1467,15 @@ class AppModel(val act: MainActivity) : WorldUi {
 
     // ---------- accounts ----------
     fun authErr(e: Exception?): String = when (e) {
-        is FirebaseAuthUserCollisionException -> if (e.errorCode == "ERROR_EMAIL_ALREADY_IN_USE") "An account with this email already exists. Try logging in." else "This email already has an account. Log in with your email and password."
-        is FirebaseAuthWeakPasswordException -> "Use a password with at least 8 characters."
-        is FirebaseAuthInvalidCredentialsException -> if (e.errorCode == "ERROR_INVALID_EMAIL") "That email address is not valid." else "Wrong email or password."
-        is FirebaseAuthInvalidUserException -> "Wrong email or password."
-        is FirebaseAuthRecentLoginRequiredException -> "For safety, log out, log in again, then delete your account."
-        is FirebaseTooManyRequestsException -> "Too many tries. Please wait a few minutes."
-        is FirebaseNetworkException -> "No internet connection."
-        is FirebaseAuthException -> e.message ?: "Something went wrong. Try again."
-        else -> e?.message ?: "Something went wrong. Try again."
+        is FirebaseAuthUserCollisionException -> if (e.errorCode == "ERROR_EMAIL_ALREADY_IN_USE") T("An account with this email already exists. Try logging in.") else T("This email already has an account. Log in with your email and password.")
+        is FirebaseAuthWeakPasswordException -> T("Use a password with at least 8 characters.")
+        is FirebaseAuthInvalidCredentialsException -> if (e.errorCode == "ERROR_INVALID_EMAIL") T("That email address is not valid.") else T("Wrong email or password.")
+        is FirebaseAuthInvalidUserException -> T("Wrong email or password.")
+        is FirebaseAuthRecentLoginRequiredException -> T("For safety, log out, log in again, then delete your account.")
+        is FirebaseTooManyRequestsException -> T("Too many tries. Please wait a few minutes.")
+        is FirebaseNetworkException -> T("No internet connection.")
+        is FirebaseAuthException -> e.message ?: T("Something went wrong. Try again.")
+        else -> e?.message ?: T("Something went wrong. Try again.")
     }
     suspend fun signup(name: String, email: String, pw: String) {
         val c = auth.createUserWithEmailAndPassword(email, pw).await()
@@ -1490,7 +1508,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     suspend fun deleteAccount(): String? {
         val u = auth.currentUser ?: return null
         // Firebase deletes an account only within 5 minutes of signing in: check that first, so nothing is removed when the account itself cannot be
-        if (Clock.now() - (u.metadata?.lastSignInTimestamp ?: 0L) > 270_000L) return "For safety, log out, log in again, then delete your account."
+        if (Clock.now() - (u.metadata?.lastSignInTimestamp ?: 0L) > 270_000L) return T("For safety, log out, log in again, then delete your account.")
         return try {
             stopSearch(); Photos.deleteAll()
             for (c in listOf("queue", "users", "flights", "priv", "grace", "prefs")) try { db.collection(c).document(u.uid).delete().await() } catch (e: Exception) { }
@@ -1506,7 +1524,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         viewSave?.let { main.removeCallbacks(it) }
         viewSave = Runnable { val z = w { tZoom }; store?.let { it.view = SavedView(0.0, 0.0, z); it.persist() } }.also { main.postDelayed(it, 400) }
     }
-    fun resetView() { store?.let { it.view = null; it.persist() }; toast("camera", "Camera reset", 1600) }
+    fun resetView() { store?.let { it.view = null; it.persist() }; toast("camera", T("Camera reset"), 1600) }
 
     private var disposed = false
     fun dispose() { if (disposed) return; disposed = true; main.removeCallbacksAndMessages(null); flyer?.dispose(); unsubChats?.remove(); unsubChats = null; admin.dispose(); stopRealChat(); scope.cancel() }   // (also every delayed step of this model, e.g. a chats listener retry after logging out)

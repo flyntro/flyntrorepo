@@ -1,5 +1,9 @@
 package com.flyntro.app.ui
 
+import com.flyntro.app.T
+import com.flyntro.app.Th
+import com.flyntro.app.I18n
+
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
@@ -72,13 +76,13 @@ fun BoxScope.ProfilePanel(m: AppModel) {
     val scroll = rememberScrollState()
     val close = { if (!m.profileFirst && state() != start) leave = true else m.profileOpen = false }
     val save = {
-        busy = true; err = "Saving…"
+        busy = true; err = T("Saving…")
         scope.launch { val e = m.saveProfile(name.trim(), age.toIntOrNull(), gender, bio, about, a18, terms); err = e ?: ""; busy = false; if (e == null) m.act.hideKeyboard() else scroll.animateScrollTo(scroll.maxValue) }
         Unit
     }
     // the draft as a person: Preview shows my profile the way others will see it, before saving
     val draft = {
-        val x = HashMap<String, Any?>(d); x["name"] = name.trim().ifEmpty { "You" }; x["age"] = age.toIntOrNull() ?: 0; x["gender"] = gender.ifEmpty { d["gender"] as? String ?: "m" }
+        val x = HashMap<String, Any?>(d); x["name"] = name.trim().ifEmpty { T("You") }; x["age"] = age.toIntOrNull() ?: 0; x["gender"] = gender.ifEmpty { d["gender"] as? String ?: "m" }
         x["bio"] = bio.trim(); x["pics"] = m.myPics.toList(); x.putAll(About.data(about, ""))
         m.myPlace?.let { x["city"] = it.city; x["country"] = it.country; x["lat"] = it.lat; x["lng"] = it.lng }
         m.uid?.let { m.toPerson(it, x) }
@@ -87,9 +91,9 @@ fun BoxScope.ProfilePanel(m: AppModel) {
     AnimatedVisibility(open, Modifier.fillMaxSize(), enter = fadeIn(tween(220)), exit = fadeOut(tween(200))) {
         Box(Modifier.fillMaxSize().background(Color(0xFF06101D)).background(Brush.radialGradient(listOf(Color(0xFF12305A), Color.Transparent), center = Offset(1300f, 0f), radius = 1500f)).eatTouches(), contentAlignment = Alignment.TopCenter) {
             Column(Modifier.widthIn(max = 520.dp).fillMaxSize().windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).imePadding().navigationBarsPadding()) {
-                CollapsePage(if (m.profileFirst) "Create your profile" else "Edit profile", if (m.profileFirst) null else ({ close() }), Modifier.weight(1f), scroll = scroll, bottomPad = 20.dp, right = {
+                CollapsePage(if (m.profileFirst) T("Create your profile") else T("Edit profile"), if (m.profileFirst) null else ({ close() }), Modifier.weight(1f), scroll = scroll, bottomPad = 20.dp, right = {
                     Box(Modifier.clip(RoundedCornerShape(99.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF5FF0FF), Color(0xFF3A8BFF)))).graphicsLayer { alpha = if (busy) 0.5f else 1f }
-                        .tap(!busy) { save() }.padding(horizontal = 18.dp, vertical = 10.dp)) { Text("Save", style = Ui.sans(14.sp, 800, Color(0xFF04121F))) }
+                        .tap(!busy) { save() }.padding(horizontal = 18.dp, vertical = 10.dp)) { Text(T("Save"), style = Ui.sans(14.sp, 800, Color(0xFF04121F))) }
                 }) {
                     // ---- me + Preview + how complete ----
                     val nPics = m.myPics.count { it > 0 }
@@ -101,39 +105,39 @@ fun BoxScope.ProfilePanel(m: AppModel) {
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(name.trim().ifEmpty { "Your name" } + if (age.isNotEmpty()) ", $age" else "", style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 18.sp, color = Ui.text), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false))
+                                    Text(name.trim().ifEmpty { T("Your name") } + if (age.isNotEmpty()) ", $age" else "", style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 18.sp, color = Ui.text), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false))
                                     NameTick({ m.tickInfo = it }, m.uid, d["vf"] == true, name, 18.dp)
                                 }
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     val pl = m.myPlace
-                                    Text(if (pl != null) pl.city + if (pl.country.isNotEmpty()) ", " + pl.country else "" else "Finding your city…", style = Ui.sans(13.sp, 400, GREY), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false))
+                                    Text(if (pl != null) pl.city + if (pl.country.isNotEmpty()) ", " + I18n.cName(pl.country) else "" else T("Finding your city…"), style = Ui.sans(13.sp, 400, GREY), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false))
                                     if (pl != null && Geo.flagUrl(pl.country) != null) { Spacer(Modifier.width(6.dp)); Flag(pl.country, 12.dp) }
                                 }
                             }
                             Row(Modifier.clip(RoundedCornerShape(10.dp)).tap { draft()?.let { m.gallery = it } }.padding(start = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Ic("eye", 17.dp, CYAN); Spacer(Modifier.width(5.dp)); Text("Preview", style = Ui.sans(13.sp, 600, CYAN))
+                                Ic("eye", 17.dp, CYAN); Spacer(Modifier.width(5.dp)); Text(T("Preview"), style = Ui.sans(13.sp, 600, CYAN))
                             }
                         }
                         Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 6.dp)) {
-                            Text(androidx.compose.ui.text.buildAnnotatedString { append("Profile "); pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold)); append("$pct %"); pop(); append(" complete") }, style = Ui.sans(13.sp, 400, Ui.text), modifier = Modifier.weight(1f))
-                            Text(if (left == 0) "All done" else "$left thing${if (left == 1) "" else "s"} left", style = Ui.sans(13.sp, 400, GREY))
+                            Text(Th("Profile <b>{n} %</b> complete", "n" to pct), style = Ui.sans(13.sp, 400, Ui.text), modifier = Modifier.weight(1f))
+                            Text(if (left == 0) T("All done") else (if (left == 1) T("1 thing left") else T("{n} things left", "n" to left)), style = Ui.sans(13.sp, 400, GREY))
                         }
                         Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(Color(0xFF1A2A40))) {
                             Box(Modifier.fillMaxWidth(pct.coerceAtLeast(4) / 100f).fillMaxHeight().clip(RoundedCornerShape(3.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF5FF0FF), Color(0xFF3A8BFF)))))
                         }
                     }
                     // ---- photos ----
-                    PfLabel("Photos · $nPics of 4")
+                    PfLabel(T("Photos · {n} of 4", "n" to nPics))
                     PfCard(Modifier.padding(12.dp)) { PhotoRow(m) }
                     // (placed under the card so the hint and the rule stay inside it)
                     // ---- basics ----
-                    PfLabel("Basics")
+                    PfLabel(T("Basics"))
                     PfCard {
-                        InputRow("user", "First name", name, { name = it.take(40) })
-                        InputRow("cake", "Age", age, { age = it.filter { c -> c.isDigit() }.take(2) }, keyboard = KeyboardType.Number)
-                        PRow("gender", "I am") {
+                        InputRow("user", T("First name"), name, { name = it.take(40) })
+                        InputRow("cake", T("Age"), age, { age = it.filter { c -> c.isDigit() }.take(2) }, keyboard = KeyboardType.Number)
+                        PRow("gender", T("I am")) {
                             Row(Modifier.clip(RoundedCornerShape(10.dp)).background(Color(0xFF06101D)).padding(3.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                for ((k, t) in listOf("f" to "Woman", "m" to "Man")) {
+                                for ((k, t) in listOf("f" to T("Woman"), "m" to T("Man"))) {
                                     val on = gender == k; val sh = RoundedCornerShape(8.dp)
                                     Box(Modifier.clip(sh).background(if (on) Color(0x2628D3FF) else Color.Transparent).border(1.dp, if (on) Color(0x885FE3FF) else Color.Transparent, sh).tap { gender = k }.padding(horizontal = 12.dp, vertical = 7.dp)) {
                                         Text(t, style = Ui.sans(13.sp, 600, if (on) Color.White else GREY))
@@ -141,46 +145,46 @@ fun BoxScope.ProfilePanel(m: AppModel) {
                                 }
                             }
                         }
-                        PRow("pin", "City", "From your location, updates by itself") {
+                        PRow("pin", T("City"), T("From your location, updates by itself")) {
                             m.myPlace?.let { pl -> Text(pl.city, style = Ui.sans(14.sp, 400, GREY), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 130.dp)); if (Geo.flagUrl(pl.country) != null) { Spacer(Modifier.width(5.dp)); Flag(pl.country, 13.dp) } }
                             Spacer(Modifier.width(6.dp)); Ic("lock", 16.dp, DIM)
                         }
-                        PRow("home", "From", "Where you grew up (if different)", onClick = { pick = "from" }) { CountryValue(about.from) }
-                        PRow("work", "Work or study", onClick = { pick = "work" }, sep = false) { if (about.work.isEmpty()) AddText() else Text(about.work, style = Ui.sans(14.sp, 400, GREY), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 170.dp)) }
+                        PRow("home", T("From"), T("Where you grew up (if different)"), onClick = { pick = "from" }) { CountryValue(about.from) }
+                        PRow("work", T("Work or study"), onClick = { pick = "work" }, sep = false) { if (about.work.isEmpty()) AddText() else Text(about.work, style = Ui.sans(14.sp, 400, GREY), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 170.dp)) }
                     }
                     // ---- about you ----
-                    PfLabel("About you")
+                    PfLabel(T("About you"))
                     PfCard {
-                        TextRow("chat", "About you", bio) { pick = "bio" }
-                        PRow("lang", "Languages I speak", onClick = { pick = "langs" }, sep = about.langs.isEmpty()) { if (about.langs.isEmpty()) AddText() }
+                        TextRow("chat", T("About you"), bio) { pick = "bio" }
+                        PRow("lang", T("Languages I speak"), onClick = { pick = "langs" }, sep = about.langs.isEmpty()) { if (about.langs.isEmpty()) AddText() }
                         Chips(About.byKey(About.LANGS, about.langs))
-                        PRow("spark", "Interests", onClick = { pick = "ints" }, sep = about.ints.isEmpty()) { if (about.ints.isEmpty()) AddText() }
+                        PRow("spark", T("Interests"), onClick = { pick = "ints" }, sep = about.ints.isEmpty()) { if (about.ints.isEmpty()) AddText() }
                         Chips(About.byKey(About.INTS, about.ints))
-                        PRow("hand", "Here to", onClick = { pick = "here" }, sep = about.here.isEmpty()) { if (about.here.isEmpty()) AddText() }
+                        PRow("hand", T("Here to"), onClick = { pick = "here" }, sep = about.here.isEmpty()) { if (about.here.isEmpty()) AddText() }
                         Chips(About.byKey(About.HERE, about.here))
-                        TextRow("bulb", "I’d like to talk about", about.talk, last = true) { pick = "talk" }
+                        TextRow("bulb", T("I’d like to talk about"), about.talk, last = true) { pick = "talk" }
                     }
                     // ---- trust (the blue tick needs a saved profile) ----
                     if (!m.profileFirst) {
-                        PfLabel("Trust")
+                        PfLabel(T("Trust"))
                         PfCard {
                             val vf = d["vf"] == true; val vr = d["vr"] != null
-                            PRow("vcheck", "Verified profile", if (vf) "People see the blue tick next to your name" else if (vr) "In review: you changed your photos" else "One quick selfie gets you the blue tick",
+                            PRow("vcheck", T("Verified profile"), if (vf) T("People see the blue tick next to your name") else if (vr) T("In review: you changed your photos") else T("One quick selfie gets you the blue tick"),
                                 onClick = { if (vf) m.tickInfo = "v" to name else m.openVerify() }, chev = false, sep = false) {
-                                if (vf) VTick(20.dp) else Text(if (vr) "In review" else "Verify", style = Ui.sans(14.sp, 600, if (vr) GREY else CYAN))
+                                if (vf) VTick(20.dp) else Text(if (vr) T("In review") else T("Verify"), style = Ui.sans(14.sp, 600, if (vr) GREY else CYAN))
                             }
                         }
                     }
                     if (m.profileFirst) {
                         Spacer(Modifier.height(16.dp))
-                        CheckRow(a18, { a18 = it }) { Text(androidx.compose.ui.text.buildAnnotatedString { append("I confirm that I am "); pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold)); append("18 years old or older"); pop(); append(".") }, style = Ui.sans(12.5.sp, 400, Ui.soft)) }
+                        CheckRow(a18, { a18 = it }) { Text(Th("I confirm that I am <b>18 years old or older</b>."), style = Ui.sans(12.5.sp, 400, Ui.soft)) }
                         Spacer(Modifier.height(10.dp))
-                        CheckRow(terms, { terms = it }) { LegalText("I have read and agree to the ", { m.act.openUrl(AppModel.SITE + "terms") }, { m.act.openUrl(AppModel.SITE + "privacy") }) }
+                        CheckRow(terms, { terms = it }) { LegalText({ m.act.openUrl(AppModel.SITE + "terms") }, { m.act.openUrl(AppModel.SITE + "privacy") }) }
                     }
                     val e2 = listOf(err, m.picErr).filter { it.isNotEmpty() }.joinToString("\n")
                     Text(e2, style = Ui.sans(12.5.sp, 400, Ui.err), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp).defaultMinSize(minHeight = 16.dp))
-                    if (m.profileFirst) FlyButton("CREATE MY PROFILE", "check", Modifier.fillMaxWidth(), enabled = !busy) { save() }
-                    Text("Other people who use Flyntro see your first name, age, city, photos and what you write here. Only signed-in Flyntro users can see your photos. Your city is found from your device location and updates by itself when you move. Only your city is shown, never your exact position.",
+                    if (m.profileFirst) FlyButton(T("CREATE MY PROFILE"), "check", Modifier.fillMaxWidth(), enabled = !busy) { save() }
+                    Text(T("Other people who use Flyntro see your first name, age, city, photos and what you write here. Only signed-in Flyntro users can see your photos. Your city is found from your device location and updates by itself when you move. Only your city is shown, never your exact position."),
                         style = Ui.sans(11.5.sp, 400, Color(0xFF6D8299)).copy(lineHeight = 16.sp), modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 16.dp))
                 }
             }
@@ -188,9 +192,9 @@ fun BoxScope.ProfilePanel(m: AppModel) {
     }
     pick?.let { f ->
         when (f) {
-            "work" -> TextSheet("work", "Work or study", "Your job or what you study, for example: Nurse, Architect, Law student.", about.work, 60, false, { about = about.copy(work = it) }) { pick = null }
-            "bio" -> TextSheet("chat", "About you", "A few words about you: what you enjoy, places you have been, what you would like to find here.", bio, 160, true, { bio = it }) { pick = null }
-            "talk" -> TextSheet("bulb", "I’d like to talk about", "Things you enjoy talking about, for example: old movies, football, food from home.", about.talk, 80, false, { about = about.copy(talk = it) }) { pick = null }
+            "work" -> TextSheet("work", T("Work or study"), T("Your job or what you study, for example: Nurse, Architect, Law student."), about.work, 60, false, { about = about.copy(work = it) }) { pick = null }
+            "bio" -> TextSheet("chat", T("About you"), T("A few words about you: what you enjoy, places you have been, what you would like to find here."), bio, 160, true, { bio = it }) { pick = null }
+            "talk" -> TextSheet("bulb", T("I’d like to talk about"), T("Things you enjoy talking about, for example: old movies, football, food from home."), about.talk, 80, false, { about = about.copy(talk = it) }) { pick = null }
             else -> PickSheet(f, about, { about = it }) { pick = null }
         }
     }
@@ -206,7 +210,7 @@ fun BoxScope.ProfilePanel(m: AppModel) {
 
 @Composable internal fun IconBox(ic: String) = Box(Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).background(Color(0x1A28D3FF)), contentAlignment = Alignment.Center) { if (ic == "vcheck") VTick(18.dp) else Ic(ic, 18.dp, CYAN) }
 @Composable internal fun Sep() = Box(Modifier.fillMaxWidth().height(1.dp).background(SEP))
-@Composable internal fun AddText() = Text("Add", style = Ui.sans(14.sp, 600, CYAN))
+@Composable internal fun AddText() = Text(T("Add"), style = Ui.sans(14.sp, 600, CYAN))
 
 @Composable internal fun CountryValue(c: String) {
     if (c.isEmpty()) AddText() else { Text(c, style = Ui.sans(14.sp, 400, GREY), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 150.dp)); if (Geo.flagUrl(c) != null) { Spacer(Modifier.width(6.dp)); Flag(c, 13.dp) } }
@@ -228,7 +232,7 @@ fun BoxScope.ProfilePanel(m: AppModel) {
     PRow(ic, t, sep = !last) {
         BasicTextField(v, set, Modifier.widthIn(min = 60.dp, max = 180.dp), singleLine = true, textStyle = Ui.sans(15.sp, 400, Ui.text).copy(textAlign = TextAlign.End),
             keyboardOptions = KeyboardOptions(keyboardType = keyboard, capitalization = if (keyboard == KeyboardType.Text) androidx.compose.ui.text.input.KeyboardCapitalization.Sentences else androidx.compose.ui.text.input.KeyboardCapitalization.None),
-            cursorBrush = SolidColor(CYAN), decorationBox = { inner -> Box(contentAlignment = Alignment.CenterEnd) { if (v.isEmpty()) Text("Add", style = Ui.sans(15.sp, 600, CYAN)); inner() } })
+            cursorBrush = SolidColor(CYAN), decorationBox = { inner -> Box(contentAlignment = Alignment.CenterEnd) { if (v.isEmpty()) Text(T("Add"), style = Ui.sans(15.sp, 600, CYAN)); inner() } })
     }
 }
 
@@ -300,17 +304,17 @@ fun BoxScope.ProfilePanel(m: AppModel) {
                 if (v > 0) {
                     PicImage(m.uid ?: "", i, v, Modifier.matchParentSize())
                     Box(Modifier.align(Alignment.TopEnd).padding(5.dp).size(24.dp).clip(CircleShape).background(Color(0xCC06101D)).tap { m.removePic(i) }, contentAlignment = Alignment.Center) { Ic("x", 13.dp, Color.White) }
-                    if (i == mainSlot) Text("MAIN", style = Ui.sans(9.sp, 700, Color.White, 1.3.sp), modifier = Modifier.align(Alignment.BottomStart).padding(5.dp).clip(RoundedCornerShape(99.dp)).background(Color(0xCC06101D)).padding(horizontal = 6.dp, vertical = 2.dp))
+                    if (i == mainSlot) Text(T("MAIN"), style = Ui.sans(9.sp, 700, Color.White, 1.3.sp), modifier = Modifier.align(Alignment.BottomStart).padding(5.dp).clip(RoundedCornerShape(99.dp)).background(Color(0xCC06101D)).padding(horizontal = 6.dp, vertical = 2.dp))
                 } else Ic("plus", 22.dp, Color(0xFF9FB3C8))
                 if (m.picBusy[i]) Box(Modifier.matchParentSize().background(Color(0xA0020710)), contentAlignment = Alignment.Center) { androidx.compose.material3.CircularProgressIndicator(Modifier.size(24.dp), color = Ui.acc, strokeWidth = 2.5.dp) }
             }
         }
     }
-    Text(if (n > 1) "The first photo is your main photo. Press and hold a photo to move it." else "The first photo is your main photo. Tap a box to add a photo.",
+    Text(if (n > 1) T("The first photo is your main photo. Press and hold a photo to move it.") else T("The first photo is your main photo. Tap a box to add a photo."),
         style = Ui.sans(12.sp, 400, GREY).copy(lineHeight = 17.sp), modifier = Modifier.padding(top = 10.dp, bottom = 8.dp))
     Row(verticalAlignment = Alignment.Top) {
         Ic("shield", 16.dp, Color(0xFFFFD47A)); Spacer(Modifier.width(7.dp))
-        Text(androidx.compose.ui.text.buildAnnotatedString { pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold, color = Color(0xFFFFE7A3))); append("Only photos of you."); pop(); append(" Nobody else may be in them: no friends, no children, no famous people.") },
+        Text(Th("<b>Only photos of you.</b> Nobody else may be in them: no friends, no children, no famous people.", bold = androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold, color = Color(0xFFFFE7A3))),
             style = Ui.sans(12.sp, 400, Color(0xFFFFD47A)).copy(lineHeight = 17.sp))
     }
 }
@@ -334,11 +338,11 @@ fun BoxScope.ProfilePanel(m: AppModel) {
             horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.fillMaxWidth().swipeDownGrip(sw).padding(top = 10.dp, bottom = 14.dp), contentAlignment = Alignment.Center) { Box(Modifier.size(40.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF24364D))) }
             val (h, p) = when (f) {
-                "from" -> "Where are you from?" to "The country where you grew up, if it is not the one you live in now."
-                "next" -> "Next place I want to see" to "A country you dream of visiting. People from there may tell you about it."
-                "langs" -> "Languages I speak" to "Up to 5. People can find someone to practice with."
-                "ints" -> "Interests" to "Pick up to 6. Good ways to start a chat."
-                else -> "Here to" to "Up to 3. What you would like from Flyntro."
+                "from" -> T("Where are you from?") to T("The country where you grew up, if it is not the one you live in now.")
+                "next" -> T("Next place I want to see") to T("A country you dream of visiting. People from there may tell you about it.")
+                "langs" -> T("Languages I speak") to T("Up to 5. People can find someone to practice with.")
+                "ints" -> T("Interests") to T("Pick up to 6. Good ways to start a chat.")
+                else -> T("Here to") to T("Up to 3. What you would like from Flyntro.")
             }
             Text(h, style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 18.sp, color = Ui.text), textAlign = TextAlign.Center)
             Text(p, style = Ui.sans(13.sp, 400, GREY), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp, bottom = 14.dp))
@@ -352,15 +356,15 @@ fun BoxScope.ProfilePanel(m: AppModel) {
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFF121D2E)).border(1.dp, Color(0x1AFFFFFF), RoundedCornerShape(14.dp)).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Ic("search", 17.dp, Color(0xFF6D8299)); Spacer(Modifier.width(8.dp))
                     BasicTextField(q, { q = it.take(40) }, Modifier.weight(1f).padding(vertical = 12.dp), singleLine = true, textStyle = Ui.sans(15.sp, 400, Ui.text), cursorBrush = SolidColor(CYAN),
-                        decorationBox = { inner -> Box { if (q.isEmpty()) Text(if (f == "langs") "Search a language" else "Search a country", style = Ui.sans(15.sp, 400, Color(0xFF6D8299))); inner() } })
+                        decorationBox = { inner -> Box { if (q.isEmpty()) Text(if (f == "langs") T("Search a language") else T("Search a country"), style = Ui.sans(15.sp, 400, Color(0xFF6D8299))); inner() } })
                 }
                 Spacer(Modifier.height(6.dp))
                 val ql = q.trim().lowercase()
-                val items: List<About.Item> = if (one) Geo.sortedCountryNames.filter { ql.isEmpty() || it.lowercase().contains(ql) }.map { About.Item(it, it) }
-                    else About.LANGS.filter { ql.isEmpty() || (it.n + " " + it.nat).lowercase().contains(ql) }
+                val items: List<About.Item> = if (one) I18n.sortedCountries().map { About.Item(it, it, kind = 2) }.filter { ql.isEmpty() || (it.n + " " + it.en).lowercase().contains(ql) }
+                    else About.LANGS.filter { ql.isEmpty() || (it.n + " " + it.en + " " + it.nat).lowercase().contains(ql) }
                 LazyColumn(Modifier.fillMaxWidth().heightIn(max = 430.dp)) {
-                    if (one && sel.isNotEmpty() && ql.isEmpty()) item { Row(Modifier.fillMaxWidth().tap { set(if (f == "from") about.copy(from = "") else about.copy(next = "")); close() }.padding(vertical = 13.dp, horizontal = 4.dp)) { Text("Remove", style = Ui.sans(15.sp, 400, Ui.err)) }; Sep() }
-                    if (items.isEmpty()) item { Text("Nothing found", style = Ui.sans(13.sp, 400, GREY), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(18.dp)) }
+                    if (one && sel.isNotEmpty() && ql.isEmpty()) item { Row(Modifier.fillMaxWidth().tap { set(if (f == "from") about.copy(from = "") else about.copy(next = "")); close() }.padding(vertical = 13.dp, horizontal = 4.dp)) { Text(T("Remove"), style = Ui.sans(15.sp, 400, Ui.err)) }; Sep() }
+                    if (items.isEmpty()) item { Text(T("Nothing found"), style = Ui.sans(13.sp, 400, GREY), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(18.dp)) }
                     items(items, key = { it.k }) { x ->
                         val on = sel.contains(x.k); val dim = !one && !on && sel.size >= max
                         Row(Modifier.fillMaxWidth().graphicsLayer { alpha = if (dim) 0.4f else 1f }.tap {
@@ -385,7 +389,7 @@ fun BoxScope.ProfilePanel(m: AppModel) {
             if (!one) {
                 Spacer(Modifier.height(14.dp))
                 Box(Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(24.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF28D3FF), Color(0xFF3A6DF0)))).tap { done() }, contentAlignment = Alignment.Center) {
-                    Text("DONE" + if (sel.isNotEmpty()) " · ${sel.size} SELECTED" else "", style = Ui.sans(14.sp, 700, Color(0xFF04121F), 1.sp))
+                    Text(T("DONE") + if (sel.isNotEmpty()) " · " + T("{n} SELECTED", "n" to sel.size) else "", style = Ui.sans(14.sp, 700, Color(0xFF04121F), 1.sp))
                 }
             }
         }
@@ -414,11 +418,11 @@ fun BoxScope.ProfilePanel(m: AppModel) {
                 textStyle = Ui.sans(16.sp, 400, Ui.text), cursorBrush = SolidColor(CYAN),
                 keyboardOptions = KeyboardOptions(capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Sentences, imeAction = if (multi) androidx.compose.ui.text.input.ImeAction.Default else androidx.compose.ui.text.input.ImeAction.Done),
                 keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { done() }),
-                decorationBox = { inner -> Box { if (v.text.isEmpty()) Text("Type here", style = Ui.sans(16.sp, 400, Color(0xFF5C6F84))); inner() } })
+                decorationBox = { inner -> Box { if (v.text.isEmpty()) Text(T("Type here"), style = Ui.sans(16.sp, 400, Color(0xFF5C6F84))); inner() } })
             Spacer(Modifier.width(8.dp)); Text("${v.text.length}/$max", modifier = Modifier.padding(top = if (multi) 17.dp else 0.dp), style = Ui.sans(11.sp, 400, Color(0xFF6D8299)))
         }
         Box(Modifier.padding(top = 14.dp).fillMaxWidth().height(48.dp).clip(RoundedCornerShape(24.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF28D3FF), Color(0xFF3A6DF0)))).tap { done() }, contentAlignment = Alignment.Center) {
-            Text("DONE", style = Ui.sans(14.sp, 700, Color(0xFF04121F), 1.sp))
+            Text(T("DONE"), style = Ui.sans(14.sp, 700, Color(0xFF04121F), 1.sp))
         }
     }
 }
@@ -432,11 +436,11 @@ fun BoxScope.ProfilePanel(m: AppModel) {
         horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(52.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0x3328D3FF), Color(0x333A6DF0)))), contentAlignment = Alignment.Center) { Ic("pen", 24.dp, Color(0xFF28D3FF)) }
         Spacer(Modifier.height(10.dp))
-        Text("Leave without saving?", style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 17.sp, color = Ui.text))
-        Text("Your changes to your profile are not saved yet.", style = Ui.sans(13.sp, 400, GREY), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp, bottom = 14.dp))
+        Text(T("Leave without saving?"), style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 17.sp, color = Ui.text))
+        Text(T("Your changes to your profile are not saved yet."), style = Ui.sans(13.sp, 400, GREY), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp, bottom = 14.dp))
         Box(Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(23.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF28D3FF), Color(0xFF3A6DF0)))).tap { stay() }, contentAlignment = Alignment.Center) {
-            Text("KEEP EDITING", style = Ui.sans(14.sp, 700, Color(0xFF04121F), 1.sp))
+            Text(T("KEEP EDITING"), style = Ui.sans(14.sp, 700, Color(0xFF04121F), 1.sp))
         }
-        Box(Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(12.dp)).tap { leave() }.padding(12.dp), contentAlignment = Alignment.Center) { Text("Leave without saving", style = Ui.sans(14.sp, 600, Ui.err)) }
+        Box(Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(12.dp)).tap { leave() }.padding(12.dp), contentAlignment = Alignment.Center) { Text(T("Leave without saving"), style = Ui.sans(14.sp, 600, Ui.err)) }
     }
 }

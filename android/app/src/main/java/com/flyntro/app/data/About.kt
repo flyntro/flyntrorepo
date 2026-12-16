@@ -6,10 +6,13 @@ package com.flyntro.app.data
  * The keys are the same as LANGS / INTS / HERE in index.html: never rename one (they are stored).
  */
 object About {
-    class Item(val k: String, val n: String, val nat: String = "", val flag: String = "", val e: String = "")
+    /** en = the English name (stored nowhere, the key is stored); n = the name in the app language (kind 1 = a language, 2 = a country, else a translated label) */
+    class Item(val k: String, val en: String, val nat: String = "", val flag: String = "", val e: String = "", val kind: Int = 0) {
+        val n: String get() = when (kind) { 1 -> com.flyntro.app.I18n.langName(k, en); 2 -> com.flyntro.app.I18n.cName(en); else -> com.flyntro.app.T(en) }
+    }
 
     val LANGS: List<Item> = ("sq Albanian|Shqip|al;en English||gb;de German|Deutsch|de;it Italian|Italiano|it;fr French|Français|fr;es Spanish|Español|es;pt Portuguese|Português|pt;tr Turkish|Türkçe|tr;ar Arabic|العربية|sa;ru Russian|Русский|ru;uk Ukrainian|Українська|ua;pl Polish|Polski|pl;nl Dutch|Nederlands|nl;sv Swedish|Svenska|se;no Norwegian|Norsk|no;da Danish|Dansk|dk;fi Finnish|Suomi|fi;el Greek|Ελληνικά|gr;sr Serbian|Srpski|rs;hr Croatian|Hrvatski|hr;bs Bosnian|Bosanski|ba;mk Macedonian|Македонски|mk;bg Bulgarian|Български|bg;ro Romanian|Română|ro;hu Hungarian|Magyar|hu;cs Czech|Čeština|cz;sk Slovak|Slovenčina|sk;sl Slovenian|Slovenščina|si;et Estonian|Eesti|ee;lv Latvian|Latviešu|lv;lt Lithuanian|Lietuvių|lt;is Icelandic|Íslenska|is;ga Irish|Gaeilge|ie;ca Catalan|Català|ad;zh Chinese|中文|cn;ja Japanese|日本語|jp;ko Korean|한국어|kr;hi Hindi|हिन्दी|in;bn Bengali|বাংলা|bd;pa Punjabi|ਪੰਜਾਬੀ|in;ta Tamil|தமிழ்|in;ur Urdu|اردو|pk;fa Persian|فارسی|ir;ps Pashto|پښتو|af;ku Kurdish|Kurdî|iq;he Hebrew|עברית|il;id Indonesian|Bahasa Indonesia|id;ms Malay|Bahasa Melayu|my;tl Filipino|Filipino|ph;th Thai|ไทย|th;vi Vietnamese|Tiếng Việt|vn;sw Swahili|Kiswahili|ke;am Amharic|አማርኛ|et;ha Hausa|Hausa|ng;yo Yoruba|Yorùbá|ng;ka Georgian|ქართული|ge;hy Armenian|Հայերեն|am;az Azerbaijani|Azərbaycan|az;kk Kazakh|Қазақ|kz;uz Uzbek|Oʻzbek|uz")
-        .split(';').map { r -> val i = r.indexOf(' '); val (n, nat, f) = r.substring(i + 1).split('|'); Item(r.substring(0, i), n, nat, f) }
+        .split(';').map { r -> val i = r.indexOf(' '); val (n, nat, f) = r.substring(i + 1).split('|'); Item(r.substring(0, i), n, nat, f, kind = 1) }
     val INTS: List<Item> = emoji("travel ✈️ Travel;football ⚽ Football;music 🎵 Music;photo 📷 Photography;cooking 🍳 Cooking;books 📚 Books;games 🎮 Games;fitness 🏋️ Fitness;movies 🎬 Movies;art 🎨 Art;hiking 🏔️ Hiking;tech 💻 Tech;animals 🐶 Animals;coffee ☕ Coffee;history 🏛️ History;languages 🗣️ Languages;dance 💃 Dance;nature 🌿 Nature;food 🍜 Food;fashion 👗 Fashion;cars 🚗 Cars;science 🔬 Science;basketball 🏀 Basketball;beach 🏖️ Beach")
     val HERE: List<Item> = emoji("friends 🤝 Make friends;practice 🗣️ Practice languages;cultures 🌍 Learn about cultures;tips 🧭 Travel tips;chat 💬 Just chat")
     private fun emoji(s: String) = s.split(';').map { r -> val p = r.split(' '); Item(p[0], p.drop(2).joinToString(" "), e = p[1]) }

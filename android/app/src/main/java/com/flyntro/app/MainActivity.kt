@@ -173,14 +173,14 @@ class MainActivity : ComponentActivity() {
         return try {
             val c = cm.getCredential(this, GetCredentialRequest.Builder().addCredentialOption(opt).build()).credential
             if (c is CustomCredential && c.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) GoogleIdTokenCredential.createFrom(c.data).idToken
-            else throw GoogleSignInError("Google sign-in did not work. Try again, or use your email and password.")
+            else throw GoogleSignInError(T("Google sign-in did not work. Try again, or use your email and password."))
         } catch (e: GetCredentialCancellationException) { null }
-        catch (e: NoCredentialException) { throw GoogleSignInError("No Google account was found on this phone. Add one in your phone's Settings > Accounts, or use your email and password.") }
-        catch (e: GetCredentialProviderConfigurationException) { throw GoogleSignInError("Google sign-in needs Google Play services. Update them in Google Play, or use your email and password.") }
+        catch (e: NoCredentialException) { throw GoogleSignInError(T("No Google account was found on this phone. Add one in your phone's Settings > Accounts, or use your email and password.")) }
+        catch (e: GetCredentialProviderConfigurationException) { throw GoogleSignInError(T("Google sign-in needs Google Play services. Update them in Google Play, or use your email and password.")) }
         catch (e: GetCredentialException) {
             android.util.Log.w("flyntro", "google sign-in", e)
             val code = Regex("\\[(\\d+)]").find(e.message ?: "")?.groupValues?.get(1)
-            throw GoogleSignInError("Google sign-in did not work" + (if (code != null) " (code $code)" else "") + ". Try again, or use your email and password.")
+            throw GoogleSignInError(T("Google sign-in did not work") + (if (code != null) " (code $code)" else "") + ". Try again, or use your email and password.")
         }
     }
 }

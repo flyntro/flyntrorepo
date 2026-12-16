@@ -101,7 +101,7 @@ for (const name of ['INTS', 'HERE']) {   // labels of the profile chips: 'key em
 const and = new Set();
 const KT = path.join(ROOT, 'android/app/src/main/java');
 const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : e.name.endsWith('.kt') ? [path.join(d, e.name)] : []);
-if (fs.existsSync(KT)) for (const f of walk(KT)) for (const k of callKeys(fs.readFileSync(f, 'utf8'), ['T', 'TK'], true)) and.add(k);
+if (fs.existsSync(KT)) for (const f of walk(KT)) for (const k of callKeys(fs.readFileSync(f, 'utf8'), ['T', 'TK', 'Th', 'Tb'], true)) and.add(k);
 
 // ---------- master file ----------
 const MASTER = path.join(ROOT, 'i18n/strings.jsonl');

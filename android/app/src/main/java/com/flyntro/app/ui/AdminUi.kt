@@ -1,5 +1,7 @@
 package com.flyntro.app.ui
 
+import com.flyntro.app.T
+
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -298,14 +300,14 @@ internal fun WarnBody(text: String, n: Int, flag: Boolean = false, onOk: () -> U
         horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(52.dp).clip(CircleShape).background(Color(0x22FFC94D)), contentAlignment = Alignment.Center) { Ic("flag", 26.dp, Color(0xFFFFD47A)) }
         Spacer(Modifier.height(10.dp))
-        Text("A warning from Flyntro", style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 17.sp, color = Ui.text))
+        Text(T("A warning from Flyntro"), style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 17.sp, color = Ui.text))
         Spacer(Modifier.height(6.dp))
-        Text(text, style = Ui.sans(14.5.sp, 400, Color(0xFFE8F1FB)).copy(lineHeight = 20.sp), textAlign = TextAlign.Center)
+        Text(T(text), style = Ui.sans(14.5.sp, 400, Color(0xFFE8F1FB)).copy(lineHeight = 20.sp), textAlign = TextAlign.Center)
         Spacer(Modifier.height(10.dp))
-        Text(if (flag) "If people report you again, your account can be closed." else (if (n > 1) "This is warning ${n}. " else "") + "If it happens again, your account can be paused or closed.", style = Ui.sans(13.sp, 400, soft).copy(lineHeight = 18.sp), textAlign = TextAlign.Center)
+        Text(if (flag) T("If people report you again, your account can be closed.") else (if (n > 1) T("This is warning {n}.", "n" to n) + " " else "") + T("If it happens again, your account can be paused or closed."), style = Ui.sans(13.sp, 400, soft).copy(lineHeight = 18.sp), textAlign = TextAlign.Center)
         Spacer(Modifier.height(14.dp))
         Box(Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(23.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF28D3FF), Color(0xFF3A6DF0)))).tap { onOk() }, contentAlignment = Alignment.Center) {
-            Text("I UNDERSTAND", style = Ui.sans(14.sp, 700, Color(0xFF04121F)).copy(letterSpacing = 1.sp))
+            Text(T("I UNDERSTAND"), style = Ui.sans(14.sp, 700, Color(0xFF04121F)).copy(letterSpacing = 1.sp))
         }
     }
 }
@@ -321,11 +323,11 @@ fun BanGate(m: AppModel) {
             Text(a.banTitle(), style = Ui.grotesk(30.sp, 700, ls = 2.sp), textAlign = TextAlign.Center)
             Text(a.banText(), style = Ui.sans(14.sp, 400, Ui.soft).copy(lineHeight = 21.sp), textAlign = TextAlign.Center)
             val why = a.ban?.get("why") as? String ?: ""
-            if (why.isNotEmpty()) Text("Reason: $why", style = Ui.sans(14.sp, 400, Color(0xFFFFB3B3)).copy(lineHeight = 21.sp), textAlign = TextAlign.Center)
-            FlyButton("CONTACT US", "mail", Modifier.fillMaxWidth()) { m.act.openUrl("mailto:mendurb@gmail.com?subject=My%20Flyntro%20account") }
+            if (why.isNotEmpty()) Text(T("Reason: {r}", "r" to T(why)), style = Ui.sans(14.sp, 400, Color(0xFFFFB3B3)).copy(lineHeight = 21.sp), textAlign = TextAlign.Center)
+            FlyButton(T("CONTACT US"), "mail", Modifier.fillMaxWidth()) { m.act.openUrl("mailto:mendurb@gmail.com?subject=My%20Flyntro%20account") }
             Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                LinkText("Community rules") { m.act.openUrl(AppModel.SITE + "terms#rules") }; Text("  ·  ", style = Ui.sans(11.sp, 400, Ui.muted))
-                LinkText("Log out") { m.logout() }
+                LinkText(T("Community rules")) { m.act.openUrl(AppModel.SITE + "terms#rules") }; Text("  ·  ", style = Ui.sans(11.sp, 400, Ui.muted))
+                LinkText(T("Log out")) { m.logout() }
             }
         }
     }

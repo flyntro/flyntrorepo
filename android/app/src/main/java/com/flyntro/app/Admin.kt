@@ -23,18 +23,18 @@ class Admin(val m: AppModel) {
         const val ADMIN_UID = "YfAjaQigwqR7ME1eQBSKUQdfmGQ2"   // the owner (mendurb@gmail.com); the same uid is in firestore.rules, index.html and photos-worker/worker.js
         val REASONS = mapOf("spam" to "Spam", "inappropriate" to "Inappropriate", "harassment" to "Harassment", "underage" to "Under 18", "other" to "Other")
         val WARN_PRESETS = listOf(
-            "Be respectful" to "Please be respectful to other people on Flyntro. Insults, threats and harassment are not allowed.",
-            "No spam" to "Please do not send spam, ads or links to other apps or websites on Flyntro.",
-            "Inappropriate" to "Please do not send sexual or offensive messages or photos on Flyntro.",
-            "Fake profile" to "Your profile must show the real you: your own first name, age and photos.",
-            "Photos" to "One of your profile photos breaks our community rules. Please use photos that show you and nothing offensive.",
-            "Under 18" to "Flyntro is only for people who are 18 or older.")
+            "Be respectful" to TK("Please be respectful to other people on Flyntro. Insults, threats and harassment are not allowed."),
+            "No spam" to TK("Please do not send spam, ads or links to other apps or websites on Flyntro."),
+            "Inappropriate" to TK("Please do not send sexual or offensive messages or photos on Flyntro."),
+            "Fake profile" to TK("Your profile must show the real you: your own first name, age and photos."),
+            "Photos" to TK("One of your profile photos breaks our community rules. Please use photos that show you and nothing offensive."),
+            "Under 18" to TK("Flyntro is only for people who are 18 or older."))
         val PAUSES = listOf(Triple("1", "24 hours", 86_400_000L), Triple("7", "7 days", 7 * 86_400_000L), Triple("30", "30 days", 30 * 86_400_000L))
         val ACTS = mapOf("warn" to ("flag" to "Warning sent"), "pause" to ("clock" to "Account paused"), "close" to ("ban" to "Account closed"), "reopen" to ("check" to "Account reopened"),
             "hide" to ("eye" to "Photos hidden"), "show" to ("eye" to "Photos shown again"), "delpics" to ("trash" to "Photos deleted"), "bio" to ("pen" to "Bio cleared"),
             "unqueue" to ("x" to "Removed from search"), "done" to ("check" to "Reports handled"), "delprof" to ("trash" to "Profile deleted"),
             "verify" to ("vcheck" to "Blue tick given"), "vno" to ("x" to "Verification refused"), "unverify" to ("x" to "Blue tick removed"))
-        val VREASONS = listOf("The pose is not the one we asked for", "Not the same person as the profile photos", "The new photos show someone else", "The face is not clear", "A photo of a photo or a screen")
+        val VREASONS = listOf(TK("The pose is not the one we asked for"), TK("Not the same person as the profile photos"), TK("The new photos show someone else"), TK("The face is not clear"), TK("A photo of a photo or a screen"))
         fun banActive(d: Map<String, Any?>?): Boolean = d != null && d["ban"] == true && (d["until"] == null || tms(d["until"]) > Clock.now())
         fun tms(v: Any?): Long = (v as? Timestamp)?.toDate()?.time ?: 0L
     }
@@ -95,17 +95,17 @@ class Admin(val m: AppModel) {
             if (e != null || s == null || !s.exists()) return@addSnapshotListener
             val est = DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
             val at = tms(s.get("at", est)); if (at <= 0 || at == flagShown || tms(s.get("ack", est)) >= at || warnOpen || ban != null) return@addSnapshotListener
-            flagShown = at; warnFlag = true; warnText = "Someone reported your account. Please be kind and follow the Flyntro community rules."; warnN = 1; warnOpen = true
+            flagShown = at; warnFlag = true; warnText = T("Someone reported your account. Please be kind and follow the Flyntro community rules."); warnN = 1; warnOpen = true
         }
     }
-    fun banTitle() = if (tms(ban?.get("until")) > 0) "ACCOUNT PAUSED" else "ACCOUNT CLOSED"
+    fun banTitle() = if (tms(ban?.get("until")) > 0) T("ACCOUNT PAUSED") else T("ACCOUNT CLOSED")
     fun banText(): String {
         val until = tms(ban?.get("until"))
-        return if (until > 0) "Your account is paused until ${fmtWhen(until)} because it broke the Flyntro community rules. After that you can use Flyntro again."
-        else "Your account was closed because it broke the Flyntro community rules. If you think this is a mistake, write to us."
+        return if (until > 0) T("Your account is paused until {time} because it broke the Flyntro community rules. After that you can use Flyntro again.", "time" to fmtWhen(until))
+        else T("Your account was closed because it broke the Flyntro community rules. If you think this is a mistake, write to us.")
     }
     fun fmtWhen(ms: Long): String = java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneId.systemDefault())
-        .format(java.time.format.DateTimeFormatter.ofPattern(if (m.clock24) "MMM d, yyyy, HH:mm" else "MMM d, yyyy, h:mm a", java.util.Locale.US))
+        .format(java.time.format.DateTimeFormatter.ofPattern(if (m.clock24) "MMM d, yyyy, HH:mm" else "MMM d, yyyy, h:mm a", I18n.locale))
     fun dispose() { unsub?.remove(); unsub = null; unsubFlag?.remove(); unsubFlag = null; banJob?.cancel() }
 
     // ---------- the Admin page (administrator only) ----------
