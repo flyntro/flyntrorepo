@@ -796,7 +796,8 @@ const $ = id => document.getElementById(id);
 const LANG = window.LANG || 'en';
 let I18 = null;
 try { I18 = await Promise.race([window.I18N || null, new Promise(r => setTimeout(() => r(null), 2500))]); } catch (e) {}
-function T(s, a) { let r = (I18 && I18[s]) || s; if (a) r = r.replace(/\{(\w+)\}/g, (m, k) => a[k] != null ? a[k] : m); return r; }
+function T(s, a) { let r = (I18 && I18[s]) || s.split('##')[0];   // ('All##people': a second key for the same English word, where other languages need another word)
+  if (a) r = r.replace(/\{(\w+)\}/g, (m, k) => a[k] != null ? a[k] : m); return r; }
 const TK = s => s;   // marks a text that is translated later, where it is shown (warning presets, refusal reasons)
 const msgText = t => t === '📷 Photo' ? T('📷 Photo') : t;   // a chat photo is stored as '📷 Photo' (other apps read it): shown in the app language
 const LOC = { en: 'en-US', sq: 'sq-AL', de: 'de-DE', es: 'es-ES', fr: 'fr-FR', it: 'it-IT', tr: 'tr-TR' }[LANG] || 'en-US';
@@ -3105,14 +3106,14 @@ function renderSettings() {
   const f = save.filters || {};
   const prov = fb && fb.auth && fb.auth.currentUser ? (fb.auth.currentUser.providerData || []).map(x => x.providerId) : [];
   const pwd = !FIREBASE_CONFIG || prov.includes('password');
-  const countries = f.mode === 'only' ? T('Only {n}', { n: (f.countries || []).length }) : f.mode === 'except' ? T('All but {n}', { n: (f.countries || []).length }) : T('All');
+  const countries = f.mode === 'only' ? T('Only {n}', { n: (f.countries || []).length }) : f.mode === 'except' ? T('All but {n}', { n: (f.countries || []).length }) : T('All##countries');
   const nBlocked = save.blocked.length, d0 = me || {};
   let h = '<button class="stp" type="button" data-act="viewme" title="See your profile as others see it"><div class="in"><div class="av" id="stAv"></div><div style="flex:1;min-width:0"><div class="nm"><span></span></div><div class="sub"></div><div class="bio" hidden></div></div><span class="ed" data-act="profile" title="Edit profile">' + icon('pen') + '</span></div></button>';
   if (isAdminMe()) h += group(T('Administrator'), [row('shield', T('Admin panel'), nav(), 'admin', T('Reports, warnings, closed accounts'))]);
   h += group(T('Account'), [row('vcheck', T('Verified profile'), d0.vf ? '<span class="v">' + vTick() + '</span>' : nav(), 'verify', d0.vf ? T('You have the blue tick') : d0.vr ? T('In review: you changed your photos') : T('Get the blue tick with one quick selfie')), row('mail', T('Email'), '<span class="v">' + esc(SESSION.email || '') + '</span>'),
     pwd ? row('key', T('Change password'), nav(), 'pw', T('We email you a link to set a new one')) : row('google', T('Signed in with Google'), ''),
     row('out', T('Log out'), nav(), 'logout')]);
-  h += group(T('Meeting people'), [row('users', T('Interested in'), seg('pref', [['f', T('Women')], ['m', T('Men')], ['all', T('All')]], save.pref || 'all')),
+  h += group(T('Meeting people'), [row('users', T('Interested in'), seg('pref', [['f', T('Women')], ['m', T('Men')], ['all', T('All##people')]], save.pref || 'all')),
     row('sliders', T('Age range'), nav((f.ageMin || 18) + '–' + (f.ageMax || 99)), 'filters'), row('globe', T('Countries'), nav(countries), 'filters')]);
   h += group(T('Privacy'), [row('eye', T('Online status'), sw('online', PREF.online())), row('ticks', T('Read receipts'), sw('receipts', PREF.receipts())),
     row('ban', T('Blocked people'), nav(nBlocked || T('None')), 'blocked')], T('If you turn these off, you also won\'t see them for other people.'));

@@ -120,6 +120,7 @@ if (process.argv.includes('--missing')) {
 }
 if (process.argv.includes('--list')) { for (const k of used) console.log(k); process.exit(0); }
 
+const en = k => k.split('##')[0];   // 'All##people' = the English 'All' with its own translations
 const ph = s => (s.match(/\{\w+\}/g) || []).sort().join(' ');
 const tags = s => (s.match(/<\/?[a-z][^>]*>/gi) || []).map(t => t.replace(/\s+/g, ' ')).sort().join(' ');
 let bad = 0;
@@ -142,7 +143,7 @@ if (bad) { console.error(bad + ' problems'); process.exit(1); }
 const out = (set, dir) => {
   fs.mkdirSync(dir, { recursive: true });
   for (const l of LANGS) {
-    const d = {}; [...set].sort().forEach(k => { const v = master.get(k)[l]; if (v !== k) d[k] = v; });
+    const d = {}; [...set].sort().forEach(k => { const v = master.get(k)[l]; if (v !== en(k)) d[k] = v; });
     fs.writeFileSync(path.join(dir, l + '.json'), JSON.stringify(d));
   }
 };

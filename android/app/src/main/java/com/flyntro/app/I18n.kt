@@ -15,7 +15,7 @@ import java.util.Locale
 
 /**
  * Languages (owner, 2026-12-16; the web app the same): English, Albanian, German, Spanish, French, Italian, Turkish.
- * The texts in the code are English; T("English text", "name" to x) gives them in the app language from
+ * The texts in the code are English; T(text, "name" to x) gives them in the app language from
  * assets/i18n/<lang>.json (made by i18n/build.mjs from i18n/strings.jsonl, the same file as the web).
  * The language: Settings > Display > Language (pref "lang"), else the phone's language when Flyntro has it, else English.
  * The words live in Compose state, so a change of language redraws every screen at once.
@@ -78,7 +78,7 @@ object I18n {
 
 /** the text in the app language; {name} placeholders are filled from the pairs */
 fun T(s: String, vararg a: Pair<String, Any?>): String {
-    var r = I18n.dict[s] ?: s
+    var r = I18n.dict[s] ?: s.substringBefore("##")   // ("All##people": a second key for the same English word, where other languages need another word)
     for ((k, v) in a) r = r.replace("{$k}", v.toString())
     return r
 }
@@ -87,7 +87,7 @@ fun TK(s: String) = s
 /** a chat photo is stored as "📷 Photo" (other apps read it): shown in the app language */
 fun msgText(t: String) = if (t == "📷 Photo") T("📷 Photo") else t
 
-/** a translated text with one placeholder in its own style, e.g. bold: Tb("Time left: {t}. …", "t", left, bold) */
+/** a translated text with one placeholder in its own style, e.g. bold: Tb(text with {t}, "t", left, bold) */
 fun Tb(s: String, key: String, value: String, style: SpanStyle): AnnotatedString {
     val full = T(s); val tag = "{$key}"; val i = full.indexOf(tag)
     return buildAnnotatedString {

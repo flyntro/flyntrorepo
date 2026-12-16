@@ -13,7 +13,7 @@ user content (names, bios, messages, city names). The store listing stays Englis
 ## How it works
 - Keys are the **English text** itself. Placeholders: `{name}`, `{n}`, … (same names on web and Android).
 - Master file: `i18n/strings.jsonl`, one line per key: `{"k": "English", "sq": "…", "de": "…", "es": "…", "fr": "…", "it": "…", "tr": "…"}`.
-- `node i18n/build.mjs` writes `i18n/<lang>.json` (web fetches it; Android gets them as assets through a Gradle copy task)
+- `node i18n/build.mjs` writes `i18n/<lang>.json` (web fetches it) and `android/app/src/main/assets/i18n/<lang>.json` (Android reads them as assets)
   and checks: every key used in the code is in the master, every language has every key, placeholders match.
 - Web: `T('text', {name})`, static HTML is translated once at start by `i18nDom()` (text nodes + placeholder/title/aria-label);
   language: `localStorage.flyntro_lang`, else `navigator.language`; `<html lang>`; dates with `Intl` in that language;
@@ -24,11 +24,11 @@ user content (names, bios, messages, city names). The store listing stays Englis
   (French: no "rencontres"); FLY stays FLY, Flyntro stays Flyntro.
 
 ## Checklist
-- [ ] 1. Web infra: T(), language detection, dictionary loading, i18nDom, Settings > Display > Language sheet, Intl locale, DisplayNames
-- [ ] 2. Web: wrap every user-visible string in T() (script) – go through the whole script top to bottom
-- [ ] 3. Android infra: I18n.kt, assets copy task, Settings > Display > Language, Locale for dates, display names
-- [ ] 4. Android: wrap every user-visible string in T()
-- [ ] 5. build.mjs (extract keys from both apps + static HTML, check)
+- [x] 1. Web infra: T(), language detection, dictionary loading, i18nDom, Settings > Display > Language sheet, Intl locale, DisplayNames
+- [x] 2. Web: wrap every user-visible string in T() (script) – go through the whole script top to bottom
+- [x] 3. Android infra: I18n.kt, assets copy task, Settings > Display > Language, Locale for dates, display names
+- [x] 4. Android: wrap every user-visible string in T()
+- [x] 5. build.mjs (extract keys from both apps + static HTML, check)
 - [ ] 6. Translations: master strings.jsonl, all keys, 6 languages
 - [ ] 7. Review pass 1 (each language, every line)
 - [ ] 8. Review pass 2 (each language, every line)
@@ -37,3 +37,7 @@ user content (names, bios, messages, city names). The store listing stays Englis
 
 ## Progress notes
 (newest last)
+- 2026-12-16: steps 1–5 done and committed on the branch only (part 1 = web `bc978ab`, part 2 = Android `e71e87f`).
+  `node i18n/build.mjs --missing` lists 557 keys. Admin panel stays English (`translate="no"`, Android AdminUi not wrapped),
+  except what users see (ban gate, warnings, refusal reasons, presets via `TK`). Next: write `i18n/strings.jsonl`
+  in batches (`i18n/parts/NN.jsonl`, joined by the build), review twice, build, check screens, tests, docs, publish.

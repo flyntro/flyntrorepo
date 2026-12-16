@@ -516,9 +516,9 @@ private fun SettingsBody(m: AppModel) {
         SRow("out", T("Log out")) { m.logout() }
     }
     SGroup(T("Meeting people")) {
-        SRow("users", T("Interested in"), right = { SSeg(listOf("f" to T("Women"), "m" to T("Men"), "all" to T("All")), m.pref) { m.choosePref(it) } })
+        SRow("users", T("Interested in"), right = { SSeg(listOf("f" to T("Women"), "m" to T("Men"), "all" to T("All##people")), m.pref) { m.choosePref(it) } })
         SRow("sliders", T("Age range"), value = "${f.ageMin}\u2013${f.ageMax}") { m.filtersOpen = true }
-        SRow("globe", T("Countries"), value = when (f.mode) { "only" -> T("Only {n}", "n" to f.countries.size); "except" -> T("All but {n}", "n" to f.countries.size); else -> T("All") }) { m.filtersOpen = true }
+        SRow("globe", T("Countries"), value = when (f.mode) { "only" -> T("Only {n}", "n" to f.countries.size); "except" -> T("All but {n}", "n" to f.countries.size); else -> T("All##countries") }) { m.filtersOpen = true }
     }
     SGroup(T("Privacy"), note = T("If you turn these off, you also won't see them for other people.")) {
         SRow("eye", T("Online status"), right = { SSwitch(m.showOnline) }) { m.setting("online", !m.showOnline) }
