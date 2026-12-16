@@ -67,6 +67,18 @@ object Photos {
         if (body != null) { c.doOutput = true; c.setRequestProperty("Content-Type", type ?: "application/octet-stream"); c.setFixedLengthStreamingMode(body.size); c.outputStream.use { it.write(body) } }
         try { val code = c.responseCode; code to ((if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.use { it.readText() } ?: "") } finally { c.disconnect() }
     }
+    /** account emails (owner, 2026-12-16): the Worker sends our designed email in the app language through Resend (k = "reset" | "verify").
+     *  Returns the HTTP status, or -1 without an answer; the caller lets Firebase send its own email when it is not 2xx/429. */
+    suspend fun mail(k: String, email: String?, lang: String): Int = withContext(Dispatchers.IO) {
+        try {
+            val body = org.json.JSONObject().put("k", k).put("lang", lang).apply { if (email != null) put("email", email) }.toString().toByteArray()
+            val c = URL("$BASE/mail").openConnection() as HttpURLConnection
+            c.requestMethod = "POST"; c.connectTimeout = 8000; c.readTimeout = 12000
+            if (k == "verify") c.setRequestProperty("Authorization", "Bearer " + (token() ?: return@withContext -1))
+            c.doOutput = true; c.setRequestProperty("Content-Type", "application/json"); c.setFixedLengthStreamingMode(body.size); c.outputStream.use { it.write(body) }
+            try { c.responseCode } finally { c.disconnect() }
+        } catch (e: Exception) { -1 }
+    }
     /** the photo server's own messages (English, photos-worker/worker.js): shown with T(message) in the app language */
     val SERVER_MSGS = setOf(TK("Photo is too big"), TK("Your account is closed"), TK("Only JPEG or WebP photos"), TK("sign in to Flyntro to see photos"),
         TK("Your selfie is already waiting for review"), TK("Your new photos are in review"), TK("You can only send photos in your chats"),

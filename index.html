@@ -24,7 +24,7 @@
 </script>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261216165344';
+window.APP_VERSION='20261216231707';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -963,7 +963,7 @@ const FIREBASE_CONFIG = {
 };
 // Firebase App Check (blocks bots and copies of the app from using your quota): reCAPTCHA Enterprise (Fraud Defense) site key, registered in Firebase console -> App Check -> Flyntro Web. Not enforced yet.
 const APP_CHECK_KEY = '6LdCqD8uAAAAAFA8dBlt1eydkOmPnFguIDNkuKg2';
-const LEGAL_VERSION = '2026-12-16';   // change this date every time terms.html or privacy.html change
+const LEGAL_VERSION = '2026-12-17';   // change this date every time terms.html or privacy.html change
 // throwaway email services are not allowed (the same list is in firestore.rules and android Accounts.kt)
 const TEMP_MAIL = /@([a-z0-9-]+\.)*(mailinator\.com|guerrillamail\.com|guerrillamail\.net|guerrillamail\.org|guerrillamailblock\.com|sharklasers\.com|grr\.la|10minutemail\.com|10minutemail\.net|temp-mail\.org|temp-mail\.io|tempmail\.com|tempmail\.net|tempmail\.dev|tempmailo\.com|tmpmail\.org|tmpmail\.net|throwawaymail\.com|yopmail\.com|yopmail\.net|yopmail\.fr|getnada\.com|nada\.email|trashmail\.com|trashmail\.de|dispostable\.com|maildrop\.cc|mailnesia\.com|mohmal\.com|emailondeck\.com|fakeinbox\.com|tempail\.com|mintemail\.com|mailcatch\.com|spamgourmet\.com|1secmail\.com|1secmail\.org|1secmail\.net|minuteinbox\.com|burnermail\.io|moakt\.com|tempr\.email|discard\.email|mail\.tm|inboxkitten\.com|emailfake\.com|crazymailing\.com|mytemp\.email|dropmail\.me|tempinbox\.com|spambox\.us|getairmail\.com|mailpoof\.com|tempmailaddress\.com|fakemail\.net|emailtemporanea\.com|luxusmail\.org|internxt\.com|byom\.de|mail7\.io|33mail\.com|anonaddy\.me|mailsac\.com)$/i;
 const LS = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
@@ -996,10 +996,24 @@ const AUTH_ERR = {
   'auth/unauthorized-domain': T('Google sign-in is not allowed on this address yet.')
 };
 const authErr = e => AUTH_ERR[e && e.code] || (e && e.message) || T('Something went wrong. Try again.');
+// account emails (owner, 2026-12-16): the photos Worker sends our own designed email (in the app language, link to flyntro.com/auth) through Resend;
+// when the Worker cannot (no answer, daily limit, error), Firebase sends its plain email as before. 429 = too many tries for this address.
+async function accountMail(f, k, email) {
+  try {
+    const h = { 'content-type': 'application/json' };
+    if (k === 'verify') h.authorization = 'Bearer ' + await f.auth.currentUser.getIdToken();
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 9000);
+    const r = await fetch('https://photos.flyntro.com/v1/mail', { method: 'POST', headers: h, body: JSON.stringify(k === 'reset' ? { k, email, lang: window.LANG } : { k, lang: window.LANG }), signal: ctl.signal }).finally(() => clearTimeout(t));
+    if (r.ok) return;
+    if (r.status === 429) throw { code: 'auth/too-many-requests' };
+    if (r.status === 400 && k === 'reset') throw { code: 'auth/invalid-email' };
+  } catch (e) { if (e && e.code) throw e; }
+  if (k === 'reset') await f.sendPasswordResetEmail(f.auth, email); else await f.sendEmailVerification(f.auth.currentUser);
+}
 const Auth = {
   async signup(name, email, pw) {
     const accepted = { terms: LEGAL_VERSION, age18: true, at: new Date().toISOString() };
-    if (FIREBASE_CONFIG) { const f = await fbInit(); const c = await f.createUserWithEmailAndPassword(f.auth, email, pw); await f.updateProfile(c.user, { displayName: name }); try { await f.sendEmailVerification(c.user); } catch (e) {} return { uid: c.user.uid, name, email, accepted }; }
+    if (FIREBASE_CONFIG) { const f = await fbInit(); const c = await f.createUserWithEmailAndPassword(f.auth, email, pw); await f.updateProfile(c.user, { displayName: name }); try { await accountMail(f, 'verify'); } catch (e) {} return { uid: c.user.uid, name, email, accepted }; }
     const db = LS.get('flyntro_accounts', {}); const k = email.toLowerCase();
     if (db[k]) throw { code: 'auth/email-already-in-use' };
     const salt = toHex(crypto.getRandomValues(new Uint8Array(16)));
@@ -1018,7 +1032,7 @@ const Auth = {
     const c = await f.signInWithPopup(f.auth, p);
     return { uid: c.user.uid, name: (c.user.displayName || '').split(' ')[0] || 'Traveler', email: c.user.email || '' };
   },
-  async reset(email) { if (!FIREBASE_CONFIG) throw { message: T('Password reset by email needs the online account service. For now, create a new account.') }; const f = await fbInit(); await f.sendPasswordResetEmail(f.auth, email); },
+  async reset(email) { if (!FIREBASE_CONFIG) throw { message: T('Password reset by email needs the online account service. For now, create a new account.') }; const f = await fbInit(); await accountMail(f, 'reset', email); },
   async logout() { if (FIREBASE_CONFIG) { try { await Promise.race([pushOff(), new Promise(r => setTimeout(r, 2500))]); const f = await fbInit(); await f.signOut(f.auth); } catch (e) {} } LS.del('flyntro_session'); },
   async remove() {
     if (FIREBASE_CONFIG) {
@@ -3427,7 +3441,7 @@ function graceOpen(f, end, wait) {
 let graceCheck = null;
 function graceDone() { clearTimeout(graceT); graceT = null; graceCheck = null; clearInterval(graceTick); $('graceSheet').classList.remove('open'); }
 $('gOk').onclick = () => { if (!$('gOk').disabled) $('graceSheet').classList.remove('open'); };
-$('gResend').onclick = async e => { e.preventDefault(); try { await fb.sendEmailVerification(fb.auth.currentUser); $('gMsg').style.color = ''; $('gMsg').textContent = T('Email sent again. Check your inbox and spam folder.'); } catch (er) { $('gMsg').style.color = '#ffb3b3'; $('gMsg').textContent = authErr(er); } };
+$('gResend').onclick = async e => { e.preventDefault(); try { await accountMail(fb, 'verify'); $('gMsg').style.color = ''; $('gMsg').textContent = T('Email sent again. Check your inbox and spam folder.'); } catch (er) { $('gMsg').style.color = '#ffb3b3'; $('gMsg').textContent = authErr(er); } };
 document.addEventListener('visibilitychange', () => { if (!document.hidden && graceCheck) graceCheck(); });
 async function mailLock(f) {
   const u = f.auth.currentUser; if (!u || u.emailVerified) return;
@@ -3442,7 +3456,7 @@ async function mailLock(f) {
   }
 }
 $('mailBtn').onclick = () => mailPoke && mailPoke(true);
-$('mailResend').onclick = async e => { e.preventDefault(); try { await fb.sendEmailVerification(fb.auth.currentUser); $('mailMsg').style.color = '#9fe6b0'; $('mailMsg').textContent = T('Email sent again. Check your inbox and spam folder.'); } catch (er) { $('mailMsg').style.color = ''; $('mailMsg').textContent = authErr(er); } };
+$('mailResend').onclick = async e => { e.preventDefault(); try { await accountMail(fb, 'verify'); $('mailMsg').style.color = '#9fe6b0'; $('mailMsg').textContent = T('Email sent again. Check your inbox and spam folder.'); } catch (er) { $('mailMsg').style.color = ''; $('mailMsg').textContent = authErr(er); } };
 $('mailOut').onclick = async e => { e.preventDefault(); await Auth.logout(); location.reload(); };
 document.addEventListener('visibilitychange', () => { if (!document.hidden && mailPoke) mailPoke(false); });
 let rtGo = null;   // the waiting retry (FLY starts it at once)

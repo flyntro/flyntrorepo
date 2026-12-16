@@ -1,0 +1,167 @@
+<!doctype html><html lang="en"><head><script>/* clean address: no .html at the end */try{if(/\.html$/.test(location.pathname))history.replaceState(null,'',location.pathname.slice(0,-5)+location.search+location.hash)}catch(e){}</script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="theme-color" content="#030810">
+<title>Flyntro</title>
+<link rel="icon" href="/icons/favicon-32.png">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@800&display=swap" rel="stylesheet">
+<!-- Account links from the Flyntro emails (owner, 2026-12-16): choose a new password, confirm the email, undo an email change.
+     The emails are sent by the photos Worker (/v1/mail) through Resend; the links carry Firebase's one-time code (oobCode). -->
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:#030810 linear-gradient(180deg,#0d2246 0,#061127 300px,#030810 620px) no-repeat;color:#dbe9f6;font:15px/1.55 "DM Sans",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:460px;margin:0 auto;padding:calc(30px + env(safe-area-inset-top)) 16px calc(36px + env(safe-area-inset-bottom))}
+.logo{display:block;width:200px;height:42px;margin:4px auto 26px}
+.card{background:#0a1830;border:1px solid #1d3a66;border-radius:22px;padding:28px 22px 26px}
+h1{margin:0 0 10px;font:800 25px/1.2 Manrope,sans-serif;color:#fff}
+p{margin:0 0 18px;color:#c9d8ec}p b{color:#fff;overflow-wrap:anywhere}
+.f{display:flex;align-items:center;gap:10px;border-bottom:1px solid #2a4570;margin:0 0 16px;padding:4px 0}
+.f:focus-within{border-color:#5fe3ff}
+.f svg{flex:none;width:20px;height:20px;color:#8ea4c2}
+.f input{flex:1;min-width:0;background:none;border:0;outline:0;color:#fff;font:500 16px "DM Sans",sans-serif;padding:10px 0}
+.f input::placeholder{color:#6f86a6}
+.eye{flex:none;background:none;border:0;padding:6px;margin:-6px;color:#8ea4c2;cursor:pointer}
+.hint{font-size:13px;color:#8ea4c2;margin:-6px 0 18px}
+.err{color:#ff8a8a;font-size:14px;margin:0 0 14px;min-height:0}
+.btn{display:block;width:100%;border:0;border-radius:99px;padding:16px 18px;font:800 15px/18px Manrope,sans-serif;letter-spacing:1.5px;color:#fff;text-align:center;text-decoration:none;cursor:pointer;background:linear-gradient(90deg,#28d3ff,#3a8bff 55%,#5b4bff)}
+.btn:active{transform:scale(.96);filter:brightness(.82)}.btn[disabled]{opacity:.6}
+.btn.ghost{background:none;border:1px solid #2a4570;margin-top:12px}
+.ok{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;margin:0 0 16px;background:linear-gradient(135deg,#28d3ff,#5b4bff)}
+.ok.bad{background:#3a1622;border:1px solid #ff6b81}
+.ok svg{width:30px;height:30px;color:#fff}
+.spin{width:28px;height:28px;border-radius:50%;border:3px solid #1d3a66;border-top-color:#5fe3ff;animation:sp 1s linear infinite;margin:0 0 16px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.foot{text-align:center;color:#5d7393;font-size:12px;margin-top:28px}.foot a{color:#8ea4c2;text-decoration:none}
+</style></head><body><main>
+<a href="/"><img class="logo" src="/icons/mail-logo.png" width="200" height="42" alt="FLYNTRO"></a>
+<div class="card" id="card"><div class="spin"></div><h1 id="h"></h1></div>
+<div class="foot"><span id="slogan"></span><br><a href="/">flyntro.com</a> · <a href="/terms" id="lt"></a> · <a href="/privacy" id="lp"></a></div>
+</main>
+<script type="module">
+const FIREBASE_CONFIG = {   // same as index.html
+  apiKey: 'AIzaSyDQAY-jgMInJaiw2E94zcj3mhqpKd12I3A',
+  authDomain: 'flyntro.firebaseapp.com',
+  projectId: 'flyntro',
+  storageBucket: 'flyntro.firebasestorage.app',
+  messagingSenderId: '491899364230',
+  appId: '1:491899364230:web:cd98fa79e3bb70069d0207'
+};
+const APP_CHECK_KEY = '6LdCqD8uAAAAAFA8dBlt1eydkOmPnFguIDNkuKg2';
+const MAIL_API = 'https://photos.flyntro.com/v1/mail';
+const NB = '\u00a0';
+// the words of this page in the 7 app languages (the app's own texts live in i18n/strings.jsonl; this page is separate and small)
+const W = {
+  en: { check: 'Checking the link…', newT: 'Choose a new password', forE: 'For your Flyntro account {email}.', pw: 'New password', pw2: 'Repeat the new password', min: 'At least 8 characters.', short: 'The password needs at least 8 characters.', same: 'The two passwords are not the same.', save: 'SAVE PASSWORD', doneT: 'Password changed', doneP: 'You can now log in to Flyntro with your new password.', open: 'OPEN FLYNTRO', okT: 'Email confirmed', okP: 'Thank you! {email} is confirmed. Go back to Flyntro to continue.', badT: 'This link does not work any more', badP: 'It was already used or it is too old. Ask for a new email in the Flyntro app.', netT: 'No connection', netP: 'Check your internet connection and try again.', again: 'TRY AGAIN', many: 'Too many tries. Wait a few minutes and try again.', backT: 'Email changed back', backP: 'Your account uses {email} again. If you did not change it yourself, choose a new password too.', reset: 'SEND A PASSWORD EMAIL', sent: 'Done. Check your inbox for the email to choose a new password.', show: 'Show password', slogan: 'Meet people worldwide.', terms: 'Terms', privacy: 'Privacy' },
+  sq: { check: 'Po e kontrollojmë linkun…', newT: 'Zgjidh një fjalëkalim të ri', forE: 'Për llogarinë tënde në Flyntro {email}.', pw: 'Fjalëkalimi i ri', pw2: 'Shkruaje përsëri fjalëkalimin e ri', min: 'Të paktën 8 shkronja.', short: 'Fjalëkalimi duhet të ketë të paktën 8 shkronja.', same: 'Dy fjalëkalimet nuk janë të njëjta.', save: 'RUAJE FJALËKALIMIN', doneT: 'Fjalëkalimi u ndryshua', doneP: 'Tani mund të hysh në Flyntro me fjalëkalimin e ri.', open: 'HAPE FLYNTRO', okT: 'Email-i u konfirmua', okP: 'Faleminderit! {email} u konfirmua. Kthehu në Flyntro për të vazhduar.', badT: 'Ky link nuk funksionon më', badP: 'Është përdorur njëherë ose është shumë i vjetër. Kërko një email të ri në aplikacionin Flyntro.', netT: 'Nuk ka internet', netP: 'Kontrollo lidhjen me internet dhe provo përsëri.', again: 'PROVO PËRSËRI', many: 'Shumë përpjekje. Prit pak minuta dhe provo përsëri.', backT: 'Email-i u kthye', backP: 'Llogaria jote e përdor përsëri {email}. Nëse nuk e ke ndryshuar vetë, zgjidh edhe një fjalëkalim të ri.', reset: 'DËRGO EMAIL PËR FJALËKALIM', sent: 'U krye. Shiko email-in për të zgjedhur një fjalëkalim të ri.', show: 'Shfaq fjalëkalimin', slogan: 'Njihu me njerëz nga e gjithë bota.', terms: 'Kushtet', privacy: 'Privatësia' },
+  de: { check: 'Der Link wird geprüft…', newT: 'Wähle ein neues Passwort', forE: 'Für dein Flyntro-Konto {email}.', pw: 'Neues Passwort', pw2: 'Neues Passwort wiederholen', min: 'Mindestens 8 Zeichen.', short: 'Das Passwort braucht mindestens 8 Zeichen.', same: 'Die beiden Passwörter stimmen nicht überein.', save: 'PASSWORT SPEICHERN', doneT: 'Passwort geändert', doneP: 'Du kannst dich jetzt mit deinem neuen Passwort bei Flyntro anmelden.', open: 'FLYNTRO ÖFFNEN', okT: 'E-Mail-Adresse bestätigt', okP: 'Danke! {email} ist bestätigt. Geh zurück zu Flyntro, um weiterzumachen.', badT: 'Dieser Link funktioniert nicht mehr', badP: 'Er wurde schon benutzt oder ist zu alt. Fordere in der Flyntro-App eine neue E-Mail an.', netT: 'Keine Verbindung', netP: 'Prüfe deine Internetverbindung und versuche es noch einmal.', again: 'NOCH EINMAL', many: 'Zu viele Versuche. Warte ein paar Minuten und versuche es noch einmal.', backT: 'E-Mail-Adresse zurückgesetzt', backP: 'Dein Konto nutzt wieder {email}. Wenn du sie nicht selbst geändert hast, wähle auch ein neues Passwort.', reset: 'PASSWORT-E-MAIL SENDEN', sent: 'Erledigt. In deinem Posteingang findest du die E-Mail, um ein neues Passwort zu wählen.', show: 'Passwort anzeigen', slogan: 'Lerne Menschen auf der ganzen Welt kennen.', terms: 'AGB', privacy: 'Datenschutz' },
+  es: { check: 'Comprobando el enlace…', newT: 'Elige una contraseña nueva', forE: 'Para tu cuenta de Flyntro {email}.', pw: 'Contraseña nueva', pw2: 'Repite la contraseña nueva', min: 'Al menos 8 caracteres.', short: 'La contraseña necesita al menos 8 caracteres.', same: 'Las dos contraseñas no coinciden.', save: 'GUARDAR CONTRASEÑA', doneT: 'Contraseña cambiada', doneP: 'Ya puedes iniciar sesión en Flyntro con tu contraseña nueva.', open: 'ABRIR FLYNTRO', okT: 'Correo confirmado', okP: '¡Gracias! {email} está confirmado. Vuelve a Flyntro para continuar.', badT: 'Este enlace ya no funciona', badP: 'Ya se usó o es demasiado antiguo. Pide un correo nuevo en la app de Flyntro.', netT: 'Sin conexión', netP: 'Revisa tu conexión a internet y vuelve a intentarlo.', again: 'REINTENTAR', many: 'Demasiados intentos. Espera unos minutos y vuelve a intentarlo.', backT: 'Correo restaurado', backP: 'Tu cuenta vuelve a usar {email}. Si no lo cambiaste tú, elige también una contraseña nueva.', reset: 'ENVIAR CORREO DE CONTRASEÑA', sent: 'Listo. Revisa tu bandeja de entrada para elegir una contraseña nueva.', show: 'Mostrar contraseña', slogan: 'Conoce gente de todo el mundo.', terms: 'Términos', privacy: 'Privacidad' },
+  fr: { check: 'Vérification du lien…', newT: 'Choisissez un nouveau mot de passe', forE: 'Pour votre compte Flyntro {email}.', pw: 'Nouveau mot de passe', pw2: 'Répétez le nouveau mot de passe', min: 'Au moins 8 caractères.', short: 'Le mot de passe doit contenir au moins 8 caractères.', same: 'Les deux mots de passe ne sont pas identiques.', save: 'ENREGISTRER', doneT: 'Mot de passe modifié', doneP: 'Vous pouvez maintenant vous connecter à Flyntro avec votre nouveau mot de passe.', open: 'OUVRIR FLYNTRO', okT: 'E-mail confirmé', okP: 'Merci' + NB + '! {email} est confirmé. Revenez sur Flyntro pour continuer.', badT: 'Ce lien ne fonctionne plus', badP: 'Il a déjà été utilisé ou il est trop ancien. Demandez un nouvel e-mail dans l’application Flyntro.', netT: 'Pas de connexion', netP: 'Vérifiez votre connexion Internet et réessayez.', again: 'RÉESSAYER', many: 'Trop de tentatives. Attendez quelques minutes et réessayez.', backT: 'E-mail rétabli', backP: 'Votre compte utilise de nouveau {email}. Si vous ne l’avez pas modifié vous-même, choisissez aussi un nouveau mot de passe.', reset: 'ENVOYER UN E-MAIL', sent: 'C’est fait. Consultez votre boîte de réception pour choisir un nouveau mot de passe.', show: 'Afficher le mot de passe', slogan: 'Découvrez des gens du monde entier.', terms: 'Conditions', privacy: 'Confidentialité' },
+  it: { check: 'Controllo del link…', newT: 'Scegli una nuova password', forE: 'Per il tuo account Flyntro {email}.', pw: 'Nuova password', pw2: 'Ripeti la nuova password', min: 'Almeno 8 caratteri.', short: 'La password deve avere almeno 8 caratteri.', same: 'Le due password non sono uguali.', save: 'SALVA PASSWORD', doneT: 'Password cambiata', doneP: 'Ora puoi accedere a Flyntro con la nuova password.', open: 'APRI FLYNTRO', okT: 'Email confermata', okP: 'Grazie! {email} è confermata. Torna su Flyntro per continuare.', badT: 'Questo link non funziona più', badP: 'È già stato usato o è troppo vecchio. Chiedi una nuova email nell’app Flyntro.', netT: 'Nessuna connessione', netP: 'Controlla la connessione a internet e riprova.', again: 'RIPROVA', many: 'Troppi tentativi. Aspetta qualche minuto e riprova.', backT: 'Email ripristinata', backP: 'Il tuo account usa di nuovo {email}. Se non l’hai cambiata tu, scegli anche una nuova password.', reset: 'INVIA EMAIL PER LA PASSWORD', sent: 'Fatto. Controlla la posta per scegliere una nuova password.', show: 'Mostra password', slogan: 'Conosci persone da tutto il mondo.', terms: 'Termini', privacy: 'Privacy' },
+  tr: { check: 'Bağlantı kontrol ediliyor…', newT: 'Yeni bir şifre seçin', forE: '{email} Flyntro hesabınız için.', pw: 'Yeni şifre', pw2: 'Yeni şifreyi tekrar girin', min: 'En az 8 karakter.', short: 'Şifre en az 8 karakter olmalıdır.', same: 'İki şifre aynı değil.', save: 'ŞİFREYİ KAYDET', doneT: 'Şifre değiştirildi', doneP: 'Artık yeni şifrenizle Flyntro’ya giriş yapabilirsiniz.', open: 'FLYNTRO’YU AÇ', okT: 'E-posta doğrulandı', okP: 'Teşekkürler! {email} doğrulandı. Devam etmek için Flyntro’ya dönün.', badT: 'Bu bağlantı artık çalışmıyor', badP: 'Daha önce kullanılmış ya da çok eski. Flyntro uygulamasından yeni bir e-posta isteyin.', netT: 'Bağlantı yok', netP: 'İnternet bağlantınızı kontrol edip tekrar deneyin.', again: 'TEKRAR DENE', many: 'Çok fazla deneme. Birkaç dakika bekleyip tekrar deneyin.', backT: 'E-posta geri alındı', backP: 'Hesabınız yeniden {email} adresini kullanıyor. Bunu siz değiştirmediyseniz yeni bir şifre de seçin.', reset: 'ŞİFRE E-POSTASI GÖNDER', sent: 'Tamam. Yeni bir şifre seçmek için gelen kutunuza bakın.', show: 'Şifreyi göster', slogan: 'Dünyanın her yerinden insanlarla tanışın.', terms: 'Koşullar', privacy: 'Gizlilik' }
+};
+const qs = new URLSearchParams(location.search), mode = qs.get('mode') || '', code = qs.get('oobCode') || '';
+const pickLang = () => {
+  const ok = l => l && W[l = String(l).slice(0, 2).toLowerCase()] ? l : '';
+  let l = ok(qs.get('lang'));
+  if (!l) try { l = ok(localStorage.getItem('flyntro_lang')); } catch (e) {}
+  if (!l) for (const n of navigator.languages || [navigator.language]) if ((l = ok(n))) break;
+  return l || 'en';
+};
+const LANG = pickLang(), w = W[LANG];
+document.documentElement.lang = LANG;
+const $ = id => document.getElementById(id), card = $('card');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const fill = (k, email) => esc(w[k]).replace('{email}', '<b>' + esc(email || '') + '</b>');
+$('h').textContent = w.check; $('slogan').textContent = w.slogan; $('lt').textContent = w.terms; $('lp').textContent = w.privacy;
+document.title = 'Flyntro';
+const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const CROSS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>';
+const LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 018 0v2.5"/></svg>';
+const EYE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const done = (t, html, bad, extra = '') => { card.innerHTML = `<div class="ok${bad ? ' bad' : ''}">${bad ? CROSS : CHECK}</div><h1></h1><p>${html}</p>${extra}<a class="btn" href="/" id="go">${esc(w.open)}</a>`; card.querySelector('h1').textContent = t; };
+const netKind = e => { const c = String(e && e.code || ''); return c === 'auth/network-request-failed' ? 'net' : c === 'auth/too-many-requests' ? 'many' : c === 'auth/weak-password' ? 'short' : 'bad'; };
+const showNet = retry => { card.innerHTML = `<div class="ok bad">${CROSS}</div><h1></h1><p>${esc(w.netP)}</p><button class="btn" id="again">${esc(w.again)}</button>`; card.querySelector('h1').textContent = w.netT; $('again').onclick = retry; };
+const showBad = () => done(w.badT, esc(w.badP), true);
+
+let A = null;
+async function fb() {
+  if (A) return A;
+  const [app, auth] = await Promise.all([
+    import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js'),
+    import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js')
+  ]);
+  const a = app.initializeApp(FIREBASE_CONFIG);
+  try {   // App Check like the app (not enforced yet; keeps this page working once it is)
+    const ac = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js');
+    ac.initializeAppCheck(a, { provider: new ac.ReCaptchaEnterpriseProvider(APP_CHECK_KEY), isTokenAutoRefreshEnabled: false });
+  } catch (e) {}
+  const au = auth.getAuth(a); au.languageCode = LANG;
+  return (A = { au, ...auth });
+}
+
+async function run() {
+  card.innerHTML = `<div class="spin"></div><h1></h1>`; card.querySelector('h1').textContent = w.check;
+  if (!code || !['resetPassword', 'verifyEmail', 'recoverEmail'].includes(mode)) return showBad();
+  let f;
+  try { f = await fb(); } catch (e) { return showNet(run); }
+  try {
+    if (mode === 'verifyEmail') {
+      const info = await f.checkActionCode(f.au, code);
+      await f.applyActionCode(f.au, code);
+      return done(w.okT, fill('okP', info.data.email));
+    }
+    if (mode === 'recoverEmail') {
+      const info = await f.checkActionCode(f.au, code), email = info.data.email;
+      await f.applyActionCode(f.au, code);
+      done(w.backT, fill('backP', email), false, `<button class="btn ghost" id="rs" style="margin:0 0 12px">${esc(w.reset)}</button><p class="hint" id="rsMsg" style="margin:0 0 12px"></p>`);
+      $('rs').onclick = async () => {
+        $('rs').disabled = true;
+        try {
+          const r = await fetch(MAIL_API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ k: 'reset', email, lang: LANG }) });
+          if (r.status === 429) throw { code: 'auth/too-many-requests' };
+          if (!r.ok) await f.sendPasswordResetEmail(f.au, email);
+          $('rsMsg').textContent = w.sent;
+        } catch (e) { $('rs').disabled = false; $('rsMsg').textContent = netKind(e) === 'many' ? w.many : w.netP; }
+      };
+      return;
+    }
+    const email = await f.verifyPasswordResetCode(f.au, code);
+    form(f, email);
+  } catch (e) {
+    const k = netKind(e);
+    if (k === 'net') return showNet(run);
+    if (k === 'many') { card.innerHTML = `<div class="ok bad">${CROSS}</div><h1></h1><p>${esc(w.many)}</p><button class="btn" id="again">${esc(w.again)}</button>`; card.querySelector('h1').textContent = w.netT; $('again').onclick = run; return; }
+    showBad();
+  }
+}
+
+function form(f, email) {
+  const field = (id, ph, ac) => `<label class="f">${LOCK}<input id="${id}" type="password" autocomplete="${ac}" placeholder="${esc(ph)}" minlength="8" required><button type="button" class="eye" data-for="${id}" aria-label="${esc(w.show)}">${EYE}</button></label>`;
+  card.innerHTML = `<h1></h1><p>${fill('forE', email)}</p><form id="pf" novalidate>
+    <input type="email" autocomplete="username" value="${esc(email)}" hidden>
+    ${field('pw', w.pw, 'new-password')}${field('pw2', w.pw2, 'new-password')}
+    <div class="hint">${esc(w.min)}</div><div class="err" id="err"></div>
+    <button class="btn" id="save" type="submit">${esc(w.save)}</button></form>`;
+  card.querySelector('h1').textContent = w.newT;
+  card.querySelectorAll('.eye').forEach(b => b.onclick = () => { const i = $(b.dataset.for); i.type = i.type === 'password' ? 'text' : 'password'; });
+  $('pf').onsubmit = async e => {
+    e.preventDefault();
+    const a = $('pw').value, b = $('pw2').value, err = $('err');
+    err.textContent = '';
+    if (a.length < 8) { err.textContent = w.short; return $('pw').focus(); }
+    if (a !== b) { err.textContent = w.same; return $('pw2').focus(); }
+    $('save').disabled = true;
+    try {
+      await f.confirmPasswordReset(f.au, code, a);
+      done(w.doneT, esc(w.doneP));
+    } catch (x) {
+      $('save').disabled = false;
+      const k = netKind(x);
+      if (k === 'bad') return showBad();
+      err.textContent = k === 'net' ? w.netP : k === 'many' ? w.many : w.short;
+    }
+  };
+  setTimeout(() => { try { $('pw').focus(); } catch (e) {} }, 60);
+}
+run();
+</script>
+</body></html>

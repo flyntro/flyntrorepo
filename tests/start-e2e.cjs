@@ -46,11 +46,16 @@ const GEO = `(() => { const g = navigator.geolocation; if (!g) return; const ori
   try {
     // a normal sign-up first (email confirmed through the Auth emulator, profile saved)
     await p.goto(`http://127.0.0.1:${PORT}/`);
+    // Forgot password: the app asks our photos Worker for the designed email first (/v1/mail, faked in geo-mock), in the app language
+    await p.fill('#aEmail', 'someone@test.dev'); await p.click('#aForgot');
+    await p.waitForFunction(() => /\S/.test(document.getElementById('aErr').textContent), null, { timeout: 20000 });
+    check(ctx.mailCalls.some(c => c.body && c.body.k === 'reset' && c.body.email === 'someone@test.dev' && c.body.lang === 'en' && !c.auth), 'forgot password: our email server is asked first ' + JSON.stringify(ctx.mailCalls));
     await p.click('#tabSignup');
     await p.fill('#aName', 'Ana'); await p.fill('#aEmail', 'ana' + Date.now() + '@test.dev'); await p.fill('#aPass', 'password123');
     await p.check('#chkAge'); await p.check('#chkTerms');
     await Promise.all([p.waitForNavigation({ timeout: 60000 }), p.click('#aSubmit')]);
     const gr = await require('./geo-mock.cjs').confirmMail(p);
+    check(ctx.mailCalls.some(c => c.body && c.body.k === 'verify' && c.auth), 'sign-up: the confirmation email is asked from our email server with the sign-in');
     check(gr.lockedAtFirst && gr.waited > 5000, 'new account: "1 hour to confirm" sheet, GOT IT opens only after 10 s (waited ' + Math.round(gr.waited / 1000) + ' s)');
     check(await p.evaluate(() => document.getElementById('mailGate').hidden), 'the app is not locked during the first hour');
     await p.waitForSelector('#profile.open', { timeout: 90000 });

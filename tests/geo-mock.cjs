@@ -20,6 +20,11 @@ module.exports = async function geoMock(ctx) {
     return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: JSON.stringify(r.url().endsWith('/push/key') ? { key: 'BAAA' } : { ok: true, n: 0 }) }); };
   await ctx.route('https://photos.flyntro.com/v1/push**', pushRoute);
   await ctx.route('https://photos.flyntro.com/v1/n/**', pushRoute);
+  // account emails (photos Worker /v1/mail): recorded in ctx.mailCalls; answers "fallback" so the app lets the Auth emulator send them as before
+  ctx.mailCalls = [];
+  await ctx.route('https://photos.flyntro.com/v1/mail', route => { const r = route.request(); if (r.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'POST', 'access-control-allow-headers': 'authorization, content-type' } });
+    let b = null; try { b = r.postDataJSON(); } catch (e) {} ctx.mailCalls.push({ body: b, auth: !!r.headers().authorization });
+    return route.fulfill({ status: 503, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: JSON.stringify({ fallback: true }) }); });
   await ctx.route('https://api.open-meteo.com/**', route => {   // time zone of a city (zoneOf)
     const u = new URL(route.request().url()), la = +u.searchParams.get('latitude'), lo = +u.searchParams.get('longitude');
     return route.fulfill(json({ latitude: la, longitude: lo, timezone: near(la, lo)[4] }));

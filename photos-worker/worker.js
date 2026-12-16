@@ -45,8 +45,8 @@ async function googleKeys() {
   const nk = {}; for (const k of j.keys) nk[k.kid] = await crypto.subtle.importKey('jwk', k, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
   keys = nk; keysUntil = Date.now() + Math.min(6 * 3600, m ? +m[1] : 3600) * 1000; return nk;   // (filled first, then swapped in: a request running at the same time never sees half a key list)
 }
-/** the Firebase user of this request, or null */
-async function user(req) {
+/** the checked sign-in token of this request ({c: claims, t: token}), or null; the email may still be unconfirmed */
+async function idClaims(req) {
   const h = req.headers.get('authorization') || ''; const t = h.startsWith('Bearer ') ? h.slice(7) : '';
   const p = t.split('.'); if (p.length !== 3) return null;
   try {
@@ -57,10 +57,15 @@ async function user(req) {
     if (!await crypto.subtle.verify('RSASSA-PKCS1-v1_5', k, b64u(p[2]), new TextEncoder().encode(p[0] + '.' + p[1]))) return null;
     const now = Date.now() / 1000;
     if (c.aud !== PROJECT || c.iss !== 'https://securetoken.google.com/' + PROJECT || !(c.exp > now) || !(c.iat < now + 300) || !c.sub || typeof c.sub !== 'string' || c.sub.length > 128) return null;
-    if (TEMP.test(String(c.email || '').toLowerCase())) return null;   // same rule as the database: a real email,
-    if (c.email_verified === true) return { uid: c.sub, verified: true };
-    return await inGrace(c.sub, t) ? { uid: c.sub, verified: false } : null;   // confirmed, or still inside the first hour (grace/{uid} in Firestore)
+    return { c, t };
   } catch (e) { return null; }
+}
+/** the Firebase user of this request, or null */
+async function user(req) {
+  const x = await idClaims(req); if (!x) return null; const { c, t } = x;
+  if (TEMP.test(String(c.email || '').toLowerCase())) return null;   // same rule as the database: a real email,
+  if (c.email_verified === true) return { uid: c.sub, verified: true };
+  try { return await inGrace(c.sub, t) ? { uid: c.sub, verified: false } : null; } catch (e) { return null; }   // confirmed, or still inside the first hour (grace/{uid} in Firestore)
 }
 const GRACE_MS = 3600000, graceEnd = new Map();
 /** true while a new account whose email is not confirmed yet is inside its first hour (grace/{uid}.t, read with the person's own token) */
@@ -168,17 +173,18 @@ async function sendWeb(env, sub, text) {
   const r = await fetch(sub.endpoint, { method: 'POST', body: await webPushBody(sub, text), headers: { authorization: `vapid t=${h}.${p}.${sig}, k=${v.pub}`, 'content-encoding': 'aes128gcm', 'content-type': 'application/octet-stream', ttl: '86400', urgency: 'high' } });
   return r.ok ? 'ok' : (r.status === 404 || r.status === 410) ? 'gone' : 'err';
 }
-let fcmTok = null, fcmUntil = 0;
-async function fcmAccess(env) {
-  if (fcmTok && Date.now() < fcmUntil) return fcmTok;
+const gTok = {};
+/** a Google OAuth access token of the Firebase service account (secret FCM_SA) for the given scope */
+async function fcmAccess(env, scope = 'https://www.googleapis.com/auth/firebase.messaging') {
+  const hit = gTok[scope]; if (hit && Date.now() < hit.until) return hit.tok;
   const sa = JSON.parse(env.FCM_SA), now = Math.floor(Date.now() / 1000);
   const pem = sa.private_key.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '');
   const key = await crypto.subtle.importKey('pkcs8', Uint8Array.from(atob(pem), c => c.charCodeAt(0)), { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
-  const h = b64e(enc.encode(JSON.stringify({ alg: 'RS256', typ: 'JWT' }))), p = b64e(enc.encode(JSON.stringify({ iss: sa.client_email, scope: 'https://www.googleapis.com/auth/firebase.messaging', aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600 })));
+  const h = b64e(enc.encode(JSON.stringify({ alg: 'RS256', typ: 'JWT' }))), p = b64e(enc.encode(JSON.stringify({ iss: sa.client_email, scope, aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600 })));
   const jwt = h + '.' + p + '.' + b64e(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, enc.encode(h + '.' + p)));
   const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=' + jwt });
   const j = await r.json(); if (!j.access_token) throw new Error('fcm auth');
-  fcmTok = j.access_token; fcmUntil = Date.now() + (Math.min(3600, j.expires_in || 3600) - 300) * 1000; return fcmTok;
+  gTok[scope] = { tok: j.access_token, until: Date.now() + (Math.min(3600, j.expires_in || 3600) - 300) * 1000 }; return j.access_token;
 }
 async function sendFcm(env, token, data) {
   if (!env.FCM_SA) return 'err';
@@ -339,11 +345,121 @@ async function verifAdmin(req, env, seg) {
 const cleanSnaps = env => env.DB.prepare('DELETE FROM snaps WHERE created < ?1').bind(Date.now() - SNAP_TTL).run();
 const cacheKey = (uid, slot, ver) => new Request(`https://photos.flyntro.com/_c/${encodeURIComponent(uid)}/${slot}/${ver}`);
 
+/* ---------- Account emails (owner, 2026-12-16): password reset + email confirmation, designed, in 7 languages, sent through Resend ----------
+   POST /v1/mail {k: 'reset', email, lang}            no sign-in (forgot password)
+   POST /v1/mail {k: 'verify', lang} + Authorization   the signed-in person's own email
+   The link comes from Firebase (Identity Toolkit accounts:sendOobCode with returnOobLink, service account FCM_SA, so Firebase sends nothing itself)
+   and points to our page https://flyntro.com/auth. Limits (D1 maillog): an email 3/hour, an IP 10/hour, an account 5/hour, 95 a day in all
+   (Resend free plan: 100 a day). Answers {ok: true} (also for an unknown email, so nobody can test which emails have accounts),
+   429 when a limit is hit, 503 {fallback: true} when it cannot send (no key, daily limit, Resend or Google down): the app then asks Firebase to send its plain email. */
+const MAIL_FROM = 'Flyntro <noreply@flyntro.com>', MAIL_DAY = 95;
+const NB = '\u00a0';
+const MAIL_TX = {
+  en: { fb: 'Button not working? Copy this link into your browser:', foot: 'Flyntro · Meet people worldwide.',
+    reset: { s: 'Reset your Flyntro password', pre: 'Choose a new password for your Flyntro account.', h: 'Reset your password', p: 'We got a request to reset the password of your Flyntro account {email}. Use the button below to choose a new one.', b: 'RESET PASSWORD', n: 'The link works only once. If you did not ask for this, you can ignore this email: your password stays the same.' },
+    verify: { s: 'Confirm your email for Flyntro', pre: 'One tap and your Flyntro account is ready.', h: 'Confirm your email', p: 'Welcome to Flyntro! Use the button below to confirm that {email} is your email address.', b: 'CONFIRM EMAIL', n: 'If you did not create a Flyntro account, you can ignore this email.' } },
+  sq: { fb: 'Butoni nuk funksionon? Kopjoje këtë link në shfletues:', foot: 'Flyntro · Njihu me njerëz nga e gjithë bota.',
+    reset: { s: 'Rivendos fjalëkalimin e Flyntro', pre: 'Zgjidh një fjalëkalim të ri për llogarinë tënde në Flyntro.', h: 'Rivendos fjalëkalimin', p: 'Morëm një kërkesë për të rivendosur fjalëkalimin e llogarisë sate në Flyntro {email}. Përdor butonin më poshtë për të zgjedhur një të ri.', b: 'RIVENDOS FJALËKALIMIN', n: 'Linku funksionon vetëm një herë. Nëse nuk e ke kërkuar këtë, mund ta injorosh këtë email: fjalëkalimi yt mbetet i njëjtë.' },
+    verify: { s: 'Konfirmo email-in tënd për Flyntro', pre: 'Një prekje dhe llogaria jote në Flyntro është gati.', h: 'Konfirmo email-in', p: 'Mirë se erdhe në Flyntro! Përdor butonin më poshtë për të konfirmuar që {email} është adresa jote e email-it.', b: 'KONFIRMO EMAIL-IN', n: 'Nëse nuk ke krijuar llogari në Flyntro, mund ta injorosh këtë email.' } },
+  de: { fb: 'Der Button funktioniert nicht? Kopiere diesen Link in deinen Browser:', foot: 'Flyntro · Lerne Menschen auf der ganzen Welt kennen.',
+    reset: { s: 'Setze dein Flyntro-Passwort zurück', pre: 'Wähle ein neues Passwort für dein Flyntro-Konto.', h: 'Passwort zurücksetzen', p: 'Wir haben eine Anfrage erhalten, das Passwort deines Flyntro-Kontos {email} zurückzusetzen. Wähle über den Button unten ein neues.', b: 'PASSWORT ZURÜCKSETZEN', n: 'Der Link funktioniert nur einmal. Wenn du das nicht angefordert hast, kannst du diese E-Mail ignorieren: Dein Passwort bleibt unverändert.' },
+    verify: { s: 'Bestätige deine E-Mail-Adresse für Flyntro', pre: 'Ein Tipp und dein Flyntro-Konto ist bereit.', h: 'Bestätige deine E-Mail-Adresse', p: 'Willkommen bei Flyntro! Bestätige über den Button unten, dass {email} deine E-Mail-Adresse ist.', b: 'E-MAIL BESTÄTIGEN', n: 'Wenn du kein Flyntro-Konto erstellt hast, kannst du diese E-Mail ignorieren.' } },
+  es: { fb: '¿El botón no funciona? Copia este enlace en tu navegador:', foot: 'Flyntro · Conoce gente de todo el mundo.',
+    reset: { s: 'Restablece tu contraseña de Flyntro', pre: 'Elige una contraseña nueva para tu cuenta de Flyntro.', h: 'Restablece tu contraseña', p: 'Recibimos una solicitud para restablecer la contraseña de tu cuenta de Flyntro {email}. Usa el botón de abajo para elegir una nueva.', b: 'RESTABLECER CONTRASEÑA', n: 'El enlace funciona una sola vez. Si no lo pediste, puedes ignorar este correo: tu contraseña no cambia.' },
+    verify: { s: 'Confirma tu correo para Flyntro', pre: 'Un toque y tu cuenta de Flyntro estará lista.', h: 'Confirma tu correo', p: '¡Te damos la bienvenida a Flyntro! Usa el botón de abajo para confirmar que {email} es tu dirección de correo.', b: 'CONFIRMAR CORREO', n: 'Si no creaste una cuenta de Flyntro, puedes ignorar este correo.' } },
+  fr: { fb: 'Le bouton ne fonctionne pas' + NB + '? Copiez ce lien dans votre navigateur' + NB + ':', foot: 'Flyntro · Découvrez des gens du monde entier.',
+    reset: { s: 'Réinitialisez votre mot de passe Flyntro', pre: 'Choisissez un nouveau mot de passe pour votre compte Flyntro.', h: 'Réinitialisez votre mot de passe', p: 'Nous avons reçu une demande de réinitialisation du mot de passe de votre compte Flyntro {email}. Utilisez le bouton ci-dessous pour en choisir un nouveau.', b: 'RÉINITIALISER LE MOT DE PASSE', n: 'Le lien ne fonctionne qu’une seule fois. Si vous n’êtes pas à l’origine de cette demande, ignorez cet e-mail' + NB + ': votre mot de passe reste inchangé.' },
+    verify: { s: 'Confirmez votre e-mail pour Flyntro', pre: 'Un geste et votre compte Flyntro est prêt.', h: 'Confirmez votre e-mail', p: 'Bienvenue sur Flyntro' + NB + '! Utilisez le bouton ci-dessous pour confirmer que {email} est bien votre adresse e-mail.', b: 'CONFIRMER L’E-MAIL', n: 'Si vous n’avez pas créé de compte Flyntro, ignorez cet e-mail.' } },
+  it: { fb: 'Il pulsante non funziona? Copia questo link nel browser:', foot: 'Flyntro · Conosci persone da tutto il mondo.',
+    reset: { s: 'Reimposta la tua password di Flyntro', pre: 'Scegli una nuova password per il tuo account Flyntro.', h: 'Reimposta la password', p: 'Abbiamo ricevuto una richiesta di reimpostare la password del tuo account Flyntro {email}. Usa il pulsante qui sotto per sceglierne una nuova.', b: 'REIMPOSTA PASSWORD', n: 'Il link funziona una sola volta. Se non l’hai richiesto tu, puoi ignorare questa email: la tua password resta la stessa.' },
+    verify: { s: 'Conferma la tua email per Flyntro', pre: 'Un tocco e il tuo account Flyntro è pronto.', h: 'Conferma la tua email', p: 'Ti diamo il benvenuto su Flyntro! Usa il pulsante qui sotto per confermare che {email} è il tuo indirizzo email.', b: 'CONFERMA EMAIL', n: 'Se non hai creato un account Flyntro, puoi ignorare questa email.' } },
+  tr: { fb: 'Düğme çalışmıyor mu? Bu bağlantıyı tarayıcınıza kopyalayın:', foot: 'Flyntro · Dünyanın her yerinden insanlarla tanışın.',
+    reset: { s: 'Flyntro şifrenizi sıfırlayın', pre: 'Flyntro hesabınız için yeni bir şifre seçin.', h: 'Şifrenizi sıfırlayın', p: '{email} Flyntro hesabınızın şifresini sıfırlamak için bir istek aldık. Yeni bir şifre seçmek için aşağıdaki düğmeyi kullanın.', b: 'ŞİFREYİ SIFIRLA', n: 'Bağlantı yalnızca bir kez çalışır. Bunu siz istemediyseniz bu e-postayı yok sayabilirsiniz: şifreniz değişmez.' },
+    verify: { s: 'Flyntro için e-postanızı doğrulayın', pre: 'Tek dokunuşla Flyntro hesabınız hazır.', h: 'E-postanızı doğrulayın', p: 'Flyntro’ya hoş geldiniz! {email} adresinin size ait olduğunu doğrulamak için aşağıdaki düğmeyi kullanın.', b: 'E-POSTAYI DOĞRULA', n: 'Flyntro hesabı oluşturmadıysanız bu e-postayı yok sayabilirsiniz.' } },
+};
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+/** the email in one language: {subject, html, text} */
+function mailBody(kind, lang, email, link) {
+  const L = MAIL_TX[lang] || MAIL_TX.en, t = L[kind], F = "font-family:Roboto,'Segoe UI',Helvetica,Arial,sans-serif;", H = "font-family:Manrope,Roboto,'Segoe UI',Helvetica,Arial,sans-serif;";
+  const p = esc(t.p).replace('{email}', `<span style="color:#ffffff;font-weight:700">${esc(email)}</span>`), a = esc(link);
+  const html = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><title>${esc(t.s)}</title></head><body style="margin:0;padding:0;background-color:#030810">`
+    + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#030810" style="background-color:#030810;background-image:linear-gradient(180deg,#0d2246 0%,#061127 300px,#030810 620px)"><tr><td align="center" style="padding:30px 14px 36px">`
+    + `<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;font-size:1px;line-height:1px">${esc(t.pre)}</div>`
+    + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:480px">`
+    + `<tr><td align="center" style="padding:4px 0 26px"><img src="https://flyntro.com/icons/mail-logo.png" width="200" height="42" alt="FLYNTRO" style="display:block;border:0;outline:none;width:200px;height:42px;color:#ffffff;font:800 22px Arial,sans-serif;letter-spacing:4px"></td></tr>`
+    + `<tr><td bgcolor="#0a1830" style="background-color:#0a1830;border:1px solid #1d3a66;border-radius:22px;padding:30px 26px 28px">`
+    + `<h1 style="margin:0 0 12px;${H}font-size:26px;line-height:1.2;font-weight:800;color:#ffffff">${esc(t.h)}</h1>`
+    + `<p style="margin:0 0 24px;${F}font-size:15px;line-height:1.55;color:#c9d8ec">${p}</p>`
+    + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" bgcolor="#3a8bff" style="border-radius:99px;background-color:#3a8bff;background-image:linear-gradient(90deg,#28d3ff 0%,#3a8bff 55%,#5b4bff 100%)"><a href="${a}" target="_blank" style="display:block;padding:16px 18px;${H}font-size:15px;line-height:18px;font-weight:800;letter-spacing:1.5px;color:#ffffff;text-decoration:none;border-radius:99px">${esc(t.b)}</a></td></tr></table>`
+    + `<p style="margin:24px 0 0;${F}font-size:13px;line-height:1.5;color:#8ea4c2">${esc(t.n)}</p></td></tr>`
+    + `<tr><td style="padding:22px 10px 0;${F}font-size:12px;line-height:1.5;color:#6f86a6">${esc(L.fb)}<br><a href="${a}" target="_blank" style="color:#5fe3ff;word-break:break-all;text-decoration:none">${a}</a></td></tr>`
+    + `<tr><td align="center" style="padding:28px 10px 0;${F}font-size:12px;line-height:1.6;color:#5d7393">${esc(L.foot)}<br><a href="https://flyntro.com" target="_blank" style="color:#8ea4c2;text-decoration:none">flyntro.com</a></td></tr>`
+    + `</table></td></tr></table></body></html>`;
+  const text = `${t.h}\n\n${t.p.replace('{email}', email)}\n\n${link}\n\n${t.n}\n\n${L.foot}\nflyntro.com`;
+  return { subject: t.s, html, text };
+}
+async function mailTables(env) {
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS maillog (k TEXT NOT NULL, t INTEGER NOT NULL)').run();
+  await env.DB.prepare('CREATE INDEX IF NOT EXISTS maillog_k ON maillog (k, t)').run();
+}
+/** counts what was sent; false (and nothing counted) when one of the limits [key, max, window ms] is reached */
+async function mailLimit(env, lim) {
+  const now = Date.now();
+  for (const [k, max, win] of lim) { const r = await env.DB.prepare('SELECT COUNT(*) AS n FROM maillog WHERE k = ?1 AND t > ?2').bind(k, now - win).first(); if ((r && r.n) >= max) return k; }
+  await env.DB.batch(lim.map(([k]) => env.DB.prepare('INSERT INTO maillog (k, t) VALUES (?1, ?2)').bind(k, now)));
+  return '';
+}
+/** the one-time link from Firebase (it sends nothing itself), as a link to https://flyntro.com/auth; '' for an unknown email */
+async function oobLink(env, type, email, lang) {
+  const r = await fetch(`https://identitytoolkit.googleapis.com/v1/projects/${PROJECT}/accounts:sendOobCode`, { method: 'POST',
+    headers: { authorization: 'Bearer ' + await fcmAccess(env, 'https://www.googleapis.com/auth/identitytoolkit'), 'content-type': 'application/json' },
+    body: JSON.stringify({ requestType: type, email, returnOobLink: true }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { if (/EMAIL_NOT_FOUND|USER_NOT_FOUND|USER_DISABLED/.test(JSON.stringify(j))) return ''; throw new Error('oob ' + r.status); }
+  const code = new URL(j.oobLink).searchParams.get('oobCode'); if (!code) throw new Error('oob code');
+  return `https://flyntro.com/auth?mode=${type === 'PASSWORD_RESET' ? 'resetPassword' : 'verifyEmail'}&oobCode=${encodeURIComponent(code)}&lang=${lang}`;
+}
+async function mailRoute(req, env) {
+  if (req.method !== 'POST') return json(req, 405, { error: 'POST only' });
+  let b; try { b = await req.json(); } catch (e) { return json(req, 400, { error: 'bad request' }); }
+  const kind = b && b.k === 'verify' ? 'verify' : b && b.k === 'reset' ? 'reset' : '';
+  const lang = MAIL_TX[b && b.lang] ? b.lang : 'en';
+  if (!kind) return json(req, 400, { error: 'bad request' });
+  if (!env.RESEND_KEY || !env.FCM_SA) return json(req, 503, { fallback: true });
+  await mailTables(env);
+  const ip = req.headers.get('cf-connecting-ip') || '?';
+  let email, lim;
+  if (kind === 'reset') {
+    email = String(b.email || '').trim().toLowerCase();
+    if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json(req, 400, { error: 'bad email' });
+    lim = [['e:' + email, 3, 3600000], ['i:' + ip, 10, 3600000], ['all', MAIL_DAY, 86400000]];
+  } else {
+    const x = await idClaims(req); if (!x) return json(req, 401, { error: 'sign in first' });
+    email = String(x.c.email || '').toLowerCase();
+    if (!email || TEMP.test(email)) return json(req, 400, { error: 'bad email' });
+    if (x.c.email_verified === true) return json(req, 200, { ok: true, already: true });
+    lim = [['u:' + x.c.sub, 5, 3600000], ['i:' + ip, 10, 3600000], ['all', MAIL_DAY, 86400000]];
+  }
+  const hit = await mailLimit(env, lim);
+  if (hit === 'all') return json(req, 503, { fallback: true });
+  if (hit) return json(req, 429, { error: 'too many' });
+  try {
+    const link = await oobLink(env, kind === 'reset' ? 'PASSWORD_RESET' : 'VERIFY_EMAIL', email, lang);
+    if (!link) return json(req, 200, { ok: true });   // (no such account: same answer)
+    const m = mailBody(kind, lang, email, link);
+    const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { authorization: 'Bearer ' + env.RESEND_KEY, 'content-type': 'application/json' },
+      body: JSON.stringify({ from: MAIL_FROM, to: [email], subject: m.subject, html: m.html, text: m.text, tags: [{ name: 'kind', value: kind }] }) });
+    if (!r.ok) return json(req, 503, { fallback: true });
+    return json(req, 200, { ok: true });
+  } catch (e) { return json(req, 503, { fallback: true }); }
+}
+
 export default {
   async fetch(req, env, ctx) {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
     const url = new URL(req.url), seg = url.pathname.split('/').filter(Boolean);
     if (seg[0] !== 'v1') return json(req, 404, { error: 'not found' });
+    if (seg[1] === 'mail' && seg.length === 2) return mailRoute(req, env);   // (before the sign-in check: "forgot password" has no sign-in)
     const u = await user(req), token = (req.headers.get('authorization') || '').slice(7), me = u && u.uid;
     if (!me) return json(req, 401, { error: 'sign in to Flyntro to see photos' });
 
@@ -468,6 +584,7 @@ export default {
   async scheduled(ev, env, ctx) {
     await cleanSnaps(env);
     await pushTables(env); await env.DB.prepare('DELETE FROM pushlog WHERE at < ?1').bind(Date.now() - 2 * 86400000).run();
+    await mailTables(env); await env.DB.prepare('DELETE FROM maillog WHERE t < ?1').bind(Date.now() - 2 * 86400000).run();
     await verifTable(env); await env.DB.prepare('DELETE FROM verif WHERE status = \'pose\' AND posed < ?1').bind(Date.now() - 86400000).run();   // poses never used
     await env.DB.prepare('DELETE FROM ups WHERE day < ?1 OR (day LIKE ?2 AND day < ?3)').bind(new Date(Date.now() - 3 * 86400000).toISOString().slice(0, 10), 's%', 's' + new Date(Date.now() - 3 * 86400000).toISOString().slice(0, 10)).run();
   }

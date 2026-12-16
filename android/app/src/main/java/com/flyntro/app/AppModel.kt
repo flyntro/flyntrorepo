@@ -43,7 +43,7 @@ class ChatRow(val p: Person, val text: String, val t: Long, val n: Int, val mine
 /** Everything the web app's script does outside the 3D scene: accounts, profile, location, FLY pairing, chats. */
 class AppModel(val act: MainActivity) : WorldUi {
     companion object {
-        const val LEGAL_VERSION = "2026-12-16"
+        const val LEGAL_VERSION = "2026-12-17"
         const val SITE = "https://flyntro.com/"
         /** "Online" = active in the last 25 minutes (the profile's lastSeen is written at most every 20 minutes while the app is open) */
         const val ONLINE_MS = 25 * 60 * 1000L; const val RECENT_MS = 24 * 3600 * 1000L; const val PRESENCE_EVERY = 20 * 60 * 1000L
@@ -1381,7 +1381,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     }
     fun graceResend() {
         scope.launch {
-            try { auth.currentUser?.sendEmailVerification()?.await(); graceMsgOk = true; graceMsg = T("Email sent again. Check your inbox and spam folder.") }
+            try { accountMail("verify"); graceMsgOk = true; graceMsg = T("Email sent again. Check your inbox and spam folder.") }
             catch (e: CancellationException) { throw e } catch (e: Exception) { graceMsgOk = false; graceMsg = authErr(e) }
         }
     }
@@ -1404,7 +1404,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     fun mailCheck(manual: Boolean) { mailWait?.complete(manual) }
     fun mailResend() {
         scope.launch {
-            try { auth.currentUser?.sendEmailVerification()?.await(); mailMsgOk = true; mailMsg = T("Email sent again. Check your inbox and spam folder.") }
+            try { accountMail("verify"); mailMsgOk = true; mailMsg = T("Email sent again. Check your inbox and spam folder.") }
             catch (e: CancellationException) { throw e } catch (e: Exception) { mailMsgOk = false; mailMsg = authErr(e) }
         }
     }
@@ -1480,11 +1480,20 @@ class AppModel(val act: MainActivity) : WorldUi {
     suspend fun signup(name: String, email: String, pw: String) {
         val c = auth.createUserWithEmailAndPassword(email, pw).await()
         c.user?.updateProfile(UserProfileChangeRequest.Builder().setDisplayName(name).build())?.await()
-        try { c.user?.sendEmailVerification()?.await() } catch (e: Exception) { }
+        try { accountMail("verify") } catch (e: Exception) { }
     }
     suspend fun login(email: String, pw: String) { auth.signInWithEmailAndPassword(email, pw).await() }
     suspend fun google(idToken: String) { auth.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null)).await() }
-    suspend fun resetPw(email: String) { auth.sendPasswordResetEmail(email).await() }
+    suspend fun resetPw(email: String) { accountMail("reset", email) }
+    /** our own account email through the photos Worker (Photos.mail); Firebase's plain email when the Worker cannot send it */
+    private suspend fun accountMail(k: String, email: String? = null) {
+        when (val code = Photos.mail(k, email, I18n.lang)) {
+            in 200..299 -> return
+            429 -> throw FirebaseTooManyRequestsException(T("Too many tries. Please wait a few minutes."))
+            400 -> if (k == "reset") throw FirebaseAuthInvalidCredentialsException("ERROR_INVALID_EMAIL", T("That email address is not valid."))
+        }
+        if (k == "reset") auth.sendPasswordResetEmail(email!!).await() else auth.currentUser?.sendEmailVerification()?.await()
+    }
     fun logout() { stopSearch(); scope.launch { withTimeoutOrNull(2500) { Push.off(act) }; auth.signOut(); act.restart() } }
     // ---------- notifications while Flyntro is closed (data/Push.kt, photos Worker /v1/push + /v1/n) ----------
     private var pushStarted = false

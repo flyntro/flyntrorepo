@@ -14,11 +14,14 @@ async function tok(sub, extra = {}) {
 const saKp = await C.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
 const saPem = '-----BEGIN PRIVATE KEY-----\n' + Buffer.from(await C.subtle.exportKey('pkcs8', saKp.privateKey)).toString('base64').replace(/(.{64})/g, '$1\n') + '\n-----END PRIVATE KEY-----\n';
 const sent = [];   // what reached the fake push services
+const mails = [], oobs = [];   // what reached the fake Resend / Identity Toolkit
 const chatX = {};  // extra fields of the fake alice_bob chat document
 const mf = new Miniflare({ modules: true, script: fs.readFileSync(new URL('./worker.js', import.meta.url), 'utf8'), d1Databases: ['DB'], compatibilityDate: '2024-09-01',
-  bindings: { FCM_SA: JSON.stringify({ client_email: 'push@flyntro.iam.gserviceaccount.com', private_key: saPem }) },
+  bindings: { RESEND_KEY: 're_test', FCM_SA: JSON.stringify({ client_email: 'push@flyntro.iam.gserviceaccount.com', private_key: saPem }) },
   outboundService: async req => {
     if (req.url === 'https://oauth2.googleapis.com/token') return new Response(JSON.stringify({ access_token: 'at-1', expires_in: 3600 }));
+    if (req.url.includes('identitytoolkit.googleapis.com')) { const j = await req.json(); oobs.push(j); return j.email === 'nobody@gmail.com' ? new Response('{"error":{"message":"EMAIL_NOT_FOUND"}}', { status: 400 }) : new Response(JSON.stringify({ email: j.email, oobLink: 'https://flyntro.firebaseapp.com/__/auth/action?mode=x&oobCode=CODE123&apiKey=k&lang=en' })); }
+    if (req.url === 'https://api.resend.com/emails') { const j = await req.json(); mails.push({ ...j, auth: req.headers.get('authorization') }); return new Response('{"id":"m1"}'); }
     if (req.url.startsWith('https://fcm.googleapis.com/v1/')) { const j = await req.json(); sent.push({ fcm: j.message, auth: req.headers.get('authorization') }); return j.message.token === 'gone-token-000000000000000' ? new Response('{"error":{"status":"NOT_FOUND","details":[{"errorCode":"UNREGISTERED"}]}}', { status: 404 }) : new Response('{}'); }
     if (req.url.startsWith('https://fcm.googleapis.com/fcm/send/')) { sent.push({ web: req.url, body: new Uint8Array(await req.arrayBuffer()), auth: req.headers.get('authorization'), ce: req.headers.get('content-encoding') }); return new Response(null, { status: req.url.endsWith('/gone') ? 410 : 201 }); }
     if (req.url.includes('/documents/users/')) return new Response(JSON.stringify({ fields: { name: { stringValue: req.url.includes('/users/alice') ? 'Alice' : 'Bob' } } }));
@@ -209,4 +212,23 @@ await V(C1, 'POST'); await V(C1, 'PUT', jpg); await VA(AD, '/carol/no', 'PUT', J
 r = await V(C1, 'GET'); vj = await r.json(); ok(vj.status === 'no' && vj.why === 'Not the same person', 'verify: refused with the reason, may try again');
 await mf.dispatchFetch(U + '/v1/me', { method: 'DELETE', headers: { authorization: 'Bearer ' + C1 } });
 ok(!(await db.prepare("SELECT 1 FROM verif WHERE uid = 'carol'").first()), 'verify: delete account removes it');
+
+// account emails (Resend)
+const M = (body, t) => mf.dispatchFetch(U + '/v1/mail', { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json', 'cf-connecting-ip': '1.2.3.4', ...(t ? { authorization: 'Bearer ' + t } : {}) } });
+r = await M({ k: 'reset', email: 'Dan@Gmail.com', lang: 'de' }); ok(r.status === 200 && mails.length === 1, 'mail: reset without sign-in is sent');
+let ml = mails[0]; ok(ml.from === 'Flyntro <noreply@flyntro.com>' && ml.to[0] === 'dan@gmail.com' && ml.auth === 'Bearer re_test', 'mail: from Flyntro, to the lower-case address, with the key');
+ok(ml.subject === 'Setze dein Flyntro-Passwort zurück' && ml.html.includes('PASSWORT ZURÜCKSETZEN') && ml.html.includes('lang="de"'), 'mail: in German');
+ok(ml.html.includes('https://flyntro.com/auth?mode=resetPassword&amp;oobCode=CODE123&amp;lang=de') && ml.text.includes('https://flyntro.com/auth?mode=resetPassword&oobCode=CODE123&lang=de'), 'mail: the link goes to flyntro.com/auth');
+ok(oobs[0].requestType === 'PASSWORD_RESET' && oobs[0].returnOobLink === true, 'mail: Firebase only makes the link');
+r = await M({ k: 'reset', email: 'nobody@gmail.com', lang: 'en' }); ok(r.status === 200 && mails.length === 1, 'mail: unknown email = same answer, nothing sent');
+r = await M({ k: 'reset', email: '<x>@a', lang: 'en' }); ok(r.status === 400, 'mail: bad address refused');
+await M({ k: 'reset', email: 'dan@gmail.com', lang: 'xx' }); ok(mails[1].subject === 'Reset your Flyntro password', 'mail: unknown language = English');
+await M({ k: 'reset', email: 'dan@gmail.com', lang: 'en' }); r = await M({ k: 'reset', email: 'dan@gmail.com', lang: 'en' }); ok(r.status === 429 && mails.length === 3, 'mail: 3 an hour per address');
+r = await M({ k: 'verify', lang: 'sq' }); ok(r.status === 401, 'mail: verify needs a sign-in');
+r = await M({ k: 'verify', lang: 'sq' }, await tok('nina', { email_verified: false })); ok(r.status === 200 && mails.at(-1).to[0] === 'nina@gmail.com' && mails.at(-1).subject === 'Konfirmo email-in tënd për Flyntro' && mails.at(-1).html.includes('mode=verifyEmail'), 'mail: confirmation email in Albanian');
+r = await M({ k: 'verify', lang: 'en' }, await tok('vera')); ok((await r.json()).already === true, 'mail: already confirmed, nothing sent');
+for (let i = 0; i < 8; i++) await M({ k: 'reset', email: 'p' + i + '@gmail.com', lang: 'en' });
+r = await M({ k: 'reset', email: 'q@gmail.com', lang: 'en' }); ok(r.status === 429, 'mail: 10 an hour per connection');
+await db.prepare("DELETE FROM maillog WHERE k LIKE 'i:%'").run(); await db.batch(Array.from({ length: 95 }, () => db.prepare("INSERT INTO maillog (k, t) VALUES ('all', ?1)").bind(Date.now())));
+r = await M({ k: 'reset', email: 'z@gmail.com', lang: 'en' }); ok(r.status === 503 && (await r.json()).fallback === true, 'mail: daily limit = the app falls back to Firebase');
 await mf.dispose(); console.log(fails ? fails + ' FAILED' : 'ALL OK'); process.exit(fails ? 1 : 0);
