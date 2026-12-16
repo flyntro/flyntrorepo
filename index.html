@@ -24,7 +24,7 @@
 </script>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261215232227';
+window.APP_VERSION='20261216102402';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -3494,9 +3494,12 @@ async function loadProfile(uid, chatDoc) {   // from this device first (no read)
   const ref = fb.doc(fb.db, 'users', uid); let data = null;
   try { const s = await fb.getDocFromCache(ref); if (s.exists()) data = s.data(); } catch (e) {}
   if (!data) { data = cardIn(chatDoc, uid); if (data) data = Object.assign({}, data, { vf: false }); }   // (the tick never comes from a card: freshProfile reads it)
-  if (!data) { try { const s = await fb.getDoc(ref); if (s.exists()) data = s.data(); } catch (e) { return null; } }
+  let live = false;
+  if (!data) { try { const s = await fb.getDoc(ref); if (s.exists()) { data = s.data(); live = true; } } catch (e) { return null; } }
   if (!data) return null;
-  const p = toPerson(uid, data); if (!data.lastSeen) p.seen = 0; p.v = ll2v(p.lat, p.lng); profiles.set(uid, p); return p;
+  const p = toPerson(uid, data); if (!data.lastSeen) p.seen = 0; p.v = ll2v(p.lat, p.lng); profiles.set(uid, p);
+  if (live) freshAt.set(uid, Date.now()); else freshProfile(p);   // (a copy on the device or the card from the FLY can be old: new photos did not show on the web, owner 2026-12-16)
+  return p;
 }
 const freshAt = new Map();
 async function freshProfile(p) {   // the chat header (name, city, "Online"): the person's profile is read again at most every 10 minutes
@@ -3506,6 +3509,7 @@ async function freshProfile(p) {   // the chat header (name, city, "Online"): th
     const n = toPerson(p.uid, s.data());
     for (const k of ['name', 'age', 'g', 'bio', 'photo', 'pics', 'seen', 'city', 'country', 'vf', 'from', 'work', 'next', 'talk', 'langs', 'ints', 'here']) p[k] = n[k];   // (not the coordinates: the jet may be on its way there)
     if (active === p && sheetEl.classList.contains('open')) chatHeader(p);
+    chatsLiveUpdate();   // (the Chats list shows the new photo too)
   } catch (e) { freshAt.delete(p.uid); }
 }
 function startRealtime() {
