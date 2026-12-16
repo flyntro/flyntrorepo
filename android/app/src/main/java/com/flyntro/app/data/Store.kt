@@ -7,7 +7,6 @@ import org.json.JSONObject
 class Filters(var ageMin: Int = 18, var ageMax: Int = 99, var mode: String = "all", var countries: MutableList<String> = ArrayList()) {
     fun copy() = Filters(ageMin, ageMax, mode, ArrayList(countries))
 }
-class Msg(val w: String, val t: String, val at: Long = 0L)
 class SavedView(val yaw: Double, val pitch: Double, val zoom: Double)
 
 /** Data kept on this device for each account (same shape as the web app's `save`). */
@@ -20,7 +19,6 @@ class Store(ctx: Context, uid: String) {
     val countries = LinkedHashSet<String>()
     val friends = ArrayList<String>()
     var flights = 0
-    val chats = LinkedHashMap<String, MutableList<Msg>>()
     val blocked = ArrayList<String>()
     val reports = JSONArray()
     var filters = Filters()
@@ -38,12 +36,12 @@ class Store(ctx: Context, uid: String) {
             o.optJSONArray("countries")?.let { for (i in 0 until it.length()) countries.add(it.getString(i)) }
             o.optJSONArray("friends")?.let { for (i in 0 until it.length()) friends.add(it.getString(i)) }
             flights = o.optInt("flights", 0)
-            o.optJSONObject("chats")?.let { c -> c.keys().forEach { id -> val a = c.getJSONArray(id); chats[id] = MutableList(a.length()) { i -> val m = a.getJSONObject(i); Msg(m.getString("w"), m.getString("t"), m.optLong("at", 0L)) } } }
             o.optJSONArray("blocked")?.let { for (i in 0 until it.length()) blocked.add(it.getString(i)) }
             o.optJSONArray("reports")?.let { for (i in 0 until it.length()) reports.put(it.get(i)) }
             o.optJSONObject("filters")?.let { f -> filters = Filters(f.optInt("ageMin", 18), f.optInt("ageMax", 99), f.optString("mode", "all"), ArrayList<String>().also { l -> f.optJSONArray("countries")?.let { for (i in 0 until it.length()) l.add(it.getString(i)) } }) }
             for ((k, l) in listOf("pinned" to pinned, "muted" to muted, "munread" to munread)) o.optJSONArray(k)?.let { for (i in 0 until it.length()) l.add(it.getString(i)) }
             o.optJSONObject("read")?.let { r -> r.keys().forEach { read[it] = r.getLong(it) } }
+            for (l in listOf(friends, blocked, pinned, muted, munread)) l.removeAll { !it.startsWith("u_") }   // (old demo profiles had ids p0…p25; gone since 2026-12-16)
             o.optJSONObject("view")?.let { v -> if (v.has("yaw")) view = SavedView(v.getDouble("yaw"), v.getDouble("pitch"), v.getDouble("zoom")) }
         } catch (e: Exception) { }
     }
@@ -51,7 +49,6 @@ class Store(ctx: Context, uid: String) {
     fun persist() {
         val o = JSONObject()
         o.put("pref", pref); o.put("countries", JSONArray(countries.toList())); o.put("friends", JSONArray(friends)); o.put("flights", flights)
-        val c = JSONObject(); chats.forEach { (id, l) -> c.put(id, JSONArray(l.map { JSONObject().put("w", it.w).put("t", it.t).also { o -> if (it.at > 0) o.put("at", it.at) } })) }; o.put("chats", c)
         o.put("blocked", JSONArray(blocked)); o.put("reports", reports)
         o.put("filters", JSONObject().put("ageMin", filters.ageMin).put("ageMax", filters.ageMax).put("mode", filters.mode).put("countries", JSONArray(filters.countries)))
         val r = JSONObject(); read.forEach { (k, v) -> r.put(k, v) }; o.put("read", r)

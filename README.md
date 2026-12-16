@@ -4,7 +4,7 @@
 
 Live site (GitHub Pages, served from `main`): https://flyntro.com/ (also https://flyntro.github.io/flyntrorepo/)
 
-> Accounts, profiles and chats are **real** (Firebase). FLY only finds real people; the TEST button next to it flies to a clearly marked demo profile.
+> Accounts, profiles and chats are **real** (Firebase). FLY only finds real people (there are no demo profiles).
 > Install it as an app from Chrome: menu → **Install app** (or Account → *Install the Flyntro app*).
 
 ## Start here

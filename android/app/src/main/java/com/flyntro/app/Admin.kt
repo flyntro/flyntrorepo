@@ -1,7 +1,7 @@
 package com.flyntro.app
 
 import androidx.compose.runtime.*
-import com.flyntro.app.data.Demo
+import com.flyntro.app.data.Looks
 import com.flyntro.app.data.Geo
 import com.flyntro.app.data.Person
 import com.flyntro.app.data.Photos
@@ -162,7 +162,7 @@ class Admin(val m: AppModel) {
     private suspend fun loadProf(uid: String): Prof {
         val d = try { db.collection("users").document(uid).get(Source.SERVER).await().data } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
         val p = if (d != null && d["gender"] != null) m.toPerson(uid, d)
-            else Person("u_$uid", "m", (d?.get("name") as? String) ?: "No profile", 0, (d?.get("city") as? String) ?: "", "", 0.0, 0.0, Demo.SKIN[1], Demo.HAIR[0], "", real = true, uid = uid)
+            else Person("u_$uid", "m", (d?.get("name") as? String) ?: "No profile", 0, (d?.get("city") as? String) ?: "", "", 0.0, 0.0, Looks.SKIN[1], Looks.HAIR[0], "", real = true, uid = uid)
         return Prof(d, p)
     }
     private fun loadStats() = m.scope.launch {

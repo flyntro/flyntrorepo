@@ -70,7 +70,7 @@ const bubbles = p => p.evaluate(() => [...document.querySelectorAll('#messages .
     await a.waitForFunction(() => document.getElementById('messages').innerText.includes('two'), null, { timeout: 20000 });
     // A: Chats list, back button on the left of the title
     await a.click('#closeSheet'); await sleep(400); if (!(await a.evaluate(() => document.getElementById('chats').classList.contains('open')))) await a.click('#btnChats'); await a.waitForSelector('#chats.open'); await sleep(700);
-    const bx = await a.evaluate(() => { const h = document.querySelector('#chats h3'), btn = document.getElementById('closeChats'), t = h.querySelector('span'); return btn.getBoundingClientRect().left < t.getBoundingClientRect().left; });
+    const bx = await a.evaluate(() => { const btn = document.getElementById('closeChats'), t = document.querySelector('#chats .cbar>b'); return btn.getBoundingClientRect().left < t.getBoundingClientRect().left; });
     check(bx, 'back button is left of "Chats"');
     // not a friend yet: the menu has no Unfriend
     await hold(a, '#chatList .crow'); await a.waitForSelector('#cmodal.open', { timeout: 3000 });
@@ -89,6 +89,7 @@ const bubbles = p => p.evaluate(() => [...document.querySelectorAll('#messages .
     await b.click('#messages .frq .yes');
     await b.waitForFunction(() => !document.querySelector('#messages .frq'), null, { timeout: 10000 });
     await a.waitForFunction(() => !document.querySelector('#messages .frq'), null, { timeout: 15000 });
+    for (const x of [a, b]) await x.waitForFunction(() => document.getElementById('addFriend').title.startsWith('Friends'), null, { timeout: 10000 }).catch(() => {});   // (the asker adds the friend when it sees 'ok' come back)
     check(await a.evaluate(() => document.getElementById('addFriend').title.startsWith('Friends')) && await b.evaluate(() => document.getElementById('addFriend').title.startsWith('Friends')), 'both are friends after Accept');
     await a.click('#pAvatar'); await a.waitForSelector('#gal.open');
     check(await a.evaluate(() => document.getElementById('galAdd').textContent.trim() === 'Friends' && !document.getElementById('galActs').hidden), 'friend: the profile view says Friends (tap = unfriend)');

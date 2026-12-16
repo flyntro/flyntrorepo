@@ -43,7 +43,7 @@ class ChatRow(val p: Person, val text: String, val t: Long, val n: Int, val mine
 /** Everything the web app's script does outside the 3D scene: accounts, profile, location, FLY pairing, chats. */
 class AppModel(val act: MainActivity) : WorldUi {
     companion object {
-        const val LEGAL_VERSION = "2026-12-15"
+        const val LEGAL_VERSION = "2026-12-16"
         const val SITE = "https://flyntro.com/"
         /** "Online" = active in the last 25 minutes (the profile's lastSeen is written at most every 20 minutes while the app is open) */
         const val ONLINE_MS = 25 * 60 * 1000L; const val RECENT_MS = 24 * 3600 * 1000L; const val PRESENCE_EVERY = 20 * 60 * 1000L
@@ -69,7 +69,6 @@ class AppModel(val act: MainActivity) : WorldUi {
     var dockShown by mutableStateOf(false)
     var flyBusy by mutableStateOf(false)
     var toastIcon by mutableStateOf("check"); var toastText by mutableStateOf(""); var toastOn by mutableStateOf(false)
-    var unreadDemo by mutableIntStateOf(0)
     var unreadCount by mutableIntStateOf(0)
     var pref by mutableStateOf(store?.pref ?: "all")
     var filterSummary by mutableStateOf("")
@@ -85,7 +84,6 @@ class AppModel(val act: MainActivity) : WorldUi {
     fun coversGlobe() = chatOpen || chatsOpen || settingsOpen || profileOpen || gallery != null || admin.open
     var active by mutableStateOf<Person?>(null)
     val messages: SnapshotStateList<ChatItem> = mutableStateListOf()
-    var typing by mutableStateOf("")
     var msgInput by mutableStateOf("")
     var isFriend by mutableStateOf(false)
     var moreBtn by mutableStateOf(false); var moreBusy by mutableStateOf(false)
@@ -157,10 +155,8 @@ class AppModel(val act: MainActivity) : WorldUi {
     fun <T> w(f: World.() -> T): T = synchronized(world) { world.f() }.also { onWorldChanged?.invoke() }
 
     // ---------- start ----------
-    val demo = Demo.people()
     init {
         w {
-            people.addAll(demo)
             pref = this@AppModel.pref
             km = act.getSharedPreferences("flyntro", android.content.Context.MODE_PRIVATE).getBoolean("km", false)
             cities = !act.getSharedPreferences("flyntro", android.content.Context.MODE_PRIVATE).getBoolean("nocities", false)
@@ -225,18 +221,6 @@ class AppModel(val act: MainActivity) : WorldUi {
         return true
     }
 
-    private fun pickDemo(): Person? {
-        val last = world.last; val here = world.p.clone()
-        fun fits(p: Person) = p.demo && passes(p) && p !== last
-        var pool = demo.filter { fits(it) && angDist(it.v, here) > 0.13 }
-        if (pool.isEmpty()) pool = demo.filter { fits(it) }
-        if (pool.isEmpty()) pool = demo.filter { it.demo && passes(it) }
-        if (pool.isEmpty()) return null
-        val fresh = pool.filter { store?.chats?.containsKey(it.id) != true }
-        val list = fresh.ifEmpty { pool }
-        return list[(Math.random() * list.size).toInt()]
-    }
-
     // ---------- FLY: pair with people who are searching at the same moment (Fly.kt: the same protocol and fields as the web app) ----------
     private var findT0 = 0L; private var stillJob: Job? = null
     private val flyer: Fly? by lazy {
@@ -264,14 +248,13 @@ class AppModel(val act: MainActivity) : WorldUi {
             "lat" to num(m["lat"]), "lng" to num(m["lng"]), "bio" to (m["bio"] as? String ?: ""), "photo" to (m["photo"] as? String ?: ""), "pics" to Photos.picsOf(m["pics"]))
     }
 
-    fun fly(test: Boolean) {
+    fun fly() {
         val mode = world.mode
-        if (!test && !searching() && flyWaitJob == null && mode != "searching" && mode != "flying" && notifGate()) return
+        if (!searching() && flyWaitJob == null && mode != "searching" && mode != "flying" && notifGate()) return
         if (mode == "searching" || mode == "flying") return
-        if (searching() || flyWaitJob != null) { stopSearch(); stopFlyWait(); if (!test) { setStatus("globe", "Tap FLY to meet someone new"); toast("search", "Search stopped", 1800); return } }
-        if (test) { val t = pickDemo(); if (t == null) { toast("search", "No demo profile fits your filters.", 3200); return }; flyTo(t); return }   // TEST button only: demo profiles
+        if (searching() || flyWaitJob != null) { stopSearch(); stopFlyWait(); setStatus("globe", "Tap FLY to meet someone new"); toast("search", "Search stopped", 1800); return }
         val f = flyer
-        if (me == null || f == null || myPlace == null || flightsN == null) { flyWhenReady(); return }   // FLY never falls back to demo profiles
+        if (me == null || f == null || myPlace == null || flightsN == null) { flyWhenReady(); return }
         if (flyLocked) { flyVerify(); return }   // 10 flights without the blue tick: verify first
         if (me?.get("vf") != true && me?.get("vr") == null && (flightsN ?: 0) >= FLIGHTS_WARN && !flightsOk) { flyGate(); return }   // 5–9 flights without the blue tick: a reminder
         flightsOk = false
@@ -301,10 +284,10 @@ class AppModel(val act: MainActivity) : WorldUi {
                 delay(250)
             }
             flyWaitJob = null; flyBusy = false
-            fly(false)
+            fly()
         }
     }
-    /** paired through FLY: fly to them (if a demo flight is already on its way, the chat waits in Chats) */
+    /** paired through FLY: fly to them (if a flight is already on its way, the chat waits in Chats) */
     private fun paired(o: String, card: Map<*, *>?) {
         store?.addRecent(o); countFlight()
         val go = { p: Person? -> if (p != null && world.mode != "searching" && world.mode != "flying") flyTo(p) }
@@ -335,15 +318,13 @@ class AppModel(val act: MainActivity) : WorldUi {
         scope.launch {
             try {
                 val s = db.collection("users").document(uid!!).get(Source.SERVER).await()
-                if (s.getBoolean("vf") == true) { me?.let { me = HashMap(it).also { m -> m["vf"] = true }; meState.value = me }; fly(false); return@launch }
+                if (s.getBoolean("vf") == true) { me?.let { me = HashMap(it).also { m -> m["vf"] = true }; meState.value = me }; fly(); return@launch }
             } catch (e: CancellationException) { throw e } catch (e: Exception) { }
             openVerify()
         }
     }
-    fun flySheetLater() { flySheet = false; flightsOk = true; fly(false) }
+    fun flySheetLater() { flySheet = false; flightsOk = true; fly() }
     fun flySheetVerify() { flySheet = false; openVerify() }
-
-    fun flyAgain() { val a = active; if (a != null && a.demo) { closeChat(false); fly(true) } else { closeChat(); if (!searching()) fly(false) } }
 
     private fun flyTo(t: Person) {
         clockJob?.cancel()
@@ -378,10 +359,10 @@ class AppModel(val act: MainActivity) : WorldUi {
             val ok = act.askNotifPermission()   // (Android 13+: the system question; after two "Don't allow" Android stops asking, so the settings open)
             pushAllowed = ok
             if (ok) Push.sync(act, true) else act.openNotifSettings()
-            fly(false)
+            fly()
         }
     }
-    fun nfLater() { nfSheet = false; nfSnooze(); fly(false) }
+    fun nfLater() { nfSheet = false; nfSnooze(); fly() }
     var tickInfo by mutableStateOf<Pair<String, String>?>(null)   // a tapped tick: "f" (founder, gold) or "v" (verified, blue) + the name
     // "Report a problem or send feedback" (Settings): feedback/{id}, read by the administrator in Admin → Feedback (owner, 2026-12-11)
     var fbOpen by mutableStateOf(false); var fbKind by mutableStateOf(""); var fbText by mutableStateOf(""); var fbBusy by mutableStateOf(false)
@@ -443,11 +424,11 @@ class AppModel(val act: MainActivity) : WorldUi {
         val s = store ?: return
         scope.launch {
             for (id in s.blocked.toList()) {
-                var p = demo.find { it.id == id }
-                if (p == null && id.startsWith("u_")) {
+                var p: Person? = null
+                if (id.startsWith("u_")) {
                     val u = id.removePrefix("u_")
                     try { loadProfile(u, null) } catch (e: CancellationException) { throw e } catch (e: Exception) { }
-                    p = realById[u] ?: profiles[u] ?: Person(id, "m", "Someone", 0, "", "", 0.0, 0.0, Demo.SKIN[1], Demo.HAIR[0], "", real = true, uid = u)
+                    p = realById[u] ?: profiles[u] ?: Person(id, "m", "Someone", 0, "", "", 0.0, 0.0, Looks.SKIN[1], Looks.HAIR[0], "", real = true, uid = u)
                 }
                 if (p != null) blockedList.add(p)
             }
@@ -480,11 +461,8 @@ class AppModel(val act: MainActivity) : WorldUi {
     }
 
     // ---------- chat ----------
-    private var typingJob: Job? = null
-    private fun chatOf(p: Person) = store!!.chats.getOrPut(p.id) { ArrayList() }
     /** "Online": the freshest of the person's profile (lastSeen), their "seen" time in this chat and their last message */
     fun isOnline(p: Person): Boolean {
-        if (p.demo) return true
         if (!showOnline) return false   // ("Online status" off: you don't see it for others either)
         var t = p.seen; val d = if (uid != null) realChats[chatIdOf(p.uid)]?.d else null
         if (d != null) { t = maxOf(t, ChatDoc.tms((d["seen"] as? Map<*, *>)?.get(p.uid))); if (d["lastFrom"] == p.uid) t = maxOf(t, ChatDoc.msgTime(d)) }
@@ -493,7 +471,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     /** chat header (owner, 2026-12-15): 2 = Online (green), 1 = Active recently (orange, in the last 24 h), 0 = Offline */
     fun onlineLevel(p: Person): Int {
         if (isOnline(p)) return 2
-        if (p.demo || !showOnline) return 0
+        if (!showOnline) return 0
         var t = p.seen; val d = if (uid != null) realChats[chatIdOf(p.uid)]?.d else null
         if (d != null) { t = maxOf(t, ChatDoc.tms((d["seen"] as? Map<*, *>)?.get(p.uid))); if (d["lastFrom"] == p.uid) t = maxOf(t, ChatDoc.msgTime(d)) }
         return if (t > 0 && Clock.now() - t < RECENT_MS) 1 else 0
@@ -505,31 +483,15 @@ class AppModel(val act: MainActivity) : WorldUi {
 
     fun openChat(p: Person, isNew: Boolean) {
         store?.let { s -> if (s.munread.remove(p.id)) { s.persist(); showUnread() } }
-        active = p; isFriend = store?.friends?.contains(p.id) == true; typing = ""; chatLeft = ""; replyTo = null; frSt = if (isFriend) "friend" else frState(p)
+        active = p; isFriend = store?.friends?.contains(p.id) == true; chatLeft = ""; replyTo = null; frSt = if (isFriend) "friend" else frState(p)
         chatOpen = true; dockShown = false; chatHeader(p)
-        if (p.real) { Push.clear(act, p.uid); openRealChat(p, isNew); return }
-        stopRealChat(); messages.clear(); moreBtn = false; seenOther = 0; dlOther = 0; snapOpened.clear()
-        messages.add(ChatItem("sys", "You met in ${p.city}", "sys"))
-        chatOf(p).forEachIndexed { i, m -> messages.add(ChatItem("#d$i", m.t, if (m.w == "me") "me" else "them")) }
-        scrollToEnd++
-        if (isNew && chatOf(p).isEmpty()) theyWrite(p, Demo.fill(Demo.openers.random(), p), 1200)
-    }
-    private fun theyWrite(p: Person, text: String, delayMs: Long) {
-        typingJob?.cancel(); typing = "${p.name} is typing…"
-        typingJob = scope.launch {
-            delay(delayMs); typing = ""; chatOf(p).add(Msg("them", text, System.currentTimeMillis())); store!!.persist()
-            if (active === p && chatOpen) { messages.add(ChatItem("#d${messages.size}", text, "them", still = false)); scrollToEnd++ } else { unreadDemo++; showUnread() }
-        }
+        Push.clear(act, p.uid); openRealChat(p, isNew)
     }
     fun send() {
         val v = msgInput.trim(); val p = active ?: return; if (v.isEmpty()) return
-        if (p.real) {
-            pushAskOnce(); msgInput = ""; val q = replyTo; replyTo = null; forceEnd++
+        pushAskOnce(); msgInput = ""; val q = replyTo; replyTo = null; forceEnd++
             val extra: Map<String, Any> = if (q != null) mapOf("q" to mapOf("i" to q.i, "t" to q.t, "w" to q.w)) else emptyMap()
-            scope.launch { val ok = sendReal(p, v, extra); if (!ok && msgInput.isEmpty()) { msgInput = v; if (q != null && replyTo == null) replyTo = q } }; return
-        }
-        chatOf(p).add(Msg("me", v, System.currentTimeMillis())); store!!.persist(); messages.add(ChatItem("#d${messages.size}", v, "me", still = false)); msgInput = ""; scrollToEnd++; forceEnd++
-        theyWrite(p, Demo.fill(Demo.replies.random(), p), (900 + Math.random() * 1500).toLong())
+            scope.launch { val ok = sendReal(p, v, extra); if (!ok && msgInput.isEmpty()) { msgInput = v; if (q != null && replyTo == null) replyTo = q } }
     }
     fun addFriend() { active?.let { friendAsk(it) } }
     // ---------- friend requests (owner, 2026-12-15): Add friend asks the other person inside the chat, they Accept or Decline ----------
@@ -601,7 +563,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     /** the back arrow in the chat: always back to the Chats page (it is opened at once under the chat if it was not open) */
     var chatsInstant by mutableStateOf(false)
     fun backToChats() { if (!chatsOpen) { chatsInstant = true; buildChatRowsNow(); chatsOpen = true }; closeChat() }
-    private fun buildChatRowsNow() { scope.launch { buildChatRows(); unreadDemo = 0; showUnread() } }
+    private fun buildChatRowsNow() { scope.launch { buildChatRows(); showUnread() } }
     fun closeChat(dock: Boolean = true) {
         w { hideDest = false }   // the city you flew to now shows on the map
         stopRealChat(); chatOpen = false; replyTo = null; act.hideKeyboard()
@@ -611,7 +573,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         val p = active ?: return; val s = store ?: return
         s.blocked.add(p.id); s.reports.put(JSONObject().put("id", p.id).put("reason", reason).put("at", java.time.Instant.now().toString()))
         if (p.real) { reportReal(p, reason); stopRealChat() }
-        s.chats.remove(p.id); s.friends.remove(p.id); s.persist()
+        s.friends.remove(p.id); s.persist()
         w { blocked = s.blocked.toSet(); highlight() }
         w { hideDest = false }
         reportOpen = false; chatOpen = false; act.hideKeyboard(); active = null
@@ -620,7 +582,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         showUnread()
     }
 
-    fun showUnread() { var n = unreadDemo; val mu = store?.munread ?: emptyList<String>(); realChats.values.forEach { if (it.unread || mu.contains("u_" + it.other)) n++ }; unreadCount = n }
+    fun showUnread() { var n = 0; val mu = store?.munread ?: emptyList<String>(); realChats.values.forEach { if (it.unread || mu.contains("u_" + it.other)) n++ }; unreadCount = n }
 
     /** a chat shows in Chats: it has a message newer than my "Delete chat", or FLY paired us after it; never while unfriended */
     private fun shown(c: RealChat): Boolean { val h = ChatDoc.hidAt(c.d, uid); return (c.last.isNotEmpty() && c.mt > h) || (c.ok && ChatDoc.flyAt(c.d) > h) }
@@ -653,13 +615,12 @@ class AppModel(val act: MainActivity) : WorldUi {
             if (!ok) return@launch
             if (active?.id == p.id && chatOpen) closeChat()
             if (gallery != null && cm.step == "unf") gallery = null
-            toast(if (cm.step == "del") "trash" else "userx", if (cm.step == "del") (if (p.real) "You left the chat" else "Chat deleted") else "${p.name} was removed from your friends", 2600)
+            toast(if (cm.step == "del") "trash" else "userx", if (cm.step == "del") "You left the chat" else "${p.name} was removed from your friends", 2600)
             if (chatsOpen) openChatsList()
         }
     }
     private suspend fun deleteChat(p: Person): Boolean {
         val s = store ?: return false
-        if (!p.real) { s.chats.remove(p.id); s.persist(); return true }
         // leave: gone for me (h.<me>); the other person keeps it with "<name> left the chat" and can no longer write (un)
         return try {
             val id = chatIdOf(p.uid); val st = FieldValue.serverTimestamp(); val upd = hashMapOf<String, Any>("h.$uid" to st)
@@ -669,13 +630,12 @@ class AppModel(val act: MainActivity) : WorldUi {
     }
     private suspend fun unfriend(p: Person): Boolean {
         val s = store ?: return false
-        if (!p.real) { s.chats.remove(p.id); s.friends.remove(p.id); s.persist(); isFriend = false; return true }
         db.collection("chats").document(chatIdOf(p.uid)).update("fr", mapOf("f" to uid, "st" to "un", "at" to FieldValue.serverTimestamp())).addOnFailureListener { }   // (they stop counting me as a friend too)
         if (!deleteChat(p)) return false
         s.friends.remove(p.id); s.persist(); isFriend = false; return true
     }
 
-    fun openChatsList() { scope.launch { buildChatRows(); unreadDemo = 0; showUnread(); chatsOpen = true } }
+    fun openChatsList() { scope.launch { buildChatRows(); showUnread(); chatsOpen = true } }
     var chatSearch by mutableStateOf(""); var chatFilter by mutableStateOf("all")
     private var chatRowsJob: Job? = null
     /** the open Chats page follows new messages */
@@ -687,7 +647,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         real.forEach { c -> try { loadProfile(c.other, c.d) } catch (e: CancellationException) { throw e } catch (e: Exception) { } }
         val rows = ArrayList<ChatRow>()
         real.forEach { c ->
-            val p = realById[c.other] ?: profiles[c.other] ?: Person("u_" + c.other, "m", "Traveler", 0, "", "", 0.0, 0.0, Demo.SKIN[1], Demo.HAIR[0], "", real = true, uid = c.other)
+            val p = realById[c.other] ?: profiles[c.other] ?: Person("u_" + c.other, "m", "Traveler", 0, "", "", 0.0, 0.0, Looks.SKIN[1], Looks.HAIR[0], "", real = true, uid = c.other)
             val gone = ChatDoc.ended(c.d); val has = c.last.isNotEmpty() && c.mt > ChatDoc.hidAt(c.d, mine); val my = has && c.lastFrom == mine
             var n = 0
             if (c.unread) {
@@ -697,12 +657,6 @@ class AppModel(val act: MainActivity) : WorldUi {
             }
             val frGot = !s.friends.contains(p.id) && (c.d["fr"] as? Map<*, *>)?.let { it["st"] == "ask" && it["f"] == p.uid } == true
             rows.add(ChatRow(p, if (gone) "${p.name} left the chat" else if (frGot) "Sent you a friend request" else if (has) c.last else "Say hi!", c.t, n, my, my && c.seenOther >= c.mt && receipts, gone, s.friends.contains(p.id), !gone && isOnline(p), c, my && c.dlOther >= c.mt))
-        }
-        s.chats.keys.toList().reversed().forEach { id ->
-            val l = s.chats[id] ?: return@forEach; if (l.isEmpty()) return@forEach
-            val p = demo.find { it.id == id } ?: return@forEach; if (s.blocked.contains(id)) return@forEach
-            val last = l.last()
-            rows.add(ChatRow(p, last.t, last.at, 0, last.w == "me", true, false, s.friends.contains(p.id), true))
         }
         rows.forEach { it.pin = s.pinned.contains(it.p.id); it.mute = s.muted.contains(it.p.id); it.mu = it.n == 0 && s.munread.contains(it.p.id) }
         rows.sortWith(compareByDescending<ChatRow> { it.pin }.thenByDescending { it.t })   // pinned chats first
@@ -757,7 +711,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         fun ids(v: Any?) = (v as? List<*>)?.filterIsInstance<String>() ?: emptyList()
         (c["pref"] as? String)?.takeIf { it in listOf("all", "f", "m") }?.let { s.pref = it; pref = it }
         (c["filters"] as? Map<String, Any?>)?.let { f -> s.filters = Filters(((f["ageMin"] as? Number)?.toInt() ?: 18).coerceIn(18, 99), ((f["ageMax"] as? Number)?.toInt() ?: 99).coerceIn(18, 99), (f["mode"] as? String) ?: "all", ArrayList(ids(f["countries"]))) }
-        for ((k, l) in listOf("friends" to s.friends, "blocked" to s.blocked, "pinned" to s.pinned, "muted" to s.muted)) { l.clear(); l.addAll(ids(c[k])) }
+        for ((k, l) in listOf("friends" to s.friends, "blocked" to s.blocked, "pinned" to s.pinned, "muted" to s.muted)) { l.clear(); l.addAll(ids(c[k]).filter { it.startsWith("u_") }) }
         s.persist()
         val set = (c["set"] as? Map<String, Any?>) ?: emptyMap(); fun on(k: String) = set[k] == true
         showOnline = !on("hideonline"); receipts = !on("noreceipts"); alerts = !on("noalerts"); vibrate = !on("novibrate"); km = on("km"); cities = !on("nocities"); clock24 = on("clock24"); pushText = on("pushtext"); small = on("small")
@@ -827,7 +781,7 @@ class AppModel(val act: MainActivity) : WorldUi {
 
     fun toPerson(u: String, d: Map<String, Any?>): Person {
         val p = Person("u_$u", d["gender"] as? String ?: "m", d["name"] as? String ?: "Traveler", num(d["age"]).toInt(), d["city"] as? String ?: "", Geo.canon(d["country"] as? String ?: ""),
-            num(d["lat"]), num(d["lng"]), Demo.SKIN[u[0].code % Demo.SKIN.size], Demo.HAIR[u.getOrElse(1) { 'a' }.code % Demo.HAIR.size], d["bio"] as? String ?: "", real = true, uid = u,
+            num(d["lat"]), num(d["lng"]), Looks.SKIN[u[0].code % Looks.SKIN.size], Looks.HAIR[u.getOrElse(1) { 'a' }.code % Looks.HAIR.size], d["bio"] as? String ?: "", real = true, uid = u,
             photo = d["photo"] as? String ?: "", pics = Photos.picsOf(d["pics"]), vf = d["vf"] == true, about = About.of(d), seen = ChatDoc.tms(d["lastSeen"]).takeIf { it > 0 } ?: Clock.now())   // (no lastSeen: the copy came from a live search, so they are online now)
         return p
     }

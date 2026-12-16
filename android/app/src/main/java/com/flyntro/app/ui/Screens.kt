@@ -165,10 +165,6 @@ fun Dock(m: AppModel) {
     LaunchedEffect(m.flyBusy) { if (m.flyBusy) m.filtPanel = false }
     val sw = rememberSwipeDown(m.filtPanel) { m.filtPanel = false }
     Column(Modifier.navigationBarsPadding().padding(bottom = 14.dp).widthIn(max = 420.dp).fillMaxWidth(0.94f), horizontalAlignment = Alignment.End) {
-        // TEST (demo flight, temporary): a small chip above the bar on the right
-        if (!m.filtPanel) Box(Modifier.padding(bottom = 14.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xCC0B1626)).dashedBorder(12.dp).tap { m.fly(true) }.padding(horizontal = 16.dp, vertical = 8.dp)) {
-            Text("TEST", style = Ui.sans(12.sp, 800, Color(0xFFD8EDFF), 1.4.sp))
-        }
         // the Filters panel grows up out of the capsule (attached behind it)
         Box(Modifier.fillMaxWidth()) {
         androidx.compose.animation.AnimatedVisibility(visible = m.filtPanel, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 30.dp),
@@ -190,7 +186,7 @@ fun Dock(m: AppModel) {
                     }
                 }
         }
-        DockBar(m.unreadCount, m.filtPanel, m.flyBusy, { m.openChatsList() }, { m.fly(false) }, Modifier.align(Alignment.BottomCenter), verify = m.flyLocked) { m.filtPanel = !m.filtPanel }
+        DockBar(m.unreadCount, m.filtPanel, m.flyBusy, { m.openChatsList() }, { m.fly() }, Modifier.align(Alignment.BottomCenter), verify = m.flyLocked) { m.filtPanel = !m.filtPanel }
         }
     }
 }

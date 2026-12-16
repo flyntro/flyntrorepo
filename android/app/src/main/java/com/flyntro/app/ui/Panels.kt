@@ -173,13 +173,13 @@ fun BoxScope.ChatSheet(m: AppModel) {
         val list = remember(p.id) { androidx.compose.foundation.lazy.LazyListState() }   // (a new chat starts fresh, also when one chat replaces another)
         val online = m.headerOnline; m.headerTick   // (read here so the header is drawn again when the profile or "Online" changes)
         // The chat follows the newest message by itself (owner, 2026-12-15): "stick" is true while you are at the end; it only turns off when
-        // you scroll up to read, and on again when you scroll back down. New messages, the typing dots, the keyboard and the reply bar keep you at the end.
+        // you scroll up to read, and on again when you scroll back down. New messages, the keyboard and the reply bar keep you at the end.
         var stick by remember(p.id) { mutableStateOf(true) }
         val autoScroll = remember(p.id) { mutableStateOf(false) }
         fun nearEnd(): Boolean { val li = list.layoutInfo; val l = li.visibleItemsInfo.lastOrNull() ?: return true; return l.index >= li.totalItemsCount - 1 && l.offset + l.size <= li.viewportEndOffset + 120 }
         LaunchedEffect(list) { snapshotFlow { list.isScrollInProgress to nearEnd() }.collect { (moving, end) -> if (moving && !autoScroll.value) stick = end } }
         suspend fun toEnd() { val n = list.layoutInfo.totalItemsCount; if (n > 0) { autoScroll.value = true; try { list.scrollToItem(n - 1, 100_000) } finally { autoScroll.value = false } } }
-        LaunchedEffect(m.scrollToEnd, m.typing, m.replyTo) { if (stick && m.messages.isNotEmpty()) toEnd() }
+        LaunchedEffect(m.scrollToEnd, m.replyTo) { if (stick && m.messages.isNotEmpty()) toEnd() }
         LaunchedEffect(m.forceEnd) { if (m.forceEnd > 0) { stick = true; toEnd() } }
         FollowEnd(list, { stick }) { toEnd() }
         val imeB = WindowInsets.ime.getBottom(LocalDensity.current)
@@ -192,7 +192,7 @@ fun BoxScope.ChatSheet(m: AppModel) {
             if (found < 0) return@LaunchedEffect
             stick = false; list.animateScrollToItem(found, -200); m.flashId = id; kotlinx.coroutines.delay(1400); if (m.flashId == id) m.flashId = null
         }
-        Column(Modifier.fillMaxSize().background(Color(0xFF081321)).eatTouches().windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).imePadding().navigationBarsPadding().padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.fillMaxSize().background(Color(0xFF081321)).eatTouches().windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).imePadding().navigationBarsPadding().padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {   // no handle: the chat closes only with X
                 RoundX("back", size = 40.dp, bg = Color(0xFF142134)) { m.backToChats() }   // back to the Chats page (not straight to the globe)
                 Box(Modifier.tap { m.gallery = p }) { Avatar(p, 44.dp, false) }   // (no green dot on the photo: the status is under the name)
@@ -235,7 +235,6 @@ fun BoxScope.ChatSheet(m: AppModel) {
                         }
                     }
                 }
-                if (m.typing.isNotEmpty()) item(key = "__typing") { TypingRow(p) }   // their small photo + three jumping dots (idea 2, owner 2026-12-09)
                 if (m.frSt == "got" || m.frSt == "sent") item(key = "__fr" + m.frSt) { FriendCard(m, p) }
                 if (m.chatLeft.isNotEmpty()) item(key = "__left") {   // the other person deleted (left) the chat
                     Box(Modifier.fillMaxWidth().padding(top = 6.dp), contentAlignment = Alignment.Center) {
@@ -254,29 +253,11 @@ fun BoxScope.ChatSheet(m: AppModel) {
                 Box(Modifier.padding(6.dp).size(32.dp).clip(CircleShape).background(Color(0x10FFFFFF)).tap { m.replyTo = null }, contentAlignment = Alignment.Center) { Ic("x", 16.dp, Color(0xFFC9D8E6)) }
             }
             if (m.chatLeft.isEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.height(IntrinsicSize.Min)) {
-                if (p.real) Box(Modifier.size(46.dp).align(Alignment.CenterVertically).clip(CircleShape).background(Color(0x12FFFFFF)).border(1.dp, Ui.line, CircleShape).tap { m.snapButton() }, contentAlignment = Alignment.Center) {   // round, like the web (owner, 2026-12-15)
+                Box(Modifier.size(46.dp).align(Alignment.CenterVertically).clip(CircleShape).background(Color(0x12FFFFFF)).border(1.dp, Ui.line, CircleShape).tap { m.snapButton() }, contentAlignment = Alignment.Center) {   // round, like the web (owner, 2026-12-15)
                     Ic("camera", 20.dp, if (m.snapOk) Color(0xFFDCEFFF) else Color(0xFF7F93A8))
                 }
                 Field(m.msgInput, { m.msgInput = it }, "Write a message…", Modifier.weight(1f), maxLen = 300, onDone = { m.send() }, radius = 23.dp)
                 Box(Modifier.size(46.dp).align(Alignment.CenterVertically).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0xFF5FF0FF), Color(0xFF3A6DFF)))).tap { m.send() }, contentAlignment = Alignment.Center) { Ic("send", 18.dp, Color(0xFF04121F)) }
-            }
-            Text(if (p.demo) "This is a demo profile, not a real person." else "Be kind. Never send money, passwords or codes to anyone you meet here.", style = Ui.sans(10.sp, 400, Color(0xFF7890A5)), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-        }
-    }
-}
-
-@Composable
-fun TypingRow(p: Person) {
-    val tr = androidx.compose.animation.core.rememberInfiniteTransition(label = "typing")
-    val t by tr.animateFloat(0f, 1f, androidx.compose.animation.core.infiniteRepeatable(tween(1200, easing = androidx.compose.animation.core.LinearEasing)), label = "t")
-    Row(verticalAlignment = Alignment.Bottom) {
-        Avatar(p, 26.dp, false); Spacer(Modifier.width(7.dp))
-        val shape = RoundedCornerShape(18.dp)
-        Row(Modifier.clip(shape).background(Color(0x10FFFFFF)).border(1.dp, Color(0x22FFFFFF), shape).padding(horizontal = 15.dp, vertical = 13.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            for (i in 0..2) {
-                val ph = ((t - i * 0.125f) % 1f + 1f) % 1f   // each dot jumps a little later (0.15 s)
-                val k = if (ph < 0.6f) kotlin.math.sin(ph / 0.6f * Math.PI).toFloat() else 0f
-                Box(Modifier.graphicsLayer { translationY = -5.dp.toPx() * k; alpha = 0.4f + 0.6f * k }.size(7.dp).clip(CircleShape).background(Color(0xFFCFE3F5)))
             }
         }
     }
@@ -444,7 +425,7 @@ fun ChatRowView(r: ChatRow, time: String, last: Boolean, onHold: () -> Unit, onT
                 AsyncImage(url, r.p.country, Modifier.align(Alignment.BottomStart).offset(x = (-3).dp, y = 1.dp).size(23.dp, 17.dp).clip(RoundedCornerShape(4.dp)).background(if (ok) Color(0xFF06101D) else Color.Transparent).padding(1.5.dp).clip(RoundedCornerShape(3.dp)),
                     contentScale = ContentScale.Crop, onSuccess = { ok = true })
             }
-            if (r.online && !r.p.demo) Box(Modifier.align(Alignment.BottomEnd).offset(y = (-1).dp).size(13.dp).clip(CircleShape).background(Color(0xFF06101D)).padding(2.5.dp).clip(CircleShape).background(Color(0xFF2FD37A)))
+            if (r.online) Box(Modifier.align(Alignment.BottomEnd).offset(y = (-1).dp).size(13.dp).clip(CircleShape).background(Color(0xFF06101D)).padding(2.5.dp).clip(CircleShape).background(Color(0xFF2FD37A)))
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {

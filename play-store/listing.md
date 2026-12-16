@@ -57,7 +57,7 @@ Tablet screenshots (7"/10") are optional; add them if you want the app promoted 
 * **Permissions explained:** location (precise and approximate) – GPS first, the network location when there is no GPS fix; only used to find your city, foreground only, the exact position never leaves the phone (rounded to about 2 km) and is never stored; internet and network state – to talk to the servers. (The Play build has no "install packages" permission and no self-updater.)
 
 ### App access (for the reviewers)
-Create one test account in the app (e.g. `play.review@…`, any password), age 30, and put the email + password in Play Console → App content → App access. Explain: "Log in, allow location. Tap TEST (bottom right) to fly to a demo person and open a chat without needing a second user."
+There is no TEST button or demo profile any more (2026-12-16). Create **two** test accounts in the app (e.g. `play.review1@…` and `play.review2@…`), and put both in Play Console > App content > App access. Explain: "Log in with account 1 on one device and account 2 on another (or the website flyntro.com on a phone), allow location on both, tap FLY on both at the same time: they are connected and a chat opens."
 
 ## Data safety form
 Data is encrypted in transit: **Yes**. Users can request data deletion: **Yes** (in app + URL above). Data is **not sold**. Data is **not shared** with third parties (Google Firebase and Cloudflare act as service providers/processors for us).

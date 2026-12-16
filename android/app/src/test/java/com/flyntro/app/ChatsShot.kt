@@ -8,7 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import com.flyntro.app.data.Demo
+import com.flyntro.app.data.Looks
 import com.flyntro.app.data.Person
 import com.flyntro.app.ui.ChatRowView
 import org.junit.Test
@@ -25,7 +25,7 @@ import java.io.File
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w420dp-h520dp-xhdpi")
 class ChatsShot {
-    private fun p(n: String, city: String, country: String, g: String = "m", s: Int = 1) = Person("u_$n", g, n, 30, city, country, 0.0, 0.0, Demo.SKIN[s], Demo.HAIR[0], "", real = true, uid = n)
+    private fun p(n: String, city: String, country: String, g: String = "m", s: Int = 1) = Person("u_$n", g, n, 30, city, country, 0.0, 0.0, Looks.SKIN[s], Looks.HAIR[0], "", real = true, uid = n)
     @Test fun shot() {
         val a = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
         com.flyntro.app.ui.Fonts.init(a.assets)
