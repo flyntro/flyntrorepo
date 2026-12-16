@@ -762,7 +762,7 @@ window.__geo2 = function (res, rej, maxAge) {
     if (!localStorage.getItem('flyntro_session') || !navigator.geolocation) return;
     window.__geoEarly = new Promise(function (res, rej) {
       window.__geo2(res, function (e) {
-        var g = document.getElementById('locGate'); if (g && e && e.code === 1) { g.hidden = false; var m = document.getElementById('locMsg'); if (m) m.textContent = e && e.code === 1 ? 'Location is blocked for Flyntro. Allow Location for this site in Chrome (Site settings), then tap the button.' : 'We could not find your location. Turn on your phone\'s location (GPS) and try again.'; }
+        var g = document.getElementById('locGate'); if (g && e && e.code === 1) { g.hidden = false; var m = document.getElementById('locMsg'); if (m) m.textContent = e && e.code === 1 ? 'Location is blocked for Flyntro. Allow Location for this site in Chrome > ⋮ > Settings > Site settings, then tap the button.' : 'We could not find your location. Turn on your phone\'s location (GPS) and try again.'; }
         rej(e);
       }, 60000);
     });
@@ -3060,8 +3060,8 @@ function notifState() {
 function notifGate() {
   if (!me || !SESSION || !FIREBASE_CONFIG) return false;
   const st = notifState(); if (st === 'on' || st === 'none' || LS.get('flyntro_nfsnooze', 0) > Date.now()) return false;
-  $('nfText').textContent = st === 'ios' ? 'On iPhone, notifications work once Flyntro is on your Home Screen: tap Share, then “Add to Home Screen”, and open Flyntro from there.'
-    : st === 'blocked' ? 'Notifications are blocked for Flyntro. Tap the lock or ⋮ next to the address, open Site settings and allow Notifications.'
+  $('nfText').textContent = st === 'ios' ? 'On iPhone, notifications work once Flyntro is on your Home Screen: tap Share > Add to Home Screen, then open Flyntro from there.'
+    : st === 'blocked' ? 'Notifications are blocked for Flyntro. Tap the lock or ⋮ next to the address > Site settings > Notifications > Allow.'
     : 'So you know when someone writes to you, even when Flyntro is closed.';
   $('nfOk').textContent = st === 'ios' || st === 'blocked' ? 'GOT IT' : 'ALLOW NOTIFICATIONS';
   $('nfSheet').dataset.st = st; $('nfSheet').classList.add('open'); return true;
@@ -4320,7 +4320,7 @@ async function openAdmUser(uid) {
 async function admAct(a, open) {
   const { uid, d, p, m } = adm.u, f = fb, nm = p.name || 'this person'; let r, msg = '';
   if (a === 'copy') { try { await navigator.clipboard.writeText(uid); toast('check', 'User ID copied', 1800); } catch (e) { prompt('User ID', uid); } return; }
-  if (a === 'fbcon') { try { await navigator.clipboard.writeText(uid); } catch (e) {} window.open('https://console.firebase.google.com/project/flyntro/authentication/users', '_blank', 'noopener'); toast('key', 'User ID copied. Search it there, then open ⋮ and choose Disable account.', 4200); return; }
+  if (a === 'fbcon') { try { await navigator.clipboard.writeText(uid); } catch (e) {} window.open('https://console.firebase.google.com/project/flyntro/authentication/users', '_blank', 'noopener'); toast('key', 'User ID copied. Search it there, then ⋮ > Disable account.', 4200); return; }
   if (a === 'warn') {
     if (!(r = await admAsk({ title: 'Warn ' + nm, text: 'Pick a reason or write your own. They see it the next time they open Flyntro and must tap "I understand".', choices: WARN_PRESETS.map(([l, t], i) => [i, l, t]), input: 'The warning they will read', need: true, ok: 'SEND' }))) return;
     const n = ((m.warn && m.warn.n) || 0) + 1;
@@ -4777,8 +4777,8 @@ function showGate(err) {
   $('locMsg').textContent = err && err.code === 'wait' ? 'Finding your location… If your browser asks for your location, tap Allow. Make sure your phone\'s Location is on.'
     : denied
     ? (matchMedia('(display-mode: standalone)').matches
-      ? 'Location is blocked. The installed app uses Chrome\'s permissions: open Chrome, tap ⋮, then Settings, Site settings, Location, and allow ' + location.hostname + '. Also make sure Location is allowed for Chrome in your phone settings (Apps, Chrome, Permissions). Then come back here.'
-      : 'Location is blocked for Flyntro. Tap the lock icon next to the address, open Permissions, set Location to Allow, then come back here.')
+      ? 'Location is blocked. The installed app uses Chrome\'s permissions: open Chrome > ⋮ > Settings > Site settings > Location and allow ' + location.hostname + '. Also make sure Location is allowed for Chrome in your phone\'s Settings > Apps > Chrome > Permissions. Then come back here.'
+      : 'Location is blocked for Flyntro. Tap the lock icon next to the address > Permissions > Location > Allow, then come back here.')
     : 'We could not find your location. Turn on your phone\'s location (GPS) and check your internet connection, then try again.';
   $('locBtn').innerHTML = icon('pin') + (denied ? 'TRY AGAIN' : 'ALLOW LOCATION');
   $('locGate').hidden = false; gateOpen = true;

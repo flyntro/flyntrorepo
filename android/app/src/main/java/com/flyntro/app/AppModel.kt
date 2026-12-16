@@ -1463,7 +1463,7 @@ class AppModel(val act: MainActivity) : WorldUi {
                 } catch (e: CancellationException) { throw e } catch (e: Exception) {
                     val code = (e as? Places.LocError)?.code ?: 2
                     gateDenied = code == 1
-                    gateMsg = if (code == 1) "Location is blocked for Flyntro. Tap the button below, open Permissions, set Location to \"Allow\", then come back here."
+                    gateMsg = if (code == 1) "Location is blocked for Flyntro. Tap the button below, then Permissions > Location > Allow, and come back here."
                         else if (code == 3) "Flyntro cannot use a fake location. Turn off any fake GPS or mock location app (and \"Select mock location app\" in Developer options), then try again."
                         else if (code == 4) "Your phone's location is turned off. Tap the button below and turn on Location (Use location), then come back here."
                         else if (code == -1) "We found your position but could not find the name of your city. Check your internet connection, then try again."
