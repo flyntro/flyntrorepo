@@ -15,7 +15,9 @@ Read this first in every new session. Keep it up to date: when you finish a piec
 5. Never put secrets (API keys, passwords) in the repo. A Firebase **web** config is public by design, but protect data with Firestore security rules.
 6. Don't open pull requests unless asked.
 
-7. **Not a dating app.** Never use dating words in the UI, legal pages, store listing or code comments shown to users: no "match", "matched", "date", "dating", "single", "crush", "love"; no heart icons. (Only exception, owner's request 2026-12-08: the small "Made with ♥ in Kosovo" line at the bottom of Settings.) Use "meet", "find", "people", "friends", "travel", "explore". Position the app as meeting people around the world (friendship, language and culture exchange).
+7. **No arrows in texts people read** (owner, 2026-12-16: "→" looks AI-made): not in the UI, store notes, legal pages or emails. Write paths in plain words: "in Settings, under Display", "open Chrome, tap ⋮, then Settings". Code comments may keep them.
+
+8. **Not a dating app.** Never use dating words in the UI, legal pages, store listing or code comments shown to users: no "match", "matched", "date", "dating", "single", "crush", "love"; no heart icons. (Only exception, owner's request 2026-12-08: the small "Made with ♥ in Kosovo" line at the bottom of Settings.) Use "meet", "find", "people", "friends", "travel", "explore". Position the app as meeting people around the world (friendship, language and culture exchange).
 
 ## Standing permission (owner, 2026-12-03)
 The owner said: always push finished work to `main` automatically ("Automatikisht i qon te main qka je tu bo"). No need to ask "po, publikoje" again: after building and checking, run `./bump-version.sh`, commit, and push to both branches. For Android, a push to `main` that changes `android/**` sends the new version to Google Play by itself (see "Releasing to Google Play").

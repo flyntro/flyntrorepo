@@ -24,7 +24,7 @@
 </script>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261216103755';
+window.APP_VERSION='20261216115654';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -4320,7 +4320,7 @@ async function openAdmUser(uid) {
 async function admAct(a, open) {
   const { uid, d, p, m } = adm.u, f = fb, nm = p.name || 'this person'; let r, msg = '';
   if (a === 'copy') { try { await navigator.clipboard.writeText(uid); toast('check', 'User ID copied', 1800); } catch (e) { prompt('User ID', uid); } return; }
-  if (a === 'fbcon') { try { await navigator.clipboard.writeText(uid); } catch (e) {} window.open('https://console.firebase.google.com/project/flyntro/authentication/users', '_blank', 'noopener'); toast('key', 'User ID copied. Search it there, then ⋮ → Disable account.', 4200); return; }
+  if (a === 'fbcon') { try { await navigator.clipboard.writeText(uid); } catch (e) {} window.open('https://console.firebase.google.com/project/flyntro/authentication/users', '_blank', 'noopener'); toast('key', 'User ID copied. Search it there, then open ⋮ and choose Disable account.', 4200); return; }
   if (a === 'warn') {
     if (!(r = await admAsk({ title: 'Warn ' + nm, text: 'Pick a reason or write your own. They see it the next time they open Flyntro and must tap "I understand".', choices: WARN_PRESETS.map(([l, t], i) => [i, l, t]), input: 'The warning they will read', need: true, ok: 'SEND' }))) return;
     const n = ((m.warn && m.warn.n) || 0) + 1;
@@ -4777,7 +4777,7 @@ function showGate(err) {
   $('locMsg').textContent = err && err.code === 'wait' ? 'Finding your location… If your browser asks for your location, tap Allow. Make sure your phone\'s Location is on.'
     : denied
     ? (matchMedia('(display-mode: standalone)').matches
-      ? 'Location is blocked. The installed app uses Chrome\'s permissions: open Chrome → ⋮ → Settings → Site settings → Location, allow ' + location.hostname + ', and make sure Location is allowed for Chrome in your phone Settings → Apps → Chrome → Permissions. Then come back here.'
+      ? 'Location is blocked. The installed app uses Chrome\'s permissions: open Chrome, tap ⋮, then Settings, Site settings, Location, and allow ' + location.hostname + '. Also make sure Location is allowed for Chrome in your phone settings (Apps, Chrome, Permissions). Then come back here.'
       : 'Location is blocked for Flyntro. Tap the lock icon next to the address, open Permissions, set Location to Allow, then come back here.')
     : 'We could not find your location. Turn on your phone\'s location (GPS) and check your internet connection, then try again.';
   $('locBtn').innerHTML = icon('pin') + (denied ? 'TRY AGAIN' : 'ALLOW LOCATION');

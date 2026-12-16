@@ -175,7 +175,7 @@ class MainActivity : ComponentActivity() {
             if (c is CustomCredential && c.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) GoogleIdTokenCredential.createFrom(c.data).idToken
             else throw GoogleSignInError("Google sign-in did not work. Try again, or use your email and password.")
         } catch (e: GetCredentialCancellationException) { null }
-        catch (e: NoCredentialException) { throw GoogleSignInError("No Google account was found on this phone. Add one in Settings → Accounts, or use your email and password.") }
+        catch (e: NoCredentialException) { throw GoogleSignInError("No Google account was found on this phone. Add one in your phone settings under Accounts, or use your email and password.") }
         catch (e: GetCredentialProviderConfigurationException) { throw GoogleSignInError("Google sign-in needs Google Play services. Update them in Google Play, or use your email and password.") }
         catch (e: GetCredentialException) {
             android.util.Log.w("flyntro", "google sign-in", e)

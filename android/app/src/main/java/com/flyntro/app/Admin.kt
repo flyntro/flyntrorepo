@@ -313,7 +313,7 @@ class Admin(val m: AppModel) {
         val uid = u.uid; val nm = u.p.name; val mod = db.collection("mod").document(uid); val msg: String
         when (a) {
             "copy" -> { copy(uid); m.toast("check", "User ID copied", 1800); return false }
-            "fbcon" -> { copy(uid); m.act.openUrl("https://console.firebase.google.com/project/flyntro/authentication/users"); m.toast("key", "User ID copied. Search it there, then ⋮ → Disable account.", 4200); return false }
+            "fbcon" -> { copy(uid); m.act.openUrl("https://console.firebase.google.com/project/flyntro/authentication/users"); m.toast("key", "User ID copied. Search it there, then open ⋮ and choose Disable account.", 4200); return false }
             "warn" -> {
                 val r = ask("Warn $nm", "Pick a reason or write your own. They see it the next time they open Flyntro and must tap \"I understand\".",
                     WARN_PRESETS.mapIndexed { i, (l, t) -> Triple(i.toString(), l, t) }, "The warning they will read", "SEND", need = true) ?: return false
