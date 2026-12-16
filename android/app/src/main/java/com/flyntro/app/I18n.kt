@@ -71,6 +71,19 @@ object I18n {
         val d = Locale.forLanguageTag(code).getDisplayLanguage(locale)
         return if (d.isBlank() || d.equals(code, true)) en else d.replaceFirstChar { it.titlecase(locale) }
     }
+    /** "Dec 3" in the app language (de "3. Dez.", fr "3 déc.", tr "3 Ara"), like the web's Intl month: short, day: numeric; year adds ", 2026" / " 2026" */
+    fun day(t: java.time.temporal.TemporalAccessor, year: Boolean = false): String {
+        val p = when (lang) { "en" -> "MMM d"; "de" -> "d. MMM"; else -> "d MMM" } + if (!year) "" else if (lang == "en") ", yyyy" else " yyyy"
+        return java.time.format.DateTimeFormatter.ofPattern(p, locale).format(t)
+    }
+    /** a big title or button never breaks inside a word with a hyphen (de "BESTÄTIGE DEINE E-" / "MAIL"): a word joiner after the hyphen (web: the .intro h1 titles) */
+    fun keepHy(s: String): String = s.replace(Regex("(\\S)-(?=\\S)"), "$1-\u2060")
+    /** a whole number with the app language's grouping: 1,234 / 1.234 / 1 234 */
+    fun num(n: Long): String = String.format(locale, "%,d", n)
+    /** capital letters for a name or a place, which are not in the app language: Turkish and Azerbaijani ones get their dotted İ,
+     *  everything else the plain rules (so in a Turkish app "Mike" never turns into "MİKE") */
+    fun upName(s: String, country: String = ""): String =
+        s.uppercase(if (country == "Turkey" || s.any { it in "ıİğĞşŞ" }) Locale("tr") else if (country == "Azerbaijan") Locale("az") else Locale.ROOT)
     private var countries: List<String>? = null
     /** all country names (English, as stored), in the order of their names in the app language */
     fun sortedCountries(): List<String> = countries ?: Geo.ISO.keys.sortedWith(compareBy(java.text.Collator.getInstance(locale)) { cName(it) }).also { countries = it }

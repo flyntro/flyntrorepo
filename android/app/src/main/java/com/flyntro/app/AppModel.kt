@@ -688,7 +688,7 @@ class AppModel(val act: MainActivity) : WorldUi {
             d == today -> f(if (clock24) "HH:mm" else "h:mm a")
             d == today.minusDays(1) -> T("Yesterday")
             d.isAfter(today.minusDays(7)) -> f("EEE")
-            else -> f("MMM d")
+            else -> I18n.day(t)
         }
     }
 
@@ -1129,7 +1129,7 @@ class AppModel(val act: MainActivity) : WorldUi {
                 val id = Photos.snapSend(p.uid, snapSecs, dr.bytes, dr.type)
                 if (!sendReal(p, "📷 Photo", mapOf("s" to id, "d" to snapSecs))) { Photos.snapDelete(id); throw Exception(T("Photo not sent. Check your connection.")) }
                 snapDraft = null
-            } catch (e: CancellationException) { throw e } catch (e: Exception) { snapErr = e.message ?: T("Photo not sent.") } finally { snapBusy = false }
+            } catch (e: CancellationException) { throw e } catch (e: Exception) { snapErr = Photos.serverMsg(e.message) ?: if (e is java.io.IOException) T("Photo not sent. Check your connection.") else e.message ?: T("Photo not sent.") } finally { snapBusy = false }
         }
     }
     fun openSnap(it: ChatItem) {
@@ -1224,7 +1224,7 @@ class AppModel(val act: MainActivity) : WorldUi {
             scope.launch {
                 try { val (b, t) = Photos.shrink(act, uri); myPics[slot] = Photos.upload(slot, b, t); savePics() }
                 catch (e: CancellationException) { throw e }
-                catch (e: Exception) { picErr = if (e.message?.contains("Too many", true) == true) e.message!! else T("This photo could not be added. Try another photo.") }
+                catch (e: Exception) { picErr = Photos.serverMsg(e.message) ?: T("This photo could not be added. Try another photo.") }
                 finally { picBusy[slot] = false }
             }
         }
@@ -1304,7 +1304,7 @@ class AppModel(val act: MainActivity) : WorldUi {
                 val o = d.getString("uid") ?: return@withTimeoutOrNull
                 val u = db.collection("users").document(o).get(Source.SERVER).await(); if (!u.exists()) return@withTimeoutOrNull
                 devName = (u.getString("name") ?: "").trim().split(Regex("\\s+")).first().take(20)
-                if (devName.isNotEmpty() && !devBanned) devLabel = T("LOG IN AS {name}", "name" to devName.uppercase())
+                if (devName.isNotEmpty() && !devBanned) devLabel = T("LOG IN AS {name}", "name" to I18n.upName(devName))
                 com.flyntro.app.data.Photos.main(com.flyntro.app.data.Photos.picsOf(u.get("pics")))?.let { (slot, ver) -> devPic = com.flyntro.app.data.Photos.bitmap(o, slot, ver) }
             } catch (e: CancellationException) { throw e } catch (e: Exception) { }
         }

@@ -80,7 +80,7 @@ void main() { o = texture(uTex, vUv) * uA; }""")
 
     /** city name above the jet after touchdown: big spaced capitals and the country under it (the web app's .citylabel) */
     private fun landingTex(city: String, country: String): Tex = landings.getOrPut("$city|$country") {
-        val name = city.uppercase(); val sub = country.uppercase()
+        val name = city; val sub = country   // already in capitals (Labels.landing: the city by its own rules, the country in the app language)
         val w = max(landName.measureText(name), landCountry.measureText(sub)) + 30f
         val h1 = landName.fontSpacing; val h2 = landCountry.fontSpacing; val h = h1 + h2 + 2f
         make(w, h, w / 2, h / 2) { c ->

@@ -32,8 +32,8 @@ user content (names, bios, messages, city names). The store listing stays Englis
 - [x] 6. Translations: master strings.jsonl, all keys, 6 languages
 - [x] 7. Review pass 1 (each language, every line)
 - [x] 8. Review pass 2 (each language, every line)
-- [ ] 9. Look at the screens in German/French/Turkish/Albanian (long words, 420 px) on web + Android picture tests; fix overflow
-- [ ] 10. Tests (web e2e in English still pass; i18n check), docs (CLAUDE.md, PROGRESS.md, whatsnew), publish, delete the scheduled task
+- [x] 9. Look at the screens in German/French/Turkish/Albanian (long words, 420 px) on web + Android picture tests; fix overflow
+- [x] 10. Tests (web e2e in English still pass; i18n check), docs (CLAUDE.md, PROGRESS.md, whatsnew), publish, delete the scheduled task
 
 ## Progress notes
 (newest last)
@@ -41,3 +41,8 @@ user content (names, bios, messages, city names). The store listing stays Englis
   `node i18n/build.mjs --missing` lists 557 keys. Admin panel stays English (`translate="no"`, Android AdminUi not wrapped),
   except what users see (ban gate, warnings, refusal reasons, presets via `TK`). Next: write `i18n/strings.jsonl`
   in batches (`i18n/parts/NN.jsonl`, joined by the build), review twice, build, check screens, tests, docs, publish.
+- 2026-12-16: translations written (572 texts) and reviewed twice per language (commits up to `151bdde`). Screens checked
+  in all 7 languages at 420 px (web) with a helper outside the repo; fixes: Albanian dates/country names on the web from
+  CLDR data in the dictionaries (`dfmt`, `num`, `@c:`/`@l:`/`@mon`/`@wd`/`@ap`/`@sep`), long header titles shrink next to
+  Save (web `fit()`, Android `CollapsePage`), French "Tous", Turkish capitals only for Turkish names (`upName`), photo
+  Worker errors translated (`SERVER_MSGS`). Tests run in English, docs updated, published.

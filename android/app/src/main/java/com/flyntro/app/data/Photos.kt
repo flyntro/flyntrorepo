@@ -1,6 +1,7 @@
 package com.flyntro.app.data
 
 import com.flyntro.app.T
+import com.flyntro.app.TK
 
 import android.content.Context
 import android.graphics.Bitmap
@@ -66,6 +67,14 @@ object Photos {
         if (body != null) { c.doOutput = true; c.setRequestProperty("Content-Type", type ?: "application/octet-stream"); c.setFixedLengthStreamingMode(body.size); c.outputStream.use { it.write(body) } }
         try { val code = c.responseCode; code to ((if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.use { it.readText() } ?: "") } finally { c.disconnect() }
     }
+    /** the photo server's own messages (English, photos-worker/worker.js): shown with T(message) in the app language */
+    val SERVER_MSGS = setOf(TK("Photo is too big"), TK("Your account is closed"), TK("Only JPEG or WebP photos"), TK("sign in to Flyntro to see photos"),
+        TK("Your selfie is already waiting for review"), TK("Your new photos are in review"), TK("You can only send photos in your chats"),
+        TK("Too many tries today. Try again tomorrow."), TK("Too many photos today. Try again tomorrow."), TK("Too many photo uploads today. Try again tomorrow."),
+        TK("This photo was already opened or has expired"), TK("This photo has expired"), TK("The 15 minutes for this pose are over. Ask for a new pose."),
+        TK("Confirm your email first"), TK("Ask for a pose first"), TK("Add a profile photo first"))
+    /** a server message in the app language; null when it is not one of them */
+    fun serverMsg(m: String?): String? = m?.takeIf { it in SERVER_MSGS }?.let { T(it) }
     /** upload my photo into a slot; returns its version */
     suspend fun upload(slot: Int, bytes: ByteArray, type: String): Long {
         val (code, txt) = call("PUT", "/p/$slot", bytes, type)
@@ -107,7 +116,7 @@ object Photos {
         val (code, txt) = try { call(method, "/v", bytes, type) } catch (e: Exception) { return Verif("err", 0, 0, "", T("No connection. Try again.")) }
         if (code in 200..299) return verifOf(txt)
         val j = try { JSONObject(txt) } catch (e: Exception) { JSONObject() }
-        val er = j.optString("error", T("Something went wrong. Try again."))
+        val er = serverMsg(j.optString("error")) ?: T("Something went wrong. Try again.")
         return if (j.has("status")) verifOf(txt, er) else Verif("err", 0, 0, "", er)
     }
     class VReq(val uid: String, val pose: Int, val at: Long, val status: String = "pending")   // status 're' = a verified person changed their photos

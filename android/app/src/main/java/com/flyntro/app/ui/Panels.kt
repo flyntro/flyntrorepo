@@ -150,7 +150,7 @@ fun LocalStrip(m: AppModel, p: Person) {
         m.myPlace?.let { me ->
             val km = com.flyntro.app.gl.ll2v(me.lat, me.lng, 1.0).let { a -> val b = com.flyntro.app.gl.ll2v(p.lat, p.lng, 1.0); kotlin.math.acos((a.x * b.x + a.y * b.y + a.z * b.z).coerceIn(-1.0, 1.0)) * 6371.0 }
             dot(); Ic("plane", 13.dp, tint); Spacer(Modifier.width(5.dp))
-            Text(String.format(java.util.Locale.US, "%,d", (if (m.km) km else km * 0.621371).roundToLong()) + if (m.km) " km" else " mi", style = st, maxLines = 1)
+            Text(I18n.num((if (m.km) km else km * 0.621371).roundToLong()) + if (m.km) " km" else " mi", style = st, maxLines = 1)
         }
     }
 }
@@ -645,7 +645,7 @@ fun BlockedModal(m: AppModel) {
 }
 
 @Composable
-fun PLabel(t: String) = Text(t.uppercase(), style = Ui.sans(11.sp, 400, Ui.muted, 1.sp))
+fun PLabel(t: String) = Text(t.uppercase(I18n.locale), style = Ui.sans(11.sp, 400, Ui.muted, 1.sp))
 
 @Composable
 fun FiltersModal(m: AppModel) {
@@ -691,7 +691,7 @@ fun FiltersModal(m: AppModel) {
     }
 }
 
-@Composable fun H4(t: String) = Text(t.uppercase(), style = Ui.sans(11.sp, 700, Ui.muted, 1.6.sp), modifier = Modifier.padding(top = 8.dp))
+@Composable fun H4(t: String) = Text(t.uppercase(I18n.locale), style = Ui.sans(11.sp, 700, Ui.muted, 1.6.sp), modifier = Modifier.padding(top = 8.dp))
 
 @Composable
 fun ReportModal(m: AppModel) {
@@ -749,7 +749,7 @@ fun Gallery(m: AppModel) {
                 Spacer(Modifier.weight(1f)); RoundX("x") { m.gallery = null }
             }
             val n = p.name.trim(); val fs = (330f / (n.length.coerceAtLeast(1) * 0.66f)).coerceIn(38f, 76f)
-            Text(n.uppercase(), modifier = Modifier.padding(horizontal = 18.dp),
+            Text(I18n.upName(n, p.country), modifier = Modifier.padding(horizontal = 18.dp),
                 style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = fs.sp, lineHeight = (fs * 0.92f).sp, letterSpacing = (-2).sp, color = Color(0xFFF4F8FC)))
             // under the name: small labels over the values, so "30" reads as the age (owner chose idea 6, 2026-12-12; no online status here)
             Row(Modifier.padding(start = 18.dp, end = 18.dp, top = 14.dp), horizontalArrangement = Arrangement.spacedBy(22.dp)) {

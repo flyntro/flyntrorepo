@@ -140,13 +140,35 @@ const unused = [...master.keys()].filter(k => !used.has(k));
 if (unused.length) console.log(unused.length + ' texts in strings.jsonl are not used any more (kept): ' + unused.slice(0, 5).map(x => JSON.stringify(x)).join(', ') + (unused.length > 5 ? ', …' : ''));
 if (bad) { console.error(bad + ' problems'); process.exit(1); }
 
-const out = (set, dir) => {
+// CLDR data from Node's ICU for the web, for browsers that do not have the language (Chrome has no Albanian: its dates and country
+// names come out in English): "@c:AL" country names, "@l:sq" language names, "@mon" / "@wd" short month and weekday names (Jan… / Sun…),
+// "@ap" am,pm and "@sep" the thousands separator. (Android has all of them in Java.)
+const LOCS = { sq: 'sq-AL', de: 'de-DE', es: 'es-ES', fr: 'fr-FR', it: 'it-IT', tr: 'tr-TR' };
+const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+const isoCodes = html.match(/const COUNTRY_LIST = (['"])([^'"]+)\1/)[2].split(';').map(r => r.slice(0, r.indexOf(' ')));
+const langCodes = html.match(/const LANGS = '([^']+)'/)[1].split(';').map(r => r.slice(0, r.indexOf(' ')));
+if (new Intl.DisplayNames(['sq'], { type: 'region' }).of('AL') !== 'Shqipëri') { console.error('this Node has no full ICU data (the names would be English)'); process.exit(1); }
+function cldr(l) {
+  const L = LOCS[l], d = {}, rn = new Intl.DisplayNames([L], { type: 'region' }), ln = new Intl.DisplayNames([L], { type: 'language' });
+  for (const c of isoCodes) { const v = rn.of(c); if (v && v !== c) d['@c:' + c] = v; }
+  for (const c of langCodes) { const v = ln.of(c); if (v && v !== c) d['@l:' + c] = v; }
+  const mf = new Intl.DateTimeFormat(L, { month: 'short', timeZone: 'UTC' }), wf = new Intl.DateTimeFormat(L, { weekday: 'short', timeZone: 'UTC' });
+  d['@mon'] = Array.from({ length: 12 }, (_, i) => mf.format(new Date(Date.UTC(2026, i, 15)))).join(',');
+  d['@wd'] = Array.from({ length: 7 }, (_, i) => wf.format(new Date(Date.UTC(2026, 10, 1 + i)))).join(',');   // 1 Nov 2026 is a Sunday
+  const ap = h => (new Intl.DateTimeFormat(L, { hour: 'numeric', hour12: true, timeZone: 'UTC' }).formatToParts(new Date(Date.UTC(2026, 0, 1, h))).find(p => p.type === 'dayPeriod') || {}).value || (h < 12 ? 'AM' : 'PM');
+  d['@ap'] = ap(8) + ',' + ap(16);
+  d['@sep'] = (new Intl.NumberFormat(L).formatToParts(1234567).find(p => p.type === 'group') || {}).value || ',';
+  return d;
+}
+
+const out = (set, dir, extra) => {
   fs.mkdirSync(dir, { recursive: true });
   for (const l of LANGS) {
     const d = {}; [...set].sort().forEach(k => { const v = master.get(k)[l]; if (v !== en(k)) d[k] = v; });
+    if (extra) Object.assign(d, extra(l));
     fs.writeFileSync(path.join(dir, l + '.json'), JSON.stringify(d));
   }
 };
-out(web, path.join(ROOT, 'i18n'));
+out(web, path.join(ROOT, 'i18n'), cldr);
 out(and, path.join(ROOT, 'android/app/src/main/assets/i18n'));
 console.log('ok: ' + web.size + ' web texts, ' + and.size + ' Android texts, ' + used.size + ' in all, ' + LANGS.length + ' languages');

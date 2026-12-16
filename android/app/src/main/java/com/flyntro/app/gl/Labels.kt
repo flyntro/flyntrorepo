@@ -134,6 +134,6 @@ class Labels {
         w.viewProj.project(w.jetPos, proj)
         if (proj.z > 1) return null
         val sy = max(190.0 + topDp, (1 - proj.y) / 2 * H - 64)
-        return LandingDraw(t.city, t.country, ((proj.x + 1) / 2 * W).toFloat(), sy.toFloat(), landA.toFloat())
+        return LandingDraw(com.flyntro.app.I18n.upName(t.city, t.country), com.flyntro.app.I18n.cName(t.country).uppercase(com.flyntro.app.I18n.locale), ((proj.x + 1) / 2 * W).toFloat(), sy.toFloat(), landA.toFloat())
     }
 }

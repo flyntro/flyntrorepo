@@ -150,7 +150,7 @@ class World(val ui: WorldUi) {
         ui.flightStarted(t)
     }
 
-    private fun mi(d: Double) = String.format(java.util.Locale.US, "%,d", (if (km) d else d * 0.621371).roundToLong()) + if (km) " km" else " mi"
+    private fun mi(d: Double) = com.flyntro.app.I18n.num((if (km) d else d * 0.621371).roundToLong()) + if (km) " km" else " mi"
 
     private fun updateFlight(dt: Double) {
         val prevAlt = alt

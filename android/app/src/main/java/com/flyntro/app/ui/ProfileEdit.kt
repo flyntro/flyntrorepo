@@ -201,7 +201,7 @@ fun BoxScope.ProfilePanel(m: AppModel) {
     if (leave) LeaveSheet({ leave = false }) { leave = false; m.profileOpen = false }
 }
 
-@Composable internal fun PfLabel(t: String) = Text(t.uppercase(), style = Ui.sans(11.5.sp, 600, GREY, 2.sp), modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 20.dp, bottom = 8.dp))
+@Composable internal fun PfLabel(t: String) = Text(t.uppercase(I18n.locale), style = Ui.sans(11.5.sp, 600, GREY, 2.sp), modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 20.dp, bottom = 8.dp))
 
 @Composable internal fun PfCard(inner: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val sh = RoundedCornerShape(18.dp)

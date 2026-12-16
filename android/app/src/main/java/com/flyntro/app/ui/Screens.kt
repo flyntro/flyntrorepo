@@ -226,15 +226,23 @@ fun FlyPill(busy: Boolean, modifier: Modifier = Modifier, verify: Boolean = fals
     val ink = Color(0xFF04121F)
     Box(modifier.height(50.dp).then(if (busy) Modifier.breathe() else Modifier.shadow(8.dp, shape, ambientColor = Color(0xFF259BFF), spotColor = Color(0xFF259BFF)))) {
         Box(Modifier.fillMaxSize().clip(shape).background(Brush.horizontalGradient(if (verify && !busy) listOf(Color(0xFF3AB4FF), Color(0xFF1D6BF0)) else listOf(Color(0xFF5FF0FF), Color(0xFF3A6DFF)))).then(if (busy) Modifier.breatheLight() else Modifier).tap(onClick = onClick), contentAlignment = Alignment.Center) {
-            if (busy) Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(T("SEARCHING"), style = androidx.compose.ui.text.TextStyle(fontFamily = Fonts.manrope, fontWeight = androidx.compose.ui.text.font.FontWeight(800), fontSize = 14.sp, color = ink, letterSpacing = 2.5.sp), modifier = Modifier.padding(start = 3.dp))
-                Text(T("tap to stop"), style = Ui.sans(10.5.sp, 600, ink.copy(alpha = .75f), .4.sp), modifier = Modifier.padding(top = 1.dp))
-            } else if (verify) Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(T("VERIFY TO FLY"), style = androidx.compose.ui.text.TextStyle(fontFamily = Fonts.manrope, fontWeight = androidx.compose.ui.text.font.FontWeight(800), fontSize = 14.sp, color = Color.White, letterSpacing = 1.5.sp))
-                Text(T("one quick selfie"), style = Ui.sans(10.5.sp, 600, Color.White.copy(alpha = .85f), .4.sp), modifier = Modifier.padding(top = 1.dp))
+            if (busy) Column(Modifier.padding(horizontal = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                PillText(T("SEARCHING"), style = androidx.compose.ui.text.TextStyle(fontFamily = Fonts.manrope, fontWeight = androidx.compose.ui.text.font.FontWeight(800), fontSize = 14.sp, color = ink, letterSpacing = 2.5.sp), modifier = Modifier.padding(start = 3.dp))
+                PillText(T("tap to stop"), style = Ui.sans(10.5.sp, 600, ink.copy(alpha = .75f), .4.sp), modifier = Modifier.padding(top = 1.dp))
+            } else if (verify) Column(Modifier.padding(horizontal = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                PillText(T("VERIFY TO FLY"), style = androidx.compose.ui.text.TextStyle(fontFamily = Fonts.manrope, fontWeight = androidx.compose.ui.text.font.FontWeight(800), fontSize = 14.sp, color = Color.White, letterSpacing = 1.5.sp))
+                PillText(T("one quick selfie"), style = Ui.sans(10.5.sp, 600, Color.White.copy(alpha = .85f), .4.sp), modifier = Modifier.padding(top = 1.dp))
             } else Text(T("FLY"), style = androidx.compose.ui.text.TextStyle(fontFamily = Fonts.manrope, fontWeight = androidx.compose.ui.text.font.FontWeight(800), fontSize = 16.sp, color = ink, letterSpacing = 3.sp), modifier = Modifier.padding(start = 3.dp))
         }
     }
+}
+
+/** one line in the FLY pill: a longer word (another language, a narrow phone) gets a little smaller instead of wrapping (web fitFly) */
+@Composable
+private fun PillText(text: String, style: androidx.compose.ui.text.TextStyle, modifier: Modifier = Modifier) {
+    var k by remember(text) { mutableFloatStateOf(1f) }
+    Text(text, style = style.copy(fontSize = style.fontSize * k, letterSpacing = style.letterSpacing * k), maxLines = 1, softWrap = false, modifier = modifier,
+        onTextLayout = { if (it.hasVisualOverflow && k > 0.7f) k -= 0.05f })
 }
 
 /** 0 → 1 → 0 every 2 s while searching (only composed while searching) */
@@ -461,10 +469,10 @@ fun MailGate(m: AppModel) {
     Box(Modifier.fillMaxSize().background(Ui.bg).background(Brush.radialGradient(listOf(Color(0xFF0B2036), Color(0xFF030810)), radius = 1600f, center = Offset(540f, 600f))).eatTouches().padding(20.dp), contentAlignment = Alignment.Center) {
         Column(Modifier.widthIn(max = 400.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.size(60.dp).clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(listOf(Ui.acc, Ui.acc2))), contentAlignment = Alignment.Center) { Ic("check", 32.dp, Color(0xFF03111C)) }
-            Text(T("VERIFY YOUR EMAIL"), style = Ui.grotesk(30.sp, 700, ls = 2.sp), textAlign = TextAlign.Center)
+            Text(com.flyntro.app.I18n.keepHy(T("VERIFY YOUR EMAIL")), style = Ui.grotesk(30.sp, 700, ls = 2.sp), textAlign = TextAlign.Center)
             Text(T("We sent a link to {email}. Open it to confirm that the email is yours, then come back here. This keeps Flyntro free of fake accounts.", "email" to m.sessionEmail), style = Ui.sans(14.sp, 400, Ui.soft).copy(lineHeight = 21.sp), textAlign = TextAlign.Center)
             if (m.mailMsg.isNotEmpty()) Text(m.mailMsg, style = Ui.sans(14.sp, 400, if (m.mailMsgOk) Color(0xFF9FE6B0) else Color(0xFFFFB3B3)).copy(lineHeight = 21.sp), textAlign = TextAlign.Center)
-            FlyButton(T("I VERIFIED MY EMAIL"), "check", Modifier.fillMaxWidth()) { m.mailCheck(true) }
+            FlyButton(com.flyntro.app.I18n.keepHy(T("I VERIFIED MY EMAIL")), "check", Modifier.fillMaxWidth()) { m.mailCheck(true) }
             Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                 LinkText(T("Send the email again")) { m.mailResend() }; Text("  ·  ", style = Ui.sans(11.sp, 400, Ui.muted))
                 LinkText(T("Log out")) { m.logout() }
@@ -513,7 +521,7 @@ fun DevAv(m: AppModel, bg: Color, edge: Color, fg: Color) {
     Box(Modifier.size(34.dp).clip(CircleShape).background(bg).border(2.dp, edge, CircleShape), contentAlignment = Alignment.Center) {
         val b = m.devPic
         if (b != null) androidx.compose.foundation.Image(b.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
-        else Text(m.devName.take(1).uppercase(), style = Ui.sans(15.sp, 800, fg))
+        else Text(com.flyntro.app.I18n.upName(m.devName).take(1), style = Ui.sans(15.sp, 800, fg))
     }
 }
 

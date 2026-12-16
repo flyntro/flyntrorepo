@@ -113,7 +113,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .dbtn .dot{position:absolute;top:5px;right:13px;min-width:18px;height:18px;border-radius:9px;background:linear-gradient(90deg,#28d3ff,#3a6df0);color:#04121f;font-size:10.5px;font-weight:800;display:none;place-items:center;padding:0 4px;border:2px solid #0b1626}
 .flyw{position:relative;flex:1;height:50px}
 #flyBtn{position:relative;width:100%;height:50px;padding:0 0 0 3px;border-radius:25px;display:grid;place-items:center;font:800 16px Manrope,sans-serif;letter-spacing:3px;background:linear-gradient(90deg,#5ff0ff,#3a6dff);color:#04121f;box-shadow:0 2px 14px #259bff40;animation:none}
-#flyBtn{grid-auto-flow:row;align-content:center;gap:1px}#flyBtn small{display:block;font:600 10.5px "DM Sans",sans-serif;letter-spacing:.4px;opacity:.75}
+#flyBtn{grid-auto-flow:row;align-content:center;gap:1px;white-space:nowrap;overflow:hidden}#flyBtn small{display:block;font:600 10.5px "DM Sans",sans-serif;letter-spacing:.4px;opacity:.75}
 #flyBtn.verify{font-size:14px;letter-spacing:1.5px;background:linear-gradient(90deg,#3ab4ff,#1d6bf0);color:#fff}#flyBtn.verify span{display:flex;align-items:center;gap:7px}#flyBtn.verify svg{width:18px;height:18px}#flyBtn.verify small{opacity:.85}
 #flyBtn.busy{font-size:14px;letter-spacing:2.5px;animation:br 2s ease-in-out infinite}
 @keyframes br{0%,100%{filter:brightness(.9);box-shadow:0 0 0 #28d3ff00}50%{filter:brightness(1.15);box-shadow:0 0 22px #28d3ffaa}}
@@ -811,8 +811,29 @@ function i18nDom(root) {
   root.querySelectorAll('[placeholder],[title],[aria-label],[alt]').forEach(el => { if (el.closest('[translate=no]')) return; for (const at of ['placeholder', 'title', 'aria-label', 'alt']) { const v = el.getAttribute(at); if (v && I18[norm(v)]) el.setAttribute(at, I18[norm(v)]); } });
 }
 i18nDom(document.body); document.title = T(document.title); document.documentElement.classList.remove('i18nwait');
-const cName = c => { if (LANG === 'en' || !c) return c || ''; try { const k = ISO[c]; return (k && new Intl.DisplayNames([LOC], { type: 'region' }).of(k.toUpperCase())) || c; } catch (e) { return c; } };   // a country name in the app language (stored names stay English)
-const lName = code => { if (LANG === 'en') return null; try { return new Intl.DisplayNames([LOC], { type: 'language' }).of(code); } catch (e) { return null; } };
+// big titles never break inside a word with a hyphen (de "BESTÄTIGE DEINE E-" / "MAIL"): a word joiner after the hyphen (Android I18n.keepHy)
+document.querySelectorAll('.intro h1').forEach(h => { if (!h.children.length) h.textContent = h.textContent.replace(/(\S)-(?=\S)/g, '$1-\u2060'); });
+// Chrome has no Albanian dates and names (it falls back to English), so the dictionaries carry CLDR data made by i18n/build.mjs from Node's ICU:
+// "@c:AL" country, "@l:sq" language, "@mon" / "@wd" short month and weekday names, "@ap" am,pm, "@sep" the thousands separator
+const ICU = LANG === 'en' || (() => { try { return Intl.DateTimeFormat.supportedLocalesOf([LOC]).length > 0; } catch (e) { return false; } })();
+const CLDR = k => (I18 && I18['@' + k]) || '';
+// a date or a time in the app language; o = Intl options (timeZone; weekday short; month short + day (+ year); hour + minute with hour12 / hourCycle)
+function dfmt(d, o) {
+  if (ICU || !CLDR('mon')) return new Intl.DateTimeFormat(LOC, o).format(d);
+  const P = {}; new Intl.DateTimeFormat('en-US', { timeZone: o.timeZone, year: 'numeric', month: 'numeric', day: 'numeric', weekday: 'short', hour: 'numeric', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d).forEach(x => P[x.type] = x.value);
+  const h = +P.hour % 24, ap = CLDR('ap').split(','), mon = CLDR('mon').split(',')[P.month - 1], wd = CLDR('wd').split(',')[['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(P.weekday)];
+  if (!o.weekday && !o.month && !o.hour) return P.day + '.' + P.month + '.' + P.year;
+  const t = !o.hour ? '' : o.hour12 === false || o.hourCycle === 'h23' ? String(h).padStart(2, '0') + ':' + P.minute : (h % 12 || 12) + ':' + P.minute + ' ' + ap[h < 12 ? 0 : 1];
+  const dm = o.month ? P.day + (LANG === 'de' ? '. ' : ' ') + mon + (o.year ? ' ' + P.year : '') : '';
+  return [o.weekday ? wd : '', dm].filter(Boolean).join(' ') + (dm && t ? ', ' : '') + t;
+}
+const num = n => ICU ? n.toLocaleString(LOC) : String(n).replace(/\B(?=(\d{3})+(?!\d))/g, CLDR('sep') || ',');
+const cName = c => { if (LANG === 'en' || !c) return c || ''; const k = ISO[c]; if (!k) return c; const v = CLDR('c:' + k.toUpperCase()); if (v) return v; try { return new Intl.DisplayNames([LOC], { type: 'region' }).of(k.toUpperCase()) || c; } catch (e) { return c; } };   // a country name in the app language (stored names stay English)
+// capital letters for a name or a place, which are not in the app language: Turkish and Azerbaijani ones get their dotted İ, everything else the
+// plain rules (with <html lang="tr"> the CSS capitals would turn "India" into "İNDİA" and "Mike" into "MİKE")
+const upLang = (s, c) => c === 'Turkey' || /[ıİğĞşŞ]/.test(s || '') ? 'tr' : c === 'Azerbaijan' ? 'az' : 'en';
+const upName = (s, c) => String(s || '').toLocaleUpperCase(upLang(s, c));
+const lName = code => { if (LANG === 'en') return null; const v = CLDR('l:' + code); if (v) return v; try { return new Intl.DisplayNames([LOC], { type: 'language' }).of(code); } catch (e) { return null; } };
 /* header idea 4 (owner, 2026-12-15; Android CollapsePage): move back (+ Save) into a sticky bar; the big title stays in the page and scrolls away */
 function collapseHead(pid) {
   const pn = $(pid), hd = pn && pn.querySelector(':scope > h3, :scope > .pfh'); if (!hd) return;
@@ -824,7 +845,16 @@ function collapseHead(pid) {
   // the title always sits in the bar (owner chose 4b, 2026-12-15): no big title under it; the bar turns solid as soon as the page moves
   const name = () => { t.textContent = (big.querySelector('span') || big).textContent; const bd = big.querySelector('.adbadge'); if (bd) t.appendChild(bd.cloneNode(true)); };
   const up = () => bar.classList.toggle('on', pn.scrollTop > 4);
-  name(); new MutationObserver(name).observe(big, { childList: true, subtree: true, characterData: true });
+  // the centred title keeps clear of the buttons on both sides (a long Save, e.g. "Enregistrer", stood on top of "Modifier le profil"), and gets
+  // a little smaller when it still does not fit
+  const fit = () => { const lw = bk ? bk.offsetWidth : 0, rw = sv ? sv.offsetWidth : 0; if (!lw && !rw) return;
+    const px = parseFloat(getComputedStyle(bar).paddingLeft) || 16; t.style.fontSize = '';
+    t.style.left = t.style.right = (px + Math.max(lw, rw) + 12) + 'px';   // in the middle of the page when it fits there
+    if (t.scrollWidth <= t.clientWidth + 1) return;
+    t.style.left = (px + lw + 12) + 'px'; t.style.right = (px + rw + 12) + 'px';   // else in the middle of the room between the buttons
+    for (let f = 19; f >= 14 && t.scrollWidth > t.clientWidth + 1; f--) t.style.fontSize = f + 'px'; };
+  name(); fit(); new MutationObserver(() => { name(); fit(); }).observe(big, { childList: true, subtree: true, characterData: true });
+  if (window.ResizeObserver) { const ro = new ResizeObserver(fit); ro.observe(bar); if (sv) ro.observe(sv); }
   pn.addEventListener('scroll', up, { passive: true });
 }
 ['settingsPanel', 'chats', 'adminPanel', 'admUser', 'profile'].forEach(collapseHead);
@@ -1247,7 +1277,7 @@ function openGallery(p) {
   $('galName').style.fontSize = Math.round(Math.max(38, Math.min(76, 330 / (L * 0.66)))) + 'px';
   // under the name: small labels over the values, so "30" reads as the age (owner chose idea 6, 2026-12-12)
   const st = (l, v, cls) => v ? '<div' + (cls ? ' class="' + cls + '"' : '') + '><i>' + l + '</i><b>' + v + '</b></div>' : '';
-  $('galName').innerHTML = esc(n) + '<span class="gstats">' + st(T('AGE'), esc(String(p.age || ''))) + st(T('LOCATED IN'), esc(cName(p.country))) + '</span>';   // no online status here (owner, 2026-12-12)
+  $('galName').innerHTML = '<span lang="' + upLang(n, p.country) + '">' + esc(n) + '</span><span class="gstats">' + st(T('AGE'), esc(String(p.age || ''))) + st(T('LOCATED IN'), esc(cName(p.country))) + '</span>';   // no online status here (owner, 2026-12-12)
   $('galBio').textContent = p.bio || ''; $('galBio').hidden = !p.bio;
   const fo = isFounder(p); $('galVf').hidden = !p.vf && !fo; $('galVf').classList.toggle('fo', fo); $('galVf').dataset.tk = fo ? 'f' : 'v'; $('galVf').dataset.n = p.name || ''; if (p.vf || fo) $('galVf').innerHTML = (fo ? gTick() + T('Founder') : vTick() + T('Verified'));   // bottom left, next to "1 of 4" (owner, 2026-12-11)
   galPaintActs(); galLines();
@@ -1807,8 +1837,8 @@ function zoneOf(lat, lng) {
 }
 function localTime(zone, noDay) {
   const d = new Date(Date.now() + clockOffset), h24 = LS.get('flyntro_clock24', false);
-  const wd = noDay ? '' : new Intl.DateTimeFormat(LOC, { timeZone: zone, weekday: 'short' }).format(d);
-  const t = new Intl.DateTimeFormat(LOC, h24 ? { timeZone: zone, hourCycle: 'h23', hour: '2-digit', minute: '2-digit' } : { timeZone: zone, hour12: true, hour: 'numeric', minute: '2-digit' }).format(d);
+  const wd = noDay ? '' : dfmt(d, { timeZone: zone, weekday: 'short' });
+  const t = dfmt(d, h24 ? { timeZone: zone, hourCycle: 'h23', hour: '2-digit', minute: '2-digit' } : { timeZone: zone, hour12: true, hour: 'numeric', minute: '2-digit' });
   return noDay ? t : wd + ' ' + t;
 }
 function tickClock() {
@@ -1848,8 +1878,12 @@ const flyLocked = () => !!(me && me.vf !== true && !me.vr && flightsN !== null &
 const resetFlyBtn = () => {
   const b = $('flyBtn'), lk = flyLocked(); b.classList.remove('busy'); $('flyW').classList.remove('busy'); b.classList.toggle('verify', lk);
   if (lk) b.innerHTML = '<span>' + T('VERIFY TO FLY') + '</span><small>' + T('one quick selfie') + '</small>'; else b.textContent = 'FLY';
+  fitFly();
 };
-const busyFlyBtn = () => { $('flyBtn').classList.remove('verify'); $('flyBtn').classList.add('busy'); $('flyW').classList.add('busy'); $('flyBtn').innerHTML = T('SEARCHING') + '<small>' + T('tap to stop') + '</small>'; $('dock').classList.remove('fopen'); $('btnFilt').classList.remove('on'); };   // while searching the pill breathes (brighter / darker, soft glow)
+// the pill's words stay on one line: a longer one (another language, a narrow phone) gets a little smaller (Android FlyPill PillText)
+function fitFly() { const b = $('flyBtn'), t = b.firstElementChild; b.style.fontSize = ''; if (!b.clientWidth || !t || t.tagName !== 'SPAN') return;
+  for (let f = parseFloat(getComputedStyle(b).fontSize); f > 10 && t.getBoundingClientRect().width > b.clientWidth - 24; f -= .5) b.style.fontSize = (f - .5) + 'px'; }
+const busyFlyBtn = () => { $('flyBtn').classList.remove('verify'); $('flyBtn').classList.add('busy'); $('flyW').classList.add('busy'); $('flyBtn').innerHTML = '<span>' + T('SEARCHING') + '</span><small>' + T('tap to stop') + '</small>'; fitFly(); $('dock').classList.remove('fopen'); $('btnFilt').classList.remove('on'); };   // while searching the pill breathes (brighter / darker, soft glow)
 const mySearch = () => { const f = save.filters; return { pref: save.pref, ageMin: f.ageMin, ageMax: f.ageMax, mode: f.mode, countries: f.mode === 'all' ? [] : f.countries.slice(0, 250), avoid: recentUids() }; };
 const asPerson = (uid, d) => ({ uid, g: d.gender, age: d.age, country: canon(d.country || '') });
 function okFor(s, p) {   // does person p fit the meeting choices s?
@@ -2339,10 +2373,10 @@ let chatRows = [], chatFilter = 'all';
 function chatWhen(ms) {
   if (!ms) return '';
   const d = new Date(ms), now = new Date(nowMs()), day = 864e5, start = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  if (ms >= start) return d.toLocaleTimeString(LOC, LS.get('flyntro_clock24', false) ? { hour: '2-digit', minute: '2-digit', hour12: false } : { hour: 'numeric', minute: '2-digit' });
+  if (ms >= start) return dfmt(d, LS.get('flyntro_clock24', false) ? { hour: '2-digit', minute: '2-digit', hour12: false } : { hour: 'numeric', minute: '2-digit', hour12: true });
   if (ms >= start - day) return T('Yesterday');
-  if (ms >= start - 6 * day) return d.toLocaleDateString(LOC, { weekday: 'short' });
-  return d.toLocaleDateString(LOC, { month: 'short', day: 'numeric' });
+  if (ms >= start - 6 * day) return dfmt(d, { weekday: 'short' });
+  return dfmt(d, { month: 'short', day: 'numeric' });
 }
 async function renderChats() {
   // real chats with messages, or where FLY paired the two people (an ask that did not work out is not a chat); not the deleted or unfriended ones
@@ -2805,7 +2839,7 @@ function refreshLayer(L, camAlt, focus, camDir, horizon) {
   const next = list.slice(0, L.max);
   for (const c of L.active) if (!next.includes(c)) { c.el.style.display = 'none'; lblPool[L.cls].push(c.el); c.el = null; }
   for (const c of next) if (!c.el) {
-    c.el = lblPool[L.cls].pop() || document.body.appendChild(Object.assign(document.createElement('div'), { className: L.cls }));
+    c.el = lblPool[L.cls].pop() || document.body.appendChild(Object.assign(document.createElement('div'), { className: L.cls, lang: 'en' }));   // the map names are English (CSS capitals by English rules)
     c.el.textContent = c.name; c.el.style.display = 'block'; c.el.style.opacity = 0; c.el._op = '0.00'; c.op = 0;
     c.w = c.el.offsetWidth; c.h = c.el.offsetHeight;   // measured once, used for collision boxes
   }
@@ -2851,7 +2885,7 @@ function cityLabel(city, w) {
   if (!city || w < 0.5) { L.style.display = 'none'; return; }
   proj.copy(city.v).multiplyScalar(1 + CITY_R * 0.5).project(camera);
   if (proj.z > 1) { L.style.display = 'none'; return; }
-  if (L.dataset.id !== city.id) { L.querySelector('b').textContent = city.city; L.querySelector('small').textContent = cName(city.country); L.dataset.id = city.id; }
+  if (L.dataset.id !== city.id) { L.querySelector('b').textContent = city.city; L.querySelector('b').lang = upLang(city.city, city.country); L.querySelector('small').textContent = cName(city.country); L.dataset.id = city.id; }
   L.style.display = 'block'; L.style.opacity = ((w - 0.5) * 2).toFixed(2);
   L.style.left = ((proj.x + 1) / 2 * innerWidth) + 'px'; L.style.top = ((1 - proj.y) / 2 * innerHeight - 40) + 'px';
 }
@@ -2865,7 +2899,7 @@ function targetLabel(dt) {
   if (landA < 0.02 || !t) { L.style.display = 'none'; landBox = null; return; }
   proj.copy(plane.position).project(camera);
   if (proj.z > 1) { L.style.display = 'none'; landBox = null; return; }
-  if (L.dataset.id !== t.id) { L.querySelector('b').textContent = t.city; L.querySelector('small').textContent = cName(t.country); L.dataset.id = t.id; }
+  if (L.dataset.id !== t.id) { L.querySelector('b').textContent = t.city; L.querySelector('b').lang = upLang(t.city, t.country); L.querySelector('small').textContent = cName(t.country); L.dataset.id = t.id; }
   L.style.display = 'block'; L.style.opacity = landA.toFixed(2);
   L.style.left = ((proj.x + 1) / 2 * innerWidth) + 'px'; L.style.top = Math.max(190, (1 - proj.y) / 2 * innerHeight - 64) + 'px';
   const r = L.getBoundingClientRect(); landBox = [r.left - 14, r.top - 10, r.right + 14, r.bottom + 10];
@@ -2965,7 +2999,7 @@ const PREF = {   // settings kept on this device
   km: () => LS.get('flyntro_km', false), cities: () => !LS.get('flyntro_nocities', false), clock24: () => LS.get('flyntro_clock24', false),
 };
 const stFlip = (k, on) => { if (on) LS.del(k); else LS.set(k, true); };
-const distTxt = km => (PREF.km() ? Math.round(km) : Math.round(km * 0.621371)).toLocaleString(LOC) + (PREF.km() ? ' km' : ' mi');
+const distTxt = km => num(PREF.km() ? Math.round(km) : Math.round(km * 0.621371)) + (PREF.km() ? ' km' : ' mi');
 const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.flyntro.app', CONTACT = 'mendurb@gmail.com';
 /* ----- notifications while Flyntro is closed (Web Push through the photos Worker, /v1/push + /v1/n). On by default: only "Name sent you a message".
    "Show message text" puts the words in the notification only when both people turned it on (the Worker decides). Owner, 2026-12-11. ----- */
@@ -3330,9 +3364,9 @@ async function devOwner(f) {
       const ud = u && u.exists() ? u.data() || {} : {}, nm = String(ud.name || '').trim().split(/\s+/)[0].slice(0, 20);
       who = nm;
       if (nm) {
-        if (!red) lbl = T('LOG IN AS {name}', { name: nm.toUpperCase() });
+        if (!red) lbl = T('LOG IN AS {name}', { name: upName(nm) });
         const mp = mainPic({ uid: dv.uid, pics: ud.pics }), url = mp ? await picURL(dv.uid, mp.slot, mp.ver) : null;
-        av = url ? `<img class="devav" alt="" src="${url}">` : `<span class="devav">${esc(nm[0].toUpperCase())}</span>`;
+        av = url ? `<img class="devav" alt="" src="${url}">` : `<span class="devav">${esc(upName(nm).charAt(0))}</span>`;
       }
     }
     // red (closed / suspended): the button only names the problem; whose account it is shows under it (round photo + name)
@@ -3905,11 +3939,11 @@ $('sSend').onclick = async () => {
   try {
     const t = await picToken(); if (!t) throw new Error(T('Sign in again to send photos'));
     const r = await fetch(`${PHOTOS}/s/${encodeURIComponent(p.uid)}?secs=${snapSecs}`, { method: 'PUT', headers: { authorization: 'Bearer ' + t, 'content-type': snapBlob.type }, body: snapBlob });
-    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || T('Photo not sent. Check your connection.'));
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error ? T(j.error) : T('Photo not sent. Check your connection.'));
     const ok = await sendReal(p, '📷 Photo', { s: j.id, d: snapSecs });
     if (!ok) { fetch(`${PHOTOS}/s/${j.id}`, { method: 'DELETE', headers: { authorization: 'Bearer ' + t } }).catch(() => {}); throw new Error(T('Photo not sent. Check your connection.')); }
     snapClose();
-  } catch (e) { $('sErr').textContent = e.message || T('Photo not sent.'); $('sSend').disabled = false; }
+  } catch (e) { $('sErr').textContent = e instanceof TypeError ? T('Photo not sent. Check your connection.') : e.message || T('Photo not sent.'); $('sSend').disabled = false; }   // (TypeError = no connection)
 };
 // the viewer: the photo is fetched once (the server deletes it in the same request), shown for its seconds, then thrown away.
 // Screenshots: the Android app blocks them (FLAG_SECURE). A web page cannot block them, so the photo hides whenever the page loses focus,
@@ -3925,7 +3959,7 @@ async function openSnap(m, p, repaint) {
   const url = URL.createObjectURL(await r.blob()), secs = +r.headers.get('x-snap-secs') || m.secs || 5;
   const box = $('sImg'); box.querySelectorAll('img').forEach(x => x.remove());
   const img = document.createElement('img'); img.alt = ''; img.draggable = false; img.src = url; box.insertBefore(img, box.firstChild);
-  const who = (me && me.name ? me.name : 'Flyntro') + ' · ' + new Date(nowMs()).toLocaleDateString(LOC);
+  const who = (me && me.name ? me.name : 'Flyntro') + ' · ' + dfmt(new Date(nowMs()), {});
   $('sWm').innerHTML = Array.from({ length: 40 }, () => '<span>' + esc(who) + '</span>').join('');
   $('sview').classList.add('open'); $('sview').classList.toggle('hid', document.hidden || !document.hasFocus());
   const t0 = performance.now(), bar = $('sBarI');
@@ -3969,7 +4003,7 @@ const isAdminMe = () => !!(SESSION && SESSION.uid === ADMIN_UID);
 let modDoc = null, unsubMod = null, banTimer = 0, warnShown = 0;
 const tsMs = t => t && t.toMillis ? t.toMillis() : (typeof t === 'number' ? t : 0);
 const banActive = d => !!(d && d.ban === true && (!d.until || tsMs(d.until) > nowMs()));
-const fmtWhen = ms => new Date(ms).toLocaleString(LOC, { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: !LS.get('flyntro_clock24', false) });
+const fmtWhen = ms => dfmt(new Date(ms), { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: !LS.get('flyntro_clock24', false) });
 function watchMod(f) {   // my own moderation document, live; resolves after the first answer (true = my account is closed or paused)
   return new Promise(res => {
     let first = true;
@@ -4403,11 +4437,16 @@ function poseImg(i, g) {
   return '<img class="pose" src="icons/poses/' + (g === 'f' ? 'f' : 'm') + String(n).padStart(2, '0') + '.webp" alt="' + esc(POSES[n][0]) + '" loading="lazy" decoding="async">';
 }
 let vState = null, vTimer = 0;
+// the photo server's own messages (English, photos-worker/worker.js): T(j.error) shows them in the app language
+const SERVER_MSGS = [TK('Photo is too big'), TK('Your account is closed'), TK('Only JPEG or WebP photos'), TK('sign in to Flyntro to see photos'), TK('Your selfie is already waiting for review'),
+  TK('Your new photos are in review'), TK('You can only send photos in your chats'), TK('Too many tries today. Try again tomorrow.'), TK('Too many photos today. Try again tomorrow.'),
+  TK('Too many photo uploads today. Try again tomorrow.'), TK('This photo was already opened or has expired'), TK('This photo has expired'),
+  TK('The 15 minutes for this pose are over. Ask for a new pose.'), TK('Confirm your email first'), TK('Ask for a pose first'), TK('Add a profile photo first')];
 async function vApi(method, body) {
   const t = await picToken(); if (!t) throw new Error('signed out');
   const r = await fetch(`${PHOTOS}/v`, { method, headers: { authorization: 'Bearer ' + t }, body });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) { const e = new Error(j.error || T('Something went wrong. Try again.')); e.info = j; throw e; }
+  if (!r.ok) { const e = new Error(j.error ? T(j.error) : T('Something went wrong. Try again.')); e.info = j; throw e; }
   return j;
 }
 // 4 different poses at random for the examples (the real pose is picked by the server)
@@ -4696,7 +4735,7 @@ $('pfFile').onchange = async () => {
   try {
     const blob = await shrinkPhoto(f);
     pfPics[i] = await uploadPic(i, blob); await savePics();
-  } catch (e) { console.warn('photo', e); $('pfErr').textContent = /too many/i.test(e.message) ? e.message : T('This photo could not be added. Try another photo (JPEG, PNG or WebP).'); }
+  } catch (e) { console.warn('photo', e); $('pfErr').textContent = SERVER_MSGS.includes(e.message) ? T(e.message) : T('This photo could not be added. Try another photo (JPEG, PNG or WebP).'); }
   paintPfPics();
 };
 /* city picker: type any city in the world (Open-Meteo search), or use the device location */

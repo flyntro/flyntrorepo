@@ -104,8 +104,9 @@ class Admin(val m: AppModel) {
         return if (until > 0) T("Your account is paused until {time} because it broke the Flyntro community rules. After that you can use Flyntro again.", "time" to fmtWhen(until))
         else T("Your account was closed because it broke the Flyntro community rules. If you think this is a mistake, write to us.")
     }
-    fun fmtWhen(ms: Long): String = java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneId.systemDefault())
-        .format(java.time.format.DateTimeFormatter.ofPattern(if (m.clock24) "MMM d, yyyy, HH:mm" else "MMM d, yyyy, h:mm a", I18n.locale))
+    /** "Dec 3, 2026, 4:35 PM" / "3. Dez. 2026, 16:35" (the web's fmtWhen) */
+    fun fmtWhen(ms: Long): String = java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneId.systemDefault()).let {
+        I18n.day(it, true) + ", " + it.format(java.time.format.DateTimeFormatter.ofPattern(if (m.clock24) "HH:mm" else "h:mm a", I18n.locale)) }
     fun dispose() { unsub?.remove(); unsub = null; unsubFlag?.remove(); unsubFlag = null; banJob?.cancel() }
 
     // ---------- the Admin page (administrator only) ----------
