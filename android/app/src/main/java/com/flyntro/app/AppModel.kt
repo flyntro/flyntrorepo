@@ -818,7 +818,7 @@ class AppModel(val act: MainActivity) : WorldUi {
 
     private fun applyMe(d: Map<String, Any?>) {
         me = HashMap(d).also { it["uid"] = uid }; meState.value = me
-        if (snapSeen.isEmpty()) loadSnapSeen()
+        if (snapSeenFor != uid) loadSnapSeen()
         if (!pushStarted) { pushStarted = true; pushAllowed = Push.allowed(act); scope.launch { Push.sync(act) } }   // (this phone's notifications, once per start)
         w { signedInWithProfile = true; placeAt(num(d["lat"]), num(d["lng"])); highlight() }
         val city = d["city"] as? String ?: ""; val co = d["country"] as? String ?: ""
@@ -1029,6 +1029,8 @@ class AppModel(val act: MainActivity) : WorldUi {
         }
         val op = ((d["op"] as? Map<*, *>)?.get(other) as? List<*>)?.mapNotNull { it as? String } ?: emptyList()   // chat photos of mine that they opened
         if (op != snapOpened.toList()) { snapOpened.clear(); snapOpened.addAll(op) }
+        // photos I opened myself, also on another device (op.<me>): they show as Opened here too (owner, 2026-12-16)
+        uid?.let { me0 -> ((d["op"] as? Map<*, *>)?.get(me0) as? List<*>)?.mapNotNull { it as? String }?.forEach { markSnap(it) } }
         if (active === cv.p && headerOnline != onlineLevel(cv.p)) chatHeader(cv.p)
         frPaint()
     }
@@ -1131,8 +1133,9 @@ class AppModel(val act: MainActivity) : WorldUi {
     var lockOpen by mutableStateOf(false)
     val snapSeen: SnapshotStateList<String> = mutableStateListOf()
     private val snapPrefs get() = act.getSharedPreferences("flyntro_snaps", android.content.Context.MODE_PRIVATE)
-    private fun loadSnapSeen() { snapSeen.clear(); snapPrefs.getString("seen_$uid", "")?.split(',')?.filter { it.isNotEmpty() }?.let { snapSeen.addAll(it) } }
-    private fun markSnap(id: String) { if (id in snapSeen) return; snapSeen.add(id); while (snapSeen.size > 400) snapSeen.removeAt(0); snapPrefs.edit().putString("seen_$uid", snapSeen.joinToString(",")).apply() }
+    private var snapSeenFor: String? = null   // (whose list is loaded: a mark before applyMe must not lose the saved ones)
+    private fun loadSnapSeen() { snapSeenFor = uid; snapSeen.clear(); snapPrefs.getString("seen_$uid", "")?.split(',')?.filter { it.isNotEmpty() }?.let { snapSeen.addAll(it) } }
+    private fun markSnap(id: String) { if (snapSeenFor != uid) loadSnapSeen(); if (id in snapSeen) return; snapSeen.add(id); while (snapSeen.size > 400) snapSeen.removeAt(0); snapPrefs.edit().putString("seen_$uid", snapSeen.joinToString(",")).apply() }
     fun snapButton() {
         val p = active ?: return; if (!p.real) return
         if (!snapOk) { lockOpen = true; return }   // (owner chose idea 5, 2026-12-08: a small sheet from below, see LockSheet)

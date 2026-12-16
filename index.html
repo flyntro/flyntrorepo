@@ -24,7 +24,7 @@
 </script>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261216102402';
+window.APP_VERSION='20261216103755';
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -218,7 +218,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .moremsg{align-self:center;padding:6px 12px;border-radius:999px;background:#ffffff12;border:1px solid var(--line);font-size:12px;color:#bcd2e4}
 .tkline{align-self:flex-end;margin:-2px 8px 0 0;line-height:0;opacity:.55}.tkline svg{width:16px;height:16px}.tkline.seen{color:#3d9bff;opacity:1}.tkline.dl{opacity:.6}
 .bubble.still{animation:none}.bubble.pending{opacity:.6}
-.messages{position:relative}
+.messages{position:relative}.messages>*{flex-shrink:0}   /* (a photo bubble with overflow:hidden was squeezed thin when the chat was long, owner 2026-12-16) */
 .bubble .rq{display:block;margin:-2px -5px 6px;padding:5px 9px;border-left:3px solid #5fe3ff;border-radius:10px;background:#00000038;font-size:12.5px;line-height:1.3;cursor:pointer;user-select:none;-webkit-user-select:none}
 .bubble .rq b{display:block;color:#5fe3ff;font-size:12px;font-weight:700;margin-bottom:1px}
 .bubble .rq span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:#c9d8e6}
@@ -3717,6 +3717,7 @@ function chatFromDoc(cv) {
     if (theirs > cv.seenUpTo) { cv.seenUpTo = theirs; markSeen(cv); }
   }
   cv.opened = new Set(Array.isArray(d.op && d.op[other]) ? d.op[other] : []);   // chat photos of mine that they opened
+  cv.myOpened = new Set(Array.isArray(d.op && d.op[SESSION.uid]) ? d.op[SESSION.uid] : []);   // photos I opened, also on my other devices (owner, 2026-12-16)
   cv.els.forEach(el => { if (el._sp) el._sp(); });
   if (active === cv.p && hdrLv !== onlineLevel(cv.p)) chatHeader(cv.p);
   frPaint(cv.p);
@@ -3849,14 +3850,14 @@ function snapLock(cv) {
 function snapBubble(el, m, cv) {
   el.classList.add('snap'); const mine = m.from === SESSION.uid;
   const paint = () => {
-    const gone = !mine && snapSeen(m.snap);
+    const gone = !mine && (snapSeen(m.snap) || !!(cv.myOpened && cv.myOpened.has(m.snap)));
     el.classList.toggle('view', !mine && !gone); el.classList.toggle('gone', gone);
     const op = mine && cv.opened && cv.opened.has(m.snap);   // (they opened it: they write the id into op.<them> in the chat document)
     el.classList.toggle('gone', gone || op);
     el.innerHTML = icon('camera') + '<span>' + (mine ? (op ? 'Opened' : 'Photo · ' + m.secs + ' s · view once') : gone ? 'Opened' : 'Tap to view photo') + '</span>';
   };
-  if (mine) el._sp = paint;
-  paint(); if (!mine) el.onclick = () => { if (!snapSeen(m.snap)) openSnap(m, cv.p, paint); };
+  el._sp = paint;
+  paint(); if (!mine) el.onclick = () => { if (!snapSeen(m.snap) && !(cv.myOpened && cv.myOpened.has(m.snap))) openSnap(m, cv.p, paint); };
 }
 // chat photos still locked: a small sheet from below explains why, with dots for both people (owner chose idea 5, 2026-12-08)
 function openLockSheet(c, name) {
