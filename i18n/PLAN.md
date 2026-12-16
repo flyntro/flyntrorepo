@@ -29,7 +29,7 @@ user content (names, bios, messages, city names). The store listing stays Englis
 - [x] 3. Android infra: I18n.kt, assets copy task, Settings > Display > Language, Locale for dates, display names
 - [x] 4. Android: wrap every user-visible string in T()
 - [x] 5. build.mjs (extract keys from both apps + static HTML, check)
-- [ ] 6. Translations: master strings.jsonl, all keys, 6 languages
+- [x] 6. Translations: master strings.jsonl, all keys, 6 languages
 - [ ] 7. Review pass 1 (each language, every line)
 - [ ] 8. Review pass 2 (each language, every line)
 - [ ] 9. Look at the screens in German/French/Turkish/Albanian (long words, 420 px) on web + Android picture tests; fix overflow
