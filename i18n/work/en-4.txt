@@ -1,0 +1,201 @@
+546  Time left: {t}. After that Flyntro locks until you confirm. Nothing is lost: your profile and chats stay.
+547  No email? Check your spam folder, or send it again.
+548  Send it again  [de: Erneut senden | fr: Renvoyer]
+549  Next place I want to see  [de: Nächster Ort, den ich sehen möchte | fr: Prochain endroit que je veux découvrir]
+550  A country you dream of visiting. People from there may tell you about it.
+551  INTERESTED IN  [de: INTERESSIERT AN | fr: JE VEUX CONNAÎTRE]
+552  We sent a link to {email}. Open it to confirm that the email is yours, then come back here. This keeps Flyntro free of fake accounts.
+553  This phone already has a Flyntro account. To keep Flyntro free of fake profiles, each person can have only one account. Log in with your account, or log in to the other one and delete it first.
+554  Delete your account and all its data? This cannot be undone.
+555  Photo is too big  [de: Das Foto ist zu groß | fr: La photo est trop volumineuse]
+556  Your account is closed  [de: Dein Konto ist geschlossen | fr: Votre compte est fermé]
+557  Only JPEG or WebP photos  [de: Nur JPEG- oder WebP-Fotos | fr: Uniquement des photos JPEG ou WebP]
+558  sign in to Flyntro to see photos
+559  Your selfie is already waiting for review
+560  You can only send photos in your chats
+561  Too many tries today. Try again tomorrow.
+562  Too many photos today. Try again tomorrow.
+563  Too many photo uploads today. Try again tomorrow.
+564  This photo was already opened or has expired
+565  This photo has expired  [de: Dieses Foto ist abgelaufen | fr: Cette photo a expiré]
+566  The 15 minutes for this pose are over. Ask for a new pose.
+567  Confirm your email first  [de: Bestätige zuerst deine E-Mail | fr: Confirmez d’abord votre e-mail]
+568  Ask for a pose first  [de: Fordere zuerst eine Pose an | fr: Demandez d’abord une pose]
+569  Add a profile photo first  [de: Füge zuerst ein Profilfoto hinzu | fr: Ajoutez d’abord une photo de profil]
+570  Admin  [de: Admin | fr: Administration]
+571  ONLY YOU  [de: NUR DU | fr: VOUS SEUL]
+572  Person  [de: Person | fr: Personne]
+573  OK  [de: OK | fr: OK]
+574  Spam  [de: Spam | fr: Spam]
+575  Inappropriate  [de: Unangemessen | fr: Inapproprié]
+576  Harassment  [de: Belästigung | fr: Harcèlement]
+577  Under 18  [de: Unter 18 | fr: Moins de 18 ans]
+578  Be respectful  [de: Sei respektvoll | fr: Soyez respectueux]
+579  No spam  [de: Kein Spam | fr: Pas de spam]
+580  Fake profile  [de: Falsches Profil | fr: Faux profil]
+581  24 hours  [de: 24 Stunden | fr: 24 heures]
+582  7 days  [de: 7 Tage | fr: 7 jours]
+583  30 days  [de: 30 Tage | fr: 30 jours]
+584  Warning sent  [de: Verwarnung gesendet | fr: Avertissement envoyé]
+585  Account paused  [de: Konto pausiert | fr: Compte suspendu]
+586  Account closed  [de: Konto geschlossen | fr: Compte fermé]
+587  Account reopened  [de: Konto wieder geöffnet | fr: Compte rouvert]
+588  Photos hidden  [de: Fotos ausgeblendet | fr: Photos masquées]
+589  Photos shown again  [de: Fotos wieder sichtbar | fr: Photos de nouveau visibles]
+590  Photos deleted  [de: Fotos gelöscht | fr: Photos supprimées]
+591  Bio cleared  [de: Bio gelöscht | fr: Bio effacée]
+592  Blue tick given  [de: Blaues Häkchen vergeben | fr: Badge bleu attribué]
+593  Verification refused  [de: Verifizierung abgelehnt | fr: Vérification refusée]
+594  Blue tick removed  [de: Blaues Häkchen entfernt | fr: Badge bleu retiré]
+595  Removed from search  [de: Aus der Suche entfernt | fr: Retiré de la recherche]
+596  Reports handled  [de: Meldungen bearbeitet | fr: Signalements traités]
+597  Profile deleted  [de: Profil gelöscht | fr: Profil supprimé]
+598  No profile  [de: Kein Profil | fr: Pas de profil]
+599  People  [de: Personen | fr: Personnes]
+600  Searching##now  [de: Suchen | fr: En recherche]
+601  Open reports  [de: Offene Meldungen | fr: Signalements ouverts]
+602  Closed##accounts  [de: Geschlossen | fr: Fermés]
+603  checking…  [de: wird geprüft… | fr: vérification…]
+604  Reports  [de: Meldungen | fr: Signalements]
+605  Verify##tab  [de: Verifizierung | fr: Vérification]
+606  Warned  [de: Verwarnt | fr: Avertis]
+607  History##log  [de: Verlauf | fr: Historique]
+608  not started on this device  [de: auf diesem Gerät nicht gestartet | fr: non démarré sur cet appareil]
+609  error: {e}  [de: Fehler: {e} | fr: erreur : {e}]
+610  no token  [de: kein Token | fr: pas de jeton]
+611  OK, real token · valid until {d}
+612  OK, real token  [de: OK, echtes Token | fr: OK, vrai jeton]
+613  Show handled and reported once  [de: Bearbeitete und einmal Gemeldete zeigen | fr: Afficher les cas traités et signalés une fois]
+614  1 person, warned by itself  [de: 1 Person, automatisch verwarnt | fr: 1 personne, averti automatiquement]
+615  Handled  [de: Bearbeitet | fr: Traité]
+616  No reports yet.  [de: Noch keine Meldungen. | fr: Aucun signalement pour l’instant.]
+617  No open reports. All good!  [de: Keine offenen Meldungen. Alles gut! | fr: Aucun signalement ouvert. Tout va bien !]
+618  Load older reports  [de: Ältere Meldungen laden | fr: Charger les signalements plus anciens]
+619  New photos after the tick  [de: Neue Fotos nach dem Häkchen | fr: Nouvelles photos après le badge]
+620  Pose {n}  [de: Pose {n} | fr: Pose {n}]
+621  No selfies waiting for review.  [de: Keine Selfies warten auf Prüfung. | fr: Aucun selfie en attente d’examen.]
+622  Search a first name or paste a user ID
+623  Recently active  [de: Kürzlich aktiv | fr: Actifs récemment]
+624  Last seen {t}  [de: Zuletzt gesehen {t} | fr: Vu pour la dernière fois {t}]
+625  Nobody found. Names start with a capital letter.
+626  Could not search: {e}  [de: Suche nicht möglich: {e} | fr: Recherche impossible : {e}]
+627  Could not load: {e}  [de: Laden nicht möglich: {e} | fr: Chargement impossible : {e}]
+628  Paused until {d}  [de: Pausiert bis {d} | fr: Suspendu jusqu’au {d}]
+629  Closed##account  [de: Geschlossen | fr: Fermé]
+630  {n} warnings  [de: {n} Verwarnungen | fr: {n} avertissements]
+631  1 warning  [de: 1 Verwarnung | fr: 1 avertissement]
+632  Read##warning  [de: Gelesen | fr: Lu]
+633  Not read yet  [de: Noch nicht gelesen | fr: Pas encore lu]
+634  No closed or paused accounts.  [de: Keine geschlossenen oder pausierten Konten. | fr: Aucun compte fermé ou suspendu.]
+635  Nobody was warned yet.  [de: Noch niemand wurde verwarnt. | fr: Personne n’a encore été averti.]
+636  Delete this message?  [de: Diese Nachricht löschen? | fr: Supprimer ce message ?]
+637  It is removed for good.  [de: Sie wird endgültig entfernt. | fr: Il sera supprimé définitivement.]
+638  DELETE  [de: LÖSCHEN | fr: SUPPRIMER]
+639  Could not delete: {e}  [de: Löschen nicht möglich: {e} | fr: Suppression impossible : {e}]
+640  No problems or feedback sent yet.
+641  Nothing done yet.  [de: Noch nichts getan. | fr: Rien n’a encore été fait.]
+642  Could not load: {e}. Are the database rules published?
+643  Choose one first  [de: Wähle zuerst eine Option | fr: Choisissez d’abord une option]
+644  Write a text first  [de: Schreib zuerst einen Text | fr: Écrivez d’abord un texte]
+645  Active##account  [de: Aktiv | fr: Actif]
+646  Searching now  [de: Sucht gerade | fr: En recherche]
+647  Tick in review  [de: Häkchen in Prüfung | fr: Badge en cours d’examen]
+648  New photos after the blue tick  [de: Neue Fotos nach dem blauen Häkchen | fr: Nouvelles photos après le badge bleu]
+649  They had the blue tick and changed their profile photos. The tick is hidden until you decide. Are all the photos still the same person?
+650  No profile photos.  [de: Keine Profilfotos. | fr: Aucune photo de profil.]
+651  Approve: give the blue tick back
+652  The photos are still them  [de: Auf den Fotos ist noch dieselbe Person | fr: Les photos montrent toujours la même personne]
+653  Refuse  [de: Ablehnen | fr: Refuser]
+654  For example photos of someone else: they must verify again with a selfie
+655  Verification selfie  [de: Verifizierungs-Selfie | fr: Selfie de vérification]
+656  Asked:  [de: Verlangt: | fr: Demandé :]
+657  Is it the same person in the selfie and in every profile photo?
+658  Approve: give the blue tick  [de: Bestätigen: blaues Häkchen vergeben | fr: Approuver : attribuer le badge bleu]
+659  The selfie is deleted  [de: Das Selfie wird gelöscht | fr: Le selfie est supprimé]
+660  They see the reason and can try again; the selfie is deleted
+661  Actions  [de: Aktionen | fr: Actions]
+662  Send a warning  [de: Verwarnung senden | fr: Envoyer un avertissement]
+663  They see it the next time they open Flyntro
+664  Reopen account  [de: Konto wieder öffnen | fr: Rouvrir le compte]
+665  They can use Flyntro again  [de: Die Person kann Flyntro wieder nutzen | fr: La personne peut de nouveau utiliser Flyntro]
+666  Pause account  [de: Konto pausieren | fr: Suspendre le compte]
+667  24 hours, 7 days or 30 days  [de: 24 Stunden, 7 Tage oder 30 Tage | fr: 24 heures, 7 jours ou 30 jours]
+668  Close account  [de: Konto schließen | fr: Fermer le compte]
+669  For good: no chats, no FLY, photos hidden, device banned
+670  Show photos again  [de: Fotos wieder zeigen | fr: Afficher de nouveau les photos]
+671  Hide photos  [de: Fotos ausblenden | fr: Masquer les photos]
+672  Others see their photos again  [de: Andere sehen die Fotos wieder | fr: Les autres voient de nouveau ses photos]
+673  Nobody sees their photos (they stay saved)
+674  Delete photos  [de: Fotos löschen | fr: Supprimer les photos]
+675  Removes all their photos for good
+676  Clear bio  [de: Bio löschen | fr: Effacer la bio]
+677  Remove blue tick  [de: Blaues Häkchen entfernen | fr: Retirer le badge bleu]
+678  Their profile is no longer shown as verified
+679  Remove from search  [de: Aus der Suche entfernen | fr: Retirer de la recherche]
+680  Stops their FLY search now  [de: Beendet die FLY-Suche der Person sofort | fr: Arrête sa recherche FLY maintenant]
+681  Mark reports as handled  [de: Meldungen als bearbeitet markieren | fr: Marquer les signalements comme traités]
+682  {n} open##reports  [de: {n} offen | fr: {n} ouverts]
+683  Delete profile  [de: Profil löschen | fr: Supprimer le profil]
+684  They must make a new profile to use Flyntro
+685  Disable sign-in in Firebase  [de: Anmeldung in Firebase deaktivieren | fr: Désactiver la connexion dans Firebase]
+686  Opens the Firebase console (copies the user ID)
+687  Details  [de: Details | fr: Détails]
+688  User ID  [de: Benutzer-ID | fr: ID d’utilisateur]
+689  Gender  [de: Geschlecht | fr: Genre]
+690  Profile since  [de: Profil seit | fr: Profil depuis]
+691  Last seen  [de: Zuletzt gesehen | fr: Vu pour la dernière fois]
+692  Reports about them  [de: Meldungen über die Person | fr: Signalements sur cette personne]
+693  Reports they sent  [de: Gesendete Meldungen | fr: Signalements envoyés]
+694  Last warning  [de: Letzte Verwarnung | fr: Dernier avertissement]
+695  read##warning  [de: gelesen | fr: lu]
+696  not read  [de: nicht gelesen | fr: non lu]
+697  Last warning:  [de: Letzte Verwarnung: | fr: Dernier avertissement :]
+698  No profile (deleted or never made)
+699  Reported by  [de: Gemeldet von | fr: Signalé par]
+700  Could not do it: {e}  [de: Nicht möglich: {e} | fr: Action impossible : {e}]
+701  this person  [de: diese Person | fr: cette personne]
+702  User ID copied  [de: Benutzer-ID kopiert | fr: ID d’utilisateur copié]
+703  User ID copied. Search it there, then ⋮ > Disable account.
+704  Warn {name}  [de: {name} verwarnen | fr: Avertir {name}]
+705  Pick a reason or write your own. They see it the next time they open Flyntro and must tap "I understand".
+706  The warning they will read  [de: Die Verwarnung, die die Person lesen wird | fr: L’avertissement que la personne lira]
+707  Warning sent to {name}  [de: Verwarnung an {name} gesendet | fr: Avertissement envoyé à {name}]
+708  Pause {name}?  [de: {name} pausieren? | fr: Suspendre {name} ?]
+709  Close the account of {name}?  [de: Das Konto von {name} schließen? | fr: Fermer le compte de {name} ?]
+710  They cannot chat, search or upload photos until the time ends. They see the reason.
+711  For good: they cannot chat, search or upload, their photos are hidden and their phone cannot make a new account. You can reopen it later.
+712  Reason they will see (optional)
+713  PAUSE  [de: PAUSIEREN | fr: SUSPENDRE]
+714  CLOSE  [de: SCHLIESSEN | fr: FERMER]
+715  For good  [de: Endgültig | fr: Définitivement]
+716  {name} is paused  [de: {name} ist pausiert | fr: {name} est suspendu]
+717  The account of {name} is closed
+718  Reopen the account of {name}?  [de: Das Konto von {name} wieder öffnen? | fr: Rouvrir le compte de {name} ?]
+719  They can use Flyntro again right away.
+720  REOPEN  [de: WIEDER ÖFFNEN | fr: ROUVRIR]
+721  The account of {name} is open again
+722  Delete all photos of {name}?  [de: Alle Fotos von {name} löschen? | fr: Supprimer toutes les photos de {name} ?]
+723  This cannot be undone.  [de: Das kann nicht rückgängig gemacht werden. | fr: Cette action est irréversible.]
+724  Clear the bio of {name}?  [de: Die Bio von {name} löschen? | fr: Effacer la bio de {name} ?]
+725  CLEAR  [de: LÖSCHEN | fr: EFFACER]
+726  Give {name} the blue tick?  [de: {name} das blaue Häkchen geben? | fr: Attribuer le badge bleu à {name} ?]
+727  Only if the selfie shows the pose and the same person as all the profile photos. The selfie is deleted now.
+728  APPROVE  [de: BESTÄTIGEN | fr: APPROUVER]
+729  {name} is verified  [de: {name} ist verifiziert | fr: {name} est vérifié]
+730  Refuse the selfie of {name}?  [de: Das Selfie von {name} ablehnen? | fr: Refuser le selfie de {name} ?]
+731  They see the reason and can try again. The selfie is deleted now.
+732  Reason they will see  [de: Grund, den die Person sieht | fr: Motif que la personne verra]
+733  REFUSE  [de: ABLEHNEN | fr: REFUSER]
+734  Refused  [de: Abgelehnt | fr: Refusé]
+735  Remove the blue tick of {name}?
+736  They can ask to be verified again.
+737  REMOVE  [de: ENTFERNEN | fr: RETIRER]
+738  {n} reports  [de: {n} Meldungen | fr: {n} signalements]
+739  1 report  [de: 1 Meldung | fr: 1 signalement]
+740  Reports marked as handled  [de: Meldungen als bearbeitet markiert | fr: Signalements marqués comme traités]
+741  Delete the profile of {name}?  [de: Das Profil von {name} löschen? | fr: Supprimer le profil de {name} ?]
+742  Their name, age, city and bio are removed. Their sign-in still works: to stop them, close the account too.
+743  debug build: App Check is not installed
+744  Nobody yet.  [de: Noch niemand. | fr: Personne pour l’instant.]
+745  HIDDEN  [de: AUSGEBLENDET | fr: MASQUÉE]
+746  Reported by this person  [de: Von dieser Person gemeldet | fr: Signalé par cette personne]

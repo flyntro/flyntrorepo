@@ -1,0 +1,145 @@
+401  Cover one eye with your hand  [de: Bedecke ein Auge mit deiner Hand | fr: Couvrez un œil avec votre main]
+402  Cover your mouth with your hand
+403  Hold one earlobe between two fingers
+404  Make a “call me” sign (thumb and little finger) at your ear
+405  Salute: a flat hand at the side of your forehead
+406  Make a fist next to your face  [de: Mach neben deinem Gesicht eine Faust | fr: Serrez le poing à côté de votre visage]
+407  Put one finger on your lips  [de: Lege einen Finger auf deine Lippen | fr: Posez un doigt sur vos lèvres]
+408  Cross your fingers next to your face
+409  Founder of Flyntro  [de: Gründer von Flyntro | fr: Fondateur de Flyntro]
+410  {name} is the founder of Flyntro, the person who created it. Only the founder's account has the gold tick.
+411  This person  [de: Diese Person | fr: Cette personne]
+412  {name} verified their profile with a photo: a selfie in a pose Flyntro chose at random, checked against their profile photos. It shows the photos are really them.
+413  Loading…  [de: Wird geladen… | fr: Chargement…]
+414  Your profile is verified  [de: Dein Profil ist verifiziert | fr: Votre profil est vérifié]
+415  People see the blue tick next to your name. Your verification selfie was deleted after the review.
+416  Your new photos are in review  [de: Deine neuen Fotos werden geprüft | fr: Vos nouvelles photos sont en cours d’examen]
+417  You changed your profile photos, so your blue tick is hidden until we check that the new photos are still you, usually within a day. You don’t need to take a new selfie.
+418  Waiting for review  [de: Wartet auf Prüfung | fr: En attente d’examen]
+419  We got your selfie and will compare it with your profile photos soon, usually within a day. It is deleted after the review.
+420  Cancel my request  [de: Meine Anfrage abbrechen | fr: Annuler ma demande]
+421  Your pose  [de: Deine Pose | fr: Votre pose]
+422  Take a selfie doing exactly this. Your <b>whole face</b> in good light, no sunglasses, mask or filter, and only you in the photo.
+423  TAKE THE SELFIE  [de: SELFIE MACHEN | fr: PRENDRE LE SELFIE]
+424  The 15 minutes for that pose are over. Ask for a new one.
+425  Time left: {t}  [de: Verbleibende Zeit: {t} | fr: Temps restant : {t}]
+426  Get the blue tick  [de: Hol dir das blaue Häkchen | fr: Obtenez le badge bleu]
+427  Show people that you are really the person in your photos.
+428  Your last request was not approved.
+429  You can try again.  [de: Du kannst es noch einmal versuchen. | fr: Vous pouvez réessayer.]
+430  We give you <b>one pose at random</b>, like these:
+431  You take a <b>selfie doing that pose</b> within 15 minutes.
+432  Our team compares it with your profile photos. You need at least one photo of yourself in your profile.
+433  The selfie is <b>never shown to anyone</b> and is deleted after the review. Only the tick is shown.
+434  SHOW MY POSE  [de: MEINE POSE ZEIGEN | fr: VOIR MA POSE]
+435  Take a new selfie with your camera now, not an older photo.
+436  Sending…  [de: Wird gesendet… | fr: Envoi…]
+437  Selfie sent for review  [de: Selfie zur Prüfung gesendet | fr: Selfie envoyé pour examen]
+438  That photo is too big. Try again.
+439  Create your profile  [de: Erstelle dein Profil | fr: Créez votre profil]
+440  CREATE MY PROFILE  [de: MEIN PROFIL ERSTELLEN | fr: CRÉER MON PROFIL]
+441  Your name  [de: Dein Name | fr: Votre prénom]
+442  Finding your city…  [de: Deine Stadt wird ermittelt… | fr: Recherche de votre ville…]
+443  Profile <b>{n} %</b> complete  [de: Profil zu <b>{n} %</b> vollständig | fr: Profil complété à <b>{n} %</b>]
+444  1 thing left  [de: Noch 1 Schritt | fr: Encore 1 étape]
+445  {n} things left  [de: Noch {n} Schritte | fr: Encore {n} étapes]
+446  All done  [de: Alles erledigt | fr: Tout est fait]
+447  Photos · {n} of 4  [de: Fotos · {n} von 4 | fr: Photos · {n} sur 4]
+448  The first photo is your main photo. Tap a box to add a photo.
+449  People see the blue tick next to your name
+450  One quick selfie gets you the blue tick
+451  In review  [de: In Prüfung | fr: En cours d’examen]
+452  Verify  [de: Verifizieren | fr: Vérifier]
+453  Where are you from?  [de: Woher kommst du? | fr: D’où venez-vous ?]
+454  The country where you grew up, if it is not the one you live in now.
+455  Up to 5. People can find someone to practice with.
+456  Search a language  [de: Sprache suchen | fr: Rechercher une langue]
+457  Pick up to 6. Good ways to start a chat.
+458  Up to 3. What you would like from Flyntro.
+459  Search a country  [de: Land suchen | fr: Rechercher un pays]
+460  Remove  [de: Entfernen | fr: Retirer]
+461  Nothing found  [de: Nichts gefunden | fr: Aucun résultat]
+462  {n} SELECTED  [de: {n} AUSGEWÄHLT | fr: SÉLECTION : {n}]
+463  Up to {n}. Remove one first.  [de: Bis zu {n}. Entferne zuerst einen Eintrag. | fr: Jusqu’à {n}. Retirez d’abord un choix.]
+464  Your job or what you study, for example: Nurse, Architect, Law student.
+465  A few words about you: what you enjoy, places you have been, what you would like to find here.
+466  Things you enjoy talking about, for example: old movies, football, food from home.
+467  MAIN  [de: HAUPTFOTO | fr: PRINCIPALE]
+468  Could not move the photo. Try again.
+469  New photos: your blue tick is in review
+470  Could not remove the photo. Try again.
+471  This photo could not be added. Try another photo (JPEG, PNG or WebP).
+472  Finding your location… If your browser asks for your location, tap Allow. Make sure your phone's Location is on.
+473  Location is blocked. The installed app uses Chrome's permissions: open Chrome > ⋮ > Settings > Site settings > Location and allow {host}. Also make sure Location is allowed for Chrome in your phone's Settings > Apps > Chrome > Permissions. Then come back here.
+474  Location is blocked for Flyntro. Tap the lock icon next to the address > Permissions > Location > Allow, then come back here.
+475  We could not find your location. Turn on your phone's location (GPS) and check your internet connection, then try again.
+476  TRY AGAIN  [de: ERNEUT VERSUCHEN | fr: RÉESSAYER]
+477  Saving…  [de: Wird gespeichert… | fr: Enregistrement…]
+478  Please type your first name.  [de: Bitte gib deinen Vornamen ein. | fr: Veuillez saisir votre prénom.]
+479  You must be between 18 and 99 years old.
+480  Please choose Woman or Man.  [de: Bitte wähle Frau oder Mann. | fr: Veuillez choisir Femme ou Homme.]
+481  Your location is needed. Allow location and try again.
+482  Profile saved  [de: Profil gespeichert | fr: Profil enregistré]
+483  Could not save. Check your connection and try again.
+484  Flyntro is installed  [de: Flyntro ist installiert | fr: Flyntro est installé]
+485  Travel  [de: Reisen | fr: Voyages]
+486  Football  [de: Fußball | fr: Football]
+487  Music  [de: Musik | fr: Musique]
+488  Photography  [de: Fotografie | fr: Photographie]
+489  Cooking  [de: Kochen | fr: Cuisine]
+490  Books  [de: Bücher | fr: Livres]
+491  Games  [de: Spiele | fr: Jeux]
+492  Fitness  [de: Fitness | fr: Fitness]
+493  Movies  [de: Filme | fr: Cinéma]
+494  Art  [de: Kunst | fr: Art]
+495  Hiking  [de: Wandern | fr: Randonnée]
+496  Tech  [de: Technik | fr: Technologie]
+497  Animals  [de: Tiere | fr: Animaux]
+498  Coffee  [de: Kaffee | fr: Café]
+499  History  [de: Geschichte | fr: Histoire]
+500  Languages  [de: Sprachen | fr: Langues]
+501  Dance  [de: Tanzen | fr: Danse]
+502  Nature  [de: Natur | fr: Nature]
+503  Food  [de: Essen | fr: Gastronomie]
+504  Fashion  [de: Mode | fr: Mode]
+505  Cars  [de: Autos | fr: Voitures]
+506  Science  [de: Wissenschaft | fr: Sciences]
+507  Basketball  [de: Basketball | fr: Basket-ball]
+508  Beach  [de: Strand | fr: Plage]
+509  Make friends  [de: Freunde finden | fr: Nouer des amitiés]
+510  Practice languages  [de: Sprachen üben | fr: Pratiquer des langues]
+511  Learn about cultures  [de: Kulturen kennenlernen | fr: Découvrir des cultures]
+512  Travel tips  [de: Reisetipps | fr: Conseils de voyage]
+513  Just chat  [de: Einfach chatten | fr: Juste discuter]
+514  Allow notifications for Flyntro in your phone's settings.
+515  Fly around the globe and meet people from other countries on Flyntro: https://flyntro.com
+516  {name} was added to your friends
+517  This photo could not be sent. Try again.
+518  No camera app found on this phone.
+519  This photo could not be added. Try another photo.
+520  Location is blocked for Flyntro. Tap the button below, then Permissions > Location > Allow, and come back here.
+521  Flyntro cannot use a fake location. Turn off any fake GPS or mock location app (and "Select mock location app" in Developer options), then try again.
+522  Your phone's location is turned off. Tap the button below and turn on Location (Use location), then come back here.
+523  We found your position but could not find the name of your city. Check your internet connection, then try again.
+524  We could not find your location. Make sure Location is on and Flyntro is allowed to use it, check your internet connection, then try again.
+525  OPEN SETTINGS  [de: EINSTELLUNGEN ÖFFNEN | fr: OUVRIR LES PARAMÈTRES]
+526  TURN ON LOCATION  [de: STANDORT EINSCHALTEN | fr: ACTIVER LA LOCALISATION]
+527  Google sign-in did not work. Try again, or use your email and password.
+528  No Google account was found on this phone. Add one in your phone's Settings > Accounts, or use your email and password.
+529  Google sign-in needs Google Play services. Update them in Google Play, or use your email and password.
+530  Google sign-in did not work  [de: Die Anmeldung mit Google hat nicht funktioniert | fr: La connexion avec Google n’a pas fonctionné]
+531  No connection. Try again.  [de: Keine Verbindung. Versuche es erneut. | fr: Pas de connexion. Réessayez.]
+532  Messages  [de: Nachrichten | fr: Messages]
+533  New messages while Flyntro is closed
+534  {name} sent you a message  [de: {name} hat dir eine Nachricht gesendet | fr: {name} vous a envoyé un message]
+535  New message  [de: Neue Nachricht | fr: Nouveau message]
+536  Turned off in your phone's settings
+537  Flyntro for Android {v}  [de: Flyntro für Android {v} | fr: Flyntro pour Android {v}]
+538  Delete this chat?  [de: Diesen Chat löschen? | fr: Supprimer cette discussion ?]
+539  The chat with {name} will be deleted.
+540  They can open it once. Choose how long it stays on their screen; after that it is deleted from our server.
+541  It works only when the other person turned it on too.
+542  If they keep it off, you both just see “Name sent you a message”. Anyone can see notifications on a locked screen, so turn it off if others use your phone.
+543  We sent a link to {email}. You can use Flyntro right now: just open the link in that email within the next hour.
+544  Why?  [de: Warum? | fr: Pourquoi ?]
+545  It keeps Flyntro free of fake accounts and spam: every person you meet here has a real email.

@@ -1,0 +1,196 @@
+205  Search stopped  [de: Suche gestoppt | fr: Recherche arrêtée]
+206  Sign in to meet real people.  [de: Melde dich an, um echte Menschen kennenzulernen. | fr: Connectez-vous pour découvrir de vraies personnes.]
+207  Found someone! Taking off…  [de: Jemand gefunden! Abflug… | fr: Quelqu’un a été trouvé ! Décollage…]
+208  Replying to yourself  [de: Antwort an dich selbst | fr: Réponse à vous-même]
+209  Replying to {name}  [de: Antwort an {name} | fr: Réponse à {name}]
+210  Friends · tap to unfriend  [de: Freunde · zum Entfernen tippen | fr: Amis · appuyez pour retirer]
+211  Friend request sent  [de: Freundschaftsanfrage gesendet | fr: Demande d’ami envoyée]
+212  Accept friend request  [de: Freundschaftsanfrage annehmen | fr: Accepter la demande d’ami]
+213  Offline  [de: Offline | fr: Hors ligne]
+214  Active recently  [de: Kürzlich aktiv | fr: Activité récente]
+215  Ages {a}–{b}  [de: {a}–{b} Jahre | fr: {a}–{b} ans]
+216  1 country only  [de: Nur 1 Land | fr: 1 pays seulement]
+217  {n} countries only  [de: Nur {n} Länder | fr: {n} pays seulement]
+218  Except 1 country  [de: Außer 1 Land | fr: Sauf 1 pays]
+219  Except {n} countries  [de: Außer {n} Ländern | fr: Sauf {n} pays]
+220  Pick at least one country, or choose "All countries".
+221  Report and block {name}  [de: {name} melden und blockieren | fr: Signaler et bloquer {name}]
+222  {name} was reported and blocked
+223  Yesterday  [de: Gestern | fr: Hier]
+224  Traveler  [de: Reisender | fr: Voyageur]
+225  {name} left the chat  [de: {name} hat den Chat verlassen | fr: {name} a quitté la discussion]
+226  Sent you a friend request  [de: Hat dir eine Freundschaftsanfrage gesendet | fr: Vous a envoyé une demande d’ami]
+227  Say hi!  [de: Sag Hallo! | fr: Dites bonjour !]
+228  No chats yet. Tap FLY to meet someone.
+229  No one found for “{q}”.  [de: Niemand gefunden für „{q}“. | fr: Aucun résultat pour « {q} ».]
+230  No new messages.  [de: Keine neuen Nachrichten. | fr: Aucun nouveau message.]
+231  No friends yet. Open a chat and tap Add friend.
+232  Nobody is online right now.  [de: Gerade ist niemand online. | fr: Personne n’est en ligne pour le moment.]
+233  View profile  [de: Profil ansehen | fr: Voir le profil]
+234  Unpin  [de: Nicht mehr anheften | fr: Désépingler]
+235  Pin to top  [de: Oben anheften | fr: Épingler en haut]
+236  Mark as read  [de: Als gelesen markieren | fr: Marquer comme lu]
+237  Mark as unread  [de: Als ungelesen markieren | fr: Marquer comme non lu]
+238  Turn on alerts  [de: Hinweise einschalten | fr: Réactiver les alertes]
+239  Mute alerts  [de: Hinweise stummschalten | fr: Désactiver les alertes]
+240  Delete chat  [de: Chat löschen | fr: Supprimer la discussion]
+241  Leave this chat?  [de: Diesen Chat verlassen? | fr: Quitter cette discussion ?]
+242  Unfriend {name}?  [de: {name} aus deinen Freunden entfernen? | fr: Retirer {name} de vos amis ?]
+243  {name} will see that you left the chat and can no longer write to you. FLY won't connect you two again for 24 hours.
+244  The chat with {name} will be deleted for you.
+245  {name} will be removed from your friends and you leave the chat.
+246  Yes  [de: Ja | fr: Oui]
+247  No  [de: Nein | fr: Non]
+248  Pinned to the top  [de: Oben angeheftet | fr: Épinglée en haut]
+249  Unpinned  [de: Nicht mehr angeheftet | fr: Désépinglée]
+250  No alerts from {name}  [de: Keine Hinweise von {name} | fr: Plus d’alertes de {name}]
+251  Alerts from {name} are on  [de: Hinweise von {name} sind an | fr: Alertes de {name} activées]
+252  You left the chat  [de: Du hast den Chat verlassen | fr: Vous avez quitté la discussion]
+253  {name} was removed from your friends
+254  Could not delete the chat. Check your connection.
+255  Friend request sent. Waiting for {name}.
+256  You can add friends only in an open chat.
+257  Friend request sent to {name}  [de: Freundschaftsanfrage an {name} gesendet | fr: Demande d’ami envoyée à {name}]
+258  Could not send the friend request. Check your connection.
+259  Could not answer. Check your connection.
+260  {name} is now your friend  [de: Du und {name} seid jetzt Freunde | fr: {name} fait maintenant partie de vos amis]
+261  {name} accepted your friend request
+262  Someone  [de: Jemand | fr: Quelqu’un]
+263  {name} wants to add you as a friend
+264  Decline  [de: Ablehnen | fr: Refuser]
+265  Accept  [de: Annehmen | fr: Accepter]
+266  Camera reset  [de: Ansicht zurückgesetzt | fr: Vue réinitialisée]
+267  Pinch to zoom in or out  [de: Mit zwei Fingern hinein- oder herauszoomen | fr: Pincez pour zoomer ou dézoomer]
+268  Over the ocean  [de: Über dem Ozean | fr: Au-dessus de l’océan]
+269  On iPhone, notifications work once Flyntro is on your Home Screen: tap Share > Add to Home Screen, then open Flyntro from there.
+270  Notifications are blocked for Flyntro. Tap the lock or ⋮ next to the address > Site settings > Notifications > Allow.
+271  So you know when someone writes to you, even when Flyntro is closed.
+272  Same as phone  [de: Wie auf dem Telefon | fr: Comme sur le téléphone]
+273  Notifications are blocked for Flyntro in your browser settings. Allow them there first.
+274  This browser cannot show notifications. Get the Flyntro app from Google Play.
+275  Only {n}  [de: Nur {n} | fr: Seulement {n}]
+276  All but {n}  [de: Alle außer {n} | fr: Tous sauf {n}]
+277  Administrator  [de: Administrator | fr: Administrateur]
+278  Admin panel  [de: Admin-Bereich | fr: Panneau d’administration]
+279  Reports, warnings, closed accounts
+280  You have the blue tick  [de: Du hast das blaue Häkchen | fr: Vous avez le badge bleu]
+281  In review: you changed your photos
+282  Get the blue tick with one quick selfie
+283  Change password  [de: Passwort ändern | fr: Changer de mot de passe]
+284  We email you a link to set a new one
+285  Signed in with Google  [de: Mit Google angemeldet | fr: Connexion avec Google]
+286  Meeting people  [de: Leute kennenlernen | fr: Faire connaissance]
+287  Age range  [de: Altersbereich | fr: Tranche d’âge]
+288  Privacy  [de: Privatsphäre | fr: Confidentialité]
+289  Online status  [de: Online-Status | fr: Statut en ligne]
+290  Read receipts  [de: Lesebestätigungen | fr: Confirmations de lecture]
+291  None  [de: Keine | fr: Aucune]
+292  If you turn these off, you also won't see them for other people.
+293  Notifications  [de: Benachrichtigungen | fr: Notifications]
+294  Blocked in your browser settings
+295  Not available in this browser  [de: In diesem Browser nicht verfügbar | fr: Non disponible dans ce navigateur]
+296  Even when Flyntro is closed  [de: Auch wenn Flyntro geschlossen ist | fr: Même lorsque Flyntro est fermé]
+297  Show message text  [de: Nachrichtentext anzeigen | fr: Afficher le texte des messages]
+298  Only when you both turn it on  [de: Nur wenn ihr es beide einschaltet | fr: Seulement si vous l’activez des deux côtés]
+299  In-app alerts  [de: In-App-Hinweise | fr: Alertes dans l’application]
+300  While Flyntro is open  [de: Während Flyntro geöffnet ist | fr: Lorsque Flyntro est ouvert]
+301  Vibrate  [de: Vibration | fr: Vibration]
+302  Message text is shown only between two people who both turned it on. Otherwise: “Name sent you a message”.
+303  Notifications only say who wrote to you, never what they wrote.
+304  Display  [de: Anzeige | fr: Affichage]
+305  Clock  [de: Uhr | fr: Horloge]
+306  Distance  [de: Entfernung | fr: Distance]
+307  City names on the map  [de: Städtenamen auf der Karte | fr: Noms des villes sur la carte]
+308  Help and info  [de: Hilfe und Infos | fr: Aide et infos]
+309  Help and contact  [de: Hilfe und Kontakt | fr: Aide et contact]
+310  Rate Flyntro on Google Play  [de: Flyntro bei Google Play bewerten | fr: Notez Flyntro sur Google Play]
+311  Invite friends  [de: Freunde einladen | fr: Inviter des amis]
+312  Made with {heart} in Kosovo  [de: Mit {heart} im Kosovo gemacht | fr: Fait avec {heart} au Kosovo]
+313  Your profile  [de: Dein Profil | fr: Votre profil]
+314  Save your profile first  [de: Speichere zuerst dein Profil | fr: Enregistrez d’abord votre profil]
+315  We sent a link to {email} to set a new password.
+316  Could not send the email. Try again later.
+317  Fly around the globe and meet people from other countries on Flyntro.
+318  Link copied: flyntro.com  [de: Link kopiert: flyntro.com | fr: Lien copié : flyntro.com]
+319  You have not blocked anyone.  [de: Du hast niemanden blockiert. | fr: Vous n’avez bloqué personne.]
+320  Unblock  [de: Blockierung aufheben | fr: Débloquer]
+321  {name} was unblocked  [de: Blockierung von {name} aufgehoben | fr: Vous avez débloqué {name}]
+322  Finding your location…  [de: Dein Standort wird ermittelt… | fr: Recherche de votre position…]
+323  Online features could not load. Check your connection.
+324  Your profile could not load. Check your connection.
+325  1 HOUR  [de: 1 STUNDE | fr: 1 HEURE]
+326  {n} HOURS  [de: {n} STUNDEN | fr: {n} HEURES]
+327  1 DAY  [de: 1 TAG | fr: 1 JOUR]
+328  {n} DAYS  [de: {n} TAGE | fr: {n} JOURS]
+329  1 hour  [de: 1 Stunde | fr: 1 heure]
+330  {n} hours  [de: {n} Stunden | fr: {n} heures]
+331  1 day  [de: 1 Tag | fr: 1 jour]
+332  {n} days  [de: {n} Tage | fr: {n} jours]
+333  SUSPENDED · {t} LEFT  [de: GESPERRT · NOCH {t} | fr: SUSPENDU · ENCORE {t}]
+334  The account on this phone is suspended for breaking the community rules ({t} left). A new account cannot be made on this phone.
+335  LOG IN AS {name}  [de: ALS {name} ANMELDEN | fr: SE CONNECTER EN TANT QUE {name}]
+336  1 minute  [de: 1 Minute | fr: 1 minute]
+337  {n} minutes  [de: {n} Minuten | fr: {n} minutes]
+338  your email  [de: deine E-Mail | fr: votre adresse e-mail]
+339  Email confirmed. Thank you!  [de: E-Mail bestätigt. Danke! | fr: E-mail confirmé. Merci !]
+340  Email sent again. Check your inbox and spam folder.
+341  Not verified yet. Open the link in the email from Flyntro (check spam too), then tap the button again.
+342  New message from {name}  [de: Neue Nachricht von {name} | fr: Nouveau message de {name}]
+343  someone  [de: jemandem | fr: quelqu’un]
+344  You landed in {city}. Say hi to {name}!
+345  their city  [de: der Stadt der Person | fr: destination]
+346  Chat with {name}  [de: Chat mit {name} | fr: Discussion avec {name}]
+347  Load earlier messages  [de: Ältere Nachrichten laden | fr: Charger les messages précédents]
+348  Finish your profile first  [de: Vervollständige zuerst dein Profil | fr: Complétez d’abord votre profil]
+349  {name} left the chat.  [de: {name} hat den Chat verlassen. | fr: {name} a quitté la discussion.]
+350  Message not sent. Check your connection.
+351  Opened  [de: Geöffnet | fr: Ouverte]
+352  Photo · {n} s · view once  [de: Foto · {n} s · einmal ansehen | fr: Photo · {n} s · vue unique]
+353  Tap to view photo  [de: Tippe, um das Foto anzusehen | fr: Appuyez pour voir la photo]
+354  Get to know each other first: photos unlock after {n} messages from each of you.
+355  Them  [de: Gegenüber | fr: L’autre personne]
+356  What went wrong? What did you tap, and what happened?
+357  What would make Flyntro better for you?
+358  Write to the Flyntro team…  [de: Schreib dem Flyntro-Team… | fr: Écrivez à l’équipe Flyntro…]
+359  First choose what it is about  [de: Wähle zuerst, worum es geht | fr: Choisissez d’abord le sujet]
+360  SENDING…  [de: WIRD GESENDET… | fr: ENVOI…]
+361  Thank you! The Flyntro team got your message.
+362  Could not send it. Check your connection and try again.
+363  This photo could not be used. Try another one.
+364  Sign in again to send photos  [de: Melde dich erneut an, um Fotos zu senden | fr: Reconnectez-vous pour envoyer des photos]
+365  Photo not sent. Check your connection.
+366  Photo not sent.  [de: Foto nicht gesendet. | fr: Photo non envoyée.]
+367  Could not load the photo.  [de: Das Foto konnte nicht geladen werden. | fr: Impossible de charger la photo.]
+368  This photo was already opened or has expired.
+369  Screenshots of photos are not allowed.
+370  ACCOUNT PAUSED  [de: KONTO PAUSIERT | fr: COMPTE EN PAUSE]
+371  Your account is paused until {time} because it broke the Flyntro community rules. After that you can use Flyntro again.
+372  Your account was closed because it broke the Flyntro community rules. If you think this is a mistake, write to us.
+373  Reason: {r}  [de: Grund: {r} | fr: Motif : {r}]
+374  Someone reported your account. Please be kind and follow the Flyntro community rules.
+375  If people report you again, your account can be closed.
+376  This is warning {n}.  [de: Das ist Verwarnung Nr. {n}. | fr: Ceci est l’avertissement n° {n}.]
+377  If it happens again, your account can be paused or closed.
+378  Please be respectful to other people on Flyntro. Insults, threats and harassment are not allowed.
+379  Please do not send spam, ads or links to other apps or websites on Flyntro.
+380  Please do not send sexual or offensive messages or photos on Flyntro.
+381  Your profile must show the real you: your own first name, age and photos.
+382  One of your profile photos breaks our community rules. Please use photos that show you and nothing offensive.
+383  Flyntro is only for people who are 18 or older.
+384  The pose is not the one we asked for
+385  Not the same person as the profile photos
+386  The new photos show someone else
+387  The face is not clear  [de: Das Gesicht ist nicht deutlich zu sehen | fr: Le visage n’est pas net]
+388  A photo of a photo or a screen  [de: Ein Foto von einem Foto oder Bildschirm | fr: La photo d’une photo ou d’un écran]
+389  Touch your forehead with one finger
+390  Touch the tip of your nose with one finger
+391  Touch your chin with one finger
+392  Put one hand flat on top of your head
+393  Touch one ear with one finger  [de: Berühre ein Ohr mit einem Finger | fr: Touchez une oreille avec un doigt]
+394  Put one hand on your cheek  [de: Lege eine Hand an deine Wange | fr: Posez une main sur votre joue]
+395  Give a thumbs up next to your face
+396  Make a peace sign (V) next to your face
+397  Make an OK sign next to your face
+398  Wave with an open hand next to your face
+399  Rest your chin on your fist  [de: Stütze dein Kinn auf deine Faust | fr: Posez le menton sur votre poing]
+400  Point up with one finger next to your face

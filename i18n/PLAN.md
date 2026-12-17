@@ -46,3 +46,34 @@ user content (names, bios, messages, city names). The store listing stays Englis
   CLDR data in the dictionaries (`dfmt`, `num`, `@c:`/`@l:`/`@mon`/`@wd`/`@ap`/`@sep`), long header titles shrink next to
   Save (web `fit()`, Android `CollapsePage`), French "Tous", Turkish capitals only for Turkish names (`upName`), photo
   Worker errors translated (`SERVER_MSGS`). Tests run in English, docs updated, published.
+
+## Round 2 (owner, 2026-12-17): 17 more languages
+Asked: Serbian, Russian, Japanese, Chinese (both: Simplified = China/Mandarin, Traditional = Taiwan/Hong Kong, where Cantonese
+is spoken), Portuguese (Brazil + Portugal), Spanish of Mexico (+ make the old `es` Spain Spanish), Indonesian, Dutch, Danish,
+Polish, Swedish, Norwegian (Bokmål), Finnish, Greek. "Slowly, no spelling or grammar mistakes, 100 %." Continue by itself
+after a usage limit (scheduled task every 2 h into the session; disable it when done). **Keep everything on the branch**
+(the Android in-app update commit `1bc840b` is on hold: "mos e qo niher prit"); ask the owner before publishing.
+
+Codes: `sr` (Cyrillic; `sr-Latn` is made by the build from `sr`, letter by letter), `ru`, `ja`, `zh-Hans`, `zh-Hant`,
+`pt-BR`, `pt-PT`, `es` (Spain), `es-MX` (all of Latin America), `id`, `nl`, `da`, `pl`, `sv`, `nb` (also `no`/`nn`), `fi`, `el`.
+Phone language: zh-TW/HK/MO/Hant = zh-Hant, other zh = zh-Hans; pt-BR = pt-BR, other pt = pt-PT; es-ES/es = es, other es-* = es-MX;
+sr with Latn = sr-Latn; Android "in" = id.
+Style: ru «вы» (lowercase), sr «ти», pl «ty», el informal (εσύ), fi «sinä», sv/da/nb «du», nl «je», id «kamu», ja です/ます,
+zh 你 (spaces around Latin words and numbers), pt-BR «você», pt-PT «tu», es «tú» (+ vosotros), es-MX «tú» (+ ustedes).
+Never the dating words (merge.mjs refuses them): ru знакомства/свидание, ja 出会い/デート, zh 约会/交友/配对, pl randka, fi treffit,
+el ραντεβού/γνωριμίες, pt namoro/encontro, es cita/ligar, id kencan, nl/da/nb/sv date/dating, sr упознавање/љубав.
+Numbers: a text can hold plural forms {"one","few","many","other"} (CLDR categories of the language, checked); T picks the form
+from {n} (web `Intl.PluralRules`, Android ICU `PluralRules`). Needed for ru/pl/sr where a number agrees with a noun.
+
+Work folder (temporary): `i18n/work/keys.json` (frozen order, 1-based), `en-1..4.txt` (to read), `<lang>/NN.json`
+({"index": text}), `node i18n/work/merge.mjs <lang> [--show a-b] [--write]` (checks + puts it into strings.jsonl when complete).
+
+Steps (tick when done, commit + push the branch after each):
+- [ ] 1. Infrastructure: build.mjs, web (head script, LOC, LANG_NAMES, plural T, Greek capitals), Android I18n.kt, pickers
+- [ ] 2. ru  - [ ] 3. sr (+ sr-Latn)  - [ ] 4. pl  - [ ] 5. el  - [ ] 6. fi  - [ ] 7. ja  - [ ] 8. zh-Hans  - [ ] 9. zh-Hant
+- [ ] 10. pt-BR  - [ ] 11. pt-PT  - [ ] 12. es review (Spain)  - [ ] 13. es-MX  - [ ] 14. id  - [ ] 15. nl
+- [ ] 16. da  - [ ] 17. sv  - [ ] 18. nb
+- [ ] 19. Second review pass of every language (read every line again, English beside it)
+- [ ] 20. Account emails (Worker `MAIL_TX`) + `auth.html` in the new languages, deploy the Worker
+- [ ] 21. Screens at 420 px in every language (web) + Android `LangShot`; fix overflow
+- [ ] 22. Tests, docs (CLAUDE.md, PROGRESS.md, whatsnew); remove `i18n/work`; ask the owner about publishing

@@ -1,0 +1,204 @@
+1  Flyntro: Meet People Worldwide  [de: Flyntro: Menschen weltweit kennenlernen | fr: Flyntro : découvrez des gens du monde entier]
+2  Flyntro  [de: Flyntro | fr: Flyntro]
+3  countries  [de: Länder | fr: pays]
+4  friends  [de: Freunde | fr: amis]
+5  Settings  [de: Einstellungen | fr: Paramètres]
+6  My profile  [de: Mein Profil | fr: Mon profil]
+7  Interested in  [de: Interessiert an | fr: Je veux connaître]
+8  Women  [de: Frauen | fr: Femmes]
+9  Men  [de: Männer | fr: Hommes]
+10  Everyone  [de: Alle | fr: Tous]
+11  Age and countries  [de: Alter und Länder | fr: Âge et pays]
+12  Chats  [de: Chats | fr: Discussions]
+13  FLY  [de: FLY | fr: FLY]
+14  Filters  [de: Filter | fr: Filtres]
+15  Back to chats  [de: Zurück zu den Chats | fr: Retour aux discussions]
+16  Back  [de: Zurück | fr: Retour]
+17  Add friend  [de: Als Freund hinzufügen | fr: Ajouter en ami]
+18  Report and block  [de: Melden und blockieren | fr: Signaler et bloquer]
+19  Cancel reply  [de: Antwort abbrechen | fr: Annuler la réponse]
+20  Send a photo  [de: Foto senden | fr: Envoyer une photo]
+21  Write a message…  [de: Schreib eine Nachricht… | fr: Écrivez un message…]
+22  Send  [de: Senden | fr: Envoyer]
+23  Search people or cities  [de: Personen oder Städte suchen | fr: Rechercher des personnes ou des villes]
+24  All  [de: Alle | fr: Toutes]
+25  All##countries  [de: Alle | fr: Tous]
+26  All##people  [de: Alle | fr: Tous]
+27  Unread  [de: Ungelesen | fr: Non lues]
+28  Friends  [de: Freunde | fr: Amis]
+29  Online  [de: Online | fr: En ligne]
+30  Press and hold a chat for more options.
+31  Account  [de: Konto | fr: Compte]
+32  Install the Flyntro app  [de: Flyntro-App installieren | fr: Installer l’application Flyntro]
+33  Edit profile  [de: Profil bearbeiten | fr: Modifier le profil]
+34  Log out  [de: Abmelden | fr: Se déconnecter]
+35  Delete account  [de: Konto löschen | fr: Supprimer le compte]
+36  Terms of Service  [de: Nutzungsbedingungen | fr: Conditions d’utilisation]
+37  Privacy Policy  [de: Datenschutzerklärung | fr: Politique de confidentialité]
+38  A warning from Flyntro  [de: Eine Verwarnung von Flyntro | fr: Un avertissement de Flyntro]
+39  I UNDERSTAND  [de: VERSTANDEN | fr: J’AI COMPRIS]
+40  Blocked people  [de: Blockierte Personen | fr: Personnes bloquées]
+41  People you blocked are never met again. Unblock someone to let FLY connect you two again.
+42  Close  [de: Schließen | fr: Fermer]
+43  Save  [de: Speichern | fr: Enregistrer]
+44  Preview  [de: Vorschau | fr: Aperçu]
+45  Photos  [de: Fotos | fr: Photos]
+46  The first photo is your main photo. Press and hold a photo to move it.
+47  <b>Only photos of you.</b> Nobody else may be in them: no friends, no children, no famous people.
+48  Basics  [de: Grundlegendes | fr: L’essentiel]
+49  First name  [de: Vorname | fr: Prénom]
+50  Add  [de: Hinzufügen | fr: Ajouter]
+51  Age  [de: Alter | fr: Âge]
+52  I am  [de: Ich bin | fr: Je suis]
+53  Woman  [de: Frau | fr: Femme]
+54  Man  [de: Mann | fr: Homme]
+55  City  [de: Stadt | fr: Ville]
+56  From your location, updates by itself
+57  From  [de: Herkunft | fr: Origine]
+58  Where you grew up (if different)
+59  Work or study  [de: Beruf oder Studium | fr: Travail ou études]
+60  About you  [de: Über dich | fr: À propos de vous]
+61  Languages I speak  [de: Sprachen, die ich spreche | fr: Langues que je parle]
+62  Interests  [de: Interessen | fr: Centres d’intérêt]
+63  Here to  [de: Ich möchte | fr: Je suis là pour]
+64  I’d like to talk about  [de: Ich rede gern über | fr: J’aimerais parler de]
+65  Trust  [de: Vertrauen | fr: Confiance]
+66  Verified profile  [de: Verifiziertes Profil | fr: Profil vérifié]
+67  I confirm that I am <b>18 years old or older</b>.
+68  I have read and agree to the <a href="terms" target="_blank" rel="noopener">Terms of Service</a> and the <a href="privacy" target="_blank" rel="noopener">Privacy Policy</a>.
+69  SAVE  [de: SPEICHERN | fr: ENREGISTRER]
+70  Other people who use Flyntro see your first name, age, city, photos and what you write here. Only signed-in Flyntro users can see your photos. Your city is found from your device location and updates by itself when you move. Only your city is shown, never your exact position.
+71  Leave without saving?  [de: Ohne Speichern verlassen? | fr: Quitter sans enregistrer ?]
+72  Your changes to your profile are not saved yet.
+73  KEEP EDITING  [de: WEITER BEARBEITEN | fr: CONTINUER LES MODIFICATIONS]
+74  Leave without saving  [de: Ohne Speichern verlassen | fr: Quitter sans enregistrer]
+75  Type here  [de: Hier eingeben | fr: Écrivez ici]
+76  DONE  [de: FERTIG | fr: TERMINÉ]
+77  Search  [de: Suchen | fr: Rechercher]
+78  LOCATION REQUIRED  [de: STANDORT ERFORDERLICH | fr: POSITION REQUISE]
+79  Flyntro shows where people really are, so it needs your location to work. Your exact position is never shown or stored: others only see your city.
+80  ALLOW LOCATION  [de: STANDORT ERLAUBEN | fr: AUTORISER LA POSITION]
+81  VERIFY YOUR EMAIL  [de: BESTÄTIGE DEINE E-MAIL | fr: VÉRIFIEZ VOTRE E-MAIL]
+82  To keep using Flyntro, confirm your email. We sent a link to <b id="mailTo"></b>: open it, then come back here. This keeps Flyntro free of fake accounts.
+83  I VERIFIED MY EMAIL  [de: ICH HABE MEINE E-MAIL BESTÄTIGT | fr: J’AI VÉRIFIÉ MON E-MAIL]
+84  Send the email again  [de: E-Mail erneut senden | fr: Renvoyer l’e-mail]
+85  ONE ACCOUNT PER DEVICE  [de: EIN KONTO PRO GERÄT | fr: UN COMPTE PAR APPAREIL]
+86  This device already has a Flyntro account. To keep Flyntro free of fake profiles, each person can have only one account. Log in with your account, or log in to the other one and delete it first.
+87  The new account was not kept, so nothing about it was saved.
+88  The account on this phone was closed for breaking the community rules, so this phone can no longer be used for Flyntro.
+89  LOG IN WITH ANOTHER ACCOUNT  [de: MIT ANDEREM KONTO ANMELDEN | fr: SE CONNECTER AVEC UN AUTRE COMPTE]
+90  ACCOUNT CLOSED  [de: KONTO GESCHLOSSEN | fr: COMPTE FERMÉ]
+91  CONTACT US  [de: KONTAKTIERE UNS | fr: NOUS CONTACTER]
+92  Community rules  [de: Community-Regeln | fr: Règles de la communauté]
+93  Who do you want to meet?  [de: Wen möchtest du kennenlernen? | fr: Avec qui souhaitez-vous faire connaissance ?]
+94  Countries  [de: Länder | fr: Pays]
+95  All countries  [de: Alle Länder | fr: Tous les pays]
+96  Only these  [de: Nur diese | fr: Seulement ceux-ci]
+97  All except  [de: Alle außer | fr: Tous sauf]
+98  Search countries  [de: Länder suchen | fr: Rechercher des pays]
+99  Reset  [de: Zurücksetzen | fr: Réinitialiser]
+100  Previous photo  [de: Vorheriges Foto | fr: Photo précédente]
+101  Next photo  [de: Nächstes Foto | fr: Photo suivante]
+102  Unfriend  [de: Freundschaft beenden | fr: Retirer des amis]
+103  GOT IT  [de: VERSTANDEN | fr: COMPRIS]
+104  Report a problem or send feedback
+105  Only the Flyntro team reads it. Thank you for helping!
+106  Problem  [de: Problem | fr: Problème]
+107  Feedback  [de: Feedback | fr: Avis]
+108  Other  [de: Sonstiges | fr: Autre]
+109  SEND  [de: SENDEN | fr: ENVOYER]
+110  Language  [de: Sprache | fr: Langue]
+111  Message text in notifications  [de: Nachrichtentext in Benachrichtigungen | fr: Texte des messages dans les notifications]
+112  Your notifications can now show what people write to you, without opening Flyntro.
+113  <b>It works only when the other person turned it on too.</b> If they keep it off, you both just see “<i>Name</i> sent you a message”. Anyone can see notifications on a locked screen, so turn it off if others use your phone.
+114  Confirm your email within 1 hour
+115  We sent a link to <b id="gMail"></b>. You can use Flyntro right now: just open the link in that email within the next hour.
+116  <b>Why?</b> It keeps Flyntro free of fake accounts and spam: every person you meet here has a real email.
+117  With a confirmed email you can reset your password if you ever forget it.
+118  Time left: <b id="gLeft"></b>. After that Flyntro locks until you confirm. Nothing is lost: your profile and chats stay.
+119  No email? Check your spam folder, or <a href="#" id="gResend">send it again</a>.
+120  Turn on notifications  [de: Benachrichtigungen einschalten | fr: Activez les notifications]
+121  ALLOW NOTIFICATIONS  [de: BENACHRICHTIGUNGEN ERLAUBEN | fr: AUTORISER LES NOTIFICATIONS]
+122  Not now, fly  [de: Jetzt nicht, losfliegen | fr: Pas maintenant, on décolle]
+123  Flights  [de: Flüge | fr: Vols]
+124  For safety, verification is required.
+125  VERIFY MY PROFILE  [de: MEIN PROFIL VERIFIZIEREN | fr: VÉRIFIER MON PROFIL]
+126  Photos are locked for now  [de: Fotos sind vorerst gesperrt | fr: Les photos sont verrouillées pour l’instant]
+127  You  [de: Du | fr: Vous]
+128  They can open it <b>once</b>. Choose how long it stays on their screen; after that it is deleted from our server.
+129  Cancel  [de: Abbrechen | fr: Annuler]
+130  The photo is hidden while Flyntro is not on screen.
+131  Delete  [de: Löschen | fr: Supprimer]
+132  The person will be blocked: you won't meet them again and the chat is deleted. Why are you reporting?
+133  Spam or fake profile  [de: Spam oder Fake-Profil | fr: Spam ou faux profil]
+134  Inappropriate or sexual content
+135  Harassment or hate  [de: Belästigung oder Hass | fr: Harcèlement ou haine]
+136  Seems under 18  [de: Wirkt jünger als 18 | fr: Semble avoir moins de 18 ans]
+137  Something else  [de: Etwas anderes | fr: Autre chose]
+138  Report & block  [de: Melden & blockieren | fr: Signaler et bloquer]
+139  Meet people worldwide.  [de: Lerne Menschen auf der ganzen Welt kennen. | fr: Découvrez des gens du monde entier.]
+140  Email  [de: E-Mail | fr: E-mail]
+141  Password  [de: Passwort | fr: Mot de passe]
+142  Forgot password?  [de: Passwort vergessen? | fr: Mot de passe oublié ?]
+143  LOG IN  [de: ANMELDEN | fr: SE CONNECTER]
+144  Continue with Google  [de: Weiter mit Google | fr: Continuer avec Google]
+145  No account?  [de: Kein Konto? | fr: Pas de compte ?]
+146  Create one  [de: Jetzt erstellen | fr: Créez-en un]
+147  Have an account?  [de: Schon ein Konto? | fr: Vous avez déjà un compte ?]
+148  Log in  [de: Anmelden | fr: Se connecter]
+149  Loading the 3D Earth…  [de: 3D-Erde wird geladen… | fr: Chargement de la Terre en 3D…]
+150  Updating to the newest version…
+151  📷 Photo  [de: 📷 Foto | fr: 📷 Photo]
+152  The 3D Earth could not load. Check your internet connection and open the page in Chrome.
+153  This browser blocks secure storage here. Open the https:// link in Chrome.
+154  An account with this email already exists. Try logging in.
+155  That email address is not valid.
+156  Use a password with at least 8 characters.
+157  Wrong email or password.  [de: Falsche E-Mail oder falsches Passwort. | fr: E-mail ou mot de passe incorrect.]
+158  Too many tries. Please wait a few minutes.
+159  No internet connection.  [de: Keine Internetverbindung. | fr: Pas de connexion Internet.]
+160  For safety, log out, log in again, then delete your account.
+161  Your browser blocked the Google window. Allow pop-ups and try again.
+162  This email already has an account. Log in with your email and password.
+163  Google sign-in is not allowed on this address yet.
+164  Something went wrong. Try again.
+165  Password reset by email needs the online account service. For now, create a new account.
+166  Signed in as  [de: Angemeldet als | fr: Compte connecté :]
+167  Delete your account and all its data on this device? This cannot be undone.
+168  Type your first name.  [de: Gib deinen Vornamen ein. | fr: Saisissez votre prénom.]
+169  Type a valid email address.  [de: Gib eine gültige E-Mail-Adresse ein. | fr: Saisissez une adresse e-mail valide.]
+170  Please use your real email address, not a temporary one.
+171  The password needs at least 8 characters.
+172  Type your password.  [de: Gib dein Passwort ein. | fr: Saisissez votre mot de passe.]
+173  Please confirm that you are 18 or older.
+174  Please accept the Terms of Service and Privacy Policy.
+175  Password (8+ characters)  [de: Passwort (mind. 8 Zeichen) | fr: Mot de passe (8 caractères min.)]
+176  CREATE ACCOUNT  [de: KONTO ERSTELLEN | fr: CRÉER UN COMPTE]
+177  Google sign-in does not work inside this app's browser. Open flyntro.com in Chrome or Safari, or use your email.
+178  Type your email first.  [de: Gib zuerst deine E-Mail ein. | fr: Saisissez d’abord votre e-mail.]
+179  Check your email for the reset link.
+180  AGE  [de: ALTER | fr: ÂGE]
+181  LOCATED IN  [de: STANDORT | fr: LOCALISATION]
+182  Founder  [de: Gründer | fr: Fondateur]
+183  Verified  [de: Verifiziert | fr: Vérifié]
+184  CITY  [de: STADT | fr: VILLE]
+185  LOCAL TIME  [de: ORTSZEIT | fr: HEURE LOCALE]
+186  DISTANCE  [de: ENTFERNUNG | fr: DISTANCE]
+187  FROM  [de: HERKUNFT | fr: ORIGINE]
+188  WORK  [de: BERUF | fr: TRAVAIL]
+189  SPEAKS  [de: SPRICHT | fr: PARLE]
+190  HERE TO  [de: MÖCHTE | fr: ICI POUR]
+191  INTERESTS  [de: INTERESSEN | fr: CENTRES D’INTÉRÊT]
+192  LIKES TO TALK ABOUT  [de: SPRICHT GERN ÜBER | fr: AIME PARLER DE]
+193  Request sent  [de: Anfrage gesendet | fr: Demande envoyée]
+194  Accept request  [de: Anfrage annehmen | fr: Accepter la demande]
+195  Country borders could not be loaded
+196  VERIFY TO FLY  [de: VERIFIZIEREN | fr: VÉRIFIER]
+197  one quick selfie  [de: ein kurzes Selfie | fr: un selfie rapide]
+198  SEARCHING  [de: SUCHE LÄUFT | fr: RECHERCHE]
+199  tap to stop  [de: zum Stoppen tippen | fr: appuyez pour arrêter]
+200  Search is not ready yet: the database rules need an update.
+201  Search could not start. Check your connection and try again.
+202  1 flight left  [de: Noch 1 Flug | fr: Encore 1 vol]
+203  {n} flights left  [de: Noch {n} Flüge | fr: Encore {n} vols]
+204  You have to verify your profile after {n} flights to keep finding people. It takes one quick selfie.
