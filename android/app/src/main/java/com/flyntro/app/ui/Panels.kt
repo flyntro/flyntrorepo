@@ -537,7 +537,6 @@ private fun SettingsBody(m: AppModel) {
         SRow("clock", T("Clock"), right = { SSeg(listOf("12" to "12h", "24" to "24h"), if (m.clock24) "24" else "12") { m.chooseClock24(it == "24") } })
         SRow("ruler", T("Distance"), right = { SSeg(listOf("mi" to "mi", "km" to "km"), if (m.km) "km" else "mi") { m.setting("km", it == "km") } })
         SRow("map", T("City names on the map"), right = { SSwitch(m.cities) }) { m.setting("cities", !m.cities) }
-        SRow("text", T("Text size"), right = { SSeg(listOf("n" to T("Normal"), "s" to T("Small")), if (m.small) "s" else "n") { m.setting("small", it == "s") } })
         SRow("globe", T("Language"), value = I18n.NAMES.firstOrNull { it.first == I18n.lang }?.second ?: "English") { m.langOpen = true }
     }
     SGroup(T("Help and info")) {

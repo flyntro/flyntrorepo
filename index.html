@@ -502,8 +502,6 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .overlay.login .legal{margin-top:14px}
 /* Small text: the bars are zoomed whole; full pages and sheets keep their full size (their vh/% sizes) and only their content is zoomed */
 html.thp *{pointer-events:auto!important}
-html.small .hud-top,html.small .status,html.small .dock,html.small .toast{zoom:.88}
-html.small .sheet>*,html.small .panel>*,html.small .lsheet>*,html.small .rmodal>*,html.small .gal>*,html.small .gview>*,html.small .sview>*,html.small #locGate>*,html.small #mailGate>*,html.small #devGate>*,html.small #banGate>*{zoom:.88}
 .overlay.login.kb #aGoogle,.overlay.login.kb .aswitch,.overlay.login.kb .legal{display:none}
 .uf{display:flex;align-items:center;gap:11px;border-bottom:1px solid #2c4566;transition:border-color .2s;cursor:text}.uf:focus-within{border-color:var(--acc)}
 .uf .ic{width:18px;height:18px;color:#5d7590;flex:none}.uf:focus-within .ic{color:var(--acc)}
@@ -549,7 +547,6 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active{tran
 .cbar{margin-bottom:8px}.cbar.on{background:#0a1830;border-bottom-color:#ffffff14}
 #chats .cbar.on{background:#0a1626}#adminPanel .cbar.on,#admUser .cbar.on{background:#1a0f22}
 .panel>h3.ctitle,.pfh.ctitle{display:none!important}
-html.small .panel>.cbar{zoom:1}html.small .cbar>*{zoom:.88}
 /* pull to refresh on Chats (owner chose idea 15 + half Earth, 2026-12-15) */
 .ptr{height:0;overflow:hidden;display:flex;justify-content:center;align-items:flex-end}.ptr canvas{width:120px;height:64px;flex:none}
 </style>
@@ -852,7 +849,7 @@ function collapseHead(pid) {
     t.style.left = t.style.right = (px + Math.max(lw, rw) + 12) + 'px';   // in the middle of the page when it fits there
     if (t.scrollWidth <= t.clientWidth + 1) return;
     t.style.left = (px + lw + 12) + 'px'; t.style.right = (px + rw + 12) + 'px';   // else in the middle of the room between the buttons
-    for (let f = 19; f >= 14 && t.scrollWidth > t.clientWidth + 1; f--) t.style.fontSize = f + 'px'; };
+    for (let f = 17; f >= 12 && t.scrollWidth > t.clientWidth + 1; f--) t.style.fontSize = f + 'px'; };
   name(); fit(); new MutationObserver(() => { name(); fit(); }).observe(big, { childList: true, subtree: true, characterData: true });
   if (window.ResizeObserver) { const ro = new ResizeObserver(fit); ro.observe(bar); if (sv) ro.observe(sv); }
   pn.addEventListener('scroll', up, { passive: true });
@@ -1107,7 +1104,7 @@ function loginEarth() {
   const $ = id => document.getElementById(id);
   if (SESSION) {
     $('overlay').classList.add('solid'); $('loaderBox').hidden = false; $('introP').hidden = true; $('introLegal').hidden = true; $('loadmsg').textContent = T('Loading the 3D Earth…');
-    $('acctWho').innerHTML = T('Signed in as') + '<br><b></b><br><span style="font-size:12.5px"></span>';
+    $('acctWho').innerHTML = T('Signed in as') + '<br><b></b><br><span style="font-size:11px"></span>';
     $('acctWho').querySelector('b').textContent = SESSION.name; $('acctWho').querySelector('span').textContent = SESSION.email;
     $('closeAcct').onclick = () => $('acctPanel').classList.remove('open');
     $('btnSettings').onclick = () => { $('acctPanel').classList.remove('open'); renderSettings(); $('settingsPanel').classList.add('open'); };
@@ -1300,7 +1297,7 @@ function openGallery(p) {
   if (!p) return;
   galP = p; galList = picsOf(p).map((v, i) => v ? { slot: i, ver: v } : null).filter(Boolean); galI = 0; galZone = '';
   const n = String(p.name || '').trim(), L = Math.max(1, n.length);
-  $('galName').style.fontSize = Math.round(Math.max(38, Math.min(76, 330 / (L * 0.66)))) + 'px';
+  $('galName').style.fontSize = Math.round(Math.max(38, Math.min(76, 330 / (L * 0.66))) * TEXT_K) + 'px';
   // under the name: small labels over the values, so "30" reads as the age (owner chose idea 6, 2026-12-12)
   const st = (l, v, cls) => v ? '<div' + (cls ? ' class="' + cls + '"' : '') + '><i>' + l + '</i><b>' + v + '</b></div>' : '';
   $('galName').innerHTML = '<span lang="' + upLang(n, p.country) + '">' + esc(n) + '</span><span class="gstats">' + st(T('AGE'), esc(String(p.age || ''))) + st(T('LOCATED IN'), esc(cName(p.country))) + '</span>';   // no online status here (owner, 2026-12-12)
@@ -2962,7 +2959,6 @@ function enterApp() {
   setStatus('globe', 'Tap FLY to meet someone new');
 }
 /* ---------- Settings (owner chose idea 5 "glass", 2026-12-08): my profile on top, quick switches, then every setting ---------- */
-// Text size (owner, 2026-12-12): Normal = the usual web size, Small = the size of the Android app; the pages, sheets and bars get a CSS zoom
 // the phone's status bar takes the exact colour of the screen ~1 mm under it (globe pixels, photos, page backgrounds, fades), owner 2026-12-12:
 // the layers under that point are blended like the browser does; the globe pixel is read right after a render (1 px, only when asked)
 const themeMeta = document.querySelector('meta[name=theme-color]'), TH_Y = 4;
@@ -3016,8 +3012,24 @@ document.addEventListener('click', e => {
   if (!PREF.vibrate() || !navigator.vibrate || !e.target.closest || !e.target.closest('button,a,label,[data-act],[data-a],.crow,.copt,.prow,.chip,.dbtn')) return;
   try { navigator.vibrate(8); } catch (er) {}
 }, true);
-function textSize() { document.documentElement.classList.toggle('small', !!LS.get('flyntro_small', false)); }
-textSize();
+// Text size (owner, 2026-12-17): no setting any more. The web text is always the "Small" size (the size of the Android app), but only the
+// letters get smaller: every font size in the page's own styles is multiplied by TEXT_K once at start; boxes, buttons, icons and gaps keep their size.
+const TEXT_K = .88;
+function smallText() {
+  const walk = rules => { for (const r of rules) {
+    if (r.cssRules && !r.selectorText) { walk(r.cssRules); continue; }
+    const st = r.style, m = st && /^([\d.]+)px$/.exec(st.fontSize || ''); if (!m) continue;
+    if (+m[1] >= 16 && /input|textarea|select/.test(r.selectorText)) continue;   // (iPhone zooms the page into a box whose text is under 16 px)
+    const fs = +m[1], lh = st.lineHeight;   // the line keeps its old height, so boxes sized by their text keep their size
+    if (/^[\d.]+$/.test(lh)) st.setProperty('line-height', (fs * +lh).toFixed(2) + 'px', st.getPropertyPriority('line-height'));
+    else if (!lh || lh === 'normal') st.setProperty('line-height', (fs * 1.3).toFixed(2) + 'px');
+    st.setProperty('font-size', (fs * TEXT_K).toFixed(2) + 'px', st.getPropertyPriority('font-size'));
+  } };
+  for (const sh of document.styleSheets) { let rs = null; try { rs = sh.cssRules; } catch (e) {} if (rs && !sh.href) walk(rs); }   // (inline styles only; Google Fonts is not ours)
+  document.querySelectorAll('[style*="font-size"]').forEach(el => { const m = /^([\d.]+)px$/.exec(el.style.fontSize); if (m) el.style.fontSize = (+m[1] * TEXT_K).toFixed(2) + 'px'; });
+  try { LS.del('flyntro_small'); } catch (e) {}   // (the old setting)
+}
+smallText();
 const PREF = {   // settings kept on this device
   online: () => !LS.get('flyntro_hideonline', false), receipts: () => !LS.get('flyntro_noreceipts', false),
   alerts: () => !LS.get('flyntro_noalerts', false), vibrate: () => !LS.get('flyntro_novibrate', false),
@@ -3183,7 +3195,7 @@ function renderSettings() {
     row('chat', T('In-app alerts'), sw('alerts', PREF.alerts()), '', T('While Flyntro is open')), row('vib', T('Vibrate'), sw('vibrate', PREF.vibrate()))],
     PREF.pushText() ? T('Message text is shown only between two people who both turned it on. Otherwise: “Name sent you a message”.') : T('Notifications only say who wrote to you, never what they wrote.'));
   h += group(T('Display'), [row('clock', T('Clock'), seg('clock', [['12', '12h'], ['24', '24h']], PREF.clock24() ? '24' : '12')), row('ruler', T('Distance'), seg('km', [['mi', 'mi'], ['km', 'km']], PREF.km() ? 'km' : 'mi')),
-    row('globe', T('Language'), nav((LANG_NAMES.find(x => x[0] === LANG) || LANG_NAMES[0])[1]), 'lang'), row('map', T('City names on the map'), sw('cities', PREF.cities())), row('text', T('Text size'), seg('text', [['n', T('Normal')], ['s', T('Small')]], LS.get('flyntro_small', false) ? 's' : 'n'))]);
+    row('globe', T('Language'), nav((LANG_NAMES.find(x => x[0] === LANG) || LANG_NAMES[0])[1]), 'lang'), row('map', T('City names on the map'), sw('cities', PREF.cities()))]);
   h += group(T('Help and info'), (installEvt ? [row('plane', T('Install the Flyntro app'), nav(), 'install')] : []).concat([row('help', T('Help and contact'), nav(), 'help'), row('flag', T('Community rules'), nav(), 'rules'), row('star', T('Rate Flyntro on Google Play'), nav(), 'rate'),
     row('share', T('Invite friends'), nav(), 'share'), row('bug', T('Report a problem or send feedback'), nav(), 'feedback'), row('doc', T('Terms of Service'), nav(), 'terms'), row('shield', T('Privacy Policy'), nav(), 'privacy')]));
   h += '<div class="stg">' + row('trash', T('Delete account'), '', 'delete', '', 'danger') + '</div><div class="stmade">' + T('Made with {heart} in Kosovo', { heart: '<svg viewBox="0 0 24 24" fill="currentColor" aria-label="heart" role="img"><path d="M12 21s-7.5-4.6-9.6-9.4C.9 8 3.1 4 6.9 4c2.2 0 3.9 1.2 5.1 3 1.2-1.8 2.9-3 5.1-3 3.8 0 6 4 4.5 7.6C19.5 16.4 12 21 12 21z"/></svg>' }) + '</div><div class="stver">Flyntro web · ' + esc(String(window.APP_VERSION || '')) + '</div>';
@@ -3205,7 +3217,6 @@ $('stBody').addEventListener('click', async e => {
     if (what === 'pref') setPref(v);
     else if (what === 'clock') { LS.set('flyntro_clock24', v === '24'); tickClock(); }
     else if (what === 'km') LS.set('flyntro_km', v === 'km');
-    else if (what === 'text') { if (v === 's') LS.set('flyntro_small', true); else LS.del('flyntro_small'); textSize(); }
     return renderSettings();
   }
   if (sw) return stSet(sw.dataset.sw, !sw.classList.contains('on'));
@@ -3275,7 +3286,7 @@ let unsubChats = null, unsubMsgs = null, presenceT = null, rtStarted = false, rt
 /* ---------- settings + filters saved in the account (owner, 2026-12-12, web + Android): prefs/{uid} = {s, at}, only I can read or write it.
    s = {pref, filters, friends, blocked, pinned, muted, set: {hideonline…}} (same shape in AppModel.prefsSnap). At start the newer copy wins
    (account vs this device); afterwards every change is written a few seconds later (checked every 4 s, nothing is written when nothing changed). */
-const PSET = ['hideonline', 'noreceipts', 'noalerts', 'novibrate', 'km', 'nocities', 'clock24', 'pushtext', 'small'];
+const PSET = ['hideonline', 'noreceipts', 'noalerts', 'novibrate', 'km', 'nocities', 'clock24', 'pushtext'];
 let prefsOn = false, prefsLast = '', prefsBusy = false;
 function prefsSnap() {
   const set = {}; PSET.forEach(k => { if (LS.get('flyntro_' + k, false)) set[k] = true; });
@@ -3291,7 +3302,7 @@ function prefsApply(c) {
   save.friends = realIds(c.friends); save.blocked = realIds(c.blocked); save.pinned = realIds(c.pinned); save.muted = realIds(c.muted);
   persist();
   const set = c.set || {}; PSET.forEach(k => { if (set[k]) LS.set('flyntro_' + k, true); else LS.del('flyntro_' + k); });
-  textSize(); refreshFilterText(); document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.g === save.pref));
+  refreshFilterText(); document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.g === save.pref));
   try { if ($('settingsPanel').classList.contains('open')) renderSettings(); if ($('chats').classList.contains('open')) renderChats(); } catch (e) {}
 }
 async function prefsPull(f, uid) {

@@ -59,10 +59,8 @@ val solidBg = Brush.radialGradient(listOf(Color(0xFF0B2036), Color(0xFF030810)),
 
 @Composable
 fun AppScreen(m: AppModel) {
-    // Text size Small = everything on top of the globe 12 % smaller, like the web's zoom .88 (owner, 2026-12-15: same in both apps)
-    val d0 = androidx.compose.ui.platform.LocalDensity.current
-    val dens = if (m.small) androidx.compose.ui.unit.Density(d0.density * .88f, d0.fontScale) else d0
-    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides dens) { AppScreenBody(m) }
+    // (the Text size setting was removed on 2026-12-17, owner: Android always uses the normal size)
+    AppScreenBody(m)
 }
 
 @Composable

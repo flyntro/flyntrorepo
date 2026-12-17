@@ -57,12 +57,12 @@ const GEO = `(() => { const g = navigator.geolocation; if (!g) return; const ori
     await p.click('#pfSave');
     await p.waitForFunction(() => window.__T && window.__T.me && document.getElementById('overlay').classList.contains('hide'), null, { timeout: 120000 });
     // change settings the way the Settings page does
-    await p.evaluate(() => { localStorage.setItem('flyntro_km', 'true'); localStorage.setItem('flyntro_clock24', 'true'); localStorage.setItem('flyntro_small', 'true'); localStorage.setItem('flyntro_novibrate', 'true'); });
+    await p.evaluate(() => { localStorage.setItem('flyntro_km', 'true'); localStorage.setItem('flyntro_clock24', 'true'); localStorage.setItem('flyntro_novibrate', 'true'); });
     await p.click('#btnSettings'); await sleep(600);
     await p.evaluate(() => { const b = [...document.querySelectorAll('#settingsPanel [data-v="m"], #settingsPanel button')].find(x => x.textContent.trim() === 'Men'); if (b) b.click(); });
     await sleep(6000);
     const doc = await p.evaluate(async () => { const f = window.__fb; const s = await f.getDoc(f.doc(f.db, 'prefs', f.auth.currentUser.uid)); return s.exists() ? s.data() : null; });
-    check(doc && doc.s && doc.s.set.km && doc.s.set.clock24 && doc.s.set.small && doc.s.set.novibrate, 'settings were written to prefs/{uid}: ' + JSON.stringify(doc && doc.s && doc.s.set));
+    check(doc && doc.s && doc.s.set.km && doc.s.set.clock24 && !doc.s.set.small && doc.s.set.novibrate, 'settings were written to prefs/{uid}: ' + JSON.stringify(doc && doc.s && doc.s.set));
     check(doc && doc.s.pref === 'm', 'Interested in = Men saved (' + (doc && doc.s.pref) + ')');
     // a second device (empty browser) logs in to the same account
     const q = await mk();
@@ -71,8 +71,8 @@ const GEO = `(() => { const g = navigator.geolocation; if (!g) return; const ori
     await Promise.all([q.waitForNavigation({ timeout: 60000 }), q.click('#aSubmit')]);
     await q.waitForFunction(() => window.__T && window.__T.me, null, { timeout: 120000 });
     await q.waitForFunction(() => localStorage.getItem('flyntro_km') === 'true', null, { timeout: 20000 }).catch(() => {});
-    const got = await q.evaluate(() => ({ km: localStorage.getItem('flyntro_km'), c: localStorage.getItem('flyntro_clock24'), small: document.documentElement.classList.contains('small'), nv: localStorage.getItem('flyntro_novibrate') }));
-    check(got.km === 'true' && got.c === 'true' && got.small && got.nv === 'true', 'second device got the settings: ' + JSON.stringify(got));
+    const got = await q.evaluate(() => ({ km: localStorage.getItem('flyntro_km'), c: localStorage.getItem('flyntro_clock24'), nv: localStorage.getItem('flyntro_novibrate') }));
+    check(got.km === 'true' && got.c === 'true' && got.nv === 'true', 'second device got the settings: ' + JSON.stringify(got));
     // a change on the second device reaches the account
     await q.evaluate(() => localStorage.removeItem('flyntro_km')); await sleep(6000);
     const d2 = await q.evaluate(async () => { const f = window.__fb; const s = await f.getDoc(f.doc(f.db, 'prefs', f.auth.currentUser.uid)); return s.data(); });
