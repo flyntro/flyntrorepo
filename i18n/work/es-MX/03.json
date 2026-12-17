@@ -72,7 +72,7 @@
 "471": "No se pudo agregar esta foto. Intenta con otra (JPEG, PNG o WebP).",
 "472": "Buscando tu ubicación… Si el navegador te pide la ubicación, toca Permitir. Asegúrate de que la ubicación del celular esté activada.",
 "473": "La ubicación está bloqueada. La app instalada usa los permisos de Chrome: abre Chrome > ⋮ > Configuración > Configuración de sitios > Ubicación y permite {host}. Verifica también que Chrome tenga permiso de ubicación en Configuración del celular > Apps > Chrome > Permisos. Después vuelve aquí.",
-"474": "La ubicación está bloqueada para Flyntro. Toca el icono del candado junto a la dirección > Permisos > Ubicación > Permitir y luego vuelve aquí.",
+"474": "La ubicación está bloqueada para Flyntro. Toca el ícono del candado junto a la dirección > Permisos > Ubicación > Permitir y luego vuelve aquí.",
 "475": "No pudimos encontrar tu ubicación. Activa la ubicación (GPS) del celular, revisa tu conexión a internet y vuelve a intentarlo.",
 "476": "VOLVER A INTENTAR",
 "477": "Guardando…",
