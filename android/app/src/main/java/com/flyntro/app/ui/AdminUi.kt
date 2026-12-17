@@ -212,7 +212,7 @@ fun BoxScope.AdmUserPanel(m: AppModel) {
             if (d != null) SRow("trash", T("Delete profile"), sub = T("They must make a new profile to use Flyntro"), chevron = false, danger = true) { a.act("delprof") }
             SRow("out", T("Disable sign-in in Firebase"), sub = T("Opens the Firebase console (copies the user ID)"), chevron = false) { a.act("fbcon") }
         }
-        SGroup(T("Details"), note = warn?.let { T("Last warning:") + " “" + T(it["t"]?.toString() ?: "") + "”" }) {
+        SGroup(T("Details"), note = warn?.let { colon(T("Last warning:")) + T(it["t"]?.toString() ?: "") }) {
             SRow("key", T("User ID"), value = u.uid.take(10) + "…", chevron = false) { a.act("copy") }
             if (d != null) SRow("user", T("Gender"), value = if (d["gender"] == "f") T("Woman") else T("Man"), chevron = false)
             val since = ((d?.get("accepted") as? Map<*, *>)?.get("at") as? String)?.let { runCatching { java.time.Instant.parse(it).atZone(java.time.ZoneId.systemDefault()).let { z -> com.flyntro.app.I18n.day(z, true) } }.getOrNull() }
@@ -356,7 +356,7 @@ private fun AdmVerify(a: Admin, u: Admin.AUser) {
         }
         BoxWithConstraints(Modifier.weight(1f)) { PoseArt(r.pose, u.d?.get("gender") as? String, maxWidth, Modifier.clip(RoundedCornerShape(14.dp))) }
     }
-    Text(com.flyntro.app.data.Poses.list.getOrNull(r.pose)?.let { T("Asked:") + " " + T(it.text) + ". " }.orEmpty() + T("Is it the same person in the selfie and in every profile photo?"),
+    Text(com.flyntro.app.data.Poses.list.getOrNull(r.pose)?.let { colon(T("Asked:")) + T(it.text) + "\n" }.orEmpty() + T("Is it the same person in the selfie and in every profile photo?"),
         style = Ui.sans(13.sp, 400, Color(0xFFCFE0EE)).copy(lineHeight = 18.sp), modifier = Modifier.padding(vertical = 10.dp))
     AdmPics(u)
     SGroup(null) {
@@ -384,3 +384,6 @@ private fun AdmPics(u: Admin.AUser) {
         repeat(4 - u.pics.size) { Spacer(Modifier.weight(1f)) }
     }
 }
+
+/** a label like "Asked:" before a value: one space, none after a full-width colon (Japanese, Chinese) */
+private fun colon(s: String) = if (s.endsWith('：')) s else "$s "

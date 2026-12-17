@@ -810,6 +810,8 @@ const LANG = window.LANG || 'en';
 let I18 = null;
 try { I18 = await Promise.race([window.I18N || null, new Promise(r => setTimeout(() => r(null), 2500))]); } catch (e) {}
 const PLR = (() => { try { return new Intl.PluralRules(LANG); } catch (e) { return null; } })();
+// a label like "Asked:" before a value: one space, none after a full-width colon (Japanese, Chinese)
+const colon = s => /：$/.test(s) ? s : s + ' ';
 function T(s, a) { let r = (I18 && I18[s]) || s.split('##')[0];   // ('All##people': a second key for the same English word, where other languages need another word)
   if (typeof r === 'object') r = r[PLR && a && a.n != null && isFinite(a.n) ? PLR.select(+a.n) : 'other'] || r.other;   // plural forms (ru 1 / 2–4 / 5+…), chosen by {n}
   if (a) r = r.replace(/\{(\w+)\}/g, (m, k) => a[k] != null ? a[k] : m); return r; }
@@ -4342,7 +4344,7 @@ async function openAdmUser(uid) {
         + '<div class="stg">' + row('vcheck', T('Approve: give the blue tick back'), T('The photos are still them'), 'vok') + row('x', T('Refuse'), T('For example photos of someone else: they must verify again with a selfie'), 'vno', 'danger') + '</div>';
     } else if (vreq) {   // a selfie waiting for the blue tick: the selfie, the pose asked for, and ALL their profile photos to compare (also hidden ones)
       h += '<div class="stgt">' + T('Verification selfie') + ' · ' + esc(chatWhen(vreq.at)) + '</div><div class="advf"><button class="self" type="button" id="auSelf"></button>' + poseImg(vreq.pose, d && d.gender)
-        + '<p><b>' + T('Asked:') + '</b> ' + esc(POSES[vreq.pose] ? POSES[vreq.pose][0] : T('Pose {n}', { n: vreq.pose })) + '. ' + T('Is it the same person in the selfie and in every profile photo?') + '</p>'
+        + '<p><b>' + colon(T('Asked:')) + '</b>' + esc(POSES[vreq.pose] ? POSES[vreq.pose][0] : T('Pose {n}', { n: vreq.pose })) + '<br>' + T('Is it the same person in the selfie and in every profile photo?') + '</p>'
         + '<div class="pics">' + ((pics.photos || []).length ? pics.photos.map(x => '<button type="button" data-s="' + x.slot + '"></button>').join('') : '<small>' + T('No profile photos.') + '</small>') + '</div></div>'
         + '<div class="stg">' + row('vcheck', T('Approve: give the blue tick'), T('The selfie is deleted'), 'vok') + row('x', T('Refuse'), T('They see the reason and can try again; the selfie is deleted'), 'vno', 'danger') + '</div>';
     }
@@ -4362,7 +4364,7 @@ async function openAdmUser(uid) {
       + (d && d.lastSeen ? kv('eye', T('Last seen'), chatWhen(tsMs(d.lastSeen))) : '')
       + kv('flag', T('Reports about them'), rl.length) + kv('share', T('Reports they sent'), sent)
       + (m.warn ? kv('bell', T('Last warning'), chatWhen(tsMs(m.warn.at)) + ' · ' + (tsMs(m.ack) >= tsMs(m.warn.at) ? T('read##warning') : T('not read'))) : '') + '</div>';
-    if (m.warn) h += '<div class="stnote" style="margin-top:-10px">' + T('Last warning:') + ' “' + esc(T(m.warn.t)) + '”</div>';
+    if (m.warn) h += '<div class="stnote" style="margin-top:-10px">' + colon(T('Last warning:')) + esc(T(m.warn.t)) + '</div>';
     if (rl.length) {
       h += '<div class="stgt">' + T('Reports about them') + '</div><div class="stg" id="auReps"></div>';
     }

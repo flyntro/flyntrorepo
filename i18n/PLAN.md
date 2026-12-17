@@ -70,10 +70,17 @@ Work folder (temporary): `i18n/work/keys.json` (frozen order, 1-based), `en-1..4
 
 Steps (tick when done, commit + push the branch after each):
 - [x] 1. Infrastructure: build.mjs, web (head script, LOC, LANG_NAMES, plural T, Greek capitals), Android I18n.kt, pickers
-- [x] 2. ru  - [x] 3. sr (+ sr-Latn)  - [x] 4. pl  - [x] 5. el  - [x] 6. fi  - [ ] 7. ja  - [ ] 8. zh-Hans  - [ ] 9. zh-Hant
+- [x] 2. ru  - [x] 3. sr (+ sr-Latn)  - [x] 4. pl  - [x] 5. el  - [x] 6. fi  - [x] 7. ja  - [ ] 8. zh-Hans  - [ ] 9. zh-Hant
 - [ ] 10. pt-BR  - [ ] 11. pt-PT  - [ ] 12. es review (Spain)  - [ ] 13. es-MX  - [ ] 14. id  - [ ] 15. nl
 - [ ] 16. da  - [ ] 17. sv  - [ ] 18. nb
 - [ ] 19. Second review pass of every language (read every line again, English beside it)
 - [ ] 20. Account emails (Worker `MAIL_TX`) + `auth.html` in the new languages, deploy the Worker
 - [ ] 21. Screens at 420 px in every language (web) + Android `LangShot`; fix overflow
 - [ ] 22. Tests, docs (CLAUDE.md, PROGRESS.md, whatsnew); remove `i18n/work`; ask the owner about publishing
+
+Notes for steps 19 and 21 (found while translating):
+- Admin dialogs get `{name}` = the person's name OR the fallback "this person" (`nm` in index.html, `AdminUi.kt`): check that
+  every language reads well with both (ja leaves out さん there; check fi "käyttäjän {name}", ru, sr, pl, el).
+- Verify intro examples (web `vExamples` caption `POSES[i][0].split(' ').slice(0, 3)` + "…", Android `Poses.examples`): CJK has no
+  spaces, so the whole pose shows + "…"; look at it in ja/zh and shorten by characters if it does not fit.
+- Done 2026-12-17: "Asked:" / "Last warning:" no longer get a hardcoded space + English quotes (`colon()` in both apps).
