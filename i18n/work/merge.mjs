@@ -13,6 +13,7 @@ if (fs.existsSync(dir)) for (const f of fs.readdirSync(dir).filter(f => f.endsWi
   let o; try { o = JSON.parse(fs.readFileSync(dir + '/' + f, 'utf8')); } catch (e) { console.error(f + ': ' + e.message); process.exit(1); }
   for (const [i, v] of Object.entries(o)) { if (!keys[+i - 1]) { console.error(f + ': no key ' + i); process.exitCode = 1; } tr[i] = v; }
 }
+const DE = new Map(fs.readFileSync('i18n/strings.jsonl', 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)).map(o => [o.k, o.de]));   // (the German keeps a brand word = it must stay)
 const cats = new Intl.PluralRules(LOCS[lang]).resolvedOptions().pluralCategories;
 const ph = s => (s.match(/\{\w+\}/g) || []).sort().join(' ');
 const tags = s => (s.match(/<\/?[a-z][^>]*>/gi) || []).map(t => t.replace(/\s+/g, ' ')).sort().join(' ');
@@ -48,8 +49,8 @@ keys.forEach((k, n) => {
     if (/→|->/.test(s)) problem(i, 'arrow: ' + s);
     if (/ {2}/.test(s) || s !== s.trim()) problem(i, 'spaces: ' + JSON.stringify(s));
     if (BAD[lang] && BAD[lang].test(s)) problem(i, 'dating word: ' + s);
-    if (/[♥❤💕💘💖💗💓💞💝]/.test(s) && !/♥/.test(k)) problem(i, 'heart: ' + s);
-    for (const w of ['Flyntro', 'FLY', 'Google']) if (new RegExp('\\b' + w + '\\b').test(k) && !s.includes(w)) problem(i, w + ' lost: ' + s);
+    if (/[♥❤💕💘💖💗💓💞💝]/u.test(s) && !/♥/.test(k)) problem(i, 'heart: ' + s);
+    for (const w of ['Flyntro', 'FLY', 'Google']) if (new RegExp('\\b' + w + '\\b').test(k) && !s.includes(w) && (DE.get(k) || '').includes(w)) problem(i, w + ' lost: ' + s);
     if (en.endsWith('…') && !s.endsWith('…')) note(i, 'no … at the end: ' + s);
     if (/[.!?]$/.test(en) && !/[.!?。！？…»"”」』)]$/.test(s)) note(i, 'no full stop: ' + s);
     if (!/[.!?:]$/.test(en) && /[.。]$/.test(s) && !/\.\.\.|…/.test(s)) note(i, 'full stop added: ' + s);
