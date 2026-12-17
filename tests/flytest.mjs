@@ -18,7 +18,10 @@ const verifyEmail = async uid => { const r = await fetch('http://127.0.0.1:9099/
 let nClient = 0;
 const flights = [];   // {from, to, t}
 const claimDev = async (db, uid, id = 'w-' + [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, '0')).join('')) => { const b = F.writeBatch(db); b.set(F.doc(db, 'devices', id), { uid, at: F.serverTimestamp() }); b.set(F.doc(db, 'priv', uid), { dev: id }); await b.commit(); return id; };   // one account per device (the rules require it to search)
-const dummyEl = () => ({ classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } }, innerHTML: '', textContent: '', style: {} });
+const dummyEl = () => {   // a stand-in for any page element: every unknown method does nothing and returns another stand-in
+  const base = { classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } }, innerHTML: '', textContent: '', style: { setProperty() {} }, dataset: {}, children: [] };
+  return new Proxy(base, { get: (t, k) => k in t ? t[k] : (k === Symbol.toPrimitive || k === 'then') ? undefined : () => dummyEl(), set: (t, k, v) => { t[k] = v; return true; } });
+};
 
 async function makeClient(name, opts = {}) {
   const app = initializeApp({ apiKey: 'fake-key', projectId: PROJECT, authDomain: PROJECT + '.firebaseapp.com' }, 'c' + (nClient++) + name);
@@ -47,7 +50,8 @@ async function makeClient(name, opts = {}) {
     const tms0 = v => v && v.toMillis ? v.toMillis() : 0, hidAt = d => tms0(d && d.h && d.h[SESSION.uid]), flyAt = d => d && d.fly && d.fly.st === 'ok' ? tms0(d.fly.u || d.fly.at) : 0;
     const chatEnded = d => !!(d && d.un && !(flyAt(d) > tms0(d.un.at))), closeChatSheet = () => {};   // (Delete chat / Unfriend helpers that live outside the extracted blocks)
     const FIREBASE_CONFIG = {}; let myLoc = { city: 'Test' }, rtGo = null, gateOpen = false; const chatsLiveUpdate = () => {}, PREF = { online: () => true, receipts: () => true, alerts: () => true, vibrate: () => true };   // (start-flow state that FLY waits for: signed in, location found)
-    const icon = () => ''; const canon = n => n; const pickPerson = () => null; const persist = () => {}; const showUnread = () => {};
+    const frEvent = () => {}; const window = {}; const requestAnimationFrame = f => setTimeout(f, 16); const navigator = { vibrate() {} };
+    const icon = () => ''; const canon = n => n; const lName = () => ''; const T = (s, a) => s.split('##')[0]; const LOC = 'en-US'; const pickPerson = () => null; const persist = () => {}; const showUnread = () => {};
     const toHex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
     const people = []; const addMarker = p => {}; const SKIN = ['a', 'b']; const HAIR = ['c', 'd']; const ll2v = () => ({});
     const PRESENCE_EVERY = 1; const presence = () => {}; const chatFromDoc = () => {}; const chatHeader = () => {}; const stopRealChat = () => {};

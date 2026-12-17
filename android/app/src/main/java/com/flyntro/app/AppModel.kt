@@ -246,7 +246,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         val m = me ?: return null
         val name = (m["name"] as? String)?.takeIf { it.isNotEmpty() } ?: return null; val g = m["gender"] as? String ?: return null
         return mapOf("name" to name, "age" to num(m["age"]).toLong(), "gender" to g, "city" to (m["city"] as? String ?: ""), "country" to (m["country"] as? String ?: ""),
-            "lat" to num(m["lat"]), "lng" to num(m["lng"]), "bio" to (m["bio"] as? String ?: ""), "photo" to (m["photo"] as? String ?: ""), "pics" to Photos.picsOf(m["pics"]))
+            "lat" to num(m["lat"]), "lng" to num(m["lng"]), "bio" to (m["bio"] as? String ?: ""), "photo" to okPhoto(m["photo"] as? String ?: ""), "pics" to Photos.picsOf(m["pics"]))
     }
 
     fun fly() {
@@ -1255,7 +1255,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         if (profileFirst && !terms) return T("Please accept the Terms of Service and Privacy Policy.")
         val data = hashMapOf<String, Any>("name" to name.take(40), "age" to age, "gender" to gender, "bio" to bio.trim().take(160), "city" to c.city.take(60),
             "country" to c.country, "lat" to Math.round(c.lat * 100) / 100.0, "lng" to Math.round(c.lng * 100) / 100.0,
-            "photo" to (auth.currentUser?.photoUrl?.toString() ?: ""), "pics" to myPics.toList(), "lastSeen" to FieldValue.serverTimestamp(), "updatedAt" to FieldValue.serverTimestamp())
+            "photo" to okPhoto(auth.currentUser?.photoUrl?.toString() ?: ""), "pics" to myPics.toList(), "lastSeen" to FieldValue.serverTimestamp(), "updatedAt" to FieldValue.serverTimestamp())
         data.putAll(About.data(about, c.country))
         if (profileFirst) data["accepted"] = mapOf("terms" to LEGAL_VERSION, "age18" to true, "at" to java.time.Instant.now().toString(), "app" to "android")
         val tp = tickPatch(myPics.toList()); data.putAll(tp)

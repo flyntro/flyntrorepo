@@ -18,12 +18,16 @@ class Person(
     var bio: String,
     val real: Boolean = false,
     val uid: String = "",
-    var photo: String = "",
+    photo: String = "",
     var seen: Long = 0L,
     var pics: List<Long> = listOf(0L, 0L, 0L, 0L),
     var vf: Boolean = false,   // the blue tick (users/{uid}.vf, set only by the administrator)
     var about: About.Me = About.Me(),   // more about me (from, work, languages, interests, here to, next place, talk about)
 ) {
+    /** only a Google account picture is shown from outside (any other address would tell that server who looks; same check on the web and in the rules) */
+    var photo: String = okPhoto(photo)
+        set(v) { field = okPhoto(v) }
+
     var v: V3 = ll2v(lat, lng)
     var markerVisible = true
     var highlighted = false
@@ -54,3 +58,6 @@ object Geo {
     fun flagUrl(country: String): String? = ISO[country]?.let { "https://flagcdn.com/w40/$it.png" }
     val sortedCountryNames: List<String> by lazy { ISO.keys.sortedWith(java.text.Collator.getInstance(java.util.Locale.US)) }
 }
+
+private val PHOTO_OK = Regex("^https://lh[0-9]+\\.googleusercontent\\.com/.*")
+fun okPhoto(u: String): String = if (u.length <= 600 && PHOTO_OK.matches(u)) u else ""

@@ -1213,7 +1213,9 @@ function avatarSVG(p) {
     : `<path fill="${p.hair}" d="M20.6 25c0-9 5-13.5 11.4-13.5S43.4 16 43.4 25c-2.5-3.5-6-5.2-11.4-5.2S23.1 21.5 20.6 25z"/>`;
   return `<svg viewBox="0 0 64 64">${backHair}<path fill="${shirt}" d="M8 66c2-15 12-21 24-21s22 6 24 21z"/><rect x="28" y="36" width="8" height="10" rx="3" fill="${p.skin}"/><circle cx="32" cy="27" r="11" fill="${p.skin}"/>${front}</svg>`;
 }
-const avHTML = p => p.photo ? '<img src="' + esc(p.photo) + '" referrerpolicy="no-referrer" alt="">' : avatarSVG(p);
+// the only outside photo shown is a Google account picture: any other address would tell that server who looks at the profile (same check in the rules and the Android app)
+const okPhoto = u => typeof u === 'string' && u.length <= 600 && /^https:\/\/lh[0-9]+\.googleusercontent\.com\//.test(u) ? u : '';
+const avHTML = p => okPhoto(p.photo) ? '<img src="' + esc(okPhoto(p.photo)) + '" referrerpolicy="no-referrer" alt="">' : avatarSVG(p);
 const setAv = (el, p) => {
   el.className = 'av ' + p.g; const k = mainPic(p);
   if (!k) { el.innerHTML = avHTML(p); el.dataset.pk = ''; return; }
@@ -1919,7 +1921,7 @@ function okFor(s, p) {   // does person p fit the meeting choices s?
   if (s.mode === 'except' && cs.includes(p.country)) return false;
   return true;
 }
-const myCard = () => ({ name: me.name, age: me.age, gender: me.gender, city: me.city || '', country: me.country || '', lat: me.lat, lng: me.lng, bio: me.bio || '', photo: me.photo || '', pics: picsOf(me) });
+const myCard = () => ({ name: me.name, age: me.age, gender: me.gender, city: me.city || '', country: me.country || '', lat: me.lat, lng: me.lng, bio: me.bio || '', photo: okPhoto(me.photo), pics: picsOf(me) });
 const validCard = d => !!d && typeof d.name === 'string' && !!d.name && (d.gender === 'f' || d.gender === 'm') && typeof d.age === 'number' && typeof d.lat === 'number' && typeof d.lng === 'number';
 const QUEUE_FRESH_MS = 130000, QUEUE_BEAT_MS = 60000, ASK_WAIT_MS = 9000, ASK_FRESH_MS = 45000, SCAN_PAGE = 12, SCAN_PAGES = 6;
 const queueRef = () => fb.doc(fb.db, 'queue', SESSION.uid);
@@ -4896,7 +4898,7 @@ async function pfSaveNow() {
     from: pfx.from === c.country ? '' : pfx.from.slice(0, 60), work: $('pfWork').value.trim().slice(0, 60), next: '', talk: $('pfTalk').value.trim().slice(0, 80),
     langs: pfx.langs.slice(0, MAX_LANGS), ints: pfx.ints.slice(0, MAX_INTS), here: pfx.here.slice(0, MAX_HERE),
     country: c.country || '', lat: Math.round(c.lat * 100) / 100, lng: Math.round(c.lng * 100) / 100,
-    photo: (fb.auth.currentUser && fb.auth.currentUser.photoURL) || '', pics: pfPics.slice(), lastSeen: fb.serverTimestamp(), updatedAt: fb.serverTimestamp() };
+    photo: okPhoto(fb.auth.currentUser && fb.auth.currentUser.photoURL), pics: pfPics.slice(), lastSeen: fb.serverTimestamp(), updatedAt: fb.serverTimestamp() };
   if (pfFirst) data.accepted = { terms: LEGAL_VERSION, age18: true, at: new Date().toISOString() };
   const tp = tickPatch(data.pics); Object.assign(data, tp);
   $('pfSave').disabled = $('pfSave2').disabled = true; $('pfErr').textContent = T('Saving…');

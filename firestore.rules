@@ -32,8 +32,28 @@ service cloud.firestore {
     // Only the owner of a device that is not banned can search (FLY). The owner bans a device by adding banned: true in the console.
     function dpath(id) { return /databases/$(database)/documents/devices/$(id); }
 
+    // The texts of a public profile (also the copy in the FLY queue): right types and sizes, and the only outside photo
+    // allowed is the Google account picture (any other address would tell that server who looks at the profile; 2026-12-17)
+    function cardOk(n) {
+      return n.name is string && n.name.size() > 0 && n.name.size() <= 40
+        && n.gender in ['f', 'm']
+        && n.age is int && n.age >= 18 && n.age <= 99
+        && n.lat is number && n.lat >= -90 && n.lat <= 90 && n.lng is number && n.lng >= -180 && n.lng <= 180
+        && n.get('bio', '') is string && n.get('bio', '').size() <= 160
+        && n.get('city', '') is string && n.get('city', '').size() <= 80
+        && n.get('country', '') is string && n.get('country', '').size() <= 80
+        && (n.get('photo', '') == '' || (n.photo is string && n.photo.size() <= 600 && n.photo.matches('https://lh[0-9]+[.]googleusercontent[.]com/.*')))
+        && (!('pics' in n) || (n.pics is list && n.pics.size() <= 4));
+    }
+
     // Public profile of every user: first name, age, gender, city and city coordinates, bio, photo, lastSeen
     match /users/{uid} {
+      // only the known fields can be written (older documents may keep fields from older versions)
+      function keysOk() {
+        let K = ['name', 'age', 'gender', 'bio', 'city', 'country', 'from', 'work', 'next', 'talk', 'langs', 'ints', 'here', 'lat', 'lng',
+                 'photo', 'pics', 'lastSeen', 'updatedAt', 'accepted', 'vf', 'vr'];
+        return resource == null ? request.resource.data.keys().hasOnly(K) : request.resource.data.diff(resource.data).affectedKeys().hasOnly(K);
+      }
       function tickOk(n) {
         return (resource == null && n.get('vf', false) == false && n.get('vr', null) == null)
           || (resource != null && n.get('vf', false) == resource.data.get('vf', false) && n.get('vr', null) == resource.data.get('vr', null)
@@ -51,17 +71,12 @@ service cloud.firestore {
           && n.get('ints', []) is list && n.get('ints', []).size() <= 6
           && n.get('here', []) is list && n.get('here', []).size() <= 3;
       }
-      allow read: if signedIn();
+      // one profile at a time; the whole list (searching, counting) only for the administrator (nobody can copy every profile)
+      allow get: if signedIn();
+      allow list: if isAdmin();
       allow create, update: if trustedMe(uid)
-        && request.resource.data.name is string
-        && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 40
-        && request.resource.data.gender in ['f', 'm']
-        && request.resource.data.age is int
-        && request.resource.data.age >= 18 && request.resource.data.age <= 99
-        && request.resource.data.lat is number && request.resource.data.lng is number
-        && (!('bio' in request.resource.data) || (request.resource.data.bio is string && request.resource.data.bio.size() <= 160))
-        // up to 4 profile photos (the photos themselves live on photos.flyntro.com; this is the list of their versions, 0 = empty)
-        && (!('pics' in request.resource.data) || (request.resource.data.pics is list && request.resource.data.pics.size() <= 4))
+        && cardOk(request.resource.data) && keysOk()
+        // (pics: up to 4 profile photos; the photos themselves live on photos.flyntro.com; this is the list of their versions, 0 = empty)
         // the blue tick (vf = verified profile) is given only by the administrator; a verified person whose photos change loses it
         // (vr = when, "in review") until the administrator has looked at the new photos (owner, 2026-12-11)
         && tickOk(request.resource.data) && extrasOk(request.resource.data);
@@ -96,16 +111,13 @@ service cloud.firestore {
       }
       allow read: if signedIn();
       allow create: if trustedMe(uid)
-        && request.resource.data.name is string
-        && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 40
-        && request.resource.data.gender in ['f', 'm']
-        && request.resource.data.age is int
-        && request.resource.data.age >= 18 && request.resource.data.age <= 99
-        && request.resource.data.lat is number && request.resource.data.lng is number
+        && cardOk(request.resource.data)
+        && request.resource.data.keys().hasOnly(['name', 'age', 'gender', 'city', 'country', 'lat', 'lng', 'bio', 'photo', 'pics', 's2', 'sid', 't0', 'at'])
         && request.resource.data.at == request.time
         && myDevice()
         && flightsLeft(uid);
       allow update: if trustedMe(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['at'])   // (the heartbeat only; a new search makes a new document)
         && request.resource.data.at == request.time
         && request.time > resource.data.at + duration.value(20, 's');
       allow delete: if isMe(uid) || isAdmin();
@@ -170,9 +182,20 @@ service cloud.firestore {
                || (d.fly.to == request.auth.uid && n.fly.st == 'no')
                || (d.fly.from == request.auth.uid && n.fly.st == 'x')));
       }
+      // friend request (fr = {f, st, at}): I ask (f = me), only the person asked answers ok / no, either one ends it (un, f = me) (2026-12-17)
+      function frStep(n, d, o) {
+        return n.get('fr', null) == d.get('fr', null)
+          || (n.fr.at == request.time && (
+               (n.fr.st in ['ask', 'un'] && n.fr.f == request.auth.uid)
+               || (n.fr.st in ['ok', 'no'] && n.fr.f == o && d.get('fr', null) != null && d.fr.f == o && d.fr.st == 'ask')));
+      }
       function ownPartOnly(n, d) {
         let o = otherOf(d.members);
         return n.get('r', {}).get(o, null) == d.get('r', {}).get(o, null)
+          && n.get('dl', {}).get(o, null) == d.get('dl', {}).get(o, null)   // (delivered / opened: only my own)
+          && n.get('op', {}).get(o, null) == d.get('op', {}).get(o, null)
+          && n.get('r', {}).get(request.auth.uid, []).size() <= 130   // (the apps keep 100-120 of my newest messages: nobody can make the chat document huge)
+          && frStep(n, d, o)
           && n.get('seen', {}).get(o, null) == d.get('seen', {}).get(o, null)
           && n.get('h', {}).get(o, null) == d.get('h', {}).get(o, null)
           && ((n.get('lastText', null) == d.get('lastText', null) && n.get('lastFrom', null) == d.get('lastFrom', null)) || n.get('lastFrom', null) == request.auth.uid)
