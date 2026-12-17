@@ -311,22 +311,24 @@ class Admin(val m: AppModel) {
         }
     }
     private suspend fun doAct(a: String, u: AUser): Boolean {
-        val uid = u.uid; val nm = u.p.name; val mod = db.collection("mod").document(uid); val msg: String
+        val uid = u.uid; val nm = u.p.name.ifEmpty { T("this person") }; val mod = db.collection("mod").document(uid); val msg: String
+        /** "this person is paused" starts a sentence: capital first letter (only when there is no name) */
+        fun cap(t: String) = if (u.p.name.isNotEmpty()) t else t.replaceFirstChar { it.titlecase(I18n.locale) }
         when (a) {
             "copy" -> { copy(uid); m.toast("check", T("User ID copied"), 1800); return false }
             "fbcon" -> { copy(uid); m.act.openUrl("https://console.firebase.google.com/project/flyntro/authentication/users"); m.toast("key", T("User ID copied. Search it there, then ⋮ > Disable account."), 4200); return false }
             "warn" -> {
-                val r0 = ask(T("Warn {name}", "name" to nm), T("Pick a reason or write your own. They see it the next time they open Flyntro and must tap \"I understand\"."),
+                val r0 = ask(cap(T("Warn {name}", "name" to nm)), T("Pick a reason or write your own. They see it the next time they open Flyntro and must tap \"I understand\"."),
                     WARN_PRESETS.mapIndexed { i, (l, t) -> Triple(i.toString(), T(l), T(t)) }, T("The warning they will read"), T("SEND"), need = true) ?: return false
                 val pre = r0.first?.toIntOrNull()?.let { WARN_PRESETS.getOrNull(it)?.second }
                 val r = if (pre != null && r0.second == T(pre)) r0.first to pre else r0   // a preset is stored in English and shown in each person's language
                 val n = (((u.mod["warn"] as? Map<*, *>)?.get("n") as? Number)?.toInt() ?: 0) + 1
                 mod.set(mapOf("warn" to mapOf("t" to r.second, "at" to FieldValue.serverTimestamp(), "n" to n)), SetOptions.merge()).await()
-                log(uid, "warn", r.second); msg = T("Warning sent to {name}", "name" to nm)
+                log(uid, "warn", r.second); msg = cap(T("Warning sent to {name}", "name" to nm))
             }
             "pause", "close" -> {
                 val pause = a == "pause"
-                val r = ask(if (pause) T("Pause {name}?", "name" to nm) else T("Close the account of {name}?", "name" to nm),
+                val r = ask(if (pause) cap(T("Pause {name}?", "name" to nm)) else cap(T("Close the account of {name}?", "name" to nm)),
                     if (pause) T("They cannot chat, search or upload photos until the time ends. They see the reason.") else T("For good: they cannot chat, search or upload, their photos are hidden and their phone cannot make a new account. You can reopen it later."),
                     if (pause) PAUSES.map { Triple(it.first, T(it.second), null) } else null, T("Reason they will see (optional)"), if (pause) T("PAUSE") else T("CLOSE"), red = !pause) ?: return false
                 val pz = PAUSES.firstOrNull { it.first == r.first }
@@ -336,43 +338,43 @@ class Admin(val m: AppModel) {
                 try { db.collection("queue").document(uid).delete().await() } catch (e: Exception) { }
                 if (!pause) { device(uid, true); try { Photos.admin(uid, "hide"); mod.set(mapOf("ph" to "close"), SetOptions.merge()).await() } catch (e: Exception) { } }
                 log(uid, a, (if (pause) pz?.second?.let { T(it) } ?: "" else T("For good")) + if (r.second.isNotEmpty()) " · " + r.second else "")
-                msg = if (pause) T("{name} is paused", "name" to nm) else T("The account of {name} is closed", "name" to nm)
+                msg = if (pause) cap(T("{name} is paused", "name" to nm)) else cap(T("The account of {name} is closed", "name" to nm))
             }
             "reopen" -> {
-                ask(T("Reopen the account of {name}?", "name" to nm), T("They can use Flyntro again right away."), ok = T("REOPEN")) ?: return false
+                ask(cap(T("Reopen the account of {name}?", "name" to nm)), T("They can use Flyntro again right away."), ok = T("REOPEN")) ?: return false
                 mod.set(mapOf("ban" to false, "until" to FieldValue.delete(), "ph" to FieldValue.delete()), SetOptions.merge()).await()
                 device(uid, false)
                 if (u.mod["ph"] == "close") try { Photos.admin(uid, "show") } catch (e: Exception) { }
-                log(uid, "reopen", ""); msg = T("The account of {name} is open again", "name" to nm)
+                log(uid, "reopen", ""); msg = cap(T("The account of {name} is open again", "name" to nm))
             }
             "hide", "show" -> {
                 Photos.admin(uid, a); mod.set(mapOf("ph" to if (a == "hide") "admin" else FieldValue.delete()), SetOptions.merge()).await()
                 log(uid, a, ""); msg = if (a == "hide") T("Photos hidden") else T("Photos shown again")
             }
             "delpics" -> {
-                ask(T("Delete all photos of {name}?", "name" to nm), T("This cannot be undone."), ok = T("DELETE"), red = true) ?: return false
+                ask(cap(T("Delete all photos of {name}?", "name" to nm)), T("This cannot be undone."), ok = T("DELETE"), red = true) ?: return false
                 Photos.admin(uid, "delete"); if (u.d != null) try { db.collection("users").document(uid).update("pics", listOf(0L, 0L, 0L, 0L)).await() } catch (e: Exception) { }
                 log(uid, "delpics", ""); msg = T("Photos deleted")
             }
             "bio" -> {
                 val bio = u.d?.get("bio") as? String ?: ""
-                ask(T("Clear the bio of {name}?", "name" to nm), "“$bio”", ok = T("CLEAR"), red = true) ?: return false
+                ask(cap(T("Clear the bio of {name}?", "name" to nm)), "“$bio”", ok = T("CLEAR"), red = true) ?: return false
                 db.collection("users").document(uid).update("bio", "").await(); log(uid, "bio", bio); msg = T("Bio cleared")
             }
             "vok" -> {
-                ask(T("Give {name} the blue tick?", "name" to nm), T("Only if the selfie shows the pose and the same person as all the profile photos. The selfie is deleted now."), ok = T("APPROVE")) ?: return false
+                ask(cap(T("Give {name} the blue tick?", "name" to nm)), T("Only if the selfie shows the pose and the same person as all the profile photos. The selfie is deleted now."), ok = T("APPROVE")) ?: return false
                 db.collection("users").document(uid).update(mapOf("vf" to true, "vr" to FieldValue.delete())).await(); Photos.vadmDecide(uid, true, "")
-                log(uid, "verify", ""); msg = T("{name} is verified", "name" to nm)
+                log(uid, "verify", ""); msg = cap(T("{name} is verified", "name" to nm))
             }
             "vno" -> {
-                val r0 = ask(T("Refuse the selfie of {name}?", "name" to nm), T("They see the reason and can try again. The selfie is deleted now."), VREASONS.map { Triple(it, T(it), T(it)) }, T("Reason they will see"), T("REFUSE"), red = true, need = true) ?: return false
+                val r0 = ask(cap(T("Refuse the selfie of {name}?", "name" to nm)), T("They see the reason and can try again. The selfie is deleted now."), VREASONS.map { Triple(it, T(it), T(it)) }, T("Reason they will see"), T("REFUSE"), red = true, need = true) ?: return false
                 val r = if (r0.first != null && r0.second == T(r0.first!!)) r0.first to r0.first!! else r0   // a preset reason is stored in English and shown in the person's language
                 Photos.vadmDecide(uid, false, r.second)
                 if (u.d?.get("vf") == true || u.d?.get("vr") != null) db.collection("users").document(uid).update(mapOf("vf" to FieldValue.delete(), "vr" to FieldValue.delete())).await()   // (new photos refused: no tick until a new selfie)
                 log(uid, "vno", r.second); msg = T("Refused")
             }
             "vrm" -> {
-                ask(T("Remove the blue tick of {name}?", "name" to nm), T("They can ask to be verified again."), ok = T("REMOVE"), red = true) ?: return false
+                ask(cap(T("Remove the blue tick of {name}?", "name" to nm)), T("They can ask to be verified again."), ok = T("REMOVE"), red = true) ?: return false
                 db.collection("users").document(uid).update(mapOf("vf" to FieldValue.delete(), "vr" to FieldValue.delete())).await(); log(uid, "unverify", ""); msg = T("Blue tick removed")
             }
             "unqueue" -> { db.collection("queue").document(uid).delete().await(); log(uid, "unqueue", ""); msg = T("Removed from search") }
@@ -383,7 +385,7 @@ class Admin(val m: AppModel) {
                 log(uid, "done", if (open.size > 1) T("{n} reports", "n" to open.size) else T("1 report")); msg = T("Reports marked as handled")
             }
             "delprof" -> {
-                ask(T("Delete the profile of {name}?", "name" to nm), T("Their name, age, city and bio are removed. Their sign-in still works: to stop them, close the account too."), ok = T("DELETE"), red = true) ?: return false
+                ask(cap(T("Delete the profile of {name}?", "name" to nm)), T("Their name, age, city and bio are removed. Their sign-in still works: to stop them, close the account too."), ok = T("DELETE"), red = true) ?: return false
                 db.collection("users").document(uid).delete().await(); try { db.collection("queue").document(uid).delete().await() } catch (e: Exception) { }
                 log(uid, "delprof", u.d?.get("name") as? String ?: ""); msg = T("Profile deleted")
             }

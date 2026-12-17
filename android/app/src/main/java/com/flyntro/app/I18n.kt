@@ -144,14 +144,26 @@ object I18n {
 
 /** the text in the app language; {name} placeholders are filled from the pairs */
 fun T(s: String, vararg a: Pair<String, Any?>): String {
-    var r = when (val v = I18n.dict[s]) {   // ("All##people": a second key for the same English word, where other languages need another word)
+    val r = when (val v = I18n.dict[s]) {   // ("All##people": a second key for the same English word, where other languages need another word)
         is String -> v
         is Map<*, *> -> (v[I18n.pluralOf(a.firstOrNull { it.first == "n" }?.second)] ?: v["other"]) as? String ?: s.substringBefore("##")   // plural forms, chosen by "n"
         else -> s.substringBefore("##")
     }
-    for ((k, v) in a) r = r.replace("{$k}", v.toString())
-    return r
+    if (a.isEmpty()) return r
+    val cjk = I18n.lang.startsWith("ja") || I18n.lang.startsWith("zh")
+    return PH.replace(r) { m ->
+        val v = (a.firstOrNull { it.first == m.groupValues[2] } ?: return@replace m.value).second.toString()
+        var s1 = m.groupValues[1]; var s2 = m.groupValues[3]
+        // Chinese, Japanese: no space between a filled-in CJK word and the CJK text next to it ("此用户已被暂停"; a Latin name keeps its spaces: "Ana 已被暂停")
+        if (cjk && v.isNotEmpty()) {
+            if (s1.isNotEmpty() && isCjk(v.first()) && isCjk(r.getOrNull(m.range.first - 1))) s1 = ""
+            if (s2.isNotEmpty() && isCjk(v.last()) && isCjk(r.getOrNull(m.range.last + 1))) s2 = ""
+        }
+        s1 + v + s2
+    }
 }
+private val PH = Regex("""(\s*)\{(\w+)\}(\s*)""")
+private fun isCjk(c: Char?) = c != null && (c in '\u3000'..'\u30ff' || c in '\u3400'..'\u9fff' || c in '\uf900'..'\ufaff' || c in '\uff00'..'\uffef')
 /** marks a text that is translated where it is shown (warning presets, refusal reasons, poses) */
 fun TK(s: String) = s
 /** a chat photo is stored as "📷 Photo" (other apps read it): shown in the app language */

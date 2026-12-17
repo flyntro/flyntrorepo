@@ -154,7 +154,7 @@
 "698": "Ei profiilia (poistettu tai ei koskaan luotu)",
 "699": "Ilmoittaja",
 "700": "Toiminto epäonnistui: {e}",
-"701": "tämä henkilö",
+"701": "(nimetön)",
 "702": "Käyttäjän tunniste kopioitu",
 "703": "Käyttäjän tunniste kopioitu. Hae sillä siellä ja valitse sitten ⋮ > Disable account.",
 "704": "Varoita käyttäjää {name}",
@@ -182,7 +182,7 @@
 "726": "Annetaanko käyttäjälle {name} sininen merkki?",
 "727": "Vain jos selfiessä on pyydetty asento ja sama henkilö kuin kaikissa profiilikuvissa. Selfie poistetaan nyt.",
 "728": "HYVÄKSY",
-"729": "{name} on vahvistettu",
+"729": "Käyttäjä {name} on vahvistettu",
 "730": "Hylätäänkö käyttäjän {name} selfie?",
 "731": "Henkilö näkee syyn ja voi yrittää uudelleen. Selfie poistetaan nyt.",
 "732": "Syy, jonka henkilö näkee",
@@ -199,5 +199,5 @@
 "743": "debug-versio: App Check ei ole asennettuna",
 "744": "Ei vielä ketään.",
 "745": "PIILOTETTU",
-"746": "Tämän henkilön ilmoittamat"
+"746": "Tämän henkilön tekemä ilmoitus"
 }
