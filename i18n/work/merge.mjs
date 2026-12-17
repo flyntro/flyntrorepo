@@ -53,7 +53,7 @@ keys.forEach((k, n) => {
     if (/[♥❤💕💘💖💗💓💞💝]/u.test(s) && !/♥/.test(k)) problem(i, 'heart: ' + s);
     for (const w of ['Flyntro', 'FLY', 'Google']) if (new RegExp('\\b' + w + '\\b').test(k) && !s.includes(w) && (DE.get(k) || '').includes(w)) problem(i, w + ' lost: ' + s);
     if (en.endsWith('…') && !s.endsWith('…')) note(i, 'no … at the end: ' + s);
-    if (/[.!?]$/.test(en) && !/[.!?。！？…»"”」』)]$/.test(s)) note(i, 'no full stop: ' + s);
+    if (/[.!?]$/.test(en) && !/[.!?;。！？…»"”」』)]$/.test(s)) note(i, 'no full stop: ' + s);
     if (!/[.!?:]$/.test(en) && /[.。]$/.test(s) && !/\.\.\.|…/.test(s)) note(i, 'full stop added: ' + s);
     const letters = en.replace(/\{\w+\}|<[^>]+>|\b(FLY|OK)\b/g, '');
     if (CASED && /\p{Lu}{3}/u.test(letters) && !/\p{Ll}/u.test(letters) && /\p{Ll}/u.test(s.replace(/\{\w+\}|<[^>]+>|Flyntro|Google|\bs\b/g, ''))) note(i, 'English is in capitals: ' + s);
