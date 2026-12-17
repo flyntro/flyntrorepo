@@ -49,6 +49,7 @@ keys.forEach((k, n) => {
     if (/→|->/.test(s)) problem(i, 'arrow: ' + s);
     if (/ {2}/.test(s) || s !== s.trim()) problem(i, 'spaces: ' + JSON.stringify(s));
     if (BAD[lang] && BAD[lang].test(s)) problem(i, 'dating word: ' + s);
+    for (const w of s.split(/[^\p{L}]+/u)) if (/[A-Za-z]/.test(w) && /[\u0370-\u03FF\u0400-\u04FF]/.test(w)) problem(i, 'Latin and Cyrillic/Greek letters in one word: ' + w);
     if (/[♥❤💕💘💖💗💓💞💝]/u.test(s) && !/♥/.test(k)) problem(i, 'heart: ' + s);
     for (const w of ['Flyntro', 'FLY', 'Google']) if (new RegExp('\\b' + w + '\\b').test(k) && !s.includes(w) && (DE.get(k) || '').includes(w)) problem(i, w + ' lost: ' + s);
     if (en.endsWith('…') && !s.endsWith('…')) note(i, 'no … at the end: ' + s);
