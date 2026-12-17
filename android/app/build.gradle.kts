@@ -19,8 +19,8 @@ android {
         minSdk = 26
         targetSdk = 37
         // CI (Google Play workflow) passes -PversionCode / -PversionName; local builds keep these fixed values
-        versionCode = providers.gradleProperty("versionCode").map { it.toInt() }.getOrElse(99)
-        versionName = providers.gradleProperty("versionName").getOrElse("1.20.54")
+        versionCode = providers.gradleProperty("versionCode").map { it.toInt() }.getOrElse(100)
+        versionName = providers.gradleProperty("versionName").getOrElse("1.20.55")
     }
     signingConfigs {
         create("release") {
@@ -75,6 +75,7 @@ dependencies {
     implementation("androidx.credentials:credentials-play-services-auth:1.6.0")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.2.1")
 
+    implementation("com.google.android.play:app-update-ktx:2.1.0")   // update from Google Play inside the app (data/Updates.kt)
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("androidx.fragment:fragment-ktx:1.9.1")
 }

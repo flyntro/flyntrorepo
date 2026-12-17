@@ -77,6 +77,8 @@ class MainActivity : ComponentActivity() {
     fun forgetSelfie() { try { java.io.File(cacheDir, "selfie").deleteRecursively() } catch (e: Exception) { } }
     fun pickImage(cb: (android.net.Uri?) -> Unit) { pickCb = cb; pickLauncher.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
 
+    private val updates = com.flyntro.app.data.Updates(this)   // a newer version on Google Play: its update window opens right away
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -125,7 +127,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) { super.onWindowFocusChanged(hasFocus); if (hasFocus) immersive() }
-    override fun onResume() { super.onResume(); com.flyntro.app.data.Push.foreground = true; globe.onResume(); model.onResume() }
+    override fun onResume() { super.onResume(); com.flyntro.app.data.Push.foreground = true; globe.onResume(); model.onResume(); updates.check() }
     override fun onPause() { super.onPause(); com.flyntro.app.data.Push.foreground = false; globe.onPause(); model.onPause() }
     override fun onDestroy() { super.onDestroy(); model.dispose() }
 
