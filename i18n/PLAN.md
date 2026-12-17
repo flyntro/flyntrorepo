@@ -73,7 +73,7 @@ Steps (tick when done, commit + push the branch after each):
 - [x] 2. ru  - [x] 3. sr (+ sr-Latn)  - [x] 4. pl  - [x] 5. el  - [x] 6. fi  - [x] 7. ja  - [x] 8. zh-Hans  - [x] 9. zh-Hant
 - [x] 10. pt-BR  - [x] 11. pt-PT  - [x] 12. es review (Spain)  - [x] 13. es-MX  - [x] 14. id  - [x] 15. nl
 - [x] 16. da  - [x] 17. sv  - [x] 18. nb
-- [ ] 19. Second review pass of every language (read every line again, English beside it)
+- [x] 19. Second review pass of every language (read every line again, English beside it)
 - [ ] 20. Account emails (Worker `MAIL_TX`) + `auth.html` in the new languages, deploy the Worker
 - [ ] 21. Screens at 420 px in every language (web) + Android `LangShot`; fix overflow
 - [ ] 22. Tests, docs (CLAUDE.md, PROGRESS.md, whatsnew); remove `i18n/work`; ask the owner about publishing
