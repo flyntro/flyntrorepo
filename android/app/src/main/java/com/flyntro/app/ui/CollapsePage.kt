@@ -11,11 +11,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,6 +25,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -63,25 +60,35 @@ fun CollapsePage(
             }
         }) {
             // the centred title keeps clear of the buttons on both sides (a long Save, e.g. "Enregistrer", stood on top of "Modifier le profil")
-            // and gets a little smaller when it still does not fit (the web's collapseHead fit)
-            var rightW by remember { mutableIntStateOf(0) }
-            var barW by remember { mutableIntStateOf(0) }
-            var fs by remember(title) { mutableFloatStateOf(20f) }
+            // and gets a little smaller when it still does not fit (the web's collapseHead fit). Worked out in one layout pass: the buttons are
+            // measured first, then the title size is chosen, so a long title never shows on top of Save even for one frame.
             val tm = rememberTextMeasurer()
-            val titleW = remember(title, tm) { tm.measure(title, TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 20.sp)).size.width }
-            val lw = if (onBack != null) with(d) { 40.dp.roundToPx() } else 0
-            val edge = with(d) { 16.dp.roundToPx() + 12.dp.roundToPx() }
-            val side = maxOf(lw, rightW, with(d) { 44.dp.roundToPx() })
-            val mid = barW == 0 || barW - 2 * (edge + side) >= titleW   // in the middle of the page when it fits there, else in the middle of the room between the buttons
-            val padS = with(d) { (edge + if (mid) side else lw).toDp() }; val padE = with(d) { (edge + if (mid) side else rightW).toDp() }
-            Box(Modifier.fillMaxSize().onSizeChanged { barW = it.width })
-            Row(Modifier.align(Alignment.Center).padding(start = padS, end = padE), verticalAlignment = Alignment.CenterVertically) {
-                Text(title, style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = fs.sp, color = Ui.text), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
-                    onTextLayout = { if (barW > 0 && (it.isLineEllipsized(0) || it.hasVisualOverflow) && fs > 15f) fs -= 1f }, modifier = Modifier.weight(1f, fill = false))
-                titleExtra?.invoke(this)
+            SubcomposeLayout(Modifier.fillMaxSize()) { cs ->
+                val w = cs.maxWidth; val h = cs.maxHeight; val loose = Constraints(maxWidth = w, maxHeight = h)
+                val back = if (onBack == null) null else subcompose("back") {
+                    Box(Modifier.size(40.dp).clip(CircleShape).background(Color(0xFF142134)).tap(onClick = onBack), contentAlignment = Alignment.Center) { Ic("back", 22.dp, Ui.text) }
+                }.first().measure(loose)
+                val rt = if (right == null) null else subcompose("right") { Box { right() } }.first().measure(loose)
+                val xw = if (titleExtra == null) 0 else subcompose("extra") { Row(verticalAlignment = Alignment.CenterVertically) { titleExtra() } }.first().measure(loose).width
+                val pad = 16.dp.roundToPx(); val gap = 12.dp.roundToPx()
+                val lw = back?.width ?: 0; val rw = rt?.width ?: 0; val side = maxOf(lw, rw, 44.dp.roundToPx())
+                fun tw(sp: Int) = tm.measure(title, TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = sp.sp), maxLines = 1, softWrap = false).size.width + xw
+                val mid = tw(20) <= w - 2 * (pad + gap + side)   // in the middle of the page when it fits there, else in the middle of the room between the buttons
+                val s0 = pad + gap + if (mid) side else lw; val e0 = pad + gap + if (mid) side else rw
+                val room = (w - s0 - e0).coerceAtLeast(0)
+                val fs = if (mid) 20 else (20 downTo 15).firstOrNull { tw(it) <= room } ?: 15
+                val tp = subcompose("title") {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(title, style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = fs.sp, color = Ui.text), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                        titleExtra?.invoke(this)
+                    }
+                }.first().measure(Constraints(maxWidth = room, maxHeight = h))
+                layout(w, h) {
+                    back?.place(pad, (h - back.height) / 2)
+                    rt?.place(w - pad - rw, (h - rt.height) / 2)
+                    tp.place(s0 + (room - tp.width) / 2, (h - tp.height) / 2)
+                }
             }
-            if (onBack != null) Box(Modifier.align(Alignment.CenterStart).padding(start = 16.dp).size(40.dp).clip(CircleShape).background(Color(0xFF142134)).tap(onClick = onBack), contentAlignment = Alignment.Center) { Ic("back", 22.dp, Ui.text) }
-            if (right != null) Box(Modifier.align(Alignment.CenterEnd).padding(end = 16.dp).onSizeChanged { rightW = it.width }) { right() }
         }
     }
 }

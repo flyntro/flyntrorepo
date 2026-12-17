@@ -343,7 +343,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .pic .rm{position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;border:0;background:#020710cc;color:#fff;display:grid;place-items:center;padding:0;z-index:2}
 .pic .rm svg{width:14px;height:14px}
 .pic.busy::after{content:'';position:absolute;inset:0;background:#020710a0 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='9' fill='none' stroke='%2367e8f9' stroke-width='2.5' stroke-dasharray='40 20'%3E%3CanimateTransform attributeName='transform' type='rotate' from='0 12 12' to='360 12 12' dur='0.9s' repeatCount='indefinite'/%3E%3C/circle%3E%3C/svg%3E") center/28px no-repeat}
-.pic small{position:absolute;left:6px;bottom:5px;font-size:10px;letter-spacing:1px;color:#fff;background:#020710b0;border-radius:6px;padding:1px 5px;z-index:2}
+.pic small{position:absolute;left:6px;bottom:5px;font-size:10px;letter-spacing:1px;color:#fff;background:#020710b0;border-radius:6px;padding:1px 5px;z-index:2;white-space:nowrap;transform-origin:left bottom}.pic small.long{letter-spacing:.3px}
 #pAvatar,#pName{cursor:pointer}
 /* profile as others see it = idea 8 "Big name" (owner, 2026-12-10): photo fills the page, big name on top, details on thin lines; tap = photo grows full screen, swipe = next, "1 of 4" */
 .gal{position:fixed;inset:0;z-index:45;background:#020710;display:none;overflow:hidden}
@@ -498,7 +498,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .adhead{display:flex;gap:14px;align-items:center;margin-bottom:14px}.adhead .av{width:72px;height:72px;flex:0 0 72px}.adhead b{font:800 20px Manrope,sans-serif;display:flex;align-items:center;gap:2px}.adhead small{display:block;color:#8aa0b8;font-size:13px;margin-top:2px}
 .adbio{font-size:13.5px;color:#b5c6d8;font-style:italic;margin:-4px 2px 14px;line-height:1.45}
 .adpics{display:flex;gap:8px;margin:0 0 16px;overflow-x:auto}.adpics button{position:relative;width:78px;height:104px;border-radius:12px;background:#ffffff08 center/cover no-repeat;flex:none;border:1px solid #ffffff14;padding:0}
-.adpics button.hid:after{content:"HIDDEN";position:absolute;inset:auto 0 0;font:700 9px "DM Sans",sans-serif;letter-spacing:1px;text-align:center;background:#ff4d6dcc;color:#fff;border-radius:0 0 11px 11px;padding:3px 0}
+.adpics button.hid:after{content:attr(data-h);position:absolute;inset:auto 0 0;font:700 9px "DM Sans",sans-serif;letter-spacing:1px;text-align:center;background:#ff4d6dcc;color:#fff;border-radius:0 0 11px 11px;padding:3px 0}
 #admAsk .sh{text-align:left}#admAsk h4,#admAsk p{text-align:center}
 .adch{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;justify-content:center}.adch button{padding:8px 12px;border-radius:99px;border:1px solid #ffffff1a;background:#ffffff0a;color:#cfe0ee;font:600 12.5px "DM Sans",sans-serif}.adch button.on{background:#e8f1fb;color:#06101d}
 .adta{width:100%;font:inherit;font-size:15px;color:#fff;background:#ffffff0d;border:1px solid var(--line);border-radius:12px;padding:11px;outline:0;resize:none;user-select:text;-webkit-user-select:text}
@@ -3066,7 +3066,7 @@ const PREF = {   // settings kept on this device
   km: () => LS.get('flyntro_km', false), cities: () => !LS.get('flyntro_nocities', false), clock24: () => LS.get('flyntro_clock24', false),
 };
 const stFlip = (k, on) => { if (on) LS.del(k); else LS.set(k, true); };
-const distTxt = km => num(PREF.km() ? Math.round(km) : Math.round(km * 0.621371)) + (PREF.km() ? ' km' : ' mi');
+const distTxt = km => PREF.km() ? T('{n} km', { n: num(Math.round(km)) }) : T('{n} mi', { n: num(Math.round(km * 0.621371)) });   // (ru км, el χλμ., zh 公里)
 const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.flyntro.app', CONTACT = 'mendurb@gmail.com';
 /* ----- notifications while Flyntro is closed (Web Push through the photos Worker, /v1/push + /v1/n). On by default: only "Name sent you a message".
    "Show message text" puts the words in the notification only when both people turned it on (the Worker decides). Owner, 2026-12-11. ----- */
@@ -3209,7 +3209,7 @@ function renderSettings() {
   const pwd = !FIREBASE_CONFIG || prov.includes('password');
   const countries = f.mode === 'only' ? T('Only {n}', { n: (f.countries || []).length }) : f.mode === 'except' ? T('All but {n}', { n: (f.countries || []).length }) : T('All##countries');
   const nBlocked = save.blocked.length, d0 = me || {};
-  let h = '<button class="stp" type="button" data-act="viewme" title="See your profile as others see it"><div class="in"><div class="av" id="stAv"></div><div style="flex:1;min-width:0"><div class="nm"><span></span></div><div class="sub"></div><div class="bio" hidden></div></div><span class="ed" data-act="profile" title="Edit profile">' + icon('pen') + '</span></div></button>';
+  let h = '<button class="stp" type="button" data-act="viewme" title="' + esc(T('See your profile as others see it')) + '"><div class="in"><div class="av" id="stAv"></div><div style="flex:1;min-width:0"><div class="nm"><span></span></div><div class="sub"></div><div class="bio" hidden></div></div><span class="ed" data-act="profile" title="' + esc(T('Edit profile')) + '">' + icon('pen') + '</span></div></button>';
   if (isAdminMe()) h += group(T('Administrator'), [row('shield', T('Admin panel'), nav(), 'admin', T('Reports, warnings, closed accounts'))]);
   h += group(T('Account'), [row('vcheck', T('Verified profile'), d0.vf ? '<span class="v">' + vTick() + '</span>' : nav(), 'verify', d0.vf ? T('You have the blue tick') : d0.vr ? T('In review: you changed your photos') : T('Get the blue tick with one quick selfie')), row('mail', T('Email'), '<span class="v">' + esc(SESSION.email || '') + '</span>'),
     pwd ? row('key', T('Change password'), nav(), 'pw', T('We email you a link to set a new one')) : row('google', T('Signed in with Google'), ''),
@@ -3223,11 +3223,11 @@ function renderSettings() {
     row('eye', T('Show message text'), sw('pushtext', PREF.pushText()), '', T('Only when you both turn it on')),
     row('chat', T('In-app alerts'), sw('alerts', PREF.alerts()), '', T('While Flyntro is open')), row('vib', T('Vibrate'), sw('vibrate', PREF.vibrate()))],
     PREF.pushText() ? T('Message text is shown only between two people who both turned it on. Otherwise: “Name sent you a message”.') : T('Notifications only say who wrote to you, never what they wrote.'));
-  h += group(T('Display'), [row('clock', T('Clock'), seg('clock', [['12', '12h'], ['24', '24h']], PREF.clock24() ? '24' : '12')), row('ruler', T('Distance'), seg('km', [['mi', 'mi'], ['km', 'km']], PREF.km() ? 'km' : 'mi')),
+  h += group(T('Display'), [row('clock', T('Clock'), seg('clock', [['12', T('{n}h##clock', { n: 12 })], ['24', T('{n}h##clock', { n: 24 })]], PREF.clock24() ? '24' : '12')), row('ruler', T('Distance'), seg('km', [['mi', T('mi##unit')], ['km', T('km##unit')]], PREF.km() ? 'km' : 'mi')),
     row('globe', T('Language'), nav((LANG_NAMES.find(x => x[0] === LANG) || LANG_NAMES[0])[1]), 'lang'), row('map', T('City names on the map'), sw('cities', PREF.cities()))]);
   h += group(T('Help and info'), (installEvt ? [row('plane', T('Install the Flyntro app'), nav(), 'install')] : []).concat([row('help', T('Help and contact'), nav(), 'help'), row('flag', T('Community rules'), nav(), 'rules'), row('star', T('Rate Flyntro on Google Play'), nav(), 'rate'),
     row('share', T('Invite friends'), nav(), 'share'), row('bug', T('Report a problem or send feedback'), nav(), 'feedback'), row('doc', T('Terms of Service'), nav(), 'terms'), row('shield', T('Privacy Policy'), nav(), 'privacy')]));
-  h += '<div class="stg">' + row('trash', T('Delete account'), '', 'delete', '', 'danger') + '</div><div class="stmade">' + T('Made with {heart} in Kosovo', { heart: '<svg viewBox="0 0 24 24" fill="currentColor" aria-label="heart" role="img"><path d="M12 21s-7.5-4.6-9.6-9.4C.9 8 3.1 4 6.9 4c2.2 0 3.9 1.2 5.1 3 1.2-1.8 2.9-3 5.1-3 3.8 0 6 4 4.5 7.6C19.5 16.4 12 21 12 21z"/></svg>' }) + '</div><div class="stver">Flyntro web · ' + esc(String(window.APP_VERSION || '')) + '</div>';
+  h += '<div class="stg">' + row('trash', T('Delete account'), '', 'delete', '', 'danger') + '</div><div class="stmade">' + T('Made with {heart} in Kosovo', { heart: '<svg viewBox="0 0 24 24" fill="currentColor" aria-label="' + esc(T('heart##aria')) + '" role="img"><path d="M12 21s-7.5-4.6-9.6-9.4C.9 8 3.1 4 6.9 4c2.2 0 3.9 1.2 5.1 3 1.2-1.8 2.9-3 5.1-3 3.8 0 6 4 4.5 7.6C19.5 16.4 12 21 12 21z"/></svg>' }) + '</div><div class="stver">Flyntro web · ' + esc(String(window.APP_VERSION || '')) + '</div>';
   B.innerHTML = h;
   const d = me || {}, p = me ? toPerson(SESSION.uid, me) : { id: 'u_' + SESSION.uid, uid: SESSION.uid, real: true, g: 'm', name: SESSION.name, city: '', country: '', skin: SKIN[1], hair: HAIR[0], pics: [0, 0, 0, 0] };
   setAv($('stAv'), p);
@@ -4354,7 +4354,7 @@ async function openAdmUser(uid) {
         + '<div class="pics">' + ((pics.photos || []).length ? pics.photos.map(x => '<button type="button" data-s="' + x.slot + '"></button>').join('') : '<small>' + T('No profile photos.') + '</small>') + '</div></div>'
         + '<div class="stg">' + row('vcheck', T('Approve: give the blue tick'), T('The selfie is deleted'), 'vok') + row('x', T('Refuse'), T('They see the reason and can try again; the selfie is deleted'), 'vno', 'danger') + '</div>';
     }
-    if ((pics.photos || []).length) h += '<div class="adpics">' + pics.photos.map(x => '<button type="button" data-s="' + x.slot + '"' + (x.hidden ? ' class="hid"' : '') + '></button>').join('') + '</div>';
+    if ((pics.photos || []).length) h += '<div class="adpics">' + pics.photos.map(x => '<button type="button" data-s="' + x.slot + '"' + (x.hidden ? ' class="hid" data-h="' + esc(T('HIDDEN')) + '"' : '') + '></button>').join('') + '</div>';
     h += '<div class="stgt">' + T('Actions') + '</div><div class="stg">' + row('flag', T('Send a warning'), T('They see it the next time they open Flyntro'), 'warn')
       + (banned ? row('check', T('Reopen account'), T('They can use Flyntro again'), 'reopen') : row('clock', T('Pause account'), T('24 hours, 7 days or 30 days'), 'pause') + row('ban', T('Close account'), T('For good: no chats, no FLY, photos hidden, device banned'), 'close', 'danger'))
       + ((pics.photos || []).length ? row('eye', hidden ? T('Show photos again') : T('Hide photos'), hidden ? T('Others see their photos again') : T('Nobody sees their photos (they stay saved)'), hidden ? 'show' : 'hide') + row('trash', T('Delete photos'), T('Removes all their photos for good'), 'delpics', 'danger') : '')
@@ -4483,7 +4483,7 @@ const POSES = [
   [T('Make a “call me” sign (thumb and little finger) at your ear')], [T('Salute: a flat hand at the side of your forehead')], [T('Make a fist next to your face')],
   [T('Put one finger on your lips')], [T('Cross your fingers next to your face')]];
 let gtkN = 0;
-const gTick = () => { const id = 'gtk' + (++gtkN); return '<svg class="vtick" viewBox="0 0 24 24" role="img" aria-label="Founder"><defs><linearGradient id="' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#e0a21b"/></linearGradient></defs><circle cx="12" cy="12" r="11" fill="url(#' + id + ')"/><path d="M7.2 12.4l3.1 3.1 6.6-6.7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'; };
+const gTick = () => { const id = 'gtk' + (++gtkN); return '<svg class="vtick" viewBox="0 0 24 24" role="img" aria-label="' + esc(T('Founder')) + '"><defs><linearGradient id="' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#e0a21b"/></linearGradient></defs><circle cx="12" cy="12" r="11" fill="url(#' + id + ')"/><path d="M7.2 12.4l3.1 3.1 6.6-6.7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'; };
 // the founder (the administrator's account) gets the gold tick, verified people the blue one; a tap explains it (owner, 2026-12-11)
 const isFounder = p => !!p && p.uid === ADMIN_UID;
 const tickFor = p => isFounder(p) ? '<span class="tkb" data-tk="f" data-n="' + esc(p.name || '') + '">' + gTick() + '</span>' : p && p.vf ? '<span class="tkb" data-tk="v" data-n="' + esc(p.name || '') + '">' + vTick() + '</span>' : '';
@@ -4499,7 +4499,7 @@ document.addEventListener('click', e => { const t = e.target.closest && e.target
 $('tkOk').onclick = () => $('tkSheet').classList.remove('open');
 $('tkSheet').addEventListener('click', e => { if (e.target === $('tkSheet')) $('tkSheet').classList.remove('open'); });
 swipeDown(document.querySelector('#tkSheet .sh'), document.querySelector('#tkSheet .sh'), () => $('tkSheet').classList.remove('open'));
-const vTick = () => '<svg class="vtick" viewBox="0 0 24 24" role="img" aria-label="Verified"><circle cx="12" cy="12" r="11" fill="#1d9bf0"/><path d="M7.2 12.4l3.1 3.1 6.6-6.7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const vTick = () => '<svg class="vtick" viewBox="0 0 24 24" role="img" aria-label="' + esc(T('Verified')) + '"><circle cx="12" cy="12" r="11" fill="#1d9bf0"/><path d="M7.2 12.4l3.1 3.1 6.6-6.7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 /** the example photo of a pose, a man or a woman like the person (g = their profile gender) */
 function poseImg(i, g) {
   const n = POSES[i] ? i : 0;
@@ -4736,7 +4736,7 @@ function paintPfPics() {
   const box = $('pfPics'); box.innerHTML = '';
   pfPics.forEach((v, i) => {
     const b = document.createElement('div'); b.className = 'pic' + (v ? ' has' : ''); b.dataset.i = i;
-    b.innerHTML = v ? '<button class="rm" type="button" title="Remove photo">' + icon('x') + '</button>' + (i === pfPics.findIndex(x => x) ? '<small>' + T('MAIN') + '</small>' : '') : icon('plus');
+    b.innerHTML = v ? '<button class="rm" type="button" title="' + esc(T('Remove photo')) + '">' + icon('x') + '</button>' + (i === pfPics.findIndex(x => x) ? '<small' + (T('MAIN').length > 9 ? ' class="long"' : '') + '>' + T('MAIN') + '</small>' : '') : icon('plus');
     if (v) picURL(SESSION.uid, i, v).then(u => { if (u && pfPics[i] === v) b.insertAdjacentHTML('afterbegin', '<img src="' + u + '" alt="" draggable="false">'); });
     b.onclick = e => {
       if (b.classList.contains('busy') || pfDrag || Date.now() - (box._moved || 0) < 400) return;
@@ -4745,8 +4745,17 @@ function paintPfPics() {
     };
     box.appendChild(b);
   });
+  fitMain();
   if ($('profile').classList.contains('open')) pfPaint();
 }
+// "MAIN" on the first photo stays on one line in every language: a long word (da HOVEDBILLEDE) gets tighter letters (.long) and, if it is still
+// too wide, is drawn a little smaller from its bottom left corner (Android MainLabel); measured again whenever the photo row changes size
+function fitMain() {
+  const s = document.querySelector('#pfPics .pic small'); if (!s) return;
+  s.style.transform = ''; const max = s.parentNode.clientWidth - 12;
+  if (max > 0 && s.offsetWidth > max) s.style.transform = 'scale(' + (max / s.offsetWidth).toFixed(3) + ')';
+}
+if (window.ResizeObserver) new ResizeObserver(fitMain).observe($('pfPics'));
 // press and hold a photo, then move it to another place (the first one is the main photo); the photos Worker moves them
 (() => {
   const box = $('pfPics'); let t = 0, x0 = 0, y0 = 0;

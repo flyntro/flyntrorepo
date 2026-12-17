@@ -70,6 +70,10 @@ import androidx.compose.ui.layout.layout
 import com.flyntro.app.data.Tz
 import com.flyntro.app.data.Person
 
+/** a distance in the app language and the chosen unit: "1,234 mi", "1 234 км", "1.234 χλμ.", "1,234 公里" (web distTxt) */
+internal fun distText(useKm: Boolean, km: Double) =
+    if (useKm) T("{n} km", "n" to I18n.num(km.roundToLong())) else T("{n} mi", "n" to I18n.num((km * 0.621371).roundToLong()))
+
 /** bottom panel like the web app's .panel */
 @Composable
 fun BoxScope.Panel(open: Boolean, title: String, onClose: (() -> Unit)?, maxFrac: Float = 0.7f, full: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
@@ -150,7 +154,7 @@ fun LocalStrip(m: AppModel, p: Person) {
         m.myPlace?.let { me ->
             val km = com.flyntro.app.gl.ll2v(me.lat, me.lng, 1.0).let { a -> val b = com.flyntro.app.gl.ll2v(p.lat, p.lng, 1.0); kotlin.math.acos((a.x * b.x + a.y * b.y + a.z * b.z).coerceIn(-1.0, 1.0)) * 6371.0 }
             dot(); Ic("plane", 13.dp, tint); Spacer(Modifier.width(5.dp))
-            Text(I18n.num((if (m.km) km else km * 0.621371).roundToLong()) + if (m.km) " km" else " mi", style = st, maxLines = 1)
+            Text(distText(m.km, km), style = st, maxLines = 1)
         }
     }
 }
@@ -534,8 +538,8 @@ private fun SettingsBody(m: AppModel) {
         SRow("vib", T("Vibrate"), right = { SSwitch(m.vibrate) }) { m.setting("vibrate", !m.vibrate) }
     }
     SGroup(T("Display")) {
-        SRow("clock", T("Clock"), right = { SSeg(listOf("12" to "12h", "24" to "24h"), if (m.clock24) "24" else "12") { m.chooseClock24(it == "24") } })
-        SRow("ruler", T("Distance"), right = { SSeg(listOf("mi" to "mi", "km" to "km"), if (m.km) "km" else "mi") { m.setting("km", it == "km") } })
+        SRow("clock", T("Clock"), right = { SSeg(listOf("12" to T("{n}h##clock", "n" to 12), "24" to T("{n}h##clock", "n" to 24)), if (m.clock24) "24" else "12") { m.chooseClock24(it == "24") } })
+        SRow("ruler", T("Distance"), right = { SSeg(listOf("mi" to T("mi##unit"), "km" to T("km##unit")), if (m.km) "km" else "mi") { m.setting("km", it == "km") } })
         SRow("map", T("City names on the map"), right = { SSwitch(m.cities) }) { m.setting("cities", !m.cities) }
         SRow("globe", T("Language"), value = I18n.NAMES.firstOrNull { it.first == I18n.lang }?.second ?: "English") { m.langOpen = true }
     }
@@ -781,7 +785,7 @@ fun Gallery(m: AppModel) {
             if (zone.isNotEmpty()) runCatching { Tz.localTime(zone, now, m.clock24).substringAfter(' ') }.getOrNull()?.let { t -> line(T("LOCAL TIME")) { Text(t, style = vs) } }
             if (!mine) m.myPlace?.let { me ->
                 val km = com.flyntro.app.gl.ll2v(me.lat, me.lng, 1.0).let { a -> val b = com.flyntro.app.gl.ll2v(p.lat, p.lng, 1.0); kotlin.math.acos((a.x * b.x + a.y * b.y + a.z * b.z).coerceIn(-1.0, 1.0)) * 6371.0 }
-                line(T("DISTANCE")) { Text(String.format(I18n.locale, "%,d", (if (m.km) km else km * 0.621371).roundToLong()) + if (m.km) " km" else " mi", style = vs) }
+                line(T("DISTANCE")) { Text(distText(m.km, km), style = vs) }
             }
             // more about them (owner, 2026-12-12; the web galLines the same)
             val ab = p.about

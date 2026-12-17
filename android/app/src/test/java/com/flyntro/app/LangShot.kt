@@ -26,17 +26,35 @@ import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowLooper
 import java.io.File
 
-/** the tight places in every language (build/lang-<code>.png): page titles next to Save, the FLY pill (FLY, VERIFY TO FLY), Settings rows with choices */
+/** the tight places in every language (build/lang-<code>.png): page titles next to Save, the FLY pill (FLY, VERIFY TO FLY), Settings rows with choices,
+ *  the MAIN label on a photo, the four numbers on top of the Admin page */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35], qualifiers = "w420dp-h900dp-xhdpi")
+@Config(sdk = [35], qualifiers = "w420dp-h1150dp-xhdpi")
 class LangShot {
     @Test fun sq() = shot("sq")
     @Test fun de() = shot("de")
     @Test fun es() = shot("es")
+    @Test fun esMX() = shot("es-MX")
     @Test fun fr() = shot("fr")
     @Test fun it() = shot("it")
     @Test fun tr() = shot("tr")
+    @Test fun sr() = shot("sr")
+    @Test fun srLatn() = shot("sr-Latn")
+    @Test fun ru() = shot("ru")
+    @Test fun pl() = shot("pl")
+    @Test fun el() = shot("el")
+    @Test fun fi() = shot("fi")
+    @Test fun ja() = shot("ja")
+    @Test fun zhHans() = shot("zh-Hans")
+    @Test fun zhHant() = shot("zh-Hant")
+    @Test fun ptBR() = shot("pt-BR")
+    @Test fun ptPT() = shot("pt-PT")
+    @Test fun id() = shot("id")
+    @Test fun nl() = shot("nl")
+    @Test fun da() = shot("da")
+    @Test fun sv() = shot("sv")
+    @Test fun nb() = shot("nb")
     private fun shot(l: String) {
         run {
             val a = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
@@ -59,10 +77,21 @@ class LangShot {
                         }
                         SGroup(T("Display")) {
                             SRow("globe", T("Language"), value = I18n.NAMES.first { it.first == I18n.lang }.second) {}
-                            SRow("clock", T("Clock"), right = { SSeg(listOf("12" to "12h", "24" to "24h"), "12") {} })
-                            SRow("text", T("Text size"), right = { SSeg(listOf("n" to T("Normal"), "s" to T("Small")), "n") {} })
+                            SRow("clock", T("Clock"), right = { SSeg(listOf("12" to T("{n}h##clock", "n" to 12), "24" to T("{n}h##clock", "n" to 24)), "12") {} })
+                            SRow("ruler", T("Distance"), right = { SSeg(listOf("mi" to T("mi##unit"), "km" to T("km##unit")), "km") {} })
                             SRow("map", T("City names on the map"), right = { SSwitch(true) }) {}
                         }
+                        Text(distText(true, 1234.4) + "   " + distText(false, 1234.4) + "   " + T("{n}h##clock", "n" to 24), style = Ui.sans(14.sp, 600, Color.White), modifier = Modifier.padding(top = 8.dp, start = 4.dp))
+                        // the photo tiles of Edit profile (same sizes as PhotoRow) with the MAIN label on the first one
+                        Spacer(Modifier.height(10.dp))
+                        PfCard(Modifier.padding(12.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                for (i in 0 until 4) Box(Modifier.weight(1f).aspectRatio(0.75f).clip(RoundedCornerShape(14.dp)).background(Color(0xFF2A3A52))) {
+                                    if (i == 0) MainLabel()
+                                }
+                            }
+                        }
+                        Column(Modifier.padding(top = 12.dp)) { AdmTop(listOf("128", "3", "12", "2"), "reports", null) {} }
                     }
                 }
             }

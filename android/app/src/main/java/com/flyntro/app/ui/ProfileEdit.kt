@@ -32,7 +32,10 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -201,6 +204,23 @@ fun BoxScope.ProfilePanel(m: AppModel) {
     if (leave) LeaveSheet({ leave = false }) { leave = false; m.profileOpen = false }
 }
 
+/** "MAIN" on the first photo: one line in every language; a long word (da HOVEDBILLEDE) gets tighter letters and, if still too wide, a little smaller */
+@Composable internal fun BoxScope.MainLabel() {
+    val t = T("MAIN")
+    Text(t, style = Ui.sans(9.sp, 700, Color.White, if (t.length > 9) 0.4.sp else 1.3.sp), maxLines = 1, softWrap = false,
+        modifier = Modifier.align(Alignment.BottomStart).padding(5.dp).fitWidth().clip(RoundedCornerShape(99.dp)).background(Color(0xCC06101D)).padding(horizontal = 6.dp, vertical = 2.dp))
+}
+
+/** draws what follows a little smaller (from its bottom left corner) when it is wider than the room it gets, instead of wrapping it */
+internal fun Modifier.fitWidth() = layout { m, c ->
+    val p = m.measure(c.copy(minWidth = 0, maxWidth = Constraints.Infinity))
+    if (!c.hasBoundedWidth || p.width <= c.maxWidth) layout(p.width, p.height) { p.place(0, 0) }
+    else {
+        val k = c.maxWidth.toFloat() / p.width
+        layout(c.maxWidth, p.height) { p.placeWithLayer(0, 0) { scaleX = k; scaleY = k; transformOrigin = TransformOrigin(0f, 1f) } }
+    }
+}
+
 @Composable internal fun PfLabel(t: String) = Text(I18n.up(t), style = Ui.sans(11.5.sp, 600, GREY, 2.sp), modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 20.dp, bottom = 8.dp))
 
 @Composable internal fun PfCard(inner: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
@@ -304,7 +324,7 @@ fun BoxScope.ProfilePanel(m: AppModel) {
                 if (v > 0) {
                     PicImage(m.uid ?: "", i, v, Modifier.matchParentSize())
                     Box(Modifier.align(Alignment.TopEnd).padding(5.dp).size(24.dp).clip(CircleShape).background(Color(0xCC06101D)).tap { m.removePic(i) }, contentAlignment = Alignment.Center) { Ic("x", 13.dp, Color.White) }
-                    if (i == mainSlot) Text(T("MAIN"), style = Ui.sans(9.sp, 700, Color.White, 1.3.sp), modifier = Modifier.align(Alignment.BottomStart).padding(5.dp).clip(RoundedCornerShape(99.dp)).background(Color(0xCC06101D)).padding(horizontal = 6.dp, vertical = 2.dp))
+                    if (i == mainSlot) MainLabel()
                 } else Ic("plus", 22.dp, Color(0xFF9FB3C8))
                 if (m.picBusy[i]) Box(Modifier.matchParentSize().background(Color(0xA0020710)), contentAlignment = Alignment.Center) { androidx.compose.material3.CircularProgressIndicator(Modifier.size(24.dp), color = Ui.acc, strokeWidth = 2.5.dp) }
             }
