@@ -38,7 +38,7 @@ user content (names, bios, messages, city names). The store listing stays Englis
 ## Progress notes
 (newest last)
 - 2026-12-16: steps 1–5 done and committed on the branch only (part 1 = web `bc978ab`, part 2 = Android `e71e87f`).
-  `node i18n/build.mjs --missing` lists 557 keys. Admin panel stays English (`translate="no"`, Android AdminUi not wrapped),
+  `node i18n/build.mjs --missing` lists 557 keys. Admin panel was English at first (translated on 2026-12-17, see CLAUDE.md),
   except what users see (ban gate, warnings, refusal reasons, presets via `TK`). Next: write `i18n/strings.jsonl`
   in batches (`i18n/parts/NN.jsonl`, joined by the build), review twice, build, check screens, tests, docs, publish.
 - 2026-12-16: translations written (572 texts) and reviewed twice per language (commits up to `151bdde`). Screens checked

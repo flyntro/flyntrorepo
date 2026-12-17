@@ -21,19 +21,19 @@ import kotlinx.coroutines.tasks.await
 class Admin(val m: AppModel) {
     companion object {
         const val ADMIN_UID = "YfAjaQigwqR7ME1eQBSKUQdfmGQ2"   // the owner (mendurb@gmail.com); the same uid is in firestore.rules, index.html and photos-worker/worker.js
-        val REASONS = mapOf("spam" to "Spam", "inappropriate" to "Inappropriate", "harassment" to "Harassment", "underage" to "Under 18", "other" to "Other")
+        val REASONS = mapOf("spam" to TK("Spam"), "inappropriate" to TK("Inappropriate"), "harassment" to TK("Harassment"), "underage" to TK("Under 18"), "other" to TK("Other"))
         val WARN_PRESETS = listOf(
-            "Be respectful" to TK("Please be respectful to other people on Flyntro. Insults, threats and harassment are not allowed."),
-            "No spam" to TK("Please do not send spam, ads or links to other apps or websites on Flyntro."),
-            "Inappropriate" to TK("Please do not send sexual or offensive messages or photos on Flyntro."),
-            "Fake profile" to TK("Your profile must show the real you: your own first name, age and photos."),
-            "Photos" to TK("One of your profile photos breaks our community rules. Please use photos that show you and nothing offensive."),
-            "Under 18" to TK("Flyntro is only for people who are 18 or older."))
-        val PAUSES = listOf(Triple("1", "24 hours", 86_400_000L), Triple("7", "7 days", 7 * 86_400_000L), Triple("30", "30 days", 30 * 86_400_000L))
-        val ACTS = mapOf("warn" to ("flag" to "Warning sent"), "pause" to ("clock" to "Account paused"), "close" to ("ban" to "Account closed"), "reopen" to ("check" to "Account reopened"),
-            "hide" to ("eye" to "Photos hidden"), "show" to ("eye" to "Photos shown again"), "delpics" to ("trash" to "Photos deleted"), "bio" to ("pen" to "Bio cleared"),
-            "unqueue" to ("x" to "Removed from search"), "done" to ("check" to "Reports handled"), "delprof" to ("trash" to "Profile deleted"),
-            "verify" to ("vcheck" to "Blue tick given"), "vno" to ("x" to "Verification refused"), "unverify" to ("x" to "Blue tick removed"))
+            TK("Be respectful") to TK("Please be respectful to other people on Flyntro. Insults, threats and harassment are not allowed."),
+            TK("No spam") to TK("Please do not send spam, ads or links to other apps or websites on Flyntro."),
+            TK("Inappropriate") to TK("Please do not send sexual or offensive messages or photos on Flyntro."),
+            TK("Fake profile") to TK("Your profile must show the real you: your own first name, age and photos."),
+            TK("Photos") to TK("One of your profile photos breaks our community rules. Please use photos that show you and nothing offensive."),
+            TK("Under 18") to TK("Flyntro is only for people who are 18 or older."))
+        val PAUSES = listOf(Triple("1", TK("24 hours"), 86_400_000L), Triple("7", TK("7 days"), 7 * 86_400_000L), Triple("30", TK("30 days"), 30 * 86_400_000L))
+        val ACTS = mapOf("warn" to ("flag" to TK("Warning sent")), "pause" to ("clock" to TK("Account paused")), "close" to ("ban" to TK("Account closed")), "reopen" to ("check" to TK("Account reopened")),
+            "hide" to ("eye" to TK("Photos hidden")), "show" to ("eye" to TK("Photos shown again")), "delpics" to ("trash" to TK("Photos deleted")), "bio" to ("pen" to TK("Bio cleared")),
+            "unqueue" to ("x" to TK("Removed from search")), "done" to ("check" to TK("Reports handled")), "delprof" to ("trash" to TK("Profile deleted")),
+            "verify" to ("vcheck" to TK("Blue tick given")), "vno" to ("x" to TK("Verification refused")), "unverify" to ("x" to TK("Blue tick removed")))
         val VREASONS = listOf(TK("The pose is not the one we asked for"), TK("Not the same person as the profile photos"), TK("The new photos show someone else"), TK("The face is not clear"), TK("A photo of a photo or a screen"))
         fun banActive(d: Map<String, Any?>?): Boolean = d != null && d["ban"] == true && (d["until"] == null || tms(d["until"]) > Clock.now())
         fun tms(v: Any?): Long = (v as? Timestamp)?.toDate()?.time ?: 0L
@@ -144,13 +144,13 @@ class Admin(val m: AppModel) {
     private fun checkAppCheck() {
         appCheck = null
         m.scope.launch {
-            appCheck = if (BuildConfig.DEBUG) false to "debug build: App Check is not installed"
+            appCheck = if (BuildConfig.DEBUG) false to T("debug build: App Check is not installed")
             else try {
                 val t = com.google.firebase.appcheck.FirebaseAppCheck.getInstance().getAppCheckToken(false).await()
-                if (t.token.isEmpty()) false to "no token"
-                else true to "OK, real token · valid until " + java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT).format(java.util.Date(t.expireTimeMillis))
+                if (t.token.isEmpty()) false to T("no token")
+                else true to T("OK, real token · valid until {d}", "d" to fmtWhen(t.expireTimeMillis))
             } catch (e: CancellationException) { throw e } catch (e: Exception) {
-                false to "error: " + (e.javaClass.simpleName + ": " + (e.message ?: "")).take(300)
+                false to T("error: {e}", "e" to (e.javaClass.simpleName + ": " + (e.message ?: "")).take(300))
             }
         }
     }
@@ -163,7 +163,7 @@ class Admin(val m: AppModel) {
     private suspend fun loadProf(uid: String): Prof {
         val d = try { db.collection("users").document(uid).get(Source.SERVER).await().data } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
         val p = if (d != null && d["gender"] != null) m.toPerson(uid, d)
-            else Person("u_$uid", "m", (d?.get("name") as? String) ?: "No profile", 0, (d?.get("city") as? String) ?: "", "", 0.0, 0.0, Looks.SKIN[1], Looks.HAIR[0], "", real = true, uid = uid)
+            else Person("u_$uid", "m", (d?.get("name") as? String) ?: T("No profile"), 0, (d?.get("city") as? String) ?: "", "", 0.0, 0.0, Looks.SKIN[1], Looks.HAIR[0], "", real = true, uid = uid)
         return Prof(d, p)
     }
     private fun loadStats() = m.scope.launch {
@@ -185,7 +185,7 @@ class Admin(val m: AppModel) {
     fun toggleDone() { showDone = !showDone; loadTab() }
     fun loadTab() {
         tabJob?.cancel(); val t = tab
-        rows.clear(); listMsg = "Loading…"; moreReports = false
+        rows.clear(); listMsg = T("Loading…"); moreReports = false
         tabJob = m.scope.launch {
             try {
                 val out = ArrayList<ARow>(); var empty = ""
@@ -199,16 +199,16 @@ class Admin(val m: AppModel) {
                         for (g in by.values) if (g.open > 0 && g.from.size < 2 && !g.why.containsKey("underage")) { g.open = 0; g.why.clear(); g.one = true }
                         stats = stats.toMutableList().also { it[2] = by.values.sumOf { g -> g.open }.toString() + if (repMore) "+" else "" }
                         by.values.filter { showDone || it.open > 0 }.sortedWith(compareByDescending<G> { it.open }.thenByDescending { it.last }).forEach { g ->
-                            val tags = if (g.why.isEmpty()) listOf(if (g.one) "1 person, warned by itself" to "ylw" else "Handled" to "grn") else g.why.map { (k, n) -> ((REASONS[k] ?: k) + if (n > 1) " ×$n" else "") to "red" }
+                            val tags = if (g.why.isEmpty()) listOf(if (g.one) T("1 person, warned by itself") to "ylw" else T("Handled") to "grn") else g.why.map { (k, n) -> ((REASONS[k]?.let { T(it) } ?: k) + if (n > 1) " ×$n" else "") to "red" }
                             out.add(ARow(g.uid, tags, time = m.chatWhen(g.last), count = if (g.open > 0) g.open else g.all, countRed = g.open > 0))
                         }
                         moreReports = repMore
-                        empty = if (showDone) "No reports yet." else "No open reports. All good!"
+                        empty = if (showDone) T("No reports yet.") else T("No open reports. All good!")
                     }
                     "verify" -> {   // selfies waiting for the blue tick (on the photos server)
                         val l = Photos.vadmList() ?: throw Exception("photos server")
-                        for (x in l) out.add(ARow(x.uid, listOf(if (x.status == "re") "New photos after the tick" to "ylw" else (Poses.list.getOrNull(x.pose)?.text ?: "Pose ${x.pose}") to "blu"), time = m.chatWhen(x.at)))
-                        empty = "No selfies waiting for review."
+                        for (x in l) out.add(ARow(x.uid, listOf(if (x.status == "re") T("New photos after the tick") to "ylw" else (Poses.list.getOrNull(x.pose)?.let { T(it.text) } ?: T("Pose {n}", "n" to x.pose)) to "blu"), time = m.chatWhen(x.at)))
+                        empty = T("No selfies waiting for review.")
                     }
                     "people" -> {
                         val q = query.trim(); val found = LinkedHashMap<String, Map<String, Any?>?>()
@@ -220,9 +220,9 @@ class Admin(val m: AppModel) {
                         }
                         for ((u, d) in found) {
                             if (d != null && d["gender"] != null) profs[u] = Prof(d, m.toPerson(u, d))
-                            out.add(ARow(u, note = if (d?.get("lastSeen") != null) "Last seen " + m.chatWhen(tms(d["lastSeen"])) else ""))
+                            out.add(ARow(u, note = if (d?.get("lastSeen") != null) T("Last seen {t}", "t" to m.chatWhen(tms(d["lastSeen"]))) else ""))
                         }
-                        empty = if (q.isEmpty()) "Nobody yet." else "Nobody found. Names start with a capital letter."
+                        empty = if (q.isEmpty()) T("Nobody yet.") else T("Nobody found. Names start with a capital letter.")
                     }
                     "closed", "warned" -> {
                         val s = (if (t == "closed") db.collection("mod").whereEqualTo("ban", true).limit(100) else db.collection("mod").orderBy("warn.at", Query.Direction.DESCENDING).limit(60)).get(Source.SERVER).await()
@@ -231,47 +231,47 @@ class Admin(val m: AppModel) {
                             if (t == "closed") {
                                 if (!banActive(x)) continue
                                 val until = tms(x["until"])
-                                out.add(ARow(d.id, listOf((if (until > 0) "Paused until " + fmtWhen(until) else "Closed") to (if (until > 0) "ylw" else "red")), note = x["why"] as? String ?: "", time = m.chatWhen(tms(x["bat"]))))
+                                out.add(ARow(d.id, listOf((if (until > 0) T("Paused until {d}", "d" to fmtWhen(until)) else T("Closed##account")) to (if (until > 0) "ylw" else "red")), note = x["why"] as? String ?: "", time = m.chatWhen(tms(x["bat"]))))
                             } else {
                                 val w = x["warn"] as? Map<*, *> ?: continue; val n = (w["n"] as? Number)?.toInt() ?: 1
                                 val read = tms(x["ack"]) >= tms(w["at"])
-                                out.add(ARow(d.id, listOf((if (n > 1) "$n warnings" else "1 warning") to "ylw", (if (read) "Read" else "Not read yet") to (if (read) "grn" else "")), note = w["t"] as? String ?: "", time = m.chatWhen(tms(w["at"]))))
+                                out.add(ARow(d.id, listOf((if (n > 1) T("{n} warnings", "n" to n) else T("1 warning")) to "ylw", (if (read) T("Read##warning") else T("Not read yet")) to (if (read) "grn" else "")), note = (w["t"] as? String)?.let { T(it) } ?: "", time = m.chatWhen(tms(w["at"]))))
                             }
                         }
-                        empty = if (t == "closed") "No closed or paused accounts." else "Nobody was warned yet."
+                        empty = if (t == "closed") T("No closed or paused accounts.") else T("Nobody was warned yet.")
                     }
                     "feedback" -> {   // "Report a problem or send feedback" from Settings
                         db.collection("feedback").orderBy("at", Query.Direction.DESCENDING).limit(60).get(Source.SERVER).await().documents.forEach { d ->
-                            val k = when (d.getString("kind")) { "bug" -> Triple("bug", "Problem", "red"); "idea" -> Triple("star", "Feedback", "blu"); else -> Triple("chat", "Other", "ylw") }
+                            val k = when (d.getString("kind")) { "bug" -> Triple("bug", T("Problem"), "red"); "idea" -> Triple("star", T("Feedback"), "blu"); else -> Triple("chat", T("Other"), "ylw") }
                             val plat = (if (d.getString("plat") == "android") "Android " else "Web ") + (d.getString("v") ?: "")
                             out.add(ARow(d.getString("from") ?: "", listOf(k.second to k.third, plat to ""), note = d.getString("text") ?: "", time = m.chatWhen(tms(d.get("at"))),
                                 icon = k.first, title = (d.getString("name") ?: "").ifEmpty { d.getString("from") ?: "" }, fid = d.id))
                         }
-                        empty = "No problems or feedback sent yet."
+                        empty = T("No problems or feedback sent yet.")
                     }
                     "log" -> {
                         db.collection("modlog").orderBy("at", Query.Direction.DESCENDING).limit(60).get(Source.SERVER).await().documents.forEach { d ->
-                            val a = ACTS[d.getString("act")] ?: ("shield" to (d.getString("act") ?: ""))
+                            val a = ACTS[d.getString("act")]?.let { it.first to T(it.second) } ?: ("shield" to (d.getString("act") ?: ""))
                             out.add(ARow(d.getString("uid") ?: "", icon = a.first, title = a.second + " · " + ((d.getString("name") ?: "").ifEmpty { d.getString("uid") ?: "" }), sub = d.getString("note") ?: "", time = m.chatWhen(tms(d.get("at")))))
                         }
-                        empty = "Nothing done yet."
+                        empty = T("Nothing done yet.")
                     }
                 }
                 if (tab != t) return@launch
                 rows.clear(); rows.addAll(out); listMsg = if (out.isEmpty()) empty else ""
             } catch (e: CancellationException) { throw e }
-            catch (e: Exception) { if (tab == t) listMsg = "Could not load: " + ((e as? FirebaseFirestoreException)?.code ?: e.message) + ". Are the database rules published?" }
+            catch (e: Exception) { if (tab == t) listMsg = T("Could not load: {e}. Are the database rules published?", "e" to ((e as? FirebaseFirestoreException)?.code ?: e.message).toString()) }
         }
     }
     fun delFeedback(r: ARow) = m.scope.launch {
-        ask("Delete this message?", "It is removed for good.", ok = "DELETE", red = true) ?: return@launch
-        try { db.collection("feedback").document(r.fid).delete().await(); rows.remove(r) } catch (e: CancellationException) { throw e } catch (e: Exception) { m.toast("x", "Could not delete: " + e.message, 3000) }
+        ask(T("Delete this message?"), T("It is removed for good."), ok = T("DELETE"), red = true) ?: return@launch
+        try { db.collection("feedback").document(r.fid).delete().await(); rows.remove(r) } catch (e: CancellationException) { throw e } catch (e: Exception) { m.toast("x", T("Could not delete: {e}", "e" to (e.message ?: "")), 3000) }
     }
     fun search(q: String) { query = q; searchJob?.cancel(); searchJob = m.scope.launch { delay(450); loadTab() } }
 
     // ---------- one person ----------
     fun openUser(uid: String) {
-        userOpen = true; user = null; userMsg = "Loading…"
+        userOpen = true; user = null; userMsg = T("Loading…")
         m.scope.launch {
             try {
                 val pr = async { loadProf(uid) }
@@ -284,11 +284,11 @@ class Admin(val m: AppModel) {
                 val p = pr.await(); profs[uid] = p
                 user = AUser(uid, p.d, p.p, md.await(), rp.await(), sent.await(), qs.await(), ph.await(), vr.await()); userMsg = ""
             } catch (e: CancellationException) { throw e }
-            catch (e: Exception) { userMsg = "Could not load: " + ((e as? FirebaseFirestoreException)?.code ?: e.message) }
+            catch (e: Exception) { userMsg = T("Could not load: {e}", "e" to ((e as? FirebaseFirestoreException)?.code ?: e.message).toString()) }
         }
     }
     fun closeUser() { userOpen = false; user = null }
-    private suspend fun ask(title: String, text: String = "", choices: List<Triple<String, String, String?>>? = null, input: String? = null, ok: String = "OK", red: Boolean = false, need: Boolean = false): Pair<String?, String>? {
+    private suspend fun ask(title: String, text: String = "", choices: List<Triple<String, String, String?>>? = null, input: String? = null, ok: String = T("OK"), red: Boolean = false, need: Boolean = false): Pair<String?, String>? {
         val d = CompletableDeferred<Pair<String?, String>?>()
         ask = Ask(title, text, choices, input, ok, red, need, d)
         return d.await().also { ask = null }
@@ -307,82 +307,85 @@ class Admin(val m: AppModel) {
         m.scope.launch {
             try { if (doAct(a, u)) { openUser(u.uid); if (open) { loadStats(); loadTab() } } }
             catch (e: CancellationException) { throw e }
-            catch (e: Exception) { m.toast("x", "Could not do it: " + ((e as? FirebaseFirestoreException)?.code ?: e.message), 3500) }
+            catch (e: Exception) { m.toast("x", T("Could not do it: {e}", "e" to ((e as? FirebaseFirestoreException)?.code ?: e.message).toString()), 3500) }
         }
     }
     private suspend fun doAct(a: String, u: AUser): Boolean {
         val uid = u.uid; val nm = u.p.name; val mod = db.collection("mod").document(uid); val msg: String
         when (a) {
-            "copy" -> { copy(uid); m.toast("check", "User ID copied", 1800); return false }
-            "fbcon" -> { copy(uid); m.act.openUrl("https://console.firebase.google.com/project/flyntro/authentication/users"); m.toast("key", "User ID copied. Search it there, then ⋮ > Disable account.", 4200); return false }
+            "copy" -> { copy(uid); m.toast("check", T("User ID copied"), 1800); return false }
+            "fbcon" -> { copy(uid); m.act.openUrl("https://console.firebase.google.com/project/flyntro/authentication/users"); m.toast("key", T("User ID copied. Search it there, then ⋮ > Disable account."), 4200); return false }
             "warn" -> {
-                val r = ask("Warn $nm", "Pick a reason or write your own. They see it the next time they open Flyntro and must tap \"I understand\".",
-                    WARN_PRESETS.mapIndexed { i, (l, t) -> Triple(i.toString(), l, t) }, "The warning they will read", "SEND", need = true) ?: return false
+                val r0 = ask(T("Warn {name}", "name" to nm), T("Pick a reason or write your own. They see it the next time they open Flyntro and must tap \"I understand\"."),
+                    WARN_PRESETS.mapIndexed { i, (l, t) -> Triple(i.toString(), T(l), T(t)) }, T("The warning they will read"), T("SEND"), need = true) ?: return false
+                val pre = r0.first?.toIntOrNull()?.let { WARN_PRESETS.getOrNull(it)?.second }
+                val r = if (pre != null && r0.second == T(pre)) r0.first to pre else r0   // a preset is stored in English and shown in each person's language
                 val n = (((u.mod["warn"] as? Map<*, *>)?.get("n") as? Number)?.toInt() ?: 0) + 1
                 mod.set(mapOf("warn" to mapOf("t" to r.second, "at" to FieldValue.serverTimestamp(), "n" to n)), SetOptions.merge()).await()
-                log(uid, "warn", r.second); msg = "Warning sent to $nm"
+                log(uid, "warn", r.second); msg = T("Warning sent to {name}", "name" to nm)
             }
             "pause", "close" -> {
                 val pause = a == "pause"
-                val r = ask(if (pause) "Pause $nm?" else "Close the account of $nm?",
-                    if (pause) "They cannot chat, search or upload photos until the time ends. They see the reason." else "For good: they cannot chat, search or upload, their photos are hidden and their phone cannot make a new account. You can reopen it later.",
-                    if (pause) PAUSES.map { Triple(it.first, it.second, null) } else null, "Reason they will see (optional)", if (pause) "PAUSE" else "CLOSE", red = !pause) ?: return false
+                val r = ask(if (pause) T("Pause {name}?", "name" to nm) else T("Close the account of {name}?", "name" to nm),
+                    if (pause) T("They cannot chat, search or upload photos until the time ends. They see the reason.") else T("For good: they cannot chat, search or upload, their photos are hidden and their phone cannot make a new account. You can reopen it later."),
+                    if (pause) PAUSES.map { Triple(it.first, T(it.second), null) } else null, T("Reason they will see (optional)"), if (pause) T("PAUSE") else T("CLOSE"), red = !pause) ?: return false
                 val pz = PAUSES.firstOrNull { it.first == r.first }
                 val end = Clock.now() + (pz?.third ?: 0L)
                 mod.set(mapOf("ban" to true, "why" to r.second, "bat" to FieldValue.serverTimestamp(), "until" to (if (pause && pz != null) Timestamp(java.util.Date(end)) else FieldValue.delete())), SetOptions.merge()).await()
                 if (pause && pz != null) device(uid, false, end)
                 try { db.collection("queue").document(uid).delete().await() } catch (e: Exception) { }
                 if (!pause) { device(uid, true); try { Photos.admin(uid, "hide"); mod.set(mapOf("ph" to "close"), SetOptions.merge()).await() } catch (e: Exception) { } }
-                log(uid, a, (if (pause) pz?.second ?: "" else "For good") + if (r.second.isNotEmpty()) " · " + r.second else "")
-                msg = if (pause) "$nm is paused" else "$nm's account is closed"
+                log(uid, a, (if (pause) pz?.second?.let { T(it) } ?: "" else T("For good")) + if (r.second.isNotEmpty()) " · " + r.second else "")
+                msg = if (pause) T("{name} is paused", "name" to nm) else T("The account of {name} is closed", "name" to nm)
             }
             "reopen" -> {
-                ask("Reopen the account of $nm?", "They can use Flyntro again right away.", ok = "REOPEN") ?: return false
+                ask(T("Reopen the account of {name}?", "name" to nm), T("They can use Flyntro again right away."), ok = T("REOPEN")) ?: return false
                 mod.set(mapOf("ban" to false, "until" to FieldValue.delete(), "ph" to FieldValue.delete()), SetOptions.merge()).await()
                 device(uid, false)
                 if (u.mod["ph"] == "close") try { Photos.admin(uid, "show") } catch (e: Exception) { }
-                log(uid, "reopen", ""); msg = "$nm's account is open again"
+                log(uid, "reopen", ""); msg = T("The account of {name} is open again", "name" to nm)
             }
             "hide", "show" -> {
                 Photos.admin(uid, a); mod.set(mapOf("ph" to if (a == "hide") "admin" else FieldValue.delete()), SetOptions.merge()).await()
-                log(uid, a, ""); msg = if (a == "hide") "Photos hidden" else "Photos shown again"
+                log(uid, a, ""); msg = if (a == "hide") T("Photos hidden") else T("Photos shown again")
             }
             "delpics" -> {
-                ask("Delete all photos of $nm?", "This cannot be undone.", ok = "DELETE", red = true) ?: return false
+                ask(T("Delete all photos of {name}?", "name" to nm), T("This cannot be undone."), ok = T("DELETE"), red = true) ?: return false
                 Photos.admin(uid, "delete"); if (u.d != null) try { db.collection("users").document(uid).update("pics", listOf(0L, 0L, 0L, 0L)).await() } catch (e: Exception) { }
-                log(uid, "delpics", ""); msg = "Photos deleted"
+                log(uid, "delpics", ""); msg = T("Photos deleted")
             }
             "bio" -> {
                 val bio = u.d?.get("bio") as? String ?: ""
-                ask("Clear the bio of $nm?", "“$bio”", ok = "CLEAR", red = true) ?: return false
-                db.collection("users").document(uid).update("bio", "").await(); log(uid, "bio", bio); msg = "Bio cleared"
+                ask(T("Clear the bio of {name}?", "name" to nm), "“$bio”", ok = T("CLEAR"), red = true) ?: return false
+                db.collection("users").document(uid).update("bio", "").await(); log(uid, "bio", bio); msg = T("Bio cleared")
             }
             "vok" -> {
-                ask("Give $nm the blue tick?", "Only if the selfie shows the pose and the same person as all the profile photos. The selfie is deleted now.", ok = "APPROVE") ?: return false
+                ask(T("Give {name} the blue tick?", "name" to nm), T("Only if the selfie shows the pose and the same person as all the profile photos. The selfie is deleted now."), ok = T("APPROVE")) ?: return false
                 db.collection("users").document(uid).update(mapOf("vf" to true, "vr" to FieldValue.delete())).await(); Photos.vadmDecide(uid, true, "")
-                log(uid, "verify", ""); msg = "$nm is verified"
+                log(uid, "verify", ""); msg = T("{name} is verified", "name" to nm)
             }
             "vno" -> {
-                val r = ask("Refuse the selfie of $nm?", "They see the reason and can try again. The selfie is deleted now.", VREASONS.map { Triple(it, it, it) }, "Reason they will see", "REFUSE", red = true, need = true) ?: return false
+                val r0 = ask(T("Refuse the selfie of {name}?", "name" to nm), T("They see the reason and can try again. The selfie is deleted now."), VREASONS.map { Triple(it, T(it), T(it)) }, T("Reason they will see"), T("REFUSE"), red = true, need = true) ?: return false
+                val r = if (r0.first != null && r0.second == T(r0.first!!)) r0.first to r0.first!! else r0   // a preset reason is stored in English and shown in the person's language
                 Photos.vadmDecide(uid, false, r.second)
                 if (u.d?.get("vf") == true || u.d?.get("vr") != null) db.collection("users").document(uid).update(mapOf("vf" to FieldValue.delete(), "vr" to FieldValue.delete())).await()   // (new photos refused: no tick until a new selfie)
-                log(uid, "vno", r.second); msg = "Refused"
+                log(uid, "vno", r.second); msg = T("Refused")
             }
             "vrm" -> {
-                ask("Remove the blue tick of $nm?", "They can ask to be verified again.", ok = "REMOVE", red = true) ?: return false
-                db.collection("users").document(uid).update(mapOf("vf" to FieldValue.delete(), "vr" to FieldValue.delete())).await(); log(uid, "unverify", ""); msg = "Blue tick removed"
+                ask(T("Remove the blue tick of {name}?", "name" to nm), T("They can ask to be verified again."), ok = T("REMOVE"), red = true) ?: return false
+                db.collection("users").document(uid).update(mapOf("vf" to FieldValue.delete(), "vr" to FieldValue.delete())).await(); log(uid, "unverify", ""); msg = T("Blue tick removed")
             }
-            "unqueue" -> { db.collection("queue").document(uid).delete().await(); log(uid, "unqueue", ""); msg = "Removed from search" }
+            "unqueue" -> { db.collection("queue").document(uid).delete().await(); log(uid, "unqueue", ""); msg = T("Removed from search") }
             "done" -> {
                 val open = u.reps.filter { !it.done }; val b = db.batch()
                 for (x in open) b.update(db.collection("reports").document(x.id), mapOf("done" to true, "doneAt" to FieldValue.serverTimestamp()))
                 b.commit().await(); for (x in reps) if (x.about == uid) x.done = true
-                log(uid, "done", "${open.size} " + if (open.size > 1) "reports" else "report"); msg = "Reports marked as handled"
+                log(uid, "done", if (open.size > 1) T("{n} reports", "n" to open.size) else T("1 report")); msg = T("Reports marked as handled")
             }
             "delprof" -> {
-                ask("Delete the profile of $nm?", "Their name, age, city and bio are removed. Their sign-in still works: to stop them, close the account too.", ok = "DELETE", red = true) ?: return false
+                ask(T("Delete the profile of {name}?", "name" to nm), T("Their name, age, city and bio are removed. Their sign-in still works: to stop them, close the account too."), ok = T("DELETE"), red = true) ?: return false
                 db.collection("users").document(uid).delete().await(); try { db.collection("queue").document(uid).delete().await() } catch (e: Exception) { }
-                log(uid, "delprof", u.d?.get("name") as? String ?: ""); msg = "Profile deleted"
+                log(uid, "delprof", u.d?.get("name") as? String ?: ""); msg = T("Profile deleted")
             }
             else -> return false
         }

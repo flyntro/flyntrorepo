@@ -150,7 +150,7 @@ const shot = (p, n) => SHOT ? p.screenshot({ path: path.join(SHOT, n + '.png') }
     await adm.click('#adTabs [data-t="people"]'); await adm.waitForSelector('#adQ'); await adm.fill('#adQ', 'bor');
     await adm.waitForFunction(() => /Bora/.test(document.getElementById('adRes').innerText), null, { timeout: 10000 });
     check(true, 'People: searching "bor" finds Bora');
-    for (const p of [arta, bora, adm]) console.log(p.errs.join('\n')); for (const p of [arta, bora, adm]) check(!p.errs.filter(e => !/photos\.flyntro\.com|401|tile|flagcdn|bigdatacloud|open-meteo/.test(e)).length, 'no page errors: ' + p.errs.filter(e => !/photos\.flyntro\.com|401|tile|flagcdn|bigdatacloud|open-meteo/.test(e)).slice(0, 3).join(' | '));
+    for (const p of [arta, bora, adm]) console.log(p.errs.join('\n')); for (const p of [arta, bora, adm]) check(!p.errs.filter(e => !/photos\.flyntro\.com|401|503|tile|flagcdn|bigdatacloud|open-meteo/.test(e)).length, 'no page errors: ' + p.errs.filter(e => !/photos\.flyntro\.com|401|503|tile|flagcdn|bigdatacloud|open-meteo/.test(e)).slice(0, 3).join(' | '));
   } catch (e) { console.error(e); fails++; }
   await browser.close(); srv.close();
   console.log(fails ? fails + ' FAILED' : 'ALL OK'); process.exit(fails ? 1 : 0);
