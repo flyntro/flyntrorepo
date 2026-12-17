@@ -229,6 +229,25 @@ r = await M({ k: 'verify', lang: 'sq' }, await tok('nina', { email_verified: fal
 r = await M({ k: 'verify', lang: 'en' }, await tok('vera')); ok((await r.json()).already === true, 'mail: already confirmed, nothing sent');
 for (let i = 0; i < 8; i++) await M({ k: 'reset', email: 'p' + i + '@gmail.com', lang: 'en' });
 r = await M({ k: 'reset', email: 'q@gmail.com', lang: 'en' }); ok(r.status === 429, 'mail: 10 an hour per connection');
+// every app language by its exact code (both emails, nothing missing), and no names from Object.prototype
+const LANGS = ['sq', 'de', 'es', 'es-MX', 'fr', 'it', 'tr', 'sr', 'sr-Latn', 'ru', 'pl', 'el', 'fi', 'ja', 'zh-Hans', 'zh-Hant', 'pt-BR', 'pt-PT', 'id', 'nl', 'da', 'sv', 'nb'];
+const lbad = [];
+for (const [i, lang] of LANGS.entries()) {
+  await db.prepare("DELETE FROM maillog WHERE k LIKE 'i:%'").run();
+  for (const k of ['reset', 'verify']) {
+    const n = mails.length;
+    r = k === 'reset' ? await M({ k, email: 'lang' + i + '@gmail.com', lang }) : await M({ k, lang }, await tok('lang' + i, { email_verified: false }));
+    const m = mails[n];
+    if (r.status !== 200 || !m || /undefined|\{email\}/.test(m.subject + m.html + m.text) || !m.html.includes(`<html lang="${lang}">`) || !m.text.includes('&lang=' + lang)
+      || m.subject === (k === 'reset' ? 'Reset your Flyntro password' : 'Confirm your email for Flyntro')) lbad.push(lang + ' ' + k);
+  }
+}
+ok(!lbad.length, 'mail: every app language has both emails (' + (lbad.join(', ') || LANGS.length + ' languages') + ')');
+const lastMail = async (lang, e) => { await db.prepare("DELETE FROM maillog WHERE k LIKE 'i:%'").run(); await M({ k: 'reset', email: e + '@gmail.com', lang }); return mails.at(-1); };
+ok((await lastMail('zh-Hans', 'zh')).subject === '重置你的 Flyntro 密码', 'mail: Simplified Chinese');
+ml = await lastMail('sr-Latn', 'srl'); ok(ml.subject === 'Resetuj lozinku za Flyntro' && ml.html.includes('RESETUJ LOZINKU'), 'mail: Serbian in Latin letters');
+ok((await lastMail('es', 'es1')).text.includes('Hemos recibido') && (await lastMail('es-MX', 'mx1')).text.includes('Recibimos una solicitud'), 'mail: Spain and Mexican Spanish');
+ml = await lastMail('constructor', 'proto'); ok(ml.subject === 'Reset your Flyntro password' && ml.html.includes('<html lang="en">'), 'mail: a name from Object.prototype = English');
 await db.prepare("DELETE FROM maillog WHERE k LIKE 'i:%'").run(); await db.batch(Array.from({ length: 95 }, () => db.prepare("INSERT INTO maillog (k, t) VALUES ('all', ?1)").bind(Date.now())));
 r = await M({ k: 'reset', email: 'z@gmail.com', lang: 'en' }); ok(r.status === 503 && (await r.json()).fallback === true, 'mail: daily limit = the app falls back to Firebase');
 await mf.dispose(); console.log(fails ? fails + ' FAILED' : 'ALL OK'); process.exit(fails ? 1 : 0);

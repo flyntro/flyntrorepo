@@ -74,7 +74,7 @@ Steps (tick when done, commit + push the branch after each):
 - [x] 10. pt-BR  - [x] 11. pt-PT  - [x] 12. es review (Spain)  - [x] 13. es-MX  - [x] 14. id  - [x] 15. nl
 - [x] 16. da  - [x] 17. sv  - [x] 18. nb
 - [x] 19. Second review pass of every language (read every line again, English beside it)
-- [ ] 20. Account emails (Worker `MAIL_TX`) + `auth.html` in the new languages, deploy the Worker
+- [x] 20. Account emails (Worker `MAIL_TX`) + `auth.html` in the new languages (sr-Latn made with `latin()`; es = Spain, es-MX new; `auth.html` uses the app's `langOf`; hyphenated words are not broken in titles and buttons; worker `test.mjs` sends both emails in every language). **The Worker is deployed together with the publishing** (it only matters once the apps send the new codes)
 - [ ] 21. Screens at 420 px in every language (web) + Android `LangShot`; fix overflow
 - [ ] 22. Tests, docs (CLAUDE.md, PROGRESS.md, whatsnew); remove `i18n/work`; ask the owner about publishing
 
