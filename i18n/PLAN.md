@@ -71,7 +71,7 @@ Work folder (temporary): `i18n/work/keys.json` (frozen order, 1-based), `en-1..4
 Steps (tick when done, commit + push the branch after each):
 - [x] 1. Infrastructure: build.mjs, web (head script, LOC, LANG_NAMES, plural T, Greek capitals), Android I18n.kt, pickers
 - [x] 2. ru  - [x] 3. sr (+ sr-Latn)  - [x] 4. pl  - [x] 5. el  - [x] 6. fi  - [x] 7. ja  - [x] 8. zh-Hans  - [x] 9. zh-Hant
-- [ ] 10. pt-BR  - [ ] 11. pt-PT  - [ ] 12. es review (Spain)  - [ ] 13. es-MX  - [ ] 14. id  - [ ] 15. nl
+- [x] 10. pt-BR  - [ ] 11. pt-PT  - [ ] 12. es review (Spain)  - [ ] 13. es-MX  - [ ] 14. id  - [ ] 15. nl
 - [ ] 16. da  - [ ] 17. sv  - [ ] 18. nb
 - [ ] 19. Second review pass of every language (read every line again, English beside it)
 - [ ] 20. Account emails (Worker `MAIL_TX`) + `auth.html` in the new languages, deploy the Worker
