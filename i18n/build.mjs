@@ -181,7 +181,7 @@ if (new Intl.DisplayNames(['sq'], { type: 'region' }).of('AL') !== 'Shqipëri') 
 function cldr(l) {
   const L = LOCS[l], d = {}, rn = new Intl.DisplayNames([L], { type: 'region' }), ln = new Intl.DisplayNames([L], { type: 'language' });
   for (const c of isoCodes) { const v = rn.of(c); if (v && v !== c) d['@c:' + c] = v; }
-  for (const c of [...new Set([...langCodes, ...ALL])]) { const v = ln.of(c); if (v && v !== c) d['@l:' + c] = v; }   // (+ the app languages: Settings > Language)
+  for (const c of [...new Set([...langCodes, ...ALL, ...Object.keys(DERIVED)])]) { const v = ln.of(c); if (v && v !== c) d['@l:' + c] = v; }   // (+ the app languages: Settings > Language)
   const mf = new Intl.DateTimeFormat(L, { month: 'short', timeZone: 'UTC' }), wf = new Intl.DateTimeFormat(L, { weekday: 'short', timeZone: 'UTC' });
   d['@mon'] = Array.from({ length: 12 }, (_, i) => mf.format(new Date(Date.UTC(2026, i, 15)))).join(',');
   d['@wd'] = Array.from({ length: 7 }, (_, i) => wf.format(new Date(Date.UTC(2026, 10, 1 + i)))).join(',');   // 1 Nov 2026 is a Sunday
