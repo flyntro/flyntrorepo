@@ -1,16 +1,34 @@
 // Translations (owner, 2026-12-16): node i18n/build.mjs
-// Reads the master file i18n/strings.jsonl (one line per text: {"k": English, "sq": …, "de": …, "es": …, "fr": …, "it": …, "tr": …}),
+// Reads the master file i18n/strings.jsonl (one line per text: {"k": English, "sq": …, "de": …, "es": …, "fr": …, "it": …, "tr": …, "ru": …}),
 // finds every text the two apps use, checks the translations and writes:
 //   i18n/<lang>.json                                  (web: only the texts index.html uses)
 //   android/app/src/main/assets/i18n/<lang>.json      (Android: only the texts the Kotlin code uses)
-// Checks: every used text is in the master file and has all six languages; {placeholders} and <tags> are the same
+// Checks: every used text is in the master file and has every language; {placeholders} and <tags> are the same
 // in every language. --missing prints the texts that are not in the master file yet (as JSON lines to fill in).
+// Numbers (2026-12-17): a translation can be an object of plural forms {"one": …, "few": …, "many": …, "other": …} with exactly the
+// CLDR categories of the language (Russian 1 / 2–4 / 5+…); the apps pick the form from {n} (web Intl.PluralRules, Android ICU PluralRules).
+// Serbian: only the Cyrillic "sr" is written in strings.jsonl; "sr-Latn" is made from it letter by letter (latin()).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const LANGS = ['sq', 'de', 'es', 'fr', 'it', 'tr'];
+// every language of the apps except English (keep in sync: index.html head script + LANG_NAMES, Android I18n.CODES)
+const ALL = ['sq', 'de', 'es', 'es-MX', 'fr', 'it', 'tr', 'sr', 'ru', 'pl', 'el', 'fi', 'ja', 'zh-Hans', 'zh-Hant', 'pt-BR', 'pt-PT', 'id', 'nl', 'da', 'sv', 'nb'];
+const DERIVED = { 'sr-Latn': ['sr', v => typeof v === 'string' ? latin(v) : Object.fromEntries(Object.entries(v).map(([c, f]) => [c, latin(f)]))] };
+const LOCS = { sq: 'sq-AL', de: 'de-DE', es: 'es-ES', 'es-MX': 'es-MX', fr: 'fr-FR', it: 'it-IT', tr: 'tr-TR', sr: 'sr-Cyrl-RS', 'sr-Latn': 'sr-Latn-RS', ru: 'ru-RU', pl: 'pl-PL', el: 'el-GR', fi: 'fi-FI', ja: 'ja-JP', 'zh-Hans': 'zh-Hans-CN', 'zh-Hant': 'zh-Hant-TW', 'pt-BR': 'pt-BR', 'pt-PT': 'pt-PT', id: 'id-ID', nl: 'nl-NL', da: 'da-DK', sv: 'sv-SE', nb: 'nb-NO' };
+// Serbian Cyrillic to Latin (Љ Њ Џ = Lj Nj Dž, all capitals inside a word in capitals: ЉУДИ = LJUDI); Latin words in the Cyrillic text stay
+const SRL = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', ђ: 'đ', е: 'e', ж: 'ž', з: 'z', и: 'i', ј: 'j', к: 'k', л: 'l', љ: 'lj', м: 'm', н: 'n', њ: 'nj', о: 'o', п: 'p', р: 'r', с: 's', т: 't', ћ: 'ć', у: 'u', ф: 'f', х: 'h', ц: 'c', ч: 'č', џ: 'dž', ш: 'š' };
+function latin(s) {
+  const up = c => !!c && c !== c.toLowerCase();
+  return [...s].map((ch, i, a) => {
+    const lo = ch.toLowerCase(), r = SRL[lo];
+    if (r == null) { if (/[\u0400-\u04FF]/.test(ch)) throw new Error('sr: no Latin letter for ' + ch + ' in ' + s); return ch; }
+    if (ch === lo) return r;
+    if (r.length === 1) return r.toUpperCase();
+    return up(a[i + 1]) || (!/\p{L}/u.test(a[i + 1] || '') && up(a[i - 1])) ? r.toUpperCase() : r[0].toUpperCase() + r.slice(1);
+  }).join('');
+}
 const norm = s => s.replace(/\s+/g, ' ').trim();
 
 // ---------- JavaScript / Kotlin string literals ----------
@@ -114,6 +132,12 @@ if (fs.existsSync(MASTER)) fs.readFileSync(MASTER, 'utf8').split('\n').forEach((
 });
 
 const used = new Set([...web, ...and]);
+// a language counts once strings.jsonl has it at all (then every used text must have it); the others are not started yet
+const LANGS = ALL.filter(l => [...master.values()].some(o => o[l] != null));
+const skipped = ALL.filter(l => !LANGS.includes(l));
+if (skipped.length) console.log('not in strings.jsonl yet (no dictionary): ' + skipped.join(', '));
+const OUTL = [...LANGS, ...Object.keys(DERIVED).filter(d => LANGS.includes(DERIVED[d][0]))];
+const val = (o, l) => DERIVED[l] ? DERIVED[l][1](o[DERIVED[l][0]]) : o[l];
 if (process.argv.includes('--missing')) {
   for (const k of used) if (!master.has(k)) console.log(JSON.stringify({ k }));
   process.exit(0);
@@ -127,13 +151,20 @@ let bad = 0;
 for (const k of used) {
   const o = master.get(k);
   if (!o) { console.error('missing: ' + k); bad++; continue; }
-  for (const l of LANGS) {
-    const v = o[l];
-    if (typeof v !== 'string' || !v.trim()) { console.error(l + ' missing: ' + k); bad++; continue; }
-    if (ph(v) !== ph(k)) { console.error(l + ' placeholders differ: ' + k + '  =>  ' + v); bad++; }
-    if (tags(v) !== tags(k)) { console.error(l + ' tags differ: ' + k + '  =>  ' + v); bad++; }
-    if (/→/.test(v)) { console.error(l + ' has an arrow: ' + v); bad++; }
-    if (v !== v.trim() && k === k.trim()) { console.error(l + ' extra spaces: ' + JSON.stringify(v)); bad++; }
+  for (const l of OUTL) {
+    let w; try { w = val(o, l); } catch (e) { console.error(e.message); bad++; continue; }
+    if (w && typeof w === 'object') {   // plural forms
+      const need = [...new Intl.PluralRules(LOCS[l]).resolvedOptions().pluralCategories].sort().join(','), have = Object.keys(w).sort().join(',');
+      if (have !== need) { console.error(l + ' plural forms ' + have + ' (the language has ' + need + '): ' + k); bad++; }
+      if (!/\{n\}/.test(k)) { console.error(l + ' plural forms on a text without {n}: ' + k); bad++; }
+    }
+    for (const v of w && typeof w === 'object' ? Object.values(w) : [w]) {
+      if (typeof v !== 'string' || !v.trim()) { console.error(l + ' missing: ' + k); bad++; continue; }
+      if (ph(v) !== ph(k)) { console.error(l + ' placeholders differ: ' + k + '  =>  ' + v); bad++; }
+      if (tags(v) !== tags(k)) { console.error(l + ' tags differ: ' + k + '  =>  ' + v); bad++; }
+      if (/→/.test(v)) { console.error(l + ' has an arrow: ' + v); bad++; }
+      if (v !== v.trim() && k === k.trim()) { console.error(l + ' extra spaces: ' + JSON.stringify(v)); bad++; }
+    }
   }
 }
 const unused = [...master.keys()].filter(k => !used.has(k));
@@ -143,7 +174,6 @@ if (bad) { console.error(bad + ' problems'); process.exit(1); }
 // CLDR data from Node's ICU for the web, for browsers that do not have the language (Chrome has no Albanian: its dates and country
 // names come out in English): "@c:AL" country names, "@l:sq" language names, "@mon" / "@wd" short month and weekday names (Jan… / Sun…),
 // "@ap" am,pm and "@sep" the thousands separator. (Android has all of them in Java.)
-const LOCS = { sq: 'sq-AL', de: 'de-DE', es: 'es-ES', fr: 'fr-FR', it: 'it-IT', tr: 'tr-TR' };
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const isoCodes = html.match(/const COUNTRY_LIST = (['"])([^'"]+)\1/)[2].split(';').map(r => r.slice(0, r.indexOf(' ')));
 const langCodes = html.match(/const LANGS = '([^']+)'/)[1].split(';').map(r => r.slice(0, r.indexOf(' ')));
@@ -151,7 +181,7 @@ if (new Intl.DisplayNames(['sq'], { type: 'region' }).of('AL') !== 'Shqipëri') 
 function cldr(l) {
   const L = LOCS[l], d = {}, rn = new Intl.DisplayNames([L], { type: 'region' }), ln = new Intl.DisplayNames([L], { type: 'language' });
   for (const c of isoCodes) { const v = rn.of(c); if (v && v !== c) d['@c:' + c] = v; }
-  for (const c of langCodes) { const v = ln.of(c); if (v && v !== c) d['@l:' + c] = v; }
+  for (const c of [...new Set([...langCodes, ...ALL])]) { const v = ln.of(c); if (v && v !== c) d['@l:' + c] = v; }   // (+ the app languages: Settings > Language)
   const mf = new Intl.DateTimeFormat(L, { month: 'short', timeZone: 'UTC' }), wf = new Intl.DateTimeFormat(L, { weekday: 'short', timeZone: 'UTC' });
   d['@mon'] = Array.from({ length: 12 }, (_, i) => mf.format(new Date(Date.UTC(2026, i, 15)))).join(',');
   d['@wd'] = Array.from({ length: 7 }, (_, i) => wf.format(new Date(Date.UTC(2026, 10, 1 + i)))).join(',');   // 1 Nov 2026 is a Sunday
@@ -163,12 +193,12 @@ function cldr(l) {
 
 const out = (set, dir, extra) => {
   fs.mkdirSync(dir, { recursive: true });
-  for (const l of LANGS) {
-    const d = {}; [...set].sort().forEach(k => { const v = master.get(k)[l]; if (v !== en(k)) d[k] = v; });
+  for (const l of OUTL) {
+    const d = {}; [...set].sort().forEach(k => { const v = val(master.get(k), l); if (v !== en(k)) d[k] = v; });
     if (extra) Object.assign(d, extra(l));
     fs.writeFileSync(path.join(dir, l + '.json'), JSON.stringify(d));
   }
 };
 out(web, path.join(ROOT, 'i18n'), cldr);
 out(and, path.join(ROOT, 'android/app/src/main/assets/i18n'));
-console.log('ok: ' + web.size + ' web texts, ' + and.size + ' Android texts, ' + used.size + ' in all, ' + LANGS.length + ' languages');
+console.log('ok: ' + web.size + ' web texts, ' + and.size + ' Android texts, ' + used.size + ' in all, ' + OUTL.length + ' languages + English');

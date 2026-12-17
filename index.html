@@ -48,11 +48,27 @@ window.APP_VERSION='20261217083528';
    The words come from i18n/<lang>.json (made by i18n/build.mjs from i18n/strings.jsonl), kept in localStorage for an instant start.
    Until they are there the page stays hidden (at most 2.5 s), so nothing shows in English first. */
 (function () {
-  var L = ['en', 'sq', 'de', 'es', 'fr', 'it', 'tr'], l = '', D = null, V = window.APP_VERSION, de = document.documentElement;
+  var L = ['en', 'sq', 'de', 'es', 'es-MX', 'fr', 'it', 'tr', 'sr', 'sr-Latn', 'ru', 'pl', 'el', 'fi', 'ja', 'zh-Hans', 'zh-Hant', 'pt-BR', 'pt-PT', 'id', 'nl', 'da', 'sv', 'nb'], l = '', D = null, V = window.APP_VERSION, de = document.documentElement;
+  // a browser language tag to a Flyntro language ('' = none): zh-TW/HK/MO/Hant = Traditional, other zh = Simplified; pt-BR, other pt = Portugal;
+  // es-ES and plain es = Spain, every other es-* (es-419, es-MX, es-AR, es-US…) = Mexico; sr-Latn = Latin; no/nn = Bokmål; in = Indonesian
+  window.langOf = function (t) {
+    t = String(t || '').toLowerCase().replace(/_/g, '-'); var p = t.split('-'), b = p[0], r = b;
+    if (b === 'zh') r = /-hant\b/.test(t) || (!/-hans\b/.test(t) && /-(tw|hk|mo)\b/.test(t)) ? 'zh-Hant' : 'zh-Hans';
+    else if (b === 'pt') r = /-br\b/.test(t) ? 'pt-BR' : 'pt-PT';
+    else if (b === 'es') r = p.length < 2 || /^es-(es|gq)\b/.test(t) ? 'es' : 'es-MX';
+    else if (b === 'sr') r = /-latn\b/.test(t) ? 'sr-Latn' : 'sr';
+    else if (b === 'no' || b === 'nn') r = 'nb';
+    else if (b === 'in') r = 'id';
+    else if (b === 'al') r = 'sq';
+    return L.indexOf(r) < 0 ? '' : r;
+  };
+  // the phone's language: the first of the browser's languages that Flyntro has, else English
+  window.phoneLang = function () { var a = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language]); for (var i = 0; i < a.length; i++) { var x = window.langOf(a[i]); if (x) return x; } return 'en'; };
   try { l = localStorage.getItem('flyntro_lang') || ''; } catch (e) {}
-  if (L.indexOf(l) < 0) { l = String(navigator.language || 'en').slice(0, 2).toLowerCase(); if (L.indexOf(l) < 0) l = 'en'; }
+  if (L.indexOf(l) < 0) l = window.phoneLang();
   window.LANG = l; de.lang = l;
-  window.Tr = function (s, a) { var r = (D && D[s]) || s; if (a) r = r.replace(/\{(\w+)\}/g, function (m, k) { return a[k] != null ? a[k] : m; }); return r; };
+  var pr = null; try { pr = new Intl.PluralRules(l); } catch (e) {}
+  window.Tr = function (s, a) { var r = (D && D[s]) || s; if (r && typeof r === 'object') r = r[pr && a && a.n != null && isFinite(a.n) ? pr.select(+a.n) : 'other'] || r.other; if (a) r = r.replace(/\{(\w+)\}/g, function (m, k) { return a[k] != null ? a[k] : m; }); return r; };
   if (l === 'en') { window.I18N = Promise.resolve(null); return; }
   var key = 'flyntro_i18n_' + l, c = null;
   try { c = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {}
@@ -793,12 +809,15 @@ const $ = id => document.getElementById(id);
 const LANG = window.LANG || 'en';
 let I18 = null;
 try { I18 = await Promise.race([window.I18N || null, new Promise(r => setTimeout(() => r(null), 2500))]); } catch (e) {}
+const PLR = (() => { try { return new Intl.PluralRules(LANG); } catch (e) { return null; } })();
 function T(s, a) { let r = (I18 && I18[s]) || s.split('##')[0];   // ('All##people': a second key for the same English word, where other languages need another word)
+  if (typeof r === 'object') r = r[PLR && a && a.n != null && isFinite(a.n) ? PLR.select(+a.n) : 'other'] || r.other;   // plural forms (ru 1 / 2–4 / 5+…), chosen by {n}
   if (a) r = r.replace(/\{(\w+)\}/g, (m, k) => a[k] != null ? a[k] : m); return r; }
 const TK = s => s;   // marks a text that is translated later, where it is shown (warning presets, refusal reasons)
 const msgText = t => t === '📷 Photo' ? T('📷 Photo') : t;   // a chat photo is stored as '📷 Photo' (other apps read it): shown in the app language
-const LOC = { en: 'en-US', sq: 'sq-AL', de: 'de-DE', es: 'es-ES', fr: 'fr-FR', it: 'it-IT', tr: 'tr-TR' }[LANG] || 'en-US';
-const LANG_NAMES = [['en', 'English'], ['sq', 'Shqip'], ['de', 'Deutsch'], ['es', 'Español'], ['fr', 'Français'], ['it', 'Italiano'], ['tr', 'Türkçe']];
+const LOC = { en: 'en-US', sq: 'sq-AL', de: 'de-DE', es: 'es-ES', 'es-MX': 'es-MX', fr: 'fr-FR', it: 'it-IT', tr: 'tr-TR', sr: 'sr-Cyrl-RS', 'sr-Latn': 'sr-Latn-RS', ru: 'ru-RU', pl: 'pl-PL', el: 'el-GR', fi: 'fi-FI', ja: 'ja-JP', 'zh-Hans': 'zh-Hans-CN', 'zh-Hant': 'zh-Hant-TW', 'pt-BR': 'pt-BR', 'pt-PT': 'pt-PT', id: 'id-ID', nl: 'nl-NL', da: 'da-DK', sv: 'sv-SE', nb: 'nb-NO' }[LANG] || 'en-US';
+// the languages, each in its own name (English, Albanian, then by name; Android I18n.NAMES the same)
+const LANG_NAMES = [['en', 'English'], ['sq', 'Shqip'], ['id', 'Bahasa Indonesia'], ['da', 'Dansk'], ['de', 'Deutsch'], ['es', 'Español (España)'], ['es-MX', 'Español (México)'], ['fr', 'Français'], ['it', 'Italiano'], ['nl', 'Nederlands'], ['nb', 'Norsk bokmål'], ['pl', 'Polski'], ['pt-BR', 'Português (Brasil)'], ['pt-PT', 'Português (Portugal)'], ['sr-Latn', 'Srpski (latinica)'], ['fi', 'Suomi'], ['sv', 'Svenska'], ['tr', 'Türkçe'], ['el', 'Ελληνικά'], ['ru', 'Русский'], ['sr', 'Српски (ћирилица)'], ['ja', '日本語'], ['zh-Hans', '简体中文'], ['zh-Hant', '繁體中文']];
 function i18nDom(root) {
   if (!I18) return;
   const norm = x => x.replace(/\s+/g, ' ').trim();
@@ -828,7 +847,7 @@ const num = n => ICU ? n.toLocaleString(LOC) : String(n).replace(/\B(?=(\d{3})+(
 const cName = c => { if (LANG === 'en' || !c) return c || ''; const k = ISO[c]; if (!k) return c; const v = CLDR('c:' + k.toUpperCase()); if (v) return v; try { return new Intl.DisplayNames([LOC], { type: 'region' }).of(k.toUpperCase()) || c; } catch (e) { return c; } };   // a country name in the app language (stored names stay English)
 // capital letters for a name or a place, which are not in the app language: Turkish and Azerbaijani ones get their dotted İ, everything else the
 // plain rules (with <html lang="tr"> the CSS capitals would turn "India" into "İNDİA" and "Mike" into "MİKE")
-const upLang = (s, c) => c === 'Turkey' || /[ıİğĞşŞ]/.test(s || '') ? 'tr' : c === 'Azerbaijan' ? 'az' : 'en';
+const upLang = (s, c) => c === 'Turkey' || /[ıİğĞşŞ]/.test(s || '') ? 'tr' : c === 'Azerbaijan' ? 'az' : /[\u0370-\u03FF\u1F00-\u1FFF]/.test(s || '') ? 'el' : 'en';   // (Greek capitals drop the accents)
 const upName = (s, c) => String(s || '').toLocaleUpperCase(upLang(s, c));
 const lName = code => { if (LANG === 'en') return null; const v = CLDR('l:' + code); if (v) return v; try { return new Intl.DisplayNames([LOC], { type: 'language' }).of(code); } catch (e) { return null; } };
 /* header idea 4 (owner, 2026-12-15; Android CollapsePage): move back (+ Save) into a sticky bar; the big title stays in the page and scrolls away */
@@ -3143,7 +3162,7 @@ function openPvSheet() { $('pvSheet').classList.add('open'); }
 const langPicked = () => { try { return localStorage.getItem('flyntro_lang') || ''; } catch (e) { return ''; } };   // '' = the phone's language
 function openLang() {
   const cur = langPicked(), row = (c, n, sub) => '<button type="button" data-l="' + c + '"' + (c === cur ? ' class="on"' : '') + '><span>' + esc(n) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>' + (c === cur ? icon('check') : '') + '</button>';
-  const phone = String(navigator.language || 'en').slice(0, 2).toLowerCase(), pn = LANG_NAMES.find(x => x[0] === phone);
+  const phone = window.phoneLang ? window.phoneLang() : 'en', pn = LANG_NAMES.find(x => x[0] === phone);
   $('lgList').innerHTML = row('', T('Same as phone'), pn ? pn[1] : 'English') + LANG_NAMES.map(([c, n]) => row(c, n, c !== LANG && lName(c) && lName(c).toLowerCase() !== n.toLowerCase() ? lName(c) : '')).join('');
   $('lgSheet').classList.add('open');
 }

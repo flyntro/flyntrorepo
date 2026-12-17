@@ -95,7 +95,12 @@ class MainActivity : ComponentActivity() {
             canExplore = { model.canExplore() }, screenFree = { model.screenFree() },
             onViewChanged = { model.saveView() }, onReset = { runOnUiThread { model.resetView() } }, covered = { model.coversGlobe() })
         model.onWorldChanged = { globe.wake() }
-        val compose = ComposeView(this).apply { setContent { AppScreen(model) } }
+        val compose = ComposeView(this).apply { setContent {
+            // the app language for every text (Japanese / Chinese letters drawn the right way even when the phone has another language)
+            val ll = androidx.compose.runtime.remember(I18n.lang) { androidx.compose.ui.text.intl.LocaleList(I18n.locale.toLanguageTag()) }
+            val ts = androidx.compose.material3.LocalTextStyle.current
+            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalTextStyle provides ts.copy(localeList = ll)) { AppScreen(model) }
+        } }
         val mp = ViewGroup.LayoutParams.MATCH_PARENT
         root.addView(globe, FrameLayout.LayoutParams(mp, mp)); root.addView(compose, FrameLayout.LayoutParams(mp, mp))
         // labels on the globe keep clear of the status bar / camera cutout, like the buttons do

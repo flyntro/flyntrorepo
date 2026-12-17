@@ -644,7 +644,7 @@ fun BlockedModal(m: AppModel) {
 }
 
 @Composable
-fun PLabel(t: String) = Text(t.uppercase(I18n.locale), style = Ui.sans(11.sp, 400, Ui.muted, 1.sp))
+fun PLabel(t: String) = Text(I18n.up(t), style = Ui.sans(11.sp, 400, Ui.muted, 1.sp))
 
 @Composable
 fun FiltersModal(m: AppModel) {
@@ -690,7 +690,7 @@ fun FiltersModal(m: AppModel) {
     }
 }
 
-@Composable fun H4(t: String) = Text(t.uppercase(I18n.locale), style = Ui.sans(11.sp, 700, Ui.muted, 1.6.sp), modifier = Modifier.padding(top = 8.dp))
+@Composable fun H4(t: String) = Text(I18n.up(t), style = Ui.sans(11.sp, 700, Ui.muted, 1.6.sp), modifier = Modifier.padding(top = 8.dp))
 
 @Composable
 fun ReportModal(m: AppModel) {
@@ -1084,7 +1084,7 @@ fun BoxScope.LangSheet(m: AppModel) {
             }
             LRow("", T("Same as phone"), I18n.NAMES.firstOrNull { it.first == phone }?.second ?: "English")
             for ((code, name) in I18n.NAMES) {
-                val loc = java.util.Locale.forLanguageTag(code).getDisplayLanguage(I18n.locale).replaceFirstChar { it.titlecase(I18n.locale) }
+                val loc = java.util.Locale.forLanguageTag(code).getDisplayName(I18n.locale).replaceFirstChar { it.titlecase(I18n.locale) }   // ("Chinese (Traditional)", "Portuguese (Brazil)")
                 LRow(code, name, if (code != I18n.lang && !loc.equals(name, true)) loc else null)
             }
         }
