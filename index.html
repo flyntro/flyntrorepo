@@ -550,6 +550,69 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active{tran
 /* pull to refresh on Chats (owner chose idea 15 + half Earth, 2026-12-15) */
 .ptr{height:0;overflow:hidden;display:flex;justify-content:center;align-items:flex-end}.ptr canvas{width:120px;height:64px;flex:none}
 </style>
+<script>
+/* white mode (owner, 2026-12-17): Settings > Display > Theme = Dark | Light | Same as phone (localStorage flyntro_theme: d | l | a; default d).
+   The page is drawn in dark colours; in Light every colour in our own styles, inline styles and SVG attributes is remapped once:
+   dark surfaces > light, light text > dark, white overlays > dark overlays, accents stay (text accents get darker so they read on white).
+   Photos and their viewers keep their dark look (text over a photo stays white). window.tc(colour) does the same for JS colours. */
+(function () {
+  var de = document.documentElement, v = 'd';
+  try { v = localStorage.getItem('flyntro_theme') || 'd'; } catch (e) {}
+  var light = v === 'l' || (v === 'a' && !!(window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches));
+  window.LIGHT = light; window.THEME = v;
+  window.tc = function (c) { return c; };
+  if (v === 'a' && window.matchMedia) try { matchMedia('(prefers-color-scheme: light)').addEventListener('change', function () { location.reload(); }); } catch (e) {}
+  if (!light) return;
+  de.classList.add('light');
+  function hsl(r, g, b) { r /= 255; g /= 255; b /= 255; var mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, s = 0, h = 0, d = mx - mn;
+    if (d) { s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h /= 6; } return [h, s, l]; }
+  function rgb(h, s, l) { function f(p, q, t) { if (t < 0) t += 1; if (t > 1) t -= 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < .5 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; }
+    if (!s) return [l * 255, l * 255, l * 255]; var q = l < .5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q; return [f(p, q, h + 1 / 3) * 255, f(p, q, h) * 255, f(p, q, h - 1 / 3) * 255]; }
+  function parse(c) { var m;
+    if (c[0] === '#') { var x = c.slice(1); if (x.length < 6) x = x.split('').map(function (k) { return k + k; }).join('');
+      return [parseInt(x.slice(0, 2), 16), parseInt(x.slice(2, 4), 16), parseInt(x.slice(4, 6), 16), x.length > 6 ? parseInt(x.slice(6, 8), 16) / 255 : 1]; }
+    if (c === 'white') return [255, 255, 255, 1]; if (c === 'black') return [0, 0, 0, 1];
+    m = /rgba?\(([^)]*)\)/.exec(c); if (m) { var p = m[1].split(/[\s,\/]+/).filter(Boolean).map(parseFloat); return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1]; }
+    return null; }
+  function out(r, g, b, a) { var h = function (n) { n = Math.max(0, Math.min(255, Math.round(n))); return (n < 16 ? '0' : '') + n.toString(16); };
+    return '#' + h(r) + h(g) + h(b) + (a < 1 ? h(a * 255) : ''); }
+  // kind: 't' text, 'b' surfaces/borders, 's' text-shadow, 'x' box-shadow
+  function map1(c, kind) {
+    var p = parse(c); if (!p || p[3] === 0) return c;
+    var H = hsl(p[0], p[1], p[2]), h = H[0], s = H[1], l = H[2], a = p[3], o;
+    if (kind === 't') {
+      if ((l > .55 && s < .5) || l > .82) o = rgb(h, Math.min(s, .45), .09 + (1 - l) * .95);
+      else if (l > .45 && s >= .5) o = rgb(h, s, Math.max(.3, Math.min(.44, l * .6)));
+      else return c;
+      return out(o[0], o[1], o[2], a); }
+    if (kind === 's') { if (l < .3) return out(255, 255, 255, Math.min(1, a * .9)); return c; }
+    if (kind === 'x') { if (l < .3) return out(p[0], p[1], p[2], a * .3); return c; }
+    if (l < .35) {
+      if (a < .96 && a >= .4 && l < .07 && s < .7) return out(p[0], p[1], p[2], a * .5);   // a dark veil behind a sheet: stays dark, lighter
+      o = rgb(h, s * .55, 1 - l * .45); return out(o[0], o[1], o[2], a); }
+    if (l > .7 && s < .35) { if (a >= .96) return c; return out(11, 22, 38, Math.min(1, a * .95)); }   // white wash on dark > dark wash on light
+    if (s < .3) { o = rgb(h, s, 1 - l); return out(o[0], o[1], o[2], a); }
+    return c; }
+  var RX = /#[0-9a-fA-F]{8}\b|#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3,4}\b|rgba?\([^)]*\)|\bwhite\b|\bblack\b/g;
+  function mapv(v, kind) { if (!v || v.indexOf('url(') >= 0 && !/gradient/.test(v)) return v; return v.replace(RX, function (c) { return map1(c, kind); }); }
+  function kindOf(prop) { if (prop.slice(0, 2) === '--') return /muted|txt|text/.test(prop) ? 't' : 'b'; return /^(color|-webkit-text-fill-color|caret-color|fill|stroke|-webkit-text-stroke-color|text-decoration-color)$/.test(prop) ? 't' : (prop === 'text-shadow' || prop === 'filter' || prop === '-webkit-filter') ? 's' : prop === 'box-shadow' ? 'x' : /background|border|outline|stop-color|column-rule|accent-color|flood-color/.test(prop) ? 'b' : null; }
+  window.tc = function (c, kind) { return map1(c, kind || 'b'); };
+  var KEEP = /(^|[\s,>+~(])(\.gal\b|#gal\b|#gview|#sview|#smodal|\.gtop|\.gbot|#galLines)/;
+  function style(st, sel) { if (sel && KEEP.test(sel)) return;
+    for (var i = st.length - 1; i >= 0; i--) { var pr = st[i], k = kindOf(pr); if (!k) continue; var v0 = st.getPropertyValue(pr), v1 = mapv(v0, k); if (pr === 'background-image') v1 = v1.replace(/\binitial\b/g, 'none'); if (v1 !== v0) st.setProperty(pr, v1, st.getPropertyPriority(pr)); } }
+  function walk(rs) { for (var i = 0; i < rs.length; i++) { var r = rs[i]; if (r.cssRules && !r.selectorText) { walk(r.cssRules); continue; } if (r.style) style(r.style, r.selectorText || ''); } }
+  window.lightSheets = function () { for (var i = 0; i < document.styleSheets.length; i++) { var sh = document.styleSheets[i], rs = null; if (sh.href || sh.__lt) continue; try { rs = sh.cssRules; } catch (e) {} if (rs) { sh.__lt = 1; walk(rs); } } };
+  var done = new WeakMap(), SKIP = '.gal,#gview,#sview,#smodal,#wmP>g,.keepc';
+  function el(e) { if (e.nodeType !== 1 || (e.closest && e.closest(SKIP))) return;
+    var s = e.getAttribute('style'); if (s && done.get(e) !== s && /#|rgb|white|black/.test(s)) { style(e.style, ''); done.set(e, e.getAttribute('style')); }
+    ['fill', 'stroke', 'stop-color'].forEach(function (at) { var v = e.getAttribute(at); if (v && v[0] !== 'u' && v !== 'none' && v !== 'currentColor') { var n = mapv(v, at === 'stop-color' ? 'b' : 't'); if (n !== v) e.setAttribute(at, n); } }); }
+  function tree(n) { if (n.nodeType !== 1) return; el(n); var a = n.querySelectorAll('[style],[fill],[stroke],[stop-color]'); for (var i = 0; i < a.length; i++) el(a[i]); }
+  new MutationObserver(function (ms) { for (var i = 0; i < ms.length; i++) { var m = ms[i]; if (m.type === 'attributes') el(m.target); else for (var j = 0; j < m.addedNodes.length; j++) tree(m.addedNodes[j]); } })
+    .observe(de, { subtree: true, childList: true, attributes: true, attributeFilter: ['style', 'fill', 'stroke'] });
+  lightSheets();
+  document.addEventListener('DOMContentLoaded', function () { lightSheets(); tree(document.body); var w = document.querySelector('#wmP>path'); if (w) w.setAttribute('fill', '#0b1626'); });
+})();
+</script>
 </head>
 <body class="docked"><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="lgF" x1="20" y1="20" x2="80" y2="80" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#5ff0ff"/><stop offset=".5" stop-color="#3a8bff"/><stop offset="1" stop-color="#5b4bff"/></linearGradient><radialGradient id="lgH" cx="56" cy="50" r="38" gradientUnits="userSpaceOnUse"><stop offset=".7" stop-color="#3a8bff" stop-opacity=".45"/><stop offset="1" stop-color="#3a8bff" stop-opacity="0"/></radialGradient><g id="wmP"><g transform="translate(-588 -2820) scale(42)"><circle cx="56" cy="50" r="38" fill="url(#lgH)"/><circle cx="50" cy="50" r="30" fill="#0a1a38"/><path d="M50 20A30 30 0 0 1 50 80A22 30 0 0 0 50 20Z" fill="url(#lgF)"/><circle cx="50" cy="50" r="30" fill="none" stroke="#5ff0ff" stroke-opacity=".33" stroke-width="1"/><path d="M28 62Q44 54 61 41" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-opacity=".55"/><path d="M71.60 33.22C71.97 33.76 71.25 34.56 70.17 35.28L67.80 36.88L68.20 43.05L67.12 43.77L65.43 38.48L62.63 40.37L62.50 42.50L61.63 43.08L60.72 40.56L58.73 38.77L59.59 38.19L61.61 38.86L64.41 36.97L60.14 33.43L61.22 32.70L66.78 35.37L69.16 33.77C70.23 33.05 71.24 32.68 71.60 33.22Z" fill="#fff"/></g><path transform="translate(3544 0)" d="M140 0V-1440H1020V-1168H412V-856H900V-584H412V0ZM1520 0V-1440H1792V-254H2412V0ZM3234 0V-586L2742 -1440H3060L3372 -898L3684 -1440H4002L3510 -586V0ZM4442 0V-1440H4718L5344 -480V-1440H5620V0H5344L4718 -960V0ZM6534 0V-1186H6080V-1440H7260V-1186H6806V0ZM7720 0V-1440H8328Q8349 -1440 8384.5 -1438.5Q8420 -1437 8448 -1432Q8577 -1412 8659.5 -1347Q8742 -1282 8781 -1183.5Q8820 -1085 8820 -964Q8820 -783 8730 -654.5Q8640 -526 8448 -496L8328 -488H7992V0ZM8532 0 8248 -586 8528 -640 8840 0ZM7992 -742H8316Q8337 -742 8362 -744Q8387 -746 8408 -752Q8463 -767 8493 -802.5Q8523 -838 8534.5 -881.5Q8546 -925 8546 -964Q8546 -1003 8534.5 -1046.5Q8523 -1090 8493 -1125.5Q8463 -1161 8408 -1176Q8387 -1182 8362 -1184Q8337 -1186 8316 -1186H7992ZM9978 30Q9762 30 9605.5 -64Q9449 -158 9364.5 -327Q9280 -496 9280 -720Q9280 -944 9364.5 -1113Q9449 -1282 9605.5 -1376Q9762 -1470 9978 -1470Q10194 -1470 10350.5 -1376Q10507 -1282 10591.5 -1113Q10676 -944 10676 -720Q10676 -496 10591.5 -327Q10507 -158 10350.5 -64Q10194 30 9978 30ZM9978 -226Q10115 -224 10206 -285Q10297 -346 10342.5 -458Q10388 -570 10388 -720Q10388 -870 10342.5 -980Q10297 -1090 10206 -1151Q10115 -1212 9978 -1214Q9841 -1216 9750 -1155Q9659 -1094 9613.5 -982Q9568 -870 9568 -720Q9568 -570 9613.5 -460Q9659 -350 9750 -289Q9841 -228 9978 -226Z" fill="#fff"/></g></defs></svg>
 <canvas id="c"></canvas>
@@ -888,6 +951,7 @@ const IC = {
   chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
   lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
   clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   video: '<rect x="2" y="6" width="14" height="12" rx="2"/><path d="M22 8l-6 4 6 4z"/>',
   globe: '<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/>',
@@ -1076,27 +1140,28 @@ function loginEarth() {
     const R = Math.max(W * 1.25, 440), cx = W / 2, top = Math.min(H * .3, 250), cy = top + R;
     const T = Math.max(-85, Math.min(30, lat0 - 58)) * D, cT = Math.cos(T), sT = Math.sin(T);
     const rot = (-lon0 + (t - t0) / 1000 * 1.2) * D, cR = Math.cos(rot), sR = Math.sin(rot);   // ~1.2 deg/s: a full turn in 5 minutes
-    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#030810'; g.fillRect(0, 0, W, H);
-    g.fillStyle = '#fff'; for (const [x, y, a] of stars) { g.globalAlpha = .2 + a * .45; g.fillRect(x, y, 1.2, 1.2); } g.globalAlpha = 1;
-    let gr = g.createRadialGradient(cx, cy, R * .97, cx, cy, R * 1.07); gr.addColorStop(0, '#28d3ff50'); gr.addColorStop(.35, '#2a7fd030'); gr.addColorStop(1, '#28d3ff00');
+    const LT = window.LIGHT;   // white mode: a pale sky, a light blue Earth with blue lines, no stars or city lights
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = LT ? '#eef4fa' : '#030810'; g.fillRect(0, 0, W, H);
+    if (!LT) g.fillStyle = '#fff'; if (!LT) for (const [x, y, a] of stars) { g.globalAlpha = .2 + a * .45; g.fillRect(x, y, 1.2, 1.2); } g.globalAlpha = 1;
+    let gr = g.createRadialGradient(cx, cy, R * .97, cx, cy, R * 1.07); gr.addColorStop(0, LT ? '#3a8bff40' : '#28d3ff50'); gr.addColorStop(.35, LT ? '#3a8bff18' : '#2a7fd030'); gr.addColorStop(1, '#28d3ff00');
     g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, R * 1.07, 0, 7); g.fill();
-    gr = g.createRadialGradient(cx, top, 10, cx, top + R * .6, R * 1.1); gr.addColorStop(0, '#123c6a'); gr.addColorStop(.5, '#081a30'); gr.addColorStop(1, '#040b16');
+    gr = g.createRadialGradient(cx, top, 10, cx, top + R * .6, R * 1.1); gr.addColorStop(0, LT ? '#ffffff' : '#123c6a'); gr.addColorStop(.5, LT ? '#dbeaf8' : '#081a30'); gr.addColorStop(1, LT ? '#c6dcf1' : '#040b16');
     g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fill();
     // turn around the Earth's axis, then tilt around the screen's x axis
     const P = (a, i, o) => { const x = a[i], y = a[i + 1], z = a[i + 2], x1 = x * cR + z * sR, z1 = -x * sR + z * cR; o[0] = cx + x1 * R; o[1] = cy - (y * cT - z1 * sT) * R; o[2] = y * sT + z1 * cT; };
     const p = [0, 0, 0], q = [0, 0, 0];
     if (seg) {
-      g.strokeStyle = '#7fd8ff'; g.globalAlpha = .4; g.lineWidth = .75; g.beginPath();
+      g.strokeStyle = LT ? '#2a6db5' : '#7fd8ff'; g.globalAlpha = LT ? .45 : .4; g.lineWidth = .75; g.beginPath();
       for (let i = 0; i < seg.length; i += 6) { P(seg, i, p); if (p[2] < .02 || p[1] > H) continue; P(seg, i + 3, q); if (q[2] < .02) continue; g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); }
       g.stroke(); g.fillStyle = '#ffd27a';
-      for (let i = 0, k = 0; i < lit.length; i += 3, k++) { P(lit, i, p); if (p[2] > .05 && p[1] < H) { g.globalAlpha = .2 + .5 * ((k * 7919) % 10) / 10; g.fillRect(p[0], p[1], 1.3, 1.3); } }
+      if (!LT) for (let i = 0, k = 0; i < lit.length; i += 3, k++) { P(lit, i, p); if (p[2] > .05 && p[1] < H) { g.globalAlpha = .2 + .5 * ((k * 7919) % 10) / 10; g.fillRect(p[0], p[1], 1.3, 1.3); } }
       g.globalAlpha = 1;
     }
-    g.strokeStyle = '#6ad8ff'; g.lineWidth = 1.5; g.globalAlpha = .7; g.beginPath(); g.arc(cx, cy, R, Math.PI * 1.08, Math.PI * 1.92); g.stroke(); g.globalAlpha = 1;
+    g.strokeStyle = LT ? '#3a8bff' : '#6ad8ff'; g.lineWidth = 1.5; g.globalAlpha = .7; g.beginPath(); g.arc(cx, cy, R, Math.PI * 1.08, Math.PI * 1.92); g.stroke(); g.globalAlpha = 1;
     // darker behind the form, so the fields and the text stay easy to read
     // (from the first field, not the empty space above it; follows the fields when the keyboard pushes them up)
     const ab = document.getElementById('authBox'), f = ab.getBoundingClientRect().top + (parseFloat(getComputedStyle(ab).paddingTop) || 0), y0 = Math.max(0, f - 70);
-    gr = g.createLinearGradient(0, y0, 0, f + 50); gr.addColorStop(0, '#03081000'); gr.addColorStop(1, '#030810e0'); g.fillStyle = gr; g.fillRect(0, y0, W, H - y0);
+    gr = g.createLinearGradient(0, y0, 0, f + 50); gr.addColorStop(0, LT ? '#eef4fa00' : '#03081000'); gr.addColorStop(1, LT ? '#eef4faeb' : '#030810e0'); g.fillStyle = gr; g.fillRect(0, y0, W, H - y0);
   };
   Promise.all([cc && at(cc) ? null : trace, lines]).then(() => { requestAnimationFrame(frame); requestAnimationFrame(() => cv.classList.add('on')); });
 }
@@ -1389,6 +1454,7 @@ const camera = new THREE.PerspectiveCamera(55, 1, 0.0004, 160);
 scene.add(camera);
 scene.add(new THREE.AmbientLight(0xffffff, 0.8));
 const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(0.4, 0.8, 1); camera.add(sun);
+if (window.LIGHT) renderer.setClearColor(0xe8f0f9, 1);   // white mode: a pale sky instead of space
 function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 
@@ -1456,6 +1522,12 @@ earthMat.onBeforeCompile = sh => {
     vec3 col = mix(ocean, vec3(0.0), land);                              // land is pure black
     float rim = pow(1.0 - max(dot(N, V), 0.0), 3.0);                    // thin atmosphere at the edge, bright on the sunlit side
     col += vec3(0.20, 0.45, 0.95) * rim * (0.08 + 0.55 * dayness);
+    #if ${window.LIGHT ? 1 : 0}
+      vec3 oc = mix(vec3(0.30, 0.58, 0.92), vec3(0.22, 0.45, 0.80), lat);   // white mode: light blue sea, white land, a soft night side
+      oc = oc * mix(0.62, 1.0, light) + vec3(1.0, 0.95, 0.85) * pow(max(dot(N, Hh), 0.0), 140.0) * dayness * 0.35;
+      vec3 lc = mix(vec3(0.55, 0.58, 0.64), vec3(0.98, 0.98, 0.99), light);
+      col = mix(oc, lc, land) + vec3(0.55, 0.70, 0.95) * rim * 0.35;
+    #endif
     diffuseColor.rgb = col;                // land is pure black
   #endif`);
 };
@@ -1552,7 +1624,7 @@ let earthPaint = Promise.resolve();
   const n = 2200, pos = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) { const v = new V3().randomDirection().multiplyScalar(60 + Math.random() * 40); pos.set([v.x, v.y, v.z], i * 3); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xcfe6ff, size: 0.18 })));
+  if (!window.LIGHT) scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xcfe6ff, size: 0.18 })));   // (no stars in white mode)
 }
 
 // sharp vector border lines, a hair above the surface
@@ -1590,7 +1662,7 @@ const borderPromise = mapFetch
       // sharp border lines between countries (the coastline comes from the land texture)
       const lp = borderLines(topojson.mesh(topo, topo.objects.countries, (a, b) => a !== b));
       const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.BufferAttribute(lp, 3));
-      scene.add(new THREE.LineSegments(bg, new THREE.LineBasicMaterial({ color: 0xf2fff0, transparent: true, opacity: 0.6, depthWrite: false })));
+      scene.add(new THREE.LineSegments(bg, new THREE.LineBasicMaterial({ color: window.LIGHT ? 0x8a9db5 : 0xf2fff0, transparent: true, opacity: window.LIGHT ? 0.75 : 0.6, depthWrite: false })));
     } catch (e) { console.warn('vector map', e); }
     for (const f of feats) {
       if (!f.geometry) continue;
@@ -1793,6 +1865,7 @@ function altAt(s) {
   return S.hMax * Math.min(prof((s - S.roll0) / S.climbD), prof((S.sTD - s) / S.descD));
 }
 // contrail: a flat ribbon with the same width on screen at any zoom (a 1-pixel line flickers). Its head is always exactly at the jet's tail.
+const TRC = window.LIGHT ? [0.30, 0.45, 0.66] : [0.82, 0.92, 1];   // contrail colour (white mode: blue-grey, white would vanish on the light land)
 const TRAIL = 110, TRAIL_STEP = 0.0045, trailPts = [], trailGeo = new THREE.BufferGeometry();
 trailGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array((TRAIL + 1) * 2 * 3), 3));
 trailGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array((TRAIL + 1) * 2 * 4), 4));
@@ -1819,7 +1892,7 @@ function updateTrail(dt, headPos, phase) {   // phase: 'air' | 'roll' (landing r
     const w = Math.max(0.00012, tToCam.length() * 0.0013), o = i * 6, sx = tSide.x * w, sy = tSide.y * w, sz = tSide.z * w;   // about 2-3 pixels wide on screen
     pa[o] = p.x + sx; pa[o + 1] = p.y + sy; pa[o + 2] = p.z + sz; pa[o + 3] = p.x - sx; pa[o + 4] = p.y - sy; pa[o + 5] = p.z - sz;
     const k = n > 1 ? i / (n - 1) : 1, al = Math.pow(k, 1.6) * 0.85, c = i * 8;
-    ca[c] = ca[c + 4] = 0.82; ca[c + 1] = ca[c + 5] = 0.92; ca[c + 2] = ca[c + 6] = 1; ca[c + 3] = ca[c + 7] = al;
+    ca[c] = ca[c + 4] = TRC[0]; ca[c + 1] = ca[c + 5] = TRC[1]; ca[c + 2] = ca[c + 6] = TRC[2]; ca[c + 3] = ca[c + 7] = al;
   }
   trailGeo.attributes.position.needsUpdate = true; trailGeo.attributes.color.needsUpdate = true;
   trailGeo.setDrawRange(0, Math.max(0, (n - 1)) * 6);
@@ -3194,7 +3267,7 @@ function renderSettings() {
     row('eye', T('Show message text'), sw('pushtext', PREF.pushText()), '', T('Only when you both turn it on')),
     row('chat', T('In-app alerts'), sw('alerts', PREF.alerts()), '', T('While Flyntro is open')), row('vib', T('Vibrate'), sw('vibrate', PREF.vibrate()))],
     PREF.pushText() ? T('Message text is shown only between two people who both turned it on. Otherwise: “Name sent you a message”.') : T('Notifications only say who wrote to you, never what they wrote.'));
-  h += group(T('Display'), [row('clock', T('Clock'), seg('clock', [['12', '12h'], ['24', '24h']], PREF.clock24() ? '24' : '12')), row('ruler', T('Distance'), seg('km', [['mi', 'mi'], ['km', 'km']], PREF.km() ? 'km' : 'mi')),
+  h += group(T('Display'), [row('moon', T('Theme'), seg('theme', [['d', T('Dark')], ['l', T('Light')], ['a', T('Auto##theme')]], window.THEME || 'd')), row('clock', T('Clock'), seg('clock', [['12', '12h'], ['24', '24h']], PREF.clock24() ? '24' : '12')), row('ruler', T('Distance'), seg('km', [['mi', 'mi'], ['km', 'km']], PREF.km() ? 'km' : 'mi')),
     row('globe', T('Language'), nav((LANG_NAMES.find(x => x[0] === LANG) || LANG_NAMES[0])[1]), 'lang'), row('map', T('City names on the map'), sw('cities', PREF.cities()))]);
   h += group(T('Help and info'), (installEvt ? [row('plane', T('Install the Flyntro app'), nav(), 'install')] : []).concat([row('help', T('Help and contact'), nav(), 'help'), row('flag', T('Community rules'), nav(), 'rules'), row('star', T('Rate Flyntro on Google Play'), nav(), 'rate'),
     row('share', T('Invite friends'), nav(), 'share'), row('bug', T('Report a problem or send feedback'), nav(), 'feedback'), row('doc', T('Terms of Service'), nav(), 'terms'), row('shield', T('Privacy Policy'), nav(), 'privacy')]));
@@ -3217,6 +3290,7 @@ $('stBody').addEventListener('click', async e => {
     if (what === 'pref') setPref(v);
     else if (what === 'clock') { LS.set('flyntro_clock24', v === '24'); tickClock(); }
     else if (what === 'km') LS.set('flyntro_km', v === 'km');
+    else if (what === 'theme') { if (v !== window.THEME) { try { localStorage.setItem('flyntro_theme', v); } catch (e) {} location.reload(); } return; }   // (white mode: the colours are set at start)
     return renderSettings();
   }
   if (sw) return stSet(sw.dataset.sw, !sw.classList.contains('on'));
