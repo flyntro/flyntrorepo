@@ -597,12 +597,12 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active{tran
   function mapv(v, kind) { if (!v || v.indexOf('url(') >= 0 && !/gradient/.test(v)) return v; return v.replace(RX, function (c) { return map1(c, kind); }); }
   function kindOf(prop) { if (prop.slice(0, 2) === '--') return /muted|txt|text/.test(prop) ? 't' : 'b'; return /^(color|-webkit-text-fill-color|caret-color|fill|stroke|-webkit-text-stroke-color|text-decoration-color)$/.test(prop) ? 't' : (prop === 'text-shadow' || prop === 'filter' || prop === '-webkit-filter') ? 's' : prop === 'box-shadow' ? 'x' : /background|border|outline|stop-color|column-rule|accent-color|flood-color/.test(prop) ? 'b' : null; }
   window.tc = function (c, kind) { return map1(c, kind || 'b'); };
-  var KEEP = /(^|[\s,>+~(])(\.gal\b|#gal\b|#gview|#sview|#smodal|\.gtop|\.gbot|#galLines)/;
+  var KEEP = /(^|[\s,>+~(])(\.gal\b|#gal\b|#gview|#sview|#smodal|\.gtop|\.gbot|#galLines|\.clabel|\.citylabel|#landLabel|#tlabel|\.brand)/;   // (photos, and words drawn straight on the globe, which stays dark space)
   function style(st, sel) { if (sel && KEEP.test(sel)) return;
     for (var i = st.length - 1; i >= 0; i--) { var pr = st[i], k = kindOf(pr); if (!k) continue; var v0 = st.getPropertyValue(pr), v1 = mapv(v0, k); if (pr === 'background-image') v1 = v1.replace(/\binitial\b/g, 'none'); if (v1 !== v0) st.setProperty(pr, v1, st.getPropertyPriority(pr)); } }
   function walk(rs) { for (var i = 0; i < rs.length; i++) { var r = rs[i]; if (r.cssRules && !r.selectorText) { walk(r.cssRules); continue; } if (r.style) style(r.style, r.selectorText || ''); } }
   window.lightSheets = function () { for (var i = 0; i < document.styleSheets.length; i++) { var sh = document.styleSheets[i], rs = null; if (sh.href || sh.__lt) continue; try { rs = sh.cssRules; } catch (e) {} if (rs) { sh.__lt = 1; walk(rs); } } };
-  var done = new WeakMap(), SKIP = '.gal,#gview,#sview,#smodal,#wmP>g,.keepc';
+  var done = new WeakMap(), SKIP = '.gal,#gview,#sview,#smodal,#wmP>g,.clabel,.citylabel,#landLabel,#tlabel,.keepc';
   function el(e) { if (e.nodeType !== 1 || (e.closest && e.closest(SKIP))) return;
     var s = e.getAttribute('style'); if (s && done.get(e) !== s && /#|rgb|white|black/.test(s)) { style(e.style, ''); done.set(e, e.getAttribute('style')); }
     ['fill', 'stroke', 'stop-color'].forEach(function (at) { var v = e.getAttribute(at); if (v && v[0] !== 'u' && v !== 'none' && v !== 'currentColor') { var n = mapv(v, at === 'stop-color' ? 'b' : 't'); if (n !== v) e.setAttribute(at, n); } }); }
@@ -610,7 +610,7 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active{tran
   new MutationObserver(function (ms) { for (var i = 0; i < ms.length; i++) { var m = ms[i]; if (m.type === 'attributes') el(m.target); else for (var j = 0; j < m.addedNodes.length; j++) tree(m.addedNodes[j]); } })
     .observe(de, { subtree: true, childList: true, attributes: true, attributeFilter: ['style', 'fill', 'stroke'] });
   lightSheets();
-  document.addEventListener('DOMContentLoaded', function () { lightSheets(); tree(document.body); var w = document.querySelector('#wmP>path'); if (w) w.setAttribute('fill', '#0b1626'); });
+  document.addEventListener('DOMContentLoaded', function () { lightSheets(); tree(document.body); var w = document.querySelector('#wmP>path'); if (w) w.setAttribute('fill', 'currentColor'); var st = document.createElement('style'); st.textContent = '.wm{color:#0b1626}.wm-s{color:#fff}'; document.head.appendChild(st); st.sheet.__lt = 1; });
 })();
 </script>
 </head>
@@ -1454,10 +1454,23 @@ const camera = new THREE.PerspectiveCamera(55, 1, 0.0004, 160);
 scene.add(camera);
 scene.add(new THREE.AmbientLight(0xffffff, 0.8));
 const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(0.4, 0.8, 1); camera.add(sun);
-if (window.LIGHT) renderer.setClearColor(0xe8f0f9, 1);   // white mode: a pale sky instead of space
 function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 
+const SAT = !!window.LIGHT;   // white mode: the globe is the real Earth from a satellite (owner, 2026-12-17); textures in icons/earth (NASA, public domain)
+const satU = { day: { value: null }, night: { value: null } };
+let satReady = Promise.resolve();
+if (SAT) {
+  const px = (r, g, b) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, 255]), 1, 1); t.needsUpdate = true; return t; };
+  satU.day.value = px(8, 24, 52); satU.night.value = px(0, 0, 0);
+  const ld = new THREE.TextureLoader(), mon = new Date().getMonth(), base = 'icons/earth/' + (mon >= 4 && mon <= 9 ? 'jul' : 'dec');   // summer or winter picture (snow), by the month
+  const prep = t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); return t; };
+  satReady = Promise.all([ld.loadAsync(base + '-4.jpg').then(t => { satU.day.value = prep(t); }), ld.loadAsync('icons/earth/night-4.jpg').then(t => { satU.night.value = prep(t); })]).catch(() => {});
+  satReady.then(() => {   // then the sharp 8K picture, where the phone can hold it
+    if (renderer.capabilities.maxTextureSize < 8192 || (navigator.connection && navigator.connection.saveData)) return;
+    setTimeout(() => ld.loadAsync(base + '-8.jpg').then(t => { const o = satU.day.value; satU.day.value = prep(t); renderer.initTexture && renderer.initTexture(t); setTimeout(() => o.dispose(), 500); }).catch(() => {}), 2500);
+  });
+}
 const earthMat = new THREE.MeshPhongMaterial({ color: 0x1569b8, shininess: 6, specular: 0x1a2a3a });
 const SDF_RANGE = 8; // texels of coastline distance stored in the land texture
 /* ---------- accurate world time -> sun position -> day / night ---------- */
@@ -1498,9 +1511,10 @@ const sunSprite = (() => {
 function updateSun() { sunU.value.copy(sunDirection(Date.now() + clockOffset)); sunSprite.position.copy(sunU.value).multiplyScalar(40); /* far away in space, not on the ground */ }
 updateSun();
 earthMat.onBeforeCompile = sh => {
-  sh.uniforms.sunDir = sunU; sh.uniforms.camPosW = camU;
+  sh.uniforms.sunDir = sunU; sh.uniforms.camPosW = camU; if (SAT) { sh.uniforms.dayTex = satU.day; sh.uniforms.nightTex = satU.night; }
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWN = position;');
-  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWN; uniform vec3 sunDir; uniform vec3 camPosW;');
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWN; uniform vec3 sunDir; uniform vec3 camPosW;' + (SAT ? '\nuniform sampler2D dayTex; uniform sampler2D nightTex; vec3 satCol = vec3(0.0);' : ''));
+  if (SAT) sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', '#ifdef USE_MAP\n  outgoingLight = satCol;\n#endif\n#include <opaque_fragment>');
   sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `
   #ifdef USE_MAP
     float sd = (texture2D(map, vMapUv).r - 0.5) * ${2 * 8}.0;      // signed distance to the coast in texels (+ = land)
@@ -1522,11 +1536,19 @@ earthMat.onBeforeCompile = sh => {
     vec3 col = mix(ocean, vec3(0.0), land);                              // land is pure black
     float rim = pow(1.0 - max(dot(N, V), 0.0), 3.0);                    // thin atmosphere at the edge, bright on the sunlit side
     col += vec3(0.20, 0.45, 0.95) * rim * (0.08 + 0.55 * dayness);
-    #if ${window.LIGHT ? 1 : 0}
-      vec3 oc = mix(vec3(0.30, 0.58, 0.92), vec3(0.22, 0.45, 0.80), lat);   // white mode: light blue sea, white land, a soft night side
-      oc = oc * mix(0.62, 1.0, light) + vec3(1.0, 0.95, 0.85) * pow(max(dot(N, Hh), 0.0), 140.0) * dayness * 0.35;
-      vec3 lc = mix(vec3(0.55, 0.58, 0.64), vec3(0.98, 0.98, 0.99), light);
-      col = mix(oc, lc, land) + vec3(0.55, 0.70, 0.95) * rim * 0.35;
+    #if ${SAT ? 1 : 0}
+      // white mode: the real Earth from a satellite (NASA Blue Marble by day, Black Marble city lights by night), lit only by the real sun
+      vec3 dayT = texture2D(dayTex, vMapUv).rgb, nitT = texture2D(nightTex, vMapUv).rgb;
+      float sunL = smoothstep(-0.08, 0.9, d), term = smoothstep(-0.10, 0.12, d);
+      vec3 sc = dayT * (0.015 + 1.35 * sunL) * term;
+      sc *= mix(vec3(1.0), vec3(1.0, 0.72, 0.52), smoothstep(0.25, 0.0, d) * term);          // warm light near sunrise / sunset
+      float water = 1.0 - land;
+      sc += vec3(1.0, 0.94, 0.82) * (pow(max(dot(N, Hh), 0.0), 90.0) * 0.9 + pow(max(dot(N, Hh), 0.0), 9.0) * 0.06) * water * term;   // sun on the sea
+      sc += nitT * nitT * vec3(1.0, 0.80, 0.52) * 2.2 * (1.0 - smoothstep(-0.18, 0.05, d)) * land;   // city lights on the night side
+      float rimS = pow(1.0 - max(dot(N, V), 0.0), 2.5);
+      sc += vec3(0.30, 0.55, 1.0) * rimS * (0.05 + 0.85 * smoothstep(-0.15, 0.4, d));           // thin blue air at the edge
+      sc = mix(sc, sc + vec3(0.10, 0.18, 0.35) * sunL, 0.25 * (1.0 - max(dot(N, V), 0.0)));      // a little haze towards the edge
+      satCol = sc;
     #endif
     diffuseColor.rgb = col;                // land is pure black
   #endif`);
@@ -1624,7 +1646,7 @@ let earthPaint = Promise.resolve();
   const n = 2200, pos = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) { const v = new V3().randomDirection().multiplyScalar(60 + Math.random() * 40); pos.set([v.x, v.y, v.z], i * 3); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  if (!window.LIGHT) scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xcfe6ff, size: 0.18 })));   // (no stars in white mode)
+  scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xcfe6ff, size: 0.18 })));
 }
 
 // sharp vector border lines, a hair above the surface
@@ -1662,7 +1684,7 @@ const borderPromise = mapFetch
       // sharp border lines between countries (the coastline comes from the land texture)
       const lp = borderLines(topojson.mesh(topo, topo.objects.countries, (a, b) => a !== b));
       const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.BufferAttribute(lp, 3));
-      scene.add(new THREE.LineSegments(bg, new THREE.LineBasicMaterial({ color: window.LIGHT ? 0x8a9db5 : 0xf2fff0, transparent: true, opacity: window.LIGHT ? 0.75 : 0.6, depthWrite: false })));
+      scene.add(new THREE.LineSegments(bg, new THREE.LineBasicMaterial({ color: 0xf2fff0, transparent: true, opacity: SAT ? 0.28 : 0.6, depthWrite: false })));
     } catch (e) { console.warn('vector map', e); }
     for (const f of feats) {
       if (!f.geometry) continue;
@@ -1865,7 +1887,7 @@ function altAt(s) {
   return S.hMax * Math.min(prof((s - S.roll0) / S.climbD), prof((S.sTD - s) / S.descD));
 }
 // contrail: a flat ribbon with the same width on screen at any zoom (a 1-pixel line flickers). Its head is always exactly at the jet's tail.
-const TRC = window.LIGHT ? [0.30, 0.45, 0.66] : [0.82, 0.92, 1];   // contrail colour (white mode: blue-grey, white would vanish on the light land)
+const TRC = [0.82, 0.92, 1];   // contrail colour
 const TRAIL = 110, TRAIL_STEP = 0.0045, trailPts = [], trailGeo = new THREE.BufferGeometry();
 trailGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array((TRAIL + 1) * 2 * 3), 3));
 trailGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array((TRAIL + 1) * 2 * 4), 4));
@@ -3349,7 +3371,7 @@ $('bmodal').addEventListener('click', e => { if (e.target === $('bmodal')) $('bm
 const clockWait = Promise.race([clockReady.catch(() => {}), new Promise(res => setTimeout(res, 2000))]);
 const locWait = Promise.race([Promise.resolve().then(() => locEarly).catch(() => {}), new Promise(res => setTimeout(res, 6000))]);   // (locEarly is defined further down, so it is read a moment later)
 clockWait.then(() => { if (SESSION && FIREBASE_CONFIG && !myLoc && !entered) $('loadmsg').textContent = T('Finding your location…'); });   // the loading screen says what it waits for
-Promise.all([borderPromise.catch(() => {}), clockWait, locWait]).then(() => new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res)))).then(enterApp);
+Promise.all([borderPromise.catch(() => {}), clockWait, locWait, Promise.race([satReady, new Promise(res => setTimeout(res, 8000))])]).then(() => new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res)))).then(enterApp);
 setTimeout(enterApp, 9000);
 
 /* ---------- Firebase: profiles in Firestore, real-time chat ---------- */
