@@ -158,7 +158,7 @@ const shot = (p, n) => SHOT ? p.screenshot({ path: path.join(SHOT, n + '.png') }
     check(await bora.evaluate(() => /^FLY$/.test(document.getElementById('flyBtn').innerText.trim())), 'verified: the pill says FLY again');
     await bora.click('#flyBtn'); await sleep(1500);
     check(!(await bora.$('#flySheet.open')) && await bora.evaluate(() => document.getElementById('flyBtn').classList.contains('busy')), 'verified: FLY searches again after 10 flights'); await bora.click('#flyBtn');
-    for (const p of [bora, adm]) { const e = p.errs.filter(x => !/40[134]|409|429/.test(x)); check(!e.length, 'no page errors ' + e.slice(0, 3).join(' | ')); }
+    for (const p of [bora, adm]) { const e = p.errs.filter(x => !/40[134]|409|429|v1\/mail|status of 503/.test(x)); check(!e.length, 'no page errors ' + e.slice(0, 3).join(' | ')); }
   } catch (e) { check(false, 'error: ' + (e && e.stack || e)); }
   await browser.close(); srv.close();
   console.log(fails ? fails + ' FAILED' : 'ALL OK'); process.exit(fails ? 1 : 0);

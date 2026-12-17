@@ -1238,7 +1238,19 @@ function picTrim() {   // a long session must not keep every photo it ever saw: 
     picMem.delete(k); picDone.delete(k); URL.revokeObjectURL(u);
   }
 }
-async function picToken() { const f = await fbInit(); const u = f && f.auth.currentUser; return u ? u.getIdToken() : null; }
+// the photos server reads "email confirmed" from the ID token; a token made before the link was opened still says false,
+// so when it does, look again (at most every 30 s) and take a fresh token once the email is confirmed (owner, 2026-12-17)
+let picReloadAt = 0;
+const tokMailOk = t => { try { return JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).email_verified === true; } catch (e) { return true; } };
+async function picToken() {
+  const f = await fbInit(); const u = f && f.auth.currentUser; if (!u) return null;
+  let t = await u.getIdToken();
+  if (!tokMailOk(t)) {
+    if (u.emailVerified) t = await u.getIdToken(true);
+    else if (Date.now() - picReloadAt > 30000) { picReloadAt = Date.now(); try { await u.reload(); if (u.emailVerified) t = await u.getIdToken(true); } catch (e) {} }
+  }
+  return t;
+}
 function picURL(uid, slot, ver) {
   const key = uid + '/' + slot + '/' + ver;
   if (picMem.has(key)) { const pr = picMem.get(key); picMem.delete(key); picMem.set(key, pr); return pr; }   // (moved to the newest end)

@@ -30,7 +30,23 @@ object Photos {
     /** the first photo (slot, version), or null */
     fun main(pics: List<Long>): Pair<Int, Long>? { pics.forEachIndexed { i, v -> if (v > 0) return i to v }; return null }
 
-    suspend fun token(): String? = try { FirebaseAuth.getInstance().currentUser?.getIdToken(false)?.await()?.token } catch (e: Exception) { null }
+    /** The photos server reads "email confirmed" from the ID token; a token made before the link was opened still says false,
+     *  so when it does, look again (at most every 30 s) and take a fresh token once the email is confirmed (owner, 2026-12-17). */
+    @Volatile private var reloadAt = 0L
+    suspend fun token(): String? = try {
+        val u = FirebaseAuth.getInstance().currentUser
+        if (u == null) null else {
+            var r = u.getIdToken(false).await()
+            if (r.claims["email_verified"] != true) {
+                if (u.isEmailVerified) r = u.getIdToken(true).await()
+                else if (System.currentTimeMillis() - reloadAt > 30_000) {
+                    reloadAt = System.currentTimeMillis()
+                    try { u.reload().await(); val v = FirebaseAuth.getInstance().currentUser; if (v != null && v.isEmailVerified) r = v.getIdToken(true).await() } catch (e: Exception) { }
+                }
+            }
+            r.token
+        }
+    } catch (e: Exception) { null }
 
     /** a picked photo, made smaller on the phone: longest side 1080 px, WebP (JPEG before Android 11 too), under 380 KB */
     suspend fun shrink(ctx: Context, uri: Uri): Pair<ByteArray, String> = withContext(Dispatchers.Default) {
