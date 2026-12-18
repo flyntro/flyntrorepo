@@ -1,6 +1,7 @@
 package com.flyntro.app.ui
 
 import com.flyntro.app.T
+import com.flyntro.app.I18n
 import com.flyntro.app.Th
 
 import androidx.compose.animation.AnimatedVisibility
@@ -43,6 +44,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -123,7 +125,7 @@ fun PoseArt(i: Int, g: String?, size: Dp, modifier: Modifier = Modifier) {
         }
     }
     Box(modifier.size(size).background(Color(0xFF0D1D31))) {
-        img?.let { androidx.compose.foundation.Image(it, Poses.list.getOrNull(i)?.text, Modifier.matchParentSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop) }
+        img?.let { androidx.compose.foundation.Image(it, Poses.list.getOrNull(i)?.text?.let { t -> T(t) }, Modifier.matchParentSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop) }
     }
 }
 
@@ -147,6 +149,22 @@ private fun VLine(icon: String, t: AnnotatedString) {
 }
 private val VB = SpanStyle(fontWeight = FontWeight(700), color = Color(0xFFE8F1FB))
 private fun bold(vararg parts: String) = buildAnnotatedString { parts.forEachIndexed { i, s -> if (i % 2 == 1) { pushStyle(SpanStyle(fontWeight = FontWeight(700), color = Color(0xFFE8F1FB))); append(s); pop() } else append(s) } }
+
+/** the 4 example poses under "We give you one pose at random, like these:" (picture test LangShot): under each one the first words of
+ *  its pose + "…", at most 2 lines; Japanese and Chinese have no spaces between words: the whole pose, at most 3 lines (web .vex small) */
+@Composable internal fun PoseExamples(ex: List<Int>, gender: String?) {
+    val cjk = I18n.lang.startsWith("ja") || I18n.lang.startsWith("zh")
+    Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        ex.forEach { i ->
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                BoxWithConstraints(Modifier.fillMaxWidth()) { PoseArt(i, gender, maxWidth, Modifier.clip(RoundedCornerShape(12.dp))) }
+                val pt = T(Poses.list[i].text)
+                Text(if (cjk) pt else pt.split(" ").take(3).joinToString(" ") + "…", style = Ui.sans(10.5.sp, 400, Color(0xFF6F86A0)).copy(lineHeight = 13.sp),
+                    textAlign = TextAlign.Center, maxLines = if (cjk) 3 else 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
+            }
+        }
+    }
+}
 
 /** Settings -> Verified profile: get the blue tick with one selfie (owner, 2026-12-11) */
 @Composable
@@ -211,14 +229,7 @@ fun BoxScope.VerifySheet(m: AppModel) {
                             style = Ui.sans(13.sp, 400, Color(0xFFFFB3C0)), modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(RoundedCornerShape(12.dp)).background(Color(0x18FF4D6D)).border(1.dp, Color(0x44FF4D6D), RoundedCornerShape(12.dp)).padding(10.dp))
                         VLine("star", Th("We give you <b>one pose at random</b>, like these:", bold = VB))
                         val ex = remember { Poses.examples() }
-                        Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            ex.forEach { i ->
-                                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                                    BoxWithConstraints(Modifier.fillMaxWidth()) { PoseArt(i, m.meState.value?.get("gender") as? String, maxWidth, Modifier.clip(RoundedCornerShape(12.dp))) }
-                                    Text(Poses.list[i].text.split(" ").take(3).joinToString(" ") + "…", style = Ui.sans(10.5.sp, 400, Color(0xFF6F86A0)).copy(lineHeight = 13.sp), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 2.dp))
-                                }
-                            }
-                        }
+                        PoseExamples(ex, m.meState.value?.get("gender") as? String)
                         VLine("camera", Th("You take a <b>selfie doing that pose</b> within 15 minutes.", bold = VB))
                         VLine("users", Th("Our team compares it with your profile photos. You need at least one photo of yourself in your profile.", bold = VB))
                         VLine("trash", Th("The selfie is <b>never shown to anyone</b> and is deleted after the review. Only the tick is shown.", bold = VB))

@@ -191,10 +191,16 @@ function cldr(l) {
   return d;
 }
 
+// Spanish, Portuguese, Polish and Serbian repeat the hyphen on the next line when a word is split at it ("e-" / "-mail",
+// "palavra-" / "-passe", "Google-" / "-а"); browsers and Android cannot do that, so there a word is never split at its hyphen:
+// a word joiner (U+2060, invisible) after every hyphen inside a word, outside <tags> (the account emails and auth.html do the same)
+const HYREP = new Set(['es', 'es-MX', 'pt-BR', 'pt-PT', 'pl', 'sr', 'sr-Latn']);
+const keepHy = s => s.replace(/(<[^>]*>)|(\S)-(?=[^\s\u2060])/g, (m, tag, c) => tag || c + '-\u2060');
+const hyOf = (l, v) => !HYREP.has(l) ? v : typeof v === 'string' ? keepHy(v) : Object.fromEntries(Object.entries(v).map(([c, f]) => [c, keepHy(f)]));
 const out = (set, dir, extra) => {
   fs.mkdirSync(dir, { recursive: true });
   for (const l of OUTL) {
-    const d = {}; [...set].sort().forEach(k => { const v = val(master.get(k), l); if (v !== en(k)) d[k] = v; });
+    const d = {}; [...set].sort().forEach(k => { const v = val(master.get(k), l); if (v !== en(k)) d[k] = hyOf(l, v); });
     if (extra) Object.assign(d, extra(l));
     fs.writeFileSync(path.join(dir, l + '.json'), JSON.stringify(d));
   }

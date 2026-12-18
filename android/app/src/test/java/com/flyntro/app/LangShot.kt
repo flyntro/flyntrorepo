@@ -30,7 +30,7 @@ import java.io.File
  *  the MAIN label on a photo, the four numbers on top of the Admin page */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35], qualifiers = "w420dp-h1150dp-xhdpi")
+@Config(sdk = [35], qualifiers = "w420dp-h1500dp-xhdpi")
 class LangShot {
     @Test fun sq() = shot("sq")
     @Test fun de() = shot("de")
@@ -92,6 +92,8 @@ class LangShot {
                             }
                         }
                         Column(Modifier.padding(top = 12.dp)) { AdmTop(listOf("128", "3", "12", "2"), "reports", null) {} }
+                        // the example poses of the blue tick sheet (380 dp wide like the sheet), long poses: "call me" sign, salute
+                        Box(Modifier.padding(top = 12.dp, start = 4.dp, end = 4.dp)) { PoseExamples(listOf(15, 0, 16, 7), "m") }
                     }
                 }
             }

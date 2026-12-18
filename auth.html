@@ -96,8 +96,10 @@ const pickLang = () => {
   return l || 'en';
 };
 const LANG = pickLang(), w = { ...W[LANG] };
-// titles and buttons never break at a hyphen ("palavra-" / "passe"): a word joiner after it, like the app's big titles
-for (const k of ['check', 'newT', 'doneT', 'okT', 'badT', 'netT', 'backT', 'save', 'open', 'again', 'reset']) w[k] = w[k].replace(/-/g, '-\u2060');
+// titles and buttons never break at a hyphen ("palavra-" / "passe"): a word joiner after it, like the app's big titles; in Spanish,
+// Portuguese, Polish and Serbian no text does (they repeat the hyphen on the next line, which a browser cannot do; i18n/build.mjs HYREP)
+const HYREP = /^(es|pt|pl|sr)\b/.test(LANG);
+for (const k of Object.keys(w)) if (HYREP || ['check', 'newT', 'doneT', 'okT', 'badT', 'netT', 'backT', 'save', 'open', 'again', 'reset'].includes(k)) w[k] = w[k].replace(/(\S)-(?=\S)/g, '$1-\u2060');
 document.documentElement.lang = LANG;
 const $ = id => document.getElementById(id), card = $('card');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);

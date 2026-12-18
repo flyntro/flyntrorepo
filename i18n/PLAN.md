@@ -75,12 +75,20 @@ Steps (tick when done, commit + push the branch after each):
 - [x] 16. da  - [x] 17. sv  - [x] 18. nb
 - [x] 19. Second review pass of every language (read every line again, English beside it)
 - [x] 20. Account emails (Worker `MAIL_TX`) + `auth.html` in the new languages (sr-Latn made with `latin()`; es = Spain, es-MX new; `auth.html` uses the app's `langOf`; hyphenated words are not broken in titles and buttons; worker `test.mjs` sends both emails in every language). **The Worker is deployed together with the publishing** (it only matters once the apps send the new codes)
-- [ ] 21. Screens at 420 px in every language (web) + Android `LangShot`; fix overflow
+- [x] 21. Screens at 420 px in every language (web) + Android `LangShot`; fix overflow (2026-12-17/18: web 15 screens + every
+  sheet and gate in all 24 languages, no text cut or past the edge; Android `LangShot` in all 23. Fixed: Android titles on top of
+  Save (one-pass `CollapsePage`), MAIN label (`MainLabel`/`fitMain`), units and clock (`{n} km`, `{n} mi`, `{n}h##clock`),
+  hidden English labels (title/aria), pose captions (translated on Android, CJK whole pose, 2 lines), no split at a hyphen in
+  es/pt/pl/sr (`HYREP`: app, auth.html, emails))
 - [ ] 22. Tests, docs (CLAUDE.md, PROGRESS.md, whatsnew); remove `i18n/work`; ask the owner about publishing
 
 Notes for steps 19 and 21 (found while translating):
-- Admin dialogs get `{name}` = the person's name OR the fallback "this person" (`nm` in index.html, `AdminUi.kt`): check that
+- Admin dialogs get `{name}` = the person's name OR the fallback "this person" (`nm` in index.html, `Admin.kt`): check that
   every language reads well with both (ja leaves out さん there; check fi "käyttäjän {name}", ru, sr, pl, el).
+  Done 2026-12-18: all 23 read well with both; `cap()` gives the fallback a capital letter at the start, `T` drops the spaces
+  around a CJK fallback ("要清空此用户的简介吗？").
 - Verify intro examples (web `vExamples` caption `POSES[i][0].split(' ').slice(0, 3)` + "…", Android `Poses.examples`): CJK has no
   spaces, so the whole pose shows + "…"; look at it in ja/zh and shorten by characters if it does not fit.
+  Done 2026-12-18: ja/zh show the whole pose in at most 3 lines, the others 3 words + "…" in at most 2 (web `.vex small`, Android
+  `PoseExamples`; Android showed the English pose before: now `T(...)`).
 - Done 2026-12-17: "Asked:" / "Last warning:" no longer get a hardcoded space + English quotes (`colon()` in both apps).

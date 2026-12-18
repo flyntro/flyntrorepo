@@ -429,12 +429,15 @@ const MAIL_TX = {
     verify: { s: 'Bekreft e-postadressen din for Flyntro', pre: 'Ett trykk, så er Flyntro-kontoen din klar.', h: 'Bekreft e-postadressen din', p: 'Velkommen til Flyntro! Bruk knappen nedenfor for å bekrefte at {email} er e-postadressen din.', b: 'BEKREFT E-POSTADRESSEN', n: 'Hvis du ikke har opprettet en Flyntro-konto, kan du se bort fra denne e-posten.' } },
 };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-// a word with a hyphen is never broken at the hyphen in the title and the button ("palavra-" / "passe", "e-" / "postadress")
+// a word with a hyphen is never broken at the hyphen in the title and the button ("palavra-" / "passe", "e-" / "postadress");
+// in Spanish, Portuguese, Polish and Serbian nowhere (they repeat the hyphen on the next line, which mail apps cannot do; i18n/build.mjs HYREP)
 const keepHy = s => esc(s).replace(/\S*-\S*/g, x => `<span style="white-space:nowrap">${x}</span>`);
+const HYREP = /^(es|pt|pl|sr)\b/;
 /** the email in one language: {subject, html, text} */
 function mailBody(kind, lang, email, link) {
   const L = MAIL_TX[lang] || MAIL_TX.en, t = L[kind], F = "font-family:Roboto,'Segoe UI',Helvetica,Arial,sans-serif;", H = "font-family:Manrope,Roboto,'Segoe UI',Helvetica,Arial,sans-serif;";
-  const p = esc(t.p).replace('{email}', `<span class="fw" style="color:#ffffff;font-weight:700">${esc(email)}</span>`), a = esc(link);
+  const tx = MAIL_TX[lang] && HYREP.test(lang) ? keepHy : esc;   // the body texts
+  const p = tx(t.p).replace('{email}', `<span class="fw" style="color:#ffffff;font-weight:700">${esc(email)}</span>`), a = esc(link);
   const html = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark"><title>${esc(t.s)}</title><style>:root{color-scheme:dark;supported-color-schemes:dark}[data-ogsc] .fw{color:#ffffff!important}[data-ogsc] .fb{color:#c9d8ec!important}[data-ogsc] .fn{color:#8ea4c2!important}[data-ogsc] .fl{color:#5fe3ff!important}[data-ogsb] .bp{background-color:#030810!important}[data-ogsb] .bc{background-color:#0a1830!important}[data-ogsb] .bb{background-color:#3a8bff!important}</style></head><body class="bp" style="margin:0;padding:0;background-color:#030810;background-image:url(https://flyntro.com/icons/mail-dark.png)">`
     + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#030810" background="https://flyntro.com/icons/mail-page.png" class="bp" style="background-color:#030810;background-image:url(https://flyntro.com/icons/mail-page.png);background-repeat:repeat-x;background-position:top left"><tr><td align="center" style="padding:30px 14px 36px">`
     + `<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;font-size:1px;line-height:1px">${esc(t.pre)}</div>`
@@ -444,9 +447,9 @@ function mailBody(kind, lang, email, link) {
     + `<h1 class="fw" style="margin:0 0 12px;${H}font-size:26px;line-height:1.2;font-weight:800;color:#ffffff">${keepHy(t.h)}</h1>`
     + `<p class="fb" style="margin:0 0 24px;${F}font-size:15px;line-height:1.55;color:#c9d8ec">${p}</p>`
     + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" bgcolor="#3a8bff" background="https://flyntro.com/icons/mail-btn.png" class="bb" style="border-radius:99px;background-color:#3a8bff;background-image:url(https://flyntro.com/icons/mail-btn.png);background-size:100% 100%;background-repeat:no-repeat"><a href="${a}" target="_blank" class="fw" style="display:block;padding:16px 18px;${H}font-size:15px;line-height:18px;font-weight:800;letter-spacing:1.5px;color:#ffffff;text-decoration:none;border-radius:99px">${keepHy(t.b)}</a></td></tr></table>`
-    + `<p class="fn" style="margin:24px 0 0;${F}font-size:13px;line-height:1.5;color:#8ea4c2">${esc(t.n)}</p></td></tr>`
-    + `<tr><td style="padding:22px 10px 0;${F}font-size:12px;line-height:1.5;color:#6f86a6">${esc(L.fb)}<br><a href="${a}" target="_blank" class="fl" style="color:#5fe3ff;word-break:break-all;text-decoration:none">${a}</a></td></tr>`
-    + `<tr><td align="center" style="padding:28px 10px 0;${F}font-size:12px;line-height:1.6;color:#5d7393">${esc(L.foot)}<br><a href="https://flyntro.com" target="_blank" style="color:#8ea4c2;text-decoration:none">flyntro.com</a></td></tr>`
+    + `<p class="fn" style="margin:24px 0 0;${F}font-size:13px;line-height:1.5;color:#8ea4c2">${tx(t.n)}</p></td></tr>`
+    + `<tr><td style="padding:22px 10px 0;${F}font-size:12px;line-height:1.5;color:#6f86a6">${tx(L.fb)}<br><a href="${a}" target="_blank" class="fl" style="color:#5fe3ff;word-break:break-all;text-decoration:none">${a}</a></td></tr>`
+    + `<tr><td align="center" style="padding:28px 10px 0;${F}font-size:12px;line-height:1.6;color:#5d7393">${tx(L.foot)}<br><a href="https://flyntro.com" target="_blank" style="color:#8ea4c2;text-decoration:none">flyntro.com</a></td></tr>`
     + `</table></td></tr></table></body></html>`;
   const text = `${t.h}\n\n${t.p.replace('{email}', email)}\n\n${link}\n\n${t.n}\n\n${L.foot}\nflyntro.com`;
   return { subject: t.s, html, text };
