@@ -9,6 +9,7 @@ const main = html.match(/<script type="module">([\s\S]*?)<\/script>/g).pop().rep
 const cut = (a, b) => { const i = main.indexOf(a); const j = main.indexOf(b, i); if (i < 0 || j < 0) throw Error('marker ' + a); return main.slice(i, j); };
 const flyBlock = cut('/* ---------- FLY: pair with people who are searching at the same moment', 'function flyTo(t) {');
 const rtBlock = cut('function toPerson(uid, d) {', 'function presence() {');
+const okPhotoSrc = (main.match(/^const okPhoto = .*$/m) || [''])[0]; if (!okPhotoSrc) throw Error('okPhoto not found');   // (a profile photo = only a Google account picture)
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const PROJECT = 'demo-flyntro';
@@ -56,6 +57,7 @@ async function makeClient(name, opts = {}) {
     const people = []; const addMarker = p => {}; const SKIN = ['a', 'b']; const HAIR = ['c', 'd']; const ll2v = () => ({});
     const PRESENCE_EVERY = 1; const presence = () => {}; const chatFromDoc = () => {}; const chatHeader = () => {}; const stopRealChat = () => {};
     let unsubChats = null, unsubMsgs = null, presenceT = null, rtStarted = false;
+    ${okPhotoSrc}
     ${flyBlock}
     function flyTo(t) { env.flew(t); S.mode = 'flying'; }
     ${rtBlock}

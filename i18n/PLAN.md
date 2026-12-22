@@ -60,13 +60,13 @@ Phone language: zh-TW/HK/MO/Hant = zh-Hant, other zh = zh-Hans; pt-BR = pt-BR, o
 sr with Latn = sr-Latn; Android "in" = id.
 Style: ru «вы» (lowercase), sr «ти», pl «ty», el informal (εσύ), fi «sinä», sv/da/nb «du», nl «je», id «kamu», ja です/ます,
 zh 你 (spaces around Latin words and numbers), pt-BR «você», pt-PT «tu», es «tú» (+ vosotros), es-MX «tú» (+ ustedes).
-Never the dating words (merge.mjs refuses them): ru знакомства/свидание, ja 出会い/デート, zh 约会/交友/配对, pl randka, fi treffit,
+Never the dating words (the build refuses them, `BAD`): ru знакомства/свидание, ja 出会い/デート, zh 约会/交友/配对, pl randka, fi treffit,
 el ραντεβού/γνωριμίες, pt namoro/encontro, es cita/ligar, id kencan, nl/da/nb/sv date/dating, sr упознавање/љубав.
 Numbers: a text can hold plural forms {"one","few","many","other"} (CLDR categories of the language, checked); T picks the form
 from {n} (web `Intl.PluralRules`, Android ICU `PluralRules`). Needed for ru/pl/sr where a number agrees with a noun.
 
-Work folder (temporary): `i18n/work/keys.json` (frozen order, 1-based), `en-1..4.txt` (to read), `<lang>/NN.json`
-({"index": text}), `node i18n/work/merge.mjs <lang> [--show a-b] [--write]` (checks + puts it into strings.jsonl when complete).
+Work folder (temporary, removed when round 2 was done; its dating-word lists now live in `i18n/build.mjs` `BAD`): `i18n/work/keys.json`
+(frozen order, 1-based), `en-1..4.txt` (to read), `<lang>/NN.json` ({"index": text}), `node i18n/work/merge.mjs <lang> [--show a-b] [--write]`.
 
 Steps (tick when done, commit + push the branch after each):
 - [x] 1. Infrastructure: build.mjs, web (head script, LOC, LANG_NAMES, plural T, Greek capitals), Android I18n.kt, pickers
@@ -80,7 +80,11 @@ Steps (tick when done, commit + push the branch after each):
   Save (one-pass `CollapsePage`), MAIN label (`MainLabel`/`fitMain`), units and clock (`{n} km`, `{n} mi`, `{n}h##clock`),
   hidden English labels (title/aria), pose captions (translated on Android, CJK whole pose, 2 lines), no split at a hyphen in
   es/pt/pl/sr (`HYREP`: app, auth.html, emails))
-- [ ] 22. Tests, docs (CLAUDE.md, PROGRESS.md, whatsnew); remove `i18n/work`; ask the owner about publishing
+- [x] 22. Tests, docs (CLAUDE.md, PROGRESS.md, whatsnew); remove `i18n/work`; ask the owner about publishing (2026-12-18/22: all
+  emulator and browser tests pass (flytest 14/14 after giving its harness the new `okPhoto`), worker `test.mjs` ALL OK, Android
+  unit tests 66/66 (`FlyEmulatorTest` again after `webpeer.mjs` got `okPhoto`, `flightsN`, `pushNotify` and the language
+  stand-ins, see tests/README.md); the dating-word lists moved from `work/merge.mjs` into the build (`BAD`); unused text
+  "Reported by" removed; Android 1.20.56, store notes; the owner decides when to publish, together with the in-app update)
 
 Notes for steps 19 and 21 (found while translating):
 - Admin dialogs get `{name}` = the person's name OR the fallback "this person" (`nm` in index.html, `Admin.kt`): check that

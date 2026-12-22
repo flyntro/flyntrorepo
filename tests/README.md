@@ -33,4 +33,10 @@ They use `firestore.rules` from the repo (settings in `firebase.json` → `emula
 `FlyEmulatorTest` is skipped unless `FLYNTRO_PEER` is set. It uses Robolectric; without internet access to Maven Central set
 `ROBOLECTRIC_DEPS` to a folder with `android-all-instrumented-14-robolectric-10818077-i7.jar`.
 
+`flytest.mjs` and `webpeer.mjs` run blocks cut out of `index.html` (FLY, chats, sending) with small stand-ins for what those
+blocks use from the rest of the page: the language helpers (`T`, `lName`, `LOC`), `okPhoto`, the flight count (`flightsN = 0`
+in `setMe`), `pushNotify` and page elements (`dummyEl`). When those blocks start to use another name from outside, give both files a
+stand-in for it, or the cross test silently stops pairing (2026-12-22: `webpeer.mjs` had no `flightsN`, so its FLY waited
+for ever and `FlyEmulatorTest` timed out).
+
 The browser tests (`*-e2e.cjs`) fake BigDataCloud and Open-Meteo (`geo-mock.cjs`): BigDataCloud bans an address that calls its free client API from a server, and Open-Meteo answers 429 when one address asks too often.

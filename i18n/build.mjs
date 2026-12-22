@@ -4,7 +4,7 @@
 //   i18n/<lang>.json                                  (web: only the texts index.html uses)
 //   android/app/src/main/assets/i18n/<lang>.json      (Android: only the texts the Kotlin code uses)
 // Checks: every used text is in the master file and has every language; {placeholders} and <tags> are the same
-// in every language. --missing prints the texts that are not in the master file yet (as JSON lines to fill in).
+// in every language; no arrows and no dating words (BAD, CLAUDE.md rules 7 and 8). --missing prints the texts that are not in the master file yet (as JSON lines to fill in).
 // Numbers (2026-12-17): a translation can be an object of plural forms {"one": …, "few": …, "many": …, "other": …} with exactly the
 // CLDR categories of the language (Russian 1 / 2–4 / 5+…); the apps pick the form from {n} (web Intl.PluralRules, Android ICU PluralRules).
 // Serbian: only the Cyrillic "sr" is written in strings.jsonl; "sr-Latn" is made from it letter by letter (latin()).
@@ -30,6 +30,22 @@ function latin(s) {
   }).join('');
 }
 const norm = s => s.replace(/\s+/g, ' ').trim();
+// Flyntro is not a dating app (CLAUDE.md rule 8): words that would make it look like one, per language (the build refuses them;
+// the line "Made with ♥ in Kosovo" is the one allowed heart)
+const BAD = {
+  en: /\bmatch|\bdat(e|es|ed|ing)\b|\bsingles?\b|\bcrush|\blove/i,
+  sq: /dashuri|dashuro|beqar|flirt|match|romant|\btakim/i, de: /dating|\bdates?\b|liebe|verlieb|single|flirt|match|partnersuche|romant/i,
+  fr: /rencontre|\bdates?\b|\bamour|amoureu|célibat|flirt|match|crush|romant/i, it: /appuntament|\bamore|innamor|single|flirt|match|crush|romant/i,
+  tr: /flört|\başk|sevgili|bekar|eşleş|randevu|romant|match/i, ru: /знакомств|свидани|любов|влюб|романти|флирт|сердеч/i,
+  sr: /упознавањ|љубав|забављ|спој|свидан|флерт|романти/i, 'sr-Latn': /upoznavanj|ljubav|zabavlj|spoj|svidan|flert|romanti/i,
+  pl: /randk|miłoś|zakoch|flirt|singl|romant/i, ja: /出会い|デート|恋|婚活|マッチ|カップル|ときめき/, 'zh-Hans': /约会|配对|恋|缘分|交友|相亲|脱单|情侣|心动/,
+  'zh-Hant': /約會|配對|戀|緣分|交友|相親|脫單|情侶|心動/, 'pt-BR': /namor|paquer|encontro|solteir|\bamor|flert|match|crush|casal|romant/i,
+  'pt-PT': /namor|engat|encontro|solteir|\bamor|flirt|match|crush|casal|romant/i, es: /\bcitas?\b|\bligar|\bligue|solter|\bamor|pareja|flirt|match|crush|enamor|romant/i,
+  'es-MX': /\bcitas?\b|\bligar|\bligue|solter|\bamor|pareja|flirt|match|crush|enamor|romant/i, id: /kencan|jodoh|pacar|cinta|naksir|gebet|match|romant/i,
+  nl: /daten|\bdates?\b|liefde|verliefd|single|flirt|match|crush|relatie|romant/i, da: /\bdat(e|ing)|kærlighed|forelsk|single|flirt|match|kæreste|romant/i,
+  nb: /\bdat(e|ing)|kjærlighet|forelsk|singel|flørt|match|kjæreste|romant/i, sv: /dejt|dating|kärlek|förälsk|singel|flört|match|pojkvän|flickvän|romant/i,
+  fi: /treff|rakkau|ihastu|sinkku|flirt|match|deitti|seurustel|romant/i, el: /ραντεβού|έρωτ|ερωτικ|αγάπ|ταίρι|γνωριμί|φλερτ|match|ρομαντ/i,
+};
 
 // ---------- JavaScript / Kotlin string literals ----------
 function readLit(src, i, q, kotlin) {   // src[i] is the opening quote; returns [value, endIndex] or null
@@ -151,6 +167,7 @@ let bad = 0;
 for (const k of used) {
   const o = master.get(k);
   if (!o) { console.error('missing: ' + k); bad++; continue; }
+  if (BAD.en.test(k.split('##')[0])) { console.error('dating word (CLAUDE.md rule 8): ' + k); bad++; }
   for (const l of OUTL) {
     let w; try { w = val(o, l); } catch (e) { console.error(e.message); bad++; continue; }
     if (w && typeof w === 'object') {   // plural forms
@@ -163,6 +180,7 @@ for (const k of used) {
       if (ph(v) !== ph(k)) { console.error(l + ' placeholders differ: ' + k + '  =>  ' + v); bad++; }
       if (tags(v) !== tags(k)) { console.error(l + ' tags differ: ' + k + '  =>  ' + v); bad++; }
       if (/→/.test(v)) { console.error(l + ' has an arrow: ' + v); bad++; }
+      if (BAD[l] && BAD[l].test(v)) { console.error(l + ' dating word (CLAUDE.md rule 8): ' + v); bad++; }
       if (v !== v.trim() && k === k.trim()) { console.error(l + ' extra spaces: ' + JSON.stringify(v)); bad++; }
     }
   }

@@ -12,13 +12,17 @@ const main = html.match(/<script type="module">([\s\S]*?)<\/script>/g).pop().rep
 const cut = (a, b) => { const i = main.indexOf(a); const j = main.indexOf(b, i); if (i < 0 || j < 0) throw Error('marker ' + a); return main.slice(i, j); };
 const flyBlock = cut('/* ---------- FLY: pair with people who are searching at the same moment', 'function flyTo(t) {');
 const rtBlock = cut('function toPerson(uid, d) {', 'function presence() {');
+const okPhotoSrc = (main.match(/^const okPhoto = .*$/m) || [''])[0]; if (!okPhotoSrc) throw Error('okPhoto not found');   // (a profile photo = only a Google account picture)
 const ensureBlock = cut('async function ensureChat(p) {', 'async function openRealChat(p, isNew) {');
 const sendBlock = cut('async function sendReal(p, text, extra) {', '/* ----- chat photos: view once');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const out = s => console.log(s);
 const PROJECT = 'demo-flyntro';
 const claimDev = async (db, uid, id = 'w-' + [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, '0')).join('')) => { const b = F.writeBatch(db); b.set(F.doc(db, 'devices', id), { uid, at: F.serverTimestamp() }); b.set(F.doc(db, 'priv', uid), { dev: id }); await b.commit(); return id; };   // one account per device (the rules require it to search)
-const dummyEl = () => ({ classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } }, innerHTML: '', textContent: '', style: {} });
+const dummyEl = () => {   // a stand-in for any page element: every unknown method does nothing and returns another stand-in (same as flytest.mjs)
+  const base = { classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } }, innerHTML: '', textContent: '', style: { setProperty() {} }, dataset: {}, children: [] };
+  return new Proxy(base, { get: (t, k) => k in t ? t[k] : (k === Symbol.toPrimitive || k === 'then') ? undefined : () => dummyEl(), set: (t, k, v) => { t[k] = v; return true; } });
+};
 
 const app = initializeApp({ apiKey: 'fake-key', projectId: PROJECT, authDomain: PROJECT + '.firebaseapp.com' }, 'peer');
 const auth = A.getAuth(app); A.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
@@ -44,17 +48,21 @@ const src = `
   const closeChatSheet = () => {};   // (hidAt, flyAt and chatEnded come with ensureBlock)
   const FIREBASE_CONFIG = {}; let myLoc = { city: 'Test' }, rtGo = null, gateOpen = false; const chatsLiveUpdate = () => {}, PREF = { online: () => true, receipts: () => true, alerts: () => true, vibrate: () => true };   // (start-flow state that FLY waits for: signed in, location found)
   const icon = () => ''; const canon = n => n; const pickPerson = () => null; const persist = () => {}; const showUnread = () => {};
+  const frEvent = () => {}; const window = {}; const requestAnimationFrame = f => setTimeout(f, 16); const navigator = { vibrate() {} };
+  const pushNotify = () => {};   // (sendReal asks the photos Worker to notify the other person; no Worker here)
+  const lName = () => ''; const T = (s, a) => s.split('##')[0]; const LOC = 'en-US';   // (the language helpers of index.html: English here, like flytest.mjs)
   const toHex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
   const people = []; const addMarker = p => {}; const SKIN = ['a', 'b']; const HAIR = ['c', 'd']; const ll2v = () => ({});
   const PRESENCE_EVERY = 1; const presence = () => {}; const chatFromDoc = () => {}; const chatHeader = () => {}; const stopRealChat = () => {};
   const R_KEEP = 100, R_TRIM = 120;
   let unsubChats = null, unsubMsgs = null, presenceT = null, rtStarted = false;
+  ${okPhotoSrc}
   ${flyBlock}
   function flyTo(t) { env.flew(t); S.mode = 'flying'; }
   ${rtBlock}
   ${ensureBlock}
   ${sendBlock}
-  return { fly, setMe: d => { me = Object.assign({ uid: SESSION.uid }, d); }, listenChats, realChats, sendReal };`;
+  return { fly, setMe: d => { me = Object.assign({ uid: SESSION.uid }, d); flightsN = 0; }, listenChats, realChats, sendReal };`;   // (flightsN: FLY waits until the flight count is known, like flytest.mjs)
 const c = new Function('env', src)(env);
 c.setMe({ name, age: 31, gender, city: 'London', country: 'United Kingdom', lat: 51.51, lng: -0.13, bio: 'web peer', photo: '' });
 c.listenChats(true);
