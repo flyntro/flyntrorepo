@@ -36,7 +36,10 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeoutOrNull
 
 class MainActivity : ComponentActivity() {
     lateinit var model: AppModel
@@ -52,35 +55,51 @@ class MainActivity : ComponentActivity() {
     /** asks for the notifications permission (Android 13+); true when notifications may be shown */
     suspend fun askNotifPermission(): Boolean {
         if (android.os.Build.VERSION.SDK_INT < 33 || com.flyntro.app.data.Push.allowed(this)) return com.flyntro.app.data.Push.allowed(this)
+        notifWait?.let { return it.await() }   // (the question is on the screen already)
         val d = CompletableDeferred<Boolean>(); notifWait = d
-        return try { notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS); d.await() } catch (e: Exception) { false }
+        return try { notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS); d.await() } catch (e: CancellationException) { throw e } catch (e: Exception) { notifWait = null; false }
     }
     fun openNotifSettings() = try { startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)) } catch (e: Exception) { openAppSettings() }
     /** a tap on a notification opens that chat */
     private fun chatFromIntent(i: Intent?) { val u = i?.getStringExtra(com.flyntro.app.data.Push.EXTRA_CHAT) ?: return; i.removeExtra(com.flyntro.app.data.Push.EXTRA_CHAT); model.openFromPush(u) }
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); chatFromIntent(intent) }
     // photo picker (no storage permission needed)
-    private var pickCb: ((android.net.Uri?) -> Unit)? = null
-    private val pickLauncher = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { u -> pickCb?.invoke(u); pickCb = null }
+    // Phones with little memory close Flyntro in the background while the picker or the camera is open: what the photo is for is kept in the saved
+    // state (pickFor), and AppModel.pickedLater goes on with it after the restart (before, the photo or the selfie was lost, 2026-12-22).
+    private var pickCb: ((android.net.Uri?) -> Unit)? = null; private var pickFor = ""
+    private val pickLauncher = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { u -> picked(pickCb, u) }
+    private fun picked(cb: ((android.net.Uri?) -> Unit)?, u: android.net.Uri?) {
+        val what = pickFor; pickCb = null; shotCb = null; pickFor = ""
+        if (cb != null) cb(u) else if (u != null && what.isNotEmpty()) model.pickedLater(what, u)
+    }
+    override fun onSaveInstanceState(outState: Bundle) { super.onSaveInstanceState(outState); outState.putString("pickFor", pickFor) }
     // a selfie with the camera app (front camera when the app supports the hint), for the blue tick; no camera permission needed
-    private var shotCb: ((android.net.Uri?) -> Unit)? = null; private var shotUri: android.net.Uri? = null
+    private var shotCb: ((android.net.Uri?) -> Unit)? = null
+    private fun selfieUri(f: java.io.File = java.io.File(java.io.File(cacheDir, "selfie"), "selfie.jpg")) = androidx.core.content.FileProvider.getUriForFile(this, "$packageName.files", f)
     private val shotLauncher = registerForActivityResult(object : ActivityResultContracts.TakePicture() {
         override fun createIntent(context: android.content.Context, input: android.net.Uri) = super.createIntent(context, input)
             .putExtra("android.intent.extras.CAMERA_FACING", 1).putExtra("android.intent.extras.LENS_FACING_FRONT", 1).putExtra("android.intent.extra.USE_FRONT_CAMERA", true)
-    }) { ok -> shotCb?.invoke(if (ok) shotUri else null); shotCb = null }
+    }) { ok -> picked(shotCb, if (ok) try { selfieUri() } catch (e: Exception) { null } else null) }
     fun takeSelfie(cb: (android.net.Uri?) -> Unit): Boolean {
         return try {
             val dir = java.io.File(cacheDir, "selfie").apply { mkdirs() }; val f = java.io.File(dir, "selfie.jpg"); f.delete()
-            shotUri = androidx.core.content.FileProvider.getUriForFile(this, "$packageName.files", f); shotCb = cb; shotLauncher.launch(shotUri!!); true
-        } catch (e: Exception) { shotCb = null; false }
+            shotCb = cb; pickFor = "selfie"; shotLauncher.launch(selfieUri(f)); true
+        } catch (e: Exception) { shotCb = null; pickFor = ""; false }
     }
     fun forgetSelfie() { try { java.io.File(cacheDir, "selfie").deleteRecursively() } catch (e: Exception) { } }
-    fun pickImage(cb: (android.net.Uri?) -> Unit) { pickCb = cb; pickLauncher.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+    /** what: "pic:<slot>" (a profile photo) or "snap:<uid>" (a chat photo) */
+    fun pickImage(what: String, cb: (android.net.Uri?) -> Unit) {
+        pickCb = cb; pickFor = what
+        try { pickLauncher.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+        catch (e: Exception) { pickCb = null; pickFor = ""; model.toast("x", T("No app found to pick a photo."), 3000) }   // (a phone without a photo picker and without a files app)
+    }
 
     private val updates = com.flyntro.app.data.Updates(this)   // a newer version on Google Play: its update window opens right away
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        pickFor = savedInstanceState?.getString("pickFor") ?: ""
+        I18n.refresh()   // (the phone's language may have changed while the app was in the background)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         // (Android 9+ only: the field does not exist on Android 8.0/8.1, where writing it crashed the app at start)
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) window.attributes = window.attributes.apply { layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES }
@@ -94,6 +113,7 @@ class MainActivity : ComponentActivity() {
         globe = GlobeView(this, model.world, { model.onGlReady() },
             canExplore = { model.canExplore() }, screenFree = { model.screenFree() },
             onViewChanged = { model.saveView() }, onReset = { runOnUiThread { model.resetView() } }, covered = { model.coversGlobe() })
+        if (model.uid == null) globe.visibility = android.view.View.GONE   // the login page has its own Earth: the 3D globe is not even prepared behind it (signing in starts the screen again)
         model.onWorldChanged = { globe.wake() }
         val compose = ComposeView(this).apply { setContent {
             // the app language for every text (Japanese / Chinese letters drawn the right way even when the phone has another language)
@@ -111,6 +131,7 @@ class MainActivity : ComponentActivity() {
         }
         setContentView(root)
         root.post { model.applyHaptics() }   // Settings → Vibrate off: no vibration on button taps either
+        lifecycleScope.launch { snapshotFlow { model.coversGlobe() }.collect { globe.wake() } }   // a page opened over the globe, or the last one closed
         lifecycleScope.launch { snapshotFlow { model.dockShown }.collect { dockShown = it; updateLabelBottom() } }
         lifecycleScope.launch { snapshotFlow { model.chipsBottomDp }.collect { globe.renderer.chipsDp = it } }
         model.start()
@@ -136,7 +157,22 @@ class MainActivity : ComponentActivity() {
     override fun onPause() { super.onPause(); com.flyntro.app.data.Push.foreground = false; globe.onPause(); model.onPause() }
     override fun onDestroy() { super.onDestroy(); model.dispose() }
 
-    fun restart() { model.dispose(); recreate() }
+    private var restarting = false
+    /** start again after signing in or out. wipe (log out, account deleted): the database's own copy of chats and profiles on this phone is removed too */
+    fun restart(wipe: Boolean = false) {
+        if (restarting) return; restarting = true
+        model.dispose()
+        lifecycleScope.launch {
+            if (wipe) try {
+                val db = com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                withTimeoutOrNull(5000) { db.terminate().await(); db.clearPersistence().await() }   // (the next getInstance() makes a new, empty one)
+                Avatars.forget()
+            } catch (e: CancellationException) { throw e } catch (e: Exception) { android.util.Log.w("flyntro", "clear", e) }
+            recreate()
+        }
+    }
+    /** the phone's language, text size or colours changed while Flyntro is open: the screen adapts, nothing starts again (see configChanges in the manifest) */
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) { super.onConfigurationChanged(newConfig); model.phoneLang() }
 
     fun hideKeyboard() {
         val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
@@ -153,6 +189,7 @@ class MainActivity : ComponentActivity() {
     private val locPerms = arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
     suspend fun askLocationPermission(): Boolean {
         if (hasLocationPermission()) return true
+        permWait?.let { return it.await() }   // (the question is on the screen already)
         val d = CompletableDeferred<Boolean>(); permWait = d; askedOnce = true
         permLauncher.launch(locPerms)
         return d.await()
@@ -187,7 +224,7 @@ class MainActivity : ComponentActivity() {
         catch (e: GetCredentialException) {
             android.util.Log.w("flyntro", "google sign-in", e)
             val code = Regex("\\[(\\d+)]").find(e.message ?: "")?.groupValues?.get(1)
-            throw GoogleSignInError(T("Google sign-in did not work") + (if (code != null) " (code $code)" else "") + ". Try again, or use your email and password.")
+            throw GoogleSignInError(if (code != null) T("Google sign-in did not work (code {c}). Try again, or use your email and password.", "c" to code) else T("Google sign-in did not work. Try again, or use your email and password."))
         }
     }
 }

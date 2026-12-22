@@ -74,6 +74,12 @@ object I18n {
         load()
     }
 
+    /** the phone's language may have changed since the app started (the process lives on); true = the app language changed with it */
+    fun refresh(): Boolean {
+        if (app == null || picked.isNotEmpty() || phoneLang() == lang) return false
+        load(); return true
+    }
+
     /** "" = follow the phone */
     fun pick(code: String) {
         val c = app ?: return

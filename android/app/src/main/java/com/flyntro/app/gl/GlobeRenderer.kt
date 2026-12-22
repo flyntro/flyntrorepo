@@ -12,7 +12,7 @@ import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
 import kotlin.math.*
 
-/** Draws the globe exactly like the web app's three.js scene: SDF land texture, day/night shader, borders, stars, sun, markers, contrail and the jet. */
+/** Draws the globe exactly like the web app's three.js scene: SDF land texture, day/night shader, borders, stars, sun, contrail and the jet. */
 class GlobeRenderer(private val ctx: Context, val world: World, private val onReady: () -> Unit) : GLSurfaceView.Renderer {
     var densityDp = 1f
     private var wPx = 1; private var hPx = 1
@@ -31,9 +31,15 @@ class GlobeRenderer(private val ctx: Context, val world: World, private val onRe
     /** keep drawing every frame until this time (SystemClock.uptimeMillis), after a touch or a change from the app */
     @Volatile var wakeUntil = 0L
     private val sig = DoubleArray(40); private var stillFrames = 0
+    /** something began to move (called on the GL thread): GlobeView goes back to drawing every frame */
+    var onBusy: (() -> Unit)? = null
+    /** what this frame draws, copied from the world under its lock: the OpenGL calls themselves run without it, so a busy graphics driver never
+     *  makes a touch or a tap on the main thread wait (2026-12-22) */
+    private val view = M4(); private val viewProj = M4(); private val jetMatrix = M4(); private val camPos = V3(); private var aspect = 1.0; private val trail = ArrayList<V3>()
+    private fun copyFrom(w: World) { view.copy(w.view); viewProj.copy(w.viewProj); jetMatrix.copy(w.jetMatrix); camPos.copy(w.camPos); aspect = w.aspect; trail.clear(); trail.addAll(w.trailDraw) }
 
     // programs
-    private var pEarth = 0; private var pLine = 0; private var pStar = 0; private var pSun = 0; private var pMark = 0; private var pTrail = 0; private var pJet = 0
+    private var pEarth = 0; private var pLine = 0; private var pStar = 0; private var pSun = 0; private var pTrail = 0; private var pJet = 0
     private var earthVbo = 0; private var earthIbo = 0; private var earthCount = 0; private var landTex = 0
     private var borderVbo = 0; private var borderCount = 0
     private var starVbo = 0; private val STARS = 2200
@@ -50,7 +56,6 @@ class GlobeRenderer(private val ctx: Context, val world: World, private val onRe
         pLine = GlUtil.program(LINE_VS, LINE_FS)
         pStar = GlUtil.program(STAR_VS, STAR_FS)
         pSun = GlUtil.program(SUN_VS, SUN_FS)
-        pMark = GlUtil.program(MARK_VS, MARK_FS)
         pTrail = GlUtil.program(TRAIL_VS, TRAIL_FS)
         pJet = GlUtil.program(JET_VS, JET_FS)
         buildEarth(); buildStars(); buildBorders(); buildLand()
@@ -92,12 +97,14 @@ class GlobeRenderer(private val ctx: Context, val world: World, private val onRe
     }
 
     /** the build tools store "x.gz" assets unpacked as "x"; read whichever is there */
-    private fun asset(name: String): ByteArray = try { ctx.assets.open(name).use { it.readBytes() } } catch (e: java.io.IOException) {
-        GZIPInputStream(ctx.assets.open("$name.gz"), 1 shl 16).use { it.readBytes() } }
+    private fun open(name: String): java.io.InputStream = try { ctx.assets.open(name, android.content.res.AssetManager.ACCESS_STREAMING) } catch (e: java.io.IOException) { GZIPInputStream(ctx.assets.open("$name.gz"), 1 shl 16) }
+    private fun asset(name: String): ByteArray = open(name).use { it.readBytes() }
 
     private fun buildLand() {
-        val bytes = asset("land_sdf.bin")
-        val buf = ByteBuffer.allocateDirect(bytes.size).put(bytes); buf.position(0)
+        // read straight into the buffer the graphics driver takes (8 MB; before, the file was in memory up to three times during the start)
+        val buf = ByteBuffer.allocateDirect(4096 * 2048)
+        open("land_sdf.bin").use { st -> val part = ByteArray(1 shl 16); while (true) { val n = st.read(part); if (n < 0) break; buf.put(part, 0, min(n, buf.remaining())) } }
+        buf.position(0)
         val t = IntArray(1); glGenTextures(1, t, 0); landTex = t[0]
         glBindTexture(GL_TEXTURE_2D, landTex)
         glPixelStorei(GL_UNPACK_ALIGNMENT, 1)
@@ -145,9 +152,9 @@ class GlobeRenderer(private val ctx: Context, val world: World, private val onRe
     private fun moved(frame: LabelFrame): Boolean {
         var k = 0; var ch = false
         fun put(v: Double, eps: Double) { if (abs(sig[k] - v) > eps) { ch = true; sig[k] = v }; k++ }
-        val vp = world.viewProj.e; for (i in 0 until 16) put(vp[i], 1e-6)
-        val jm = world.jetMatrix.e; for (i in 0 until 16) put(jm[i], 1e-7)
-        put(world.trailDraw.size.toDouble(), 0.5)
+        val vp = viewProj.e; for (i in 0 until 16) put(vp[i], 1e-6)
+        val jm = jetMatrix.e; for (i in 0 until 16) put(jm[i], 1e-7)
+        put(trail.size.toDouble(), 0.5)
         var a = 0.0; for (l in frame.labels) a += l.alpha
         put(a, 0.004); put(frame.labels.size.toDouble(), 0.5); put(frame.landing?.alpha?.toDouble() ?: -1.0, 0.004)
         return ch
@@ -160,29 +167,31 @@ class GlobeRenderer(private val ctx: Context, val world: World, private val onRe
         synchronized(world) {
             world.step(dt)
             frame = labels.update(world, dt, wPx / densityDp.toDouble(), hPx / densityDp.toDouble(), topInsetDp.toDouble(), bottomDp.toDouble(), chipsDp.toDouble())
-            draw()
+            copyFrom(world)
         }
+        draw()
         val pending = sprites?.draw(frame, wPx, hPx, quadVbo) ?: 0
         if (++framesDrawn == 2) onReady()
         stillFrames = if (moved(frame) || pending > 0) 0 else stillFrames + 1
+        val was = busy
         busy = framesDrawn < 3 || stillFrames < 8 || SystemClock.uptimeMillis() < wakeUntil
+        if (busy && !was) onBusy?.invoke()
     }
 
     private val tmpT = V3(); private val tmpV = V3(); private val tmpS = V3()
     private fun draw() {
-        val w = world
         val sun = Clock.sunDirection(Clock.now())
         // the scene light is attached to the camera (like the web app): from the camera position, a bit up and right
-        val ve = w.view.e
+        val ve = view.e
         val xA = V3(ve[0], ve[4], ve[8]); val yA = V3(ve[1], ve[5], ve[9]); val zA = V3(ve[2], ve[6], ve[10])
-        val lightDir = w.camPos.clone().addScaled(xA, 0.4).addScaled(yA, 0.8).addScaled(zA, 1.0).normalize()
+        val lightDir = camPos.clone().addScaled(xA, 0.4).addScaled(yA, 0.8).addScaled(zA, 1.0).normalize()
 
         glDepthMask(true)
         glClear(GL_COLOR_BUFFER_BIT or GL_DEPTH_BUFFER_BIT)
         glDisable(GL_CULL_FACE)
 
         // ---- background: stars and the sun far away in space ----
-        val bgVP = M4().multiply(M4.perspective(World.FOV, w.aspect, 0.5, 250.0), w.view)
+        val bgVP = M4().multiply(M4.perspective(World.FOV, aspect, 0.5, 250.0), view)
         glDisable(GL_DEPTH_TEST)
         glUseProgram(pStar); mat(pStar, "uVP", bgVP); glUniform1f(loc(pStar, "uScale"), hPx / 2f)
         glBindBuffer(GL_ARRAY_BUFFER, starVbo); glEnableVertexAttribArray(0); glVertexAttribPointer(0, 3, GL_FLOAT, false, 12, 0)
@@ -196,7 +205,7 @@ class GlobeRenderer(private val ctx: Context, val world: World, private val onRe
         // ---- the globe ----
         glClear(GL_DEPTH_BUFFER_BIT)
         glEnable(GL_DEPTH_TEST); glDepthFunc(GL_LEQUAL)
-        glUseProgram(pEarth); mat(pEarth, "uVP", w.viewProj); u3(pEarth, "sunDir", sun); u3(pEarth, "camPosW", w.camPos); u3(pEarth, "lightDir", lightDir)
+        glUseProgram(pEarth); mat(pEarth, "uVP", viewProj); u3(pEarth, "sunDir", sun); u3(pEarth, "camPosW", camPos); u3(pEarth, "lightDir", lightDir)
         glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, landTex); glUniform1i(loc(pEarth, "map"), 0)
         glBindBuffer(GL_ARRAY_BUFFER, earthVbo); glEnableVertexAttribArray(0); glEnableVertexAttribArray(1)
         glVertexAttribPointer(0, 3, GL_FLOAT, false, 20, 0); glVertexAttribPointer(1, 2, GL_FLOAT, false, 20, 12)
@@ -207,7 +216,7 @@ class GlobeRenderer(private val ctx: Context, val world: World, private val onRe
         glDisableVertexAttribArray(1)
 
         // ---- the jet (opaque) ----
-        glUseProgram(pJet); mat(pJet, "uVP", w.viewProj); mat(pJet, "uM", w.jetMatrix); u3(pJet, "camPosW", w.camPos); u3(pJet, "lightDir", lightDir)
+        glUseProgram(pJet); mat(pJet, "uVP", viewProj); mat(pJet, "uM", jetMatrix); u3(pJet, "camPosW", camPos); u3(pJet, "lightDir", lightDir)
         glBindBuffer(GL_ARRAY_BUFFER, jetVbo)
         val st = JetDesigns.STRIDE * 4
         for (a in 0..6) glEnableVertexAttribArray(a)
@@ -216,36 +225,18 @@ class GlobeRenderer(private val ctx: Context, val world: World, private val onRe
         glDrawArrays(GL_TRIANGLES, 0, jetCount)
         for (a in 1..6) glDisableVertexAttribArray(a)
 
-        // ---- transparent: borders, markers, contrail ----
+        // ---- transparent: borders, contrail ----
         glEnable(GL_BLEND); glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA); glDepthMask(false)
-        glUseProgram(pLine); mat(pLine, "uVP", w.viewProj)
+        glUseProgram(pLine); mat(pLine, "uVP", viewProj)
         glLineWidth(max(1f, densityDp / 2f))
         glBindBuffer(GL_ARRAY_BUFFER, borderVbo); glVertexAttribPointer(0, 3, GL_FLOAT, false, 12, 0)
         glDrawArrays(GL_LINES, 0, borderCount)
 
-        glUseProgram(pMark); mat(pMark, "uVP", w.viewProj)
-        glBindBuffer(GL_ARRAY_BUFFER, quadVbo); glVertexAttribPointer(0, 2, GL_FLOAT, false, 8, 0)
-        val t = SystemClock.elapsedRealtime() / 1000.0
-        val locC = loc(pMark, "uC"); val locT1 = loc(pMark, "uT1"); val locT2 = loc(pMark, "uT2")
-        val locCol = loc(pMark, "uCol"); val locRing = loc(pMark, "uRing")
-        w.people.forEachIndexed { i, p ->
-            if (!p.markerVisible) return@forEachIndexed
-            val v = p.v; val c = v.clone().mul(1.0003)
-            val t1 = (if (abs(v.y) < 0.9) V3(0.0, 1.0, 0.0) else V3(1.0, 0.0, 0.0)).cross(v).normalize(); val t2 = v.clone().cross(t1).normalize()
-            val ph = (t * 0.7 + i * 0.13) % 1.0
-            val col = if (p.highlighted) 0xffd34d else if (p.g == "f") 0xff6fa8 else 0x4f9dff
-            glUniform3f(locC, c.x.toFloat(), c.y.toFloat(), c.z.toFloat())
-            glUniform3f(locT1, t1.x.toFloat(), t1.y.toFloat(), t1.z.toFloat()); glUniform3f(locT2, t2.x.toFloat(), t2.y.toFloat(), t2.z.toFloat())
-            glUniform3f(locCol, ((col shr 16) and 255) / 255f, ((col shr 8) and 255) / 255f, (col and 255) / 255f)
-            glUniform2f(locRing, (1 + ph * 1.6).toFloat(), (0.75 * (1 - ph)).toFloat())
-            glDrawArrays(GL_TRIANGLE_STRIP, 0, 4)
-        }
-
-        val n = w.trailDraw.size
+        val n = trail.size
         if (n > 1) {
-            var k = 0; val cp = w.camPos; val tt = tmpT; val vv = tmpV; val side = tmpS
+            var k = 0; val cp = camPos; val tt = tmpT; val vv = tmpV; val side = tmpS
             for (i in 0 until n) {
-                val p = w.trailDraw[i]; val a = w.trailDraw[max(0, i - 1)]; val b = w.trailDraw[min(n - 1, i + 1)]
+                val p = trail[i]; val a = trail[max(0, i - 1)]; val b = trail[min(n - 1, i + 1)]
                 tt.copy(b).sub(a); vv.copy(cp).sub(p); side.crossVectors(tt, vv)
                 if (side.lengthSq() < 1e-18) side.set(0.0, 0.0, 0.0) else side.normalize()
                 val wd = max(0.00012, vv.length() * 0.0013)
@@ -256,7 +247,7 @@ class GlobeRenderer(private val ctx: Context, val world: World, private val onRe
                 }
             }
             trailBuf.position(0); trailBuf.put(trailData, 0, k); trailBuf.position(0)
-            glUseProgram(pTrail); mat(pTrail, "uVP", w.viewProj)
+            glUseProgram(pTrail); mat(pTrail, "uVP", viewProj)
             glBindBuffer(GL_ARRAY_BUFFER, trailVbo); glBufferSubData(GL_ARRAY_BUFFER, 0, k * 4, trailBuf)
             glEnableVertexAttribArray(1)
             glVertexAttribPointer(0, 3, GL_FLOAT, false, 28, 0); glVertexAttribPointer(1, 4, GL_FLOAT, false, 28, 12)
@@ -331,19 +322,6 @@ void main() {
   vec4 c0 = vec4(1.0), c1 = vec4(1.0, 0.965, 0.690, 1.0), c2 = vec4(1.0, 0.827, 0.302, 0.667), c3 = vec4(1.0, 0.690, 0.125, 0.0);
   vec4 c = r < 0.18 ? mix(c0, c1, r / 0.18) : r < 0.4 ? mix(c1, c2, (r - 0.18) / 0.22) : mix(c2, c3, clamp((r - 0.4) / 0.6, 0.0, 1.0));
   o = vec4(toSRGB(c.rgb), c.a);
-}"""
-        const val MARK_VS = """#version 300 es
-layout(location=0) in vec2 aQ; uniform mat4 uVP; uniform vec3 uC; uniform vec3 uT1; uniform vec3 uT2; out vec2 vP;
-void main() { vP = aQ * 0.0075; gl_Position = uVP * vec4(uC + uT1 * vP.x + uT2 * vP.y, 1.0); }"""
-        const val MARK_FS = """#version 300 es
-precision highp float; in vec2 vP; out vec4 o; uniform vec3 uCol; uniform vec2 uRing;
-void main() {
-  float r = length(vP); float aa = max(fwidth(r), 1e-7);
-  float dd = (1.0 - smoothstep(0.0016 - aa, 0.0016 + aa, r)) * 0.95;
-  float r0 = 0.0022 * uRing.x, r1 = 0.0028 * uRing.x;
-  float ring = smoothstep(r0 - aa, r0 + aa, r) * (1.0 - smoothstep(r1 - aa, r1 + aa, r)) * uRing.y;
-  float a = dd + ring; if (a < 0.004) discard;
-  o = vec4(uCol, min(1.0, a));
 }"""
         const val TRAIL_VS = """#version 300 es
 layout(location=0) in vec3 aPos; layout(location=1) in vec4 aCol; uniform mat4 uVP; out vec4 vC;

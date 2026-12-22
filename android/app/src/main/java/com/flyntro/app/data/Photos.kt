@@ -10,7 +10,9 @@ import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.Build
 import com.google.firebase.auth.FirebaseAuth
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -44,15 +46,18 @@ object Photos {
                     try { u.reload().await(); val v = FirebaseAuth.getInstance().currentUser; if (v != null && v.isEmailVerified) r = v.getIdToken(true).await() } catch (e: Exception) { }
                 }
             }
-            r.token
+            r.token?.also { warm = Triple(u.uid, it, android.os.SystemClock.elapsedRealtime()) }
         }
-    } catch (e: Exception) { null }
+    } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
+    // Firebase only hands out tokens that are good for at least 5 more minutes, so the one of a moment ago can be used at once
+    @Volatile private var warm: Triple<String, String, Long>? = null
+    fun warmToken(): String? = try { warm?.takeIf { it.first == FirebaseAuth.getInstance().currentUser?.uid && android.os.SystemClock.elapsedRealtime() - it.third < 270_000L }?.second } catch (e: Exception) { null }
 
     /** a picked photo, made smaller on the phone: longest side 1080 px, WebP (JPEG before Android 11 too), under 380 KB */
     suspend fun shrink(ctx: Context, uri: Uri): Pair<ByteArray, String> = withContext(Dispatchers.Default) {
         val bmp: Bitmap = if (Build.VERSION.SDK_INT >= 28) {
             ImageDecoder.decodeBitmap(ImageDecoder.createSource(ctx.contentResolver, uri)) { d, info, _ ->
-                val m = maxOf(info.size.width, info.size.height); if (m > 2160) { val k = 2160.0 / m; d.setTargetSize((info.size.width * k).toInt(), (info.size.height * k).toInt()) }
+                val m = maxOf(info.size.width, info.size.height); if (m > 2160) { val k = 2160.0 / m; d.setTargetSize((info.size.width * k).toInt().coerceAtLeast(1), (info.size.height * k).toInt().coerceAtLeast(1)) }
                 d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
             }
         } else {
@@ -122,7 +127,17 @@ object Photos {
     suspend fun push(json: String): Boolean = try { call("PUT", "/push", json.toByteArray(), "application/json").first in 200..299 } catch (e: Exception) { false }
     /** I sent message `id` to `to`: the Worker checks it in our chat and notifies their devices */
     suspend fun notify(to: String, id: String) { try { call("POST", "/n/" + Uri.encode(to), org.json.JSONObject().put("id", id).toString().toByteArray(), "application/json") } catch (e: Exception) { } }
-    suspend fun deleteAll() { try { call("DELETE", "/me") } catch (e: Exception) { } }
+    /** Delete account: my photos, chat photos, selfie and notification devices on the photos server. Throws when the server did not do it (tried 3 times),
+     *  so the account is not deleted with its photos left behind (2026-12-22); 401 / 403 = this account may not use the server, nothing more can be done there. */
+    suspend fun deleteAll() {
+        var why = "no answer"
+        for (k in 0 until 3) {
+            if (k > 0) delay(1200L * k)
+            try { val code = call("DELETE", "/me").first; if (code in 200..299 || code == 401 || code == 403) return; why = "photos $code" }
+            catch (e: CancellationException) { throw e } catch (e: Exception) { why = e.message ?: why }
+        }
+        throw java.io.IOException(why)
+    }
     // ---------- administrator only (the server checks the uid): see, hide, show or delete the photos of one person ----------
     class AdminPic(val slot: Int, val ver: Long, val hidden: Boolean)
     /** a photo even when it is hidden (administrator only) */
@@ -182,14 +197,17 @@ object Photos {
         if (code !in 200..299) throw Exception(j.optString("error", T("Photo not sent. Check your connection.")))
         return j.getString("id")
     }
-    /** open a chat photo sent to me: the server deletes it in the same request. null = already opened or expired. */
+    /** open a chat photo sent to me: the server deletes it in the same request. null = the server says it was already opened or has expired;
+     *  no (good) answer from the server = an exception, and the photo is still there. */
     suspend fun snapOpen(id: String): Pair<Bitmap, Int>? = withContext(Dispatchers.IO) {
-        val t = token() ?: return@withContext null
+        val t = token() ?: throw java.io.IOException("no token")
         val c = URL("$BASE/s/$id").openConnection() as HttpURLConnection
         c.connectTimeout = 10000; c.readTimeout = 20000; c.setRequestProperty("Authorization", "Bearer $t")
         try {
-            if (c.responseCode != 200) return@withContext null
-            val secs = c.getHeaderField("x-snap-secs")?.toIntOrNull() ?: 5
+            val code = c.responseCode
+            if (code == 404 || code == 410) return@withContext null
+            if (code != 200) throw java.io.IOException("photos $code")
+            val secs = c.getHeaderField("x-snap-secs")?.toIntOrNull()?.coerceIn(1, 60) ?: 5
             val bytes = c.inputStream.use { it.readBytes() }
             BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.let { it to secs }
         } finally { c.disconnect() }

@@ -15,6 +15,8 @@ interface WorldUi {
     fun flightStarted(p: Person)
     fun landed(p: Person)
     fun visitedCountry(name: String)
+    /** false = the screen has no status line: the texts are not even made (they were built for every frame of a flight) */
+    val wantsStatus: Boolean get() = true
 }
 
 /** Flight, camera and globe state: a direct port of the web app's S / step() / updateFlight(). All access under synchronized(world). */
@@ -176,7 +178,7 @@ class World(val ui: WorldUi) {
         if (phase == "air" && toTD < descD * 0.06) wantPitch = 0.12
         if (phase == "roll") wantPitch = 0.0
         pitch += (wantPitch - pitch) * min(1.0, dt * 3)
-        if (phase == "air") {
+        if (phase == "air" && ui.wantsStatus) {
             val km = max(0.0, total - s) * R_KM
             if (toTD < descD) ui.status("land", "Descending to land · ${mi(km)} to go")
             else if (s < climbD) ui.status("takeoff", "Climbing · ${mi(km)} to go")

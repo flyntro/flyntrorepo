@@ -3,6 +3,7 @@ package com.flyntro.app.ui
 import com.flyntro.app.T
 import com.flyntro.app.Th
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -12,7 +13,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -31,10 +34,11 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.ImeAction
@@ -49,28 +53,27 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.flyntro.app.AppModel
 import kotlinx.coroutines.launch
 
-val solidBg = Brush.radialGradient(listOf(Color(0xFF0B2036), Color(0xFF030810)), center = Offset.Unspecified, radius = 1400f)
+/** the soft glow behind the loading screen and the pages that lock the app */
+val pageGlow = Brush.radialGradient(listOf(Color(0xFF0B2036), Color(0xFF030810)), radius = 1600f, center = Offset(540f, 600f))
 
 @Composable
 fun AppScreen(m: AppModel) {
     // (the Text size setting was removed on 2026-12-17, owner: Android always uses the normal size)
-    AppScreenBody(m)
-}
-
-@Composable
-private fun AppScreenBody(m: AppModel) {
     Box(Modifier.fillMaxSize()) {
         if (m.phase == "app") {
             Hud(m)
             AnimatedVisibility(!m.inFlight, enter = fadeIn(tween(350)), exit = fadeOut(tween(350))) { StatusChips(m) }
         }
-        if (m.filtPanel && m.dockShown) Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { m.filtPanel = false } })   // a tap outside closes the Filters panel
+        if (m.filtPanel && m.dockShown) {   // a tap outside or Back closes the Filters panel
+            BackHandler { m.filtPanel = false }
+            Box(Modifier.fillMaxSize().tapOutside { m.filtPanel = false })
+        }
         AnimatedVisibility(m.dockShown && m.phase == "app", Modifier.align(Alignment.BottomCenter),
             enter = slideInVertically(tween(350)) { it * 14 / 10 } + fadeIn(tween(350)), exit = slideOutVertically(tween(350)) { it * 14 / 10 } + fadeOut(tween(350))) { Dock(m) }
         PinchHint(m)
@@ -127,7 +130,7 @@ fun Hud(m: AppModel) {
 
 @Composable
 fun ToolBtn(icon: String, onClick: () -> Unit) {
-    Box(Modifier.size(42.dp).shadow(8.dp, RoundedCornerShape(14.dp)).glass().tap(onClick = onClick), contentAlignment = Alignment.Center) { Ic(icon, 20.dp, Color(0xFFDCEFFF)) }
+    Box(Modifier.size(42.dp).shadow(8.dp, RoundedCornerShape(14.dp)).glass().tap(onClick = onClick).named(iconName(icon)), contentAlignment = Alignment.Center) { Ic(icon, 20.dp, Color(0xFFDCEFFF)) }
 }
 
 @Composable
@@ -137,27 +140,18 @@ fun StatusChips(m: AppModel) {
     Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).padding(top = 98.dp)
         .onGloballyPositioned { m.chipsBottomDp = with(dens) { it.boundsInRoot().bottom.toDp().value } }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         PlaceSign(m.countryText)
-        // (the status line under the city sign is gone, owner 2026-12-09: statusText is kept but never shown)
+        // (the status line under the city sign is gone, owner 2026-12-09)
     }
 }
 
-/** the place at the top as a big calm sign, no box (owner chose idea 20, 2026-12-09): GJILAN, and KOSOVO small under it */
+/** the place at the top = idea 2 "Small pin pill" (owner, 2026-12-09): pin + "Gjilan, Kosovo" in a small glass pill */
 @Composable
 fun PlaceSign(text: String) {
-    // the place at the top = idea 2 "Small pin pill" (owner, 2026-12-09): pin + "Gjilan, Kosovo" in a small glass pill
     if (text.isEmpty()) return
     val shape = RoundedCornerShape(99.dp)
     Row(Modifier.widthIn(max = 400.dp).padding(horizontal = 16.dp).clip(shape).background(Color(0xCC0B1626)).border(1.dp, Color(0x1FFFFFFF), shape).padding(horizontal = 14.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
         Ic("pin", 14.dp, Color(0xFF5FE3FF)); Spacer(Modifier.width(6.dp))
         Text(text, style = Ui.sans(13.sp, 600, Color(0xFFE8F1FB)), maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-}
-
-@Composable
-fun Chip(icon: String, text: String, small: Boolean) {
-    Row(Modifier.widthIn(max = 400.dp).padding(horizontal = 12.dp).glass().padding(horizontal = if (small) 13.dp else 18.dp, vertical = if (small) 6.dp else 9.dp), verticalAlignment = Alignment.CenterVertically) {
-        Ic(icon, if (small) 13.dp else 22.dp, Ui.acc); Spacer(Modifier.width(if (small) 6.dp else 8.dp))
-        Text(text, style = if (small) Ui.sans(11.5.sp, 500, Color(0xFFD6E8F6)) else Ui.grotesk(19.sp, 700), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -225,38 +219,29 @@ fun FlyPill(busy: Boolean, modifier: Modifier = Modifier, verify: Boolean = fals
     Box(modifier.height(50.dp).then(if (busy) Modifier.breathe() else Modifier.shadow(8.dp, shape, ambientColor = Color(0xFF259BFF), spotColor = Color(0xFF259BFF)))) {
         Box(Modifier.fillMaxSize().clip(shape).background(Brush.horizontalGradient(if (verify && !busy) listOf(Color(0xFF3AB4FF), Color(0xFF1D6BF0)) else listOf(Color(0xFF5FF0FF), Color(0xFF3A6DFF)))).then(if (busy) Modifier.breatheLight() else Modifier).tap(onClick = onClick), contentAlignment = Alignment.Center) {
             if (busy) Column(Modifier.padding(horizontal = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                PillText(T("SEARCHING"), style = androidx.compose.ui.text.TextStyle(fontFamily = Fonts.manrope, fontWeight = androidx.compose.ui.text.font.FontWeight(800), fontSize = 14.sp, color = ink, letterSpacing = 2.5.sp), modifier = Modifier.padding(start = 3.dp))
-                PillText(T("tap to stop"), style = Ui.sans(10.5.sp, 600, ink.copy(alpha = .75f), .4.sp), modifier = Modifier.padding(top = 1.dp))
+                OneLine(T("SEARCHING"), style = androidx.compose.ui.text.TextStyle(fontFamily = Fonts.manrope, fontWeight = androidx.compose.ui.text.font.FontWeight(800), fontSize = 14.sp, color = ink, letterSpacing = 2.5.sp), modifier = Modifier.padding(start = 3.dp))
+                OneLine(T("tap to stop"), style = Ui.sans(10.5.sp, 600, ink.copy(alpha = .75f), .4.sp), modifier = Modifier.padding(top = 1.dp))
             } else if (verify) Column(Modifier.padding(horizontal = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                PillText(T("VERIFY TO FLY"), style = androidx.compose.ui.text.TextStyle(fontFamily = Fonts.manrope, fontWeight = androidx.compose.ui.text.font.FontWeight(800), fontSize = 14.sp, color = Color.White, letterSpacing = 1.5.sp))
-                PillText(T("one quick selfie"), style = Ui.sans(10.5.sp, 600, Color.White.copy(alpha = .85f), .4.sp), modifier = Modifier.padding(top = 1.dp))
+                OneLine(T("VERIFY TO FLY"), style = androidx.compose.ui.text.TextStyle(fontFamily = Fonts.manrope, fontWeight = androidx.compose.ui.text.font.FontWeight(800), fontSize = 14.sp, color = Color.White, letterSpacing = 1.5.sp))
+                OneLine(T("one quick selfie"), style = Ui.sans(10.5.sp, 600, Color.White.copy(alpha = .85f), .4.sp), modifier = Modifier.padding(top = 1.dp))
             } else Text(T("FLY"), style = androidx.compose.ui.text.TextStyle(fontFamily = Fonts.manrope, fontWeight = androidx.compose.ui.text.font.FontWeight(800), fontSize = 16.sp, color = ink, letterSpacing = 3.sp), modifier = Modifier.padding(start = 3.dp))
         }
     }
 }
 
-/** one line in the FLY pill: a longer word (another language, a narrow phone) gets a little smaller instead of wrapping (web fitFly) */
+/** 0 → 1 → 0 every 2 s while searching (only composed while searching). The value is read while drawing, so nothing is composed again for it */
 @Composable
-private fun PillText(text: String, style: androidx.compose.ui.text.TextStyle, modifier: Modifier = Modifier) {
-    var k by remember(text) { mutableFloatStateOf(1f) }
-    Text(text, style = style.copy(fontSize = style.fontSize * k, letterSpacing = style.letterSpacing * k), maxLines = 1, softWrap = false, modifier = modifier,
-        onTextLayout = { if (it.hasVisualOverflow && k > 0.7f) k -= 0.05f })
-}
-
-/** 0 → 1 → 0 every 2 s while searching (only composed while searching) */
-@Composable
-private fun breath(): Float {
+private fun breath(): State<Float> {
     val inf = rememberInfiniteTransition(label = "br")
-    val v by inf.animateFloat(0f, 1f, infiniteRepeatable(tween(1000, easing = androidx.compose.animation.core.FastOutSlowInEasing), androidx.compose.animation.core.RepeatMode.Reverse), label = "b")
-    return v
+    return inf.animateFloat(0f, 1f, infiniteRepeatable(tween(1000, easing = androidx.compose.animation.core.FastOutSlowInEasing), androidx.compose.animation.core.RepeatMode.Reverse), label = "b")
 }
 
 /** the soft glow around the pill that comes and goes */
 @Composable
 private fun Modifier.breathe(): Modifier {
-    val b = breath()
+    val br = breath()
     return this.drawBehind {
-        val acc = Color(0xFF28D3FF)
+        val acc = Color(0xFF28D3FF); val b = br.value
         for (k in 1..6) {
             val g = k * 3.dp.toPx()
             drawRoundRect(acc.copy(alpha = .10f * b * (1f - k / 7f)), androidx.compose.ui.geometry.Offset(-g, -g), androidx.compose.ui.geometry.Size(size.width + 2 * g, size.height + 2 * g),
@@ -268,17 +253,12 @@ private fun Modifier.breathe(): Modifier {
 /** the pill gets darker and brighter (like brightness .9 → 1.15 on the web) */
 @Composable
 private fun Modifier.breatheLight(): Modifier {
-    val b = breath()
+    val br = breath()
     return this.drawWithContent {
         drawContent()
-        val k = b * 1.25f - .5f   // -0.5 … 0.75
+        val k = br.value * 1.25f - .5f   // -0.5 … 0.75
         if (k < 0) drawRect(Color.Black.copy(alpha = -k * .2f)) else drawRect(Color.White.copy(alpha = k * .2f))
     }
-}
-
-fun Modifier.dashedBorder(r: Dp = 15.dp) = this.drawBehind {
-    val st = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(6f, 6f)))
-    drawRoundRect(Color(0x44FFFFFF), cornerRadius = androidx.compose.ui.geometry.CornerRadius(r.toPx()), style = st)
 }
 
 @Composable
@@ -297,23 +277,25 @@ fun BoxScope.ToastView(m: AppModel) {
 @Composable
 fun StartOverlay(m: AppModel) {
     val show = m.phase != "app"
-    val a by animateFloatAsState(if (show) 1f else 0f, tween(400), label = "ov")
-    if (a <= 0.001f) return
+    val fade = animateFloatAsState(if (show) 1f else 0f, tween(400), label = "ov")
+    val gone by remember { derivedStateOf { fade.value <= 0.001f } }
+    if (gone) return
     if (m.phase == "auth") {
         var formTop by remember { mutableFloatStateOf(0f) }
         // typing: the page scrolls so the LOG IN / CREATE ACCOUNT button sits just above the keyboard; Google and the links go under
         // the keyboard (the page is not cut off above the keyboard, so no empty strip shows there)
-        val dens = LocalDensity.current; val ime = WindowInsets.ime.getBottom(dens)
+        val dens = LocalDensity.current; val ime = WindowInsets.ime
         val scroll = rememberScrollState()
         var typing by remember { mutableIntStateOf(0) }; var btnBottom by remember { mutableFloatStateOf(0f) }; var rootH by remember { mutableIntStateOf(0) }
         // follows the keyboard frame by frame while it slides up (no waiting, owner 2026-12-12): the form rises together with it
-        LaunchedEffect(typing, ime) {
-            if (typing > 0 && ime > 0) {
-                val d = btnBottom - (rootH - ime - 12 * dens.density)
-                if (d > 1f) scroll.scrollTo((scroll.value + d).toInt().coerceAtMost(scroll.maxValue))
+        // (the keyboard's height is read here and in the spacer below, not in the composition: the page is not built again for every frame)
+        LaunchedEffect(typing) {
+            if (typing > 0) snapshotFlow { ime.getBottom(dens) to scroll.maxValue }.collect { (k, max) ->
+                val d = btnBottom - (rootH - k - 12 * dens.density)
+                if (k > 0 && d > 1f) scroll.scrollTo((scroll.value + d).toInt().coerceAtMost(max))
             }
         }
-        Box(Modifier.fillMaxSize().alpha(a).background(Ui.bg).eatTouches().onSizeChanged { rootH = it.height }) {
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = fade.value }.background(Ui.bg).eatTouches().onSizeChanged { rootH = it.height }) {
             LoginEarth(formTop, Modifier.fillMaxSize())
             // the logo and the slogan stay where they are while typing (owner, 2026-12-12): only the form below moves up over the keyboard
             Column(Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 54.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -331,18 +313,18 @@ fun StartOverlay(m: AppModel) {
                         }
                         Spacer(Modifier.weight(1f).heightIn(min = 200.dp))
                         Box(Modifier.fillMaxWidth().onGloballyPositioned { formTop = it.positionInRoot().y }) { AuthBox(m, { typing++ }, { btnBottom = it }) }
-                        Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                             LinkText(T("Terms of Service")) { m.act.openUrl(AppModel.SITE + "terms") }; Text("·", style = Ui.sans(11.sp, 400, Ui.muted))
                             LinkText(T("Privacy Policy")) { m.act.openUrl(AppModel.SITE + "privacy") }
                         }
                     }
-                    Spacer(Modifier.height(with(dens) { ime.toDp() }))   // room to scroll the form up over the keyboard
+                    Spacer(Modifier.windowInsetsBottomHeight(ime))   // room to scroll the form up over the keyboard
                 }
             }
         }
         return
     }
-    Box(Modifier.fillMaxSize().alpha(a).background(Ui.bg).background(Brush.radialGradient(listOf(Color(0xFF0B2036), Color(0xFF030810)), radius = 1600f, center = Offset(540f, 600f))).eatTouches()
+    Box(Modifier.fillMaxSize().graphicsLayer { alpha = fade.value }.background(Ui.bg).background(pageGlow).eatTouches()
         .padding(20.dp), contentAlignment = Alignment.Center) {
         Column(Modifier.widthIn(max = 400.dp).fillMaxWidth().padding(vertical = 40.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Ticket(34.sp)
@@ -354,12 +336,13 @@ fun StartOverlay(m: AppModel) {
 
 /** login field: icon + text on a thin line (no box) */
 @Composable
-fun LineField(icon: String, value: String, onChange: (String) -> Unit, placeholder: String, password: Boolean = false, keyboard: KeyboardType = KeyboardType.Text, maxLen: Int = 200, onDone: (() -> Unit)? = null, onFocus: (Boolean) -> Unit = {}) {
+fun LineField(icon: String, value: String, onChange: (String) -> Unit, placeholder: String, password: Boolean = false, keyboard: KeyboardType = KeyboardType.Text, maxLen: Int = 200, onDone: (() -> Unit)? = null, fill: ContentType? = null, onFocus: (Boolean) -> Unit = {}) {
     var focused by remember { mutableStateOf(false) }
     val c = if (focused) Ui.acc else Color(0xFF2C4566)
     Row(Modifier.fillMaxWidth().drawBehind { drawRect(c, Offset(0f, size.height - density), androidx.compose.ui.geometry.Size(size.width, density)) }, verticalAlignment = Alignment.CenterVertically) {
         Ic(icon, 18.dp, if (focused) Ui.acc else Color(0xFF5D7590)); Spacer(Modifier.width(11.dp))
-        BasicTextField(value, { onChange(it.take(maxLen)) }, Modifier.weight(1f).onFocusChanged { focused = it.isFocused; onFocus(it.isFocused) }.padding(vertical = 13.dp),
+        // fill: the phone's password manager may fill the field in and offer to save it (Android Autofill)
+        BasicTextField(value, { onChange(it.take(maxLen)) }, Modifier.weight(1f).then(if (fill != null) Modifier.semantics { contentType = fill } else Modifier).onFocusChanged { focused = it.isFocused; onFocus(it.isFocused) }.padding(vertical = 13.dp),
             textStyle = Ui.sans(16.sp, 400, Color.White), singleLine = true,
             visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,
             keyboardOptions = KeyboardOptions(keyboardType = if (password) KeyboardType.Password else keyboard, imeAction = if (onDone != null) ImeAction.Send else ImeAction.Next),
@@ -370,60 +353,73 @@ fun LineField(icon: String, value: String, onChange: (String) -> Unit, placehold
 }
 
 @Composable fun LinkText(t: String, size: Float = 11f, onClick: () -> Unit) =
-    Text(t, style = Ui.sans(size.sp, 400, Ui.link).copy(textDecoration = TextDecoration.Underline), modifier = Modifier.padding(horizontal = 4.dp).tap(onClick = onClick))
+    Text(t, style = Ui.sans(size.sp, 400, Ui.link).copy(textDecoration = TextDecoration.Underline), modifier = Modifier.tap(onClick = onClick).padding(horizontal = 4.dp, vertical = 6.dp))
 
 @Composable
 fun Loader() {
     val inf = rememberInfiniteTransition(label = "ld")
-    val x by inf.animateFloat(-1.1f, 2.8f, infiniteRepeatable(tween(1100, easing = FastOutSlowInEasing)), label = "x")
-    BoxWithConstraints(Modifier.padding(top = 6.dp).widthIn(max = 240.dp).fillMaxWidth().height(4.dp).clip(RoundedCornerShape(4.dp)).background(Color(0x14FFFFFF))) {
-        val w = maxWidth * 0.4f
-        Box(Modifier.offset(x = w * x).width(w).fillMaxHeight().clip(RoundedCornerShape(4.dp)).background(Ui.accGrad))
+    val x = inf.animateFloat(-1.1f, 2.8f, infiniteRepeatable(tween(1100, easing = FastOutSlowInEasing)), label = "x")
+    // (only drawn again for every frame: this screen is up exactly while the phone is busy preparing the globe)
+    Box(Modifier.padding(top = 6.dp).widthIn(max = 240.dp).fillMaxWidth().height(4.dp).clip(RoundedCornerShape(4.dp)).background(Color(0x14FFFFFF)).drawBehind {
+        val w = size.width * 0.4f
+        translate(left = w * x.value) { drawRoundRect(Brush.horizontalGradient(listOf(Ui.acc, Ui.acc2), 0f, w), size = androidx.compose.ui.geometry.Size(w, size.height), cornerRadius = androidx.compose.ui.geometry.CornerRadius(4.dp.toPx())) }
+    })
+}
+
+/** what was typed on the login page (never the password): kept when Android closes the app behind the Google window or the email app, gone after signing in */
+private class AuthForm {
+    var mode by mutableStateOf("login"); var name by mutableStateOf(""); var email by mutableStateOf("")
+    var age by mutableStateOf(false); var terms by mutableStateOf(false); var done = false
+    companion object {
+        val saver = androidx.compose.runtime.saveable.listSaver<AuthForm, Any>(save = { f -> if (f.done) emptyList() else listOf(f.mode, f.name, f.email, f.age, f.terms) },
+            restore = { l -> AuthForm().apply { if (l.size == 5) { mode = l[0] as String; name = l[1] as String; email = l[2] as String; age = l[3] as Boolean; terms = l[4] as Boolean } } })
     }
 }
 
 @Composable
 fun AuthBox(m: AppModel, onType: () -> Unit = {}, onBtn: (Float) -> Unit = {}) {
-    var mode by remember { mutableStateOf("login") }
-    var name by remember { mutableStateOf("") }; var email by remember { mutableStateOf("") }; var pw by remember { mutableStateOf("") }
-    var age by remember { mutableStateOf(false) }; var terms by remember { mutableStateOf(false) }
-    var err by remember { mutableStateOf("") }; var errOk by remember { mutableStateOf(false) }; var busy by remember { mutableStateOf(false) }
+    val f = androidx.compose.runtime.saveable.rememberSaveable(saver = AuthForm.saver) { AuthForm() }; var pw by remember { mutableStateOf("") }
+    val autofill = androidx.compose.ui.platform.LocalAutofillManager.current
+    var err by remember { mutableStateOf("") }; var errOk by remember { mutableStateOf(false) }; var busy by remember { mutableStateOf(false) }; var resetting by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    val emailOk = Regex("^\\S+@\\S+\\.\\S+$").matches(email.trim())
-    val valid = emailOk && pw.length >= (if (mode == "signup") 8 else 1) && (mode == "login" || (name.isNotBlank() && age && terms))
+    val up = f.mode == "signup"; val emailOk = MAIL_RE.matches(f.email.trim())
+    val valid = emailOk && pw.length >= (if (up) 8 else 1) && (!up || (f.name.isNotBlank() && f.age && f.terms))
     fun why(): String {
-        if (mode == "signup" && name.isBlank()) return T("Type your first name.")
+        if (up && f.name.isBlank()) return T("Type your first name.")
         if (!emailOk) return T("Type a valid email address.")
-        if (mode == "signup" && com.flyntro.app.data.Accounts.tempMail(email)) return T("Please use your real email address, not a temporary one.")
-        if (mode == "signup" && pw.length < 8) return T("The password needs at least 8 characters.")
+        if (up && com.flyntro.app.data.Accounts.tempMail(f.email)) return T("Please use your real email address, not a temporary one.")
+        if (up && pw.length < 8) return T("The password needs at least 8 characters.")
         if (pw.isEmpty()) return T("Type your password.")
-        if (mode == "signup" && !age) return T("Please confirm that you are 18 or older.")
-        if (mode == "signup" && !terms) return T("Please accept the Terms of Service and Privacy Policy.")
+        if (up && !f.age) return T("Please confirm that you are 18 or older.")
+        if (up && !f.terms) return T("Please accept the Terms of Service and Privacy Policy.")
         return ""
     }
+    fun signedIn() { f.done = true; try { autofill?.commit() } catch (e: Exception) { }; m.act.restart() }
     fun go() {
+        if (busy) return   // (the keyboard's Send key works while the button is already working)
         errOk = false; val w = why(); if (w.isNotEmpty()) { err = w; return }; err = ""; busy = true
         scope.launch {
-            try { if (mode == "signup") m.signup(name.trim(), email.trim(), pw) else m.login(email.trim(), pw); m.act.restart() }
-            catch (e: Exception) { err = m.authErr(e); busy = false }
+            try { if (up) m.signup(f.name.trim(), f.email.trim(), pw) else m.login(f.email.trim(), pw); signedIn() }
+            catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { err = m.authErr(e); busy = false }
         }
     }
     val onF: (Boolean) -> Unit = { if (it) onType() }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (mode == "signup") LineField("user", name, { name = it }, T("First name"), maxLen = 30, onFocus = onF)
-        LineField("mail", email, { email = it }, T("Email"), keyboard = KeyboardType.Email, onFocus = onF)
-        LineField("lock", pw, { pw = it }, if (mode == "signup") T("Password (8+ characters)") else T("Password"), password = true, onDone = { go() }, onFocus = onF)
-        if (mode == "login") Text(T("Forgot password?"), style = Ui.sans(12.5.sp, 400, Ui.link), textAlign = TextAlign.End,
-            modifier = Modifier.fillMaxWidth().offset(y = (-4).dp).tap {
+        if (up) LineField("user", f.name, { f.name = it }, T("First name"), maxLen = 30, fill = ContentType.PersonFirstName, onFocus = onF)
+        LineField("mail", f.email, { f.email = it }, T("Email"), keyboard = KeyboardType.Email, fill = ContentType.EmailAddress, onFocus = onF)
+        LineField("lock", pw, { pw = it }, if (up) T("Password (8+ characters)") else T("Password"), password = true, onDone = { go() }, fill = if (up) ContentType.NewPassword else ContentType.Password, onFocus = onF)
+        if (!up) Text(T("Forgot password?"), style = Ui.sans(12.5.sp, 400, Ui.link), textAlign = TextAlign.End,
+            modifier = Modifier.fillMaxWidth().offset(y = (-4).dp).tap(!busy && !resetting) {
                 if (!emailOk) { errOk = false; err = T("Type your email first."); return@tap }
-                scope.launch { try { m.resetPw(email.trim()); errOk = true; err = T("Check your email for the reset link.") } catch (e: Exception) { errOk = false; err = m.authErr(e) } }
+                resetting = true; err = ""
+                scope.launch { try { m.resetPw(f.email.trim()); errOk = true; err = T("Check your email for the reset link.") } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { errOk = false; err = m.authErr(e) }; resetting = false }
             })
-        if (mode == "signup") {
-            CheckRow(age, { age = it }) { Text(Th("I confirm that I am <b>18 years old or older</b>."), style = Ui.sans(12.5.sp, 400, Ui.soft)) }
-            CheckRow(terms, { terms = it }) { LegalText({ m.act.openUrl(AppModel.SITE + "terms") }, { m.act.openUrl(AppModel.SITE + "privacy") }) }
+        if (up) {
+            CheckRow(f.age, { f.age = it }) { Text(Th("I confirm that I am <b>18 years old or older</b>."), style = Ui.sans(12.5.sp, 400, Ui.soft)) }
+            CheckRow(f.terms, { f.terms = it }) { LegalText({ m.act.openUrl(AppModel.SITE + "terms") }, { m.act.openUrl(AppModel.SITE + "privacy") }) }
         }
         Text(err, style = Ui.sans(12.5.sp, 400, if (errOk) Ui.okc else Ui.err), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 16.dp))
-        FlyButton(if (mode == "signup") T("CREATE ACCOUNT") else T("LOG IN"), null, Modifier.fillMaxWidth().onGloballyPositioned { onBtn(it.positionInRoot().y + it.size.height) }, enabled = !busy, dim = !valid) { go() }
+        FlyButton(if (up) T("CREATE ACCOUNT") else T("LOG IN"), null, Modifier.fillMaxWidth().onGloballyPositioned { onBtn(it.positionInRoot().y + it.size.height) }, enabled = !busy, dim = !valid) { go() }
         // white face painted in drawBehind (no clip / alpha layer: like the LOG IN button, those layers turned it dark on some phones
         // after coming back from the Google account picker)
         val gSrc = remember { MutableInteractionSource() }; val gPressed by gSrc.collectIsPressedAsState()
@@ -431,71 +427,80 @@ fun AuthBox(m: AppModel, onType: () -> Unit = {}, onBtn: (Float) -> Unit = {}) {
             val r = androidx.compose.ui.geometry.CornerRadius(13.dp.toPx())
             drawRoundRect(if (busy) Color(0xFFB9C0C8) else Color.White, cornerRadius = r)
             if (gPressed) drawRoundRect(Color(0x22000000), cornerRadius = r)
-        }.clickable(interactionSource = gSrc, indication = null, enabled = !busy) {
-            err = ""; busy = true
+        }.clickable(interactionSource = gSrc, indication = null, enabled = !busy, role = androidx.compose.ui.semantics.Role.Button) {
+            Haptic.tick(m.act); err = ""; busy = true
             scope.launch {
-                try { val tok = m.act.googleIdToken(); if (tok != null) { m.google(tok); m.act.restart() } else busy = false }
-                catch (e: Exception) { errOk = false; err = m.authErr(e); busy = false }
+                try { val tok = m.act.googleIdToken(); if (tok != null) { m.google(tok); signedIn() } else busy = false }
+                catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { errOk = false; err = m.authErr(e); busy = false }
             }
         }.padding(13.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
             Ic("google", 18.dp); Spacer(Modifier.width(9.dp)); Text(T("Continue with Google"), style = Ui.sans(14.sp, 700, Color(0xFF1F1F1F)))
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-            Text((if (mode == "login") T("No account?") else T("Have an account?")) + " ", style = Ui.sans(13.5.sp, 400, Ui.muted))
-            Text(if (mode == "login") T("Create one") else T("Log in"), style = Ui.sans(13.5.sp, 700, Ui.link),
-                modifier = Modifier.tap { mode = if (mode == "login") "signup" else "login"; err = "" }.padding(vertical = 4.dp, horizontal = 2.dp))
+            Text((if (!up) T("No account?") else T("Have an account?")) + " ", style = Ui.sans(13.5.sp, 400, Ui.muted))
+            Text(if (!up) T("Create one") else T("Log in"), style = Ui.sans(13.5.sp, 700, Ui.link),
+                modifier = Modifier.tap(!busy) { f.mode = if (up) "login" else "signup"; err = "" }.padding(vertical = 4.dp, horizontal = 2.dp))
+        }
+    }
+}
+
+private val MAIL_RE = Regex("^\\S+@\\S+\\.\\S+$")
+
+/** the full pages that lock the app (location, email, one account per device, closed account): in the middle of the screen, they scroll on a small phone
+ *  or with large letters (before, the button could be below the screen, 2026-12-22), and Back leaves the app */
+@Composable
+internal fun GatePage(m: AppModel, icon: String, grad: List<Color> = listOf(Ui.acc, Ui.acc2), ink: Color = Color(0xFF03111C), content: @Composable ColumnScope.() -> Unit) {
+    BackHandler { m.act.moveTaskToBack(true) }
+    BoxWithConstraints(Modifier.fillMaxSize().background(Ui.bg).background(pageGlow).eatTouches().safeDrawingPadding()) {
+        val h = maxHeight
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).heightIn(min = h).padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            Column(Modifier.widthIn(max = 400.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(Modifier.size(60.dp).clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(grad)), contentAlignment = Alignment.Center) { Ic(icon, 32.dp, ink) }
+                content()
+            }
         }
     }
 }
 
 @Composable
 fun LocationGate(m: AppModel) {
-    Box(Modifier.fillMaxSize().background(Ui.bg).background(Brush.radialGradient(listOf(Color(0xFF0B2036), Color(0xFF030810)), radius = 1600f, center = Offset(540f, 600f))).eatTouches().padding(20.dp), contentAlignment = Alignment.Center) {
-        Column(Modifier.widthIn(max = 400.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.size(60.dp).clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(listOf(Ui.acc, Ui.acc2))), contentAlignment = Alignment.Center) { Ic("pin", 32.dp, Color(0xFF03111C)) }
-            Text(T("LOCATION REQUIRED"), style = Ui.grotesk(30.sp, 700, ls = 2.sp), textAlign = TextAlign.Center)
-            Text(T("Flyntro shows where people really are, so it needs your location to work. Your exact position is never shown or stored: others only see your city."), style = Ui.sans(14.sp, 400, Ui.soft).copy(lineHeight = 21.sp), textAlign = TextAlign.Center)
-            if (m.gateMsg.isNotEmpty()) Text(m.gateMsg, style = Ui.sans(14.sp, 400, Color(0xFFFFB3B3)).copy(lineHeight = 21.sp), textAlign = TextAlign.Center)
-            FlyButton(m.gateBtn, "pin", Modifier.fillMaxWidth()) { m.gateButton() }
-            LinkText(T("Privacy Policy")) { m.act.openUrl(AppModel.SITE + "privacy") }
-        }
+    GatePage(m, "pin") {
+        Text(T("LOCATION REQUIRED"), style = Ui.grotesk(30.sp, 700, ls = 2.sp), textAlign = TextAlign.Center)
+        Text(T("Flyntro shows where people really are, so it needs your location to work. Your exact position is never shown or stored: others only see your city."), style = Ui.sans(14.sp, 400, Ui.soft).copy(lineHeight = 21.sp), textAlign = TextAlign.Center)
+        if (m.gateMsg.isNotEmpty()) Text(m.gateMsg, style = Ui.sans(14.sp, 400, Color(0xFFFFB3B3)).copy(lineHeight = 21.sp), textAlign = TextAlign.Center)
+        FlyButton(m.gateBtn, "pin", Modifier.fillMaxWidth()) { m.gateButton() }
+        LinkText(T("Privacy Policy")) { m.act.openUrl(AppModel.SITE + "privacy") }
     }
 }
 
 @Composable
 fun MailGate(m: AppModel) {
-    Box(Modifier.fillMaxSize().background(Ui.bg).background(Brush.radialGradient(listOf(Color(0xFF0B2036), Color(0xFF030810)), radius = 1600f, center = Offset(540f, 600f))).eatTouches().padding(20.dp), contentAlignment = Alignment.Center) {
-        Column(Modifier.widthIn(max = 400.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.size(60.dp).clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(listOf(Ui.acc, Ui.acc2))), contentAlignment = Alignment.Center) { Ic("check", 32.dp, Color(0xFF03111C)) }
-            Text(com.flyntro.app.I18n.keepHy(T("VERIFY YOUR EMAIL")), style = Ui.grotesk(30.sp, 700, ls = 2.sp), textAlign = TextAlign.Center)
-            Text(T("We sent a link to {email}. Open it to confirm that the email is yours, then come back here. This keeps Flyntro free of fake accounts.", "email" to m.sessionEmail), style = Ui.sans(14.sp, 400, Ui.soft).copy(lineHeight = 21.sp), textAlign = TextAlign.Center)
-            if (m.mailMsg.isNotEmpty()) Text(m.mailMsg, style = Ui.sans(14.sp, 400, if (m.mailMsgOk) Color(0xFF9FE6B0) else Color(0xFFFFB3B3)).copy(lineHeight = 21.sp), textAlign = TextAlign.Center)
-            FlyButton(com.flyntro.app.I18n.keepHy(T("I VERIFIED MY EMAIL")), "check", Modifier.fillMaxWidth()) { m.mailCheck(true) }
-            Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                LinkText(T("Send the email again")) { m.mailResend() }; Text("  ·  ", style = Ui.sans(11.sp, 400, Ui.muted))
-                LinkText(T("Log out")) { m.logout() }
-            }
+    GatePage(m, "check") {
+        Text(com.flyntro.app.I18n.keepHy(T("VERIFY YOUR EMAIL")), style = Ui.grotesk(30.sp, 700, ls = 2.sp), textAlign = TextAlign.Center)
+        Text(T("We sent a link to {email}. Open it to confirm that the email is yours, then come back here. This keeps Flyntro free of fake accounts.", "email" to m.sessionEmail), style = Ui.sans(14.sp, 400, Ui.soft).copy(lineHeight = 21.sp), textAlign = TextAlign.Center)
+        if (m.mailMsg.isNotEmpty()) Text(m.mailMsg, style = Ui.sans(14.sp, 400, if (m.mailMsgOk) Color(0xFF9FE6B0) else Color(0xFFFFB3B3)).copy(lineHeight = 21.sp), textAlign = TextAlign.Center)
+        FlyButton(com.flyntro.app.I18n.keepHy(T("I VERIFIED MY EMAIL")), "check", Modifier.fillMaxWidth()) { m.mailCheck(true) }
+        Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+            LinkText(T("Send the email again")) { m.mailResend() }; Text("  ·  ", style = Ui.sans(11.sp, 400, Ui.muted))
+            LinkText(T("Log out")) { m.logout() }
         }
     }
 }
 
 @Composable
 fun DevGate(m: AppModel) {
-    Box(Modifier.fillMaxSize().background(Ui.bg).background(Brush.radialGradient(listOf(Color(0xFF0B2036), Color(0xFF030810)), radius = 1600f, center = Offset(540f, 600f))).eatTouches().padding(20.dp), contentAlignment = Alignment.Center) {
-        Column(Modifier.widthIn(max = 400.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.size(60.dp).clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(listOf(Ui.acc, Ui.acc2))), contentAlignment = Alignment.Center) { Ic("user", 32.dp, Color(0xFF03111C)) }
-            Text(T("ONE ACCOUNT PER DEVICE"), style = Ui.grotesk(28.sp, 700, ls = 2.sp), textAlign = TextAlign.Center)
-            Text(T("This phone already has a Flyntro account. To keep Flyntro free of fake profiles, each person can have only one account. Log in with your account, or log in to the other one and delete it first."), style = Ui.sans(14.sp, 400, Ui.soft).copy(lineHeight = 21.sp), textAlign = TextAlign.Center)
-            if (m.devNew) Text(T("The new account was not kept, so nothing about it was saved."), style = Ui.sans(14.sp, 500, Ui.acc).copy(lineHeight = 21.sp), textAlign = TextAlign.Center)
-            if (m.devRed.isNotEmpty()) Text(m.devRed,
-                style = Ui.sans(14.sp, 500, Color(0xFFFF8A8A)).copy(lineHeight = 21.sp), textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0x1AFF4D5A)).border(1.dp, Color(0x55FF4D5A), RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 10.dp))
-            if (m.devName.isEmpty() && !m.devBanned) FlyButton(T("LOG IN WITH ANOTHER ACCOUNT"), "user", Modifier.fillMaxWidth()) { m.logout() }
-            else DevOwnerButton(m) { m.logout() }
-            if (m.devBanned && m.devName.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                DevAv(m, Color(0x22FF4D5A), Color(0x88FF8A8A), Color(0xFFFFD0D0))
-                Text(m.devName, style = Ui.sans(15.sp, 600, Color(0xFFDCE8F4)))
-            }
+    GatePage(m, "user") {
+        Text(T("ONE ACCOUNT PER DEVICE"), style = Ui.grotesk(28.sp, 700, ls = 2.sp), textAlign = TextAlign.Center)
+        Text(T("This phone already has a Flyntro account. To keep Flyntro free of fake profiles, each person can have only one account. Log in with your account, or log in to the other one and delete it first."), style = Ui.sans(14.sp, 400, Ui.soft).copy(lineHeight = 21.sp), textAlign = TextAlign.Center)
+        if (m.devNew) Text(T("The new account was not kept, so nothing about it was saved."), style = Ui.sans(14.sp, 500, Ui.acc).copy(lineHeight = 21.sp), textAlign = TextAlign.Center)
+        if (m.devRed.isNotEmpty()) Text(m.devRed,
+            style = Ui.sans(14.sp, 500, Color(0xFFFF8A8A)).copy(lineHeight = 21.sp), textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0x1AFF4D5A)).border(1.dp, Color(0x55FF4D5A), RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 10.dp))
+        if (m.devName.isEmpty() && !m.devBanned) FlyButton(T("LOG IN WITH ANOTHER ACCOUNT"), "user", Modifier.fillMaxWidth()) { m.logout() }
+        else DevOwnerButton(m) { m.logout() }
+        if (m.devBanned && m.devName.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            DevAv(m, Color(0x22FF4D5A), Color(0x88FF8A8A), Color(0xFFFFD0D0))
+            Text(m.devName, style = Ui.sans(15.sp, 600, Color(0xFFDCE8F4)))
         }
     }
 }
@@ -506,7 +511,7 @@ fun DevOwnerButton(m: AppModel, onClick: () -> Unit) {
     val br = if (m.devBanned) Brush.linearGradient(listOf(Color(0xFFFF6B6B), Color(0xFFE0344A))) else Brush.linearGradient(listOf(Ui.acc, Ui.acc2))
     val fg = if (m.devBanned) Color.White else Color(0xFF03111C)
     Box(Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(15.dp)).background(br).tap(onClick = onClick)) {
-        Text(m.devLabel, style = Ui.sans(16.sp, 800, fg).copy(letterSpacing = 1.4.sp), maxLines = 1, textAlign = TextAlign.Center,
+        OneLine(m.devLabel, style = Ui.sans(16.sp, 800, fg).copy(letterSpacing = 1.4.sp, textAlign = TextAlign.Center),
             modifier = Modifier.align(Alignment.Center).padding(horizontal = if (m.devName.isNotEmpty() && !m.devBanned) 54.dp else 16.dp))
         // red (closed / suspended): only the problem on the button; the name + round photo are drawn under it (DevGate)
         if (m.devName.isNotEmpty() && !m.devBanned) Box(Modifier.align(Alignment.CenterEnd).padding(end = 12.dp)) { DevAv(m, Color(0x2203111C), Color(0x3303111C), fg) }
@@ -523,26 +528,28 @@ fun DevAv(m: AppModel, bg: Color, edge: Color, fg: Color) {
     }
 }
 
+/** a window in the middle of the screen: a tap outside or Back closes it, it stays above the keyboard and between the system bars, and scrolls when it is higher than that
+ *  (before 2026-12-22 Back closed the whole app here, and the keyboard covered the lower half) */
 @Composable
-fun Modal(onDismiss: () -> Unit, maxH: Float = 0.92f, content: @Composable ColumnScope.() -> Unit) {
-    Box(Modifier.fillMaxSize().background(Color(0xD9020710)).tap(onClick = onDismiss).padding(20.dp), contentAlignment = Alignment.Center) {
-        BoxWithConstraints {
-            Column(Modifier.widthIn(max = 380.dp).fillMaxWidth().heightIn(max = maxHeight * maxH).clip(RoundedCornerShape(18.dp)).background(Color(0xFF0A1A2C)).border(1.dp, Ui.line, RoundedCornerShape(18.dp)).tap { }.padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
-        }
+fun Modal(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    BackHandler { onDismiss() }
+    Box(Modifier.fillMaxSize().background(Color(0xD9020710)).tapOutside(onDismiss).safeDrawingPadding().padding(20.dp), contentAlignment = Alignment.Center) {
+        Column(Modifier.widthIn(max = 380.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFF0A1A2C)).border(1.dp, Ui.line, RoundedCornerShape(18.dp)).eatTouches()
+            .verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
     }
 }
 
 @Composable
 fun ConfirmDelete(m: AppModel) {
-    var err by remember { mutableStateOf("") }; var busy by remember { mutableStateOf(false) }; val scope = rememberCoroutineScope()
-    Modal({ m.confirmDelete = false }) {
+    val close = { if (!m.delBusy) { m.confirmDelete = false; m.delErr = "" } }   // (stays while the account is being deleted)
+    Modal(close) {
         Text(T("Delete account"), style = Ui.grotesk(17.sp))
         Text(T("Delete your account and all its data? This cannot be undone."), style = Ui.sans(12.5.sp, 400, Ui.soft).copy(lineHeight = 19.sp))
-        if (err.isNotEmpty()) Text(err, style = Ui.sans(12.5.sp, 400, Ui.err))
+        if (m.delErr.isNotEmpty()) Text(m.delErr, style = Ui.sans(12.5.sp, 400, Ui.err))
+        if (m.delBusy) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Loader() }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Btn(T("Cancel"), Modifier.weight(1f)) { m.confirmDelete = false }
-            Btn(T("Delete"), Modifier.weight(1f), danger = true, enabled = !busy) { busy = true; scope.launch { val e = m.deleteAccount(); if (e != null) { err = e; busy = false } } }
+            Btn(T("Cancel"), Modifier.weight(1f), enabled = !m.delBusy, onClick = close)
+            Btn(T("Delete"), Modifier.weight(1f), danger = true, enabled = !m.delBusy) { m.deleteAccount() }
         }
     }
 }

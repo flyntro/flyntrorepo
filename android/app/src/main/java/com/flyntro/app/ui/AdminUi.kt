@@ -1,6 +1,9 @@
 package com.flyntro.app.ui
 
+import com.flyntro.app.I18n
 import com.flyntro.app.T
+
+import androidx.activity.compose.BackHandler
 
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
@@ -58,7 +61,7 @@ private fun Tag(t: String, k: String) {
 @Composable
 private fun AdmPage(open: Boolean, title: String, badge: Boolean, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     AnimatedVisibility(open, Modifier.fillMaxSize(), enter = fadeIn(tween(220)), exit = fadeOut(tween(220))) {
-        androidx.activity.compose.BackHandler(open) { onBack() }
+        BackHandler(open) { onBack() }
         Box(Modifier.fillMaxSize().background(Color(0xFF06101D)).background(Brush.radialGradient(listOf(Color(0xFF3A1630), Color.Transparent), center = Offset(0f, 0f), radius = 1400f)).eatTouches()) {
             Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).navigationBarsPadding().imePadding()) {
                 CollapsePage(title, onBack, Modifier.weight(1f), barColor = Color(0xFF1A0F22), titleExtra = if (!badge) null else ({
@@ -75,7 +78,7 @@ private fun PersonRow(a: Admin, r: Admin.ARow, last: Boolean) {
     val pr = if (r.icon == null) a.profOf(r.uid) else null
     val age = (pr?.d?.get("age") as? Number)?.toInt()
     AdmRowView(pr?.p, if (r.icon != null) r.title else if (pr == null) "\u2026" else pr.p.name + if (age != null) ", $age" else "",
-        if (r.icon != null) r.sub else if (pr?.d == null) r.uid else listOf(pr.p.city, pr.p.country).filter { it.isNotEmpty() }.joinToString(", ").ifEmpty { "\u2014" },
+        if (r.icon != null) r.sub else if (pr?.d == null) r.uid else listOf(pr.p.city, I18n.cName(pr.p.country)).filter { it.isNotEmpty() }.joinToString(", ").ifEmpty { "\u2014" },
         r.tags, r.note, r.time, r.count, r.countRed, r.icon, last, if (r.fid.isNotEmpty()) ({ a.delFeedback(r) }) else null) { if (r.uid.isNotEmpty()) a.openUser(r.uid) }
 }
 /** one row of the Admin lists: a person (avatar, name, flag, city, tags, note) or a history entry (icon) */
@@ -167,7 +170,7 @@ fun BoxScope.AdmUserPanel(m: AppModel) {
                     Text(u.p.name + if (age != null) ", $age" else "", style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 20.sp, color = Ui.text), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false))
                     if (u.p.country.isNotEmpty()) { Spacer(Modifier.width(6.dp)); Flag(u.p.country, 14.dp) }
                 }
-                Text(if (d != null) listOf(u.p.city, u.p.country).filter { it.isNotEmpty() }.joinToString(", ") else T("No profile (deleted or never made)"), style = Ui.sans(13.sp, 400, soft), modifier = Modifier.padding(top = 2.dp))
+                Text(if (d != null) listOf(u.p.city, I18n.cName(u.p.country)).filter { it.isNotEmpty() }.joinToString(", ") else T("No profile (deleted or never made)"), style = Ui.sans(13.sp, 400, soft), modifier = Modifier.padding(top = 2.dp))
                 FlowRow {
                     val until = Admin.tms(md["until"])
                     if (banned) Tag(if (until > 0) T("Paused until {d}", "d" to a.fmtWhen(until)) else T("Closed##account"), if (until > 0) "ylw" else "red") else Tag(T("Active##account"), "grn")
@@ -215,7 +218,7 @@ fun BoxScope.AdmUserPanel(m: AppModel) {
         SGroup(T("Details"), note = warn?.let { colon(T("Last warning:")) + T(it["t"]?.toString() ?: "") }) {
             SRow("key", T("User ID"), value = u.uid.take(10) + "…", chevron = false) { a.act("copy") }
             if (d != null) SRow("user", T("Gender"), value = if (d["gender"] == "f") T("Woman") else T("Man"), chevron = false)
-            val since = ((d?.get("accepted") as? Map<*, *>)?.get("at") as? String)?.let { runCatching { java.time.Instant.parse(it).atZone(java.time.ZoneId.systemDefault()).let { z -> com.flyntro.app.I18n.day(z, true) } }.getOrNull() }
+            val since = ((d?.get("accepted") as? Map<*, *>)?.get("at") as? String)?.let { runCatching { java.time.Instant.parse(it).atZone(java.time.ZoneId.systemDefault()).let { z -> I18n.day(z, true) } }.getOrNull() }
             if (since != null) SRow("doc", T("Profile since"), value = since, chevron = false)
             if (d?.get("lastSeen") != null) SRow("eye", T("Last seen"), value = m.chatWhen(Admin.tms(d["lastSeen"])), chevron = false)
             SRow("flag", T("Reports about them"), value = u.reps.size.toString(), chevron = false)
@@ -235,47 +238,36 @@ fun BoxScope.AdmUserPanel(m: AppModel) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BoxScope.AdmAskSheet(m: AppModel) {
-    val q = m.admin.ask
+    val q = m.admin.ask; var last by remember { mutableStateOf<Admin.Ask?>(null) }; if (q != null) last = q
     val close = { q?.done?.complete(null); Unit }
-    if (q != null) androidx.activity.compose.BackHandler { close() }
-    AnimatedVisibility(q != null, Modifier.matchParentSize(), enter = fadeIn(tween(250)), exit = fadeOut(tween(250))) {
-        Box(Modifier.fillMaxSize().background(Color(0xAA000000)).pointerInput(Unit) { detectTapGestures { close() } })
-    }
-    AnimatedVisibility(q != null, Modifier.align(Alignment.BottomCenter), enter = slideInVertically(tween(300)) { it }, exit = slideOutVertically(tween(250)) { it }) {
-        val k = q ?: return@AnimatedVisibility
+    Sheet(q != null, close) {
+        val k = last ?: return@Sheet
         var pick by remember(k) { mutableStateOf<String?>(null) }
         var text by remember(k) { mutableStateOf("") }
-        Column(Modifier.widthIn(max = 480.dp).fillMaxWidth().clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(Color(0xFF0B1626))
-            .border(1.dp, Color(0x5528D3FF), RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).eatTouches().navigationBarsPadding().imePadding().padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 22.dp),
-            horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.size(40.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF24364D)))
-            Spacer(Modifier.height(14.dp))
-            Text(k.title, style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 17.sp, color = Ui.text), textAlign = TextAlign.Center)
-            if (k.text.isNotEmpty()) Text(k.text, style = Ui.sans(13.sp, 400, soft).copy(lineHeight = 18.sp), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
-            Spacer(Modifier.height(12.dp))
-            if (k.choices != null) FlowRow(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                k.choices.forEach { (v, l, t) ->
-                    val on = pick == v
-                    Text(l, style = Ui.sans(12.5.sp, 600, if (on) Color(0xFF06101D) else Color(0xFFCFE0EE)), modifier = Modifier.clip(RoundedCornerShape(99.dp)).background(if (on) Color(0xFFE8F1FB) else Color(0x0AFFFFFF))
-                        .border(1.dp, Color(0x1AFFFFFF), RoundedCornerShape(99.dp)).tap { pick = v; if (t != null) text = t }.padding(horizontal = 12.dp, vertical = 8.dp))
-                }
+        SheetTitle(k.title); Spacer(Modifier.height(4.dp)); if (k.text.isNotEmpty()) SheetText(k.text)
+        Spacer(Modifier.height(12.dp))
+        if (k.choices != null) FlowRow(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            k.choices.forEach { (v, l, t) ->
+                val on = pick == v
+                Text(l, style = Ui.sans(12.5.sp, 600, if (on) Color(0xFF06101D) else Color(0xFFCFE0EE)), modifier = Modifier.clip(RoundedCornerShape(99.dp)).background(if (on) Color(0xFFE8F1FB) else Color(0x0AFFFFFF))
+                    .border(1.dp, Color(0x1AFFFFFF), RoundedCornerShape(99.dp)).tap { pick = v; if (t != null) text = t }.picked(on).padding(horizontal = 12.dp, vertical = 8.dp))
             }
-            if (k.input != null) Field(text, { text = it }, k.input, singleLine = false, minLines = 3, maxLen = 300)
-            Spacer(Modifier.height(12.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box(Modifier.weight(1f).height(46.dp).clip(RoundedCornerShape(23.dp)).background(Color(0x0AFFFFFF)).border(1.dp, Color(0x1AFFFFFF), RoundedCornerShape(23.dp)).tap { close() }, contentAlignment = Alignment.Center) {
-                    Text(T("Cancel"), style = Ui.sans(14.sp, 700))
-                }
-                Box(Modifier.weight(1f).height(46.dp).clip(RoundedCornerShape(23.dp)).background(if (k.red) Brush.horizontalGradient(listOf(Color(0xFFFF4D6D), Color(0xFFFF4D6D))) else Brush.horizontalGradient(listOf(Color(0xFF28D3FF), Color(0xFF3A6DF0))))
-                    .tap {
-                        when {
-                            k.choices != null && pick == null -> m.toast("x", T("Choose one first"), 1800)
-                            k.need && text.isBlank() -> m.toast("x", T("Write a text first"), 1800)
-                            else -> k.done.complete(pick to text.trim())
-                        }
-                    }, contentAlignment = Alignment.Center) {
-                    Text(k.ok, style = Ui.sans(14.sp, 700, if (k.red) Color.White else Color(0xFF04121F)))
-                }
+        }
+        if (k.input != null) Field(text, { text = it }, k.input, singleLine = false, minLines = 3, maxLen = 300)
+        Spacer(Modifier.height(12.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(Modifier.weight(1f).height(46.dp).clip(RoundedCornerShape(23.dp)).background(Color(0x0AFFFFFF)).border(1.dp, Color(0x1AFFFFFF), RoundedCornerShape(23.dp)).tap { close() }.padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
+                OneLine(T("Cancel"), Ui.sans(14.sp, 700))
+            }
+            Box(Modifier.weight(1f).height(46.dp).clip(RoundedCornerShape(23.dp)).background(if (k.red) Brush.horizontalGradient(listOf(Color(0xFFFF4D6D), Color(0xFFFF4D6D))) else Brush.horizontalGradient(listOf(Color(0xFF28D3FF), Color(0xFF3A6DF0))))
+                .tap {
+                    when {
+                        k.choices != null && pick == null -> m.toast("x", T("Choose one first"), 1800)
+                        k.need && text.isBlank() -> m.toast("x", T("Write a text first"), 1800)
+                        else -> k.done.complete(pick to text.trim())
+                    }
+                }.padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
+                OneLine(k.ok, Ui.sans(14.sp, 700, if (k.red) Color.White else Color(0xFF04121F)))
             }
         }
     }
@@ -283,52 +275,29 @@ fun BoxScope.AdmAskSheet(m: AppModel) {
 
 /** a warning from the administrator: stays until "I understand" (saved as read) */
 @Composable
-fun BoxScope.WarnSheet(m: AppModel) {
-    val a = m.admin
-    if (a.warnOpen) androidx.activity.compose.BackHandler { }
-    AnimatedVisibility(a.warnOpen, Modifier.matchParentSize(), enter = fadeIn(tween(250)), exit = fadeOut(tween(250))) {
-        Box(Modifier.fillMaxSize().background(Color(0xAA000000)).eatTouches())
-    }
-    AnimatedVisibility(a.warnOpen, Modifier.align(Alignment.BottomCenter), enter = slideInVertically(tween(300)) { it }, exit = slideOutVertically(tween(250)) { it }) {
-        WarnBody(a.warnText, a.warnN, a.warnFlag) { a.ackWarn() }
-    }
-}
+fun BoxScope.WarnSheet(m: AppModel) { val a = m.admin; Sheet(a.warnOpen, {}, closable = false) { WarnBody(a.warnText, a.warnN, a.warnFlag) { a.ackWarn() } } }
 @Composable
-internal fun WarnBody(text: String, n: Int, flag: Boolean = false, onOk: () -> Unit) {
-    Column(Modifier.widthIn(max = 480.dp).fillMaxWidth().clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(Color(0xFF0B1626))
-        .border(1.dp, Color(0x5528D3FF), RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).eatTouches().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 22.dp),
-        horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(52.dp).clip(CircleShape).background(Color(0x22FFC94D)), contentAlignment = Alignment.Center) { Ic("flag", 26.dp, Color(0xFFFFD47A)) }
-        Spacer(Modifier.height(10.dp))
-        Text(T("A warning from Flyntro"), style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 17.sp, color = Ui.text))
-        Spacer(Modifier.height(6.dp))
-        Text(T(text), style = Ui.sans(14.5.sp, 400, Color(0xFFE8F1FB)).copy(lineHeight = 20.sp), textAlign = TextAlign.Center)
-        Spacer(Modifier.height(10.dp))
-        Text(if (flag) T("If people report you again, your account can be closed.") else (if (n > 1) T("This is warning {n}.", "n" to n) + " " else "") + T("If it happens again, your account can be paused or closed."), style = Ui.sans(13.sp, 400, soft).copy(lineHeight = 18.sp), textAlign = TextAlign.Center)
-        Spacer(Modifier.height(14.dp))
-        Box(Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(23.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF28D3FF), Color(0xFF3A6DF0)))).tap { onOk() }, contentAlignment = Alignment.Center) {
-            Text(T("I UNDERSTAND"), style = Ui.sans(14.sp, 700, Color(0xFF04121F)).copy(letterSpacing = 1.sp))
-        }
-    }
+internal fun WarnBody(text: String, n: Int, flag: Boolean = false, onOk: () -> Unit) = Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+    Box(Modifier.size(52.dp).clip(CircleShape).background(Color(0x22FFC94D)), contentAlignment = Alignment.Center) { Ic("flag", 26.dp, Color(0xFFFFD47A)) }
+    Spacer(Modifier.height(10.dp)); SheetTitle(T("A warning from Flyntro")); Spacer(Modifier.height(6.dp))
+    Text(T(text), style = Ui.sans(14.5.sp, 400, Color(0xFFE8F1FB)).copy(lineHeight = 20.sp), textAlign = TextAlign.Center); Spacer(Modifier.height(10.dp))
+    SheetText(if (flag) T("If people report you again, your account can be closed.") else (if (n > 1) T("This is warning {n}.", "n" to n) + " " else "") + T("If it happens again, your account can be paused or closed."))
+    Spacer(Modifier.height(14.dp)); SheetBtn(T("I UNDERSTAND")) { onOk() }
 }
 
 /** the lock screen of a closed or paused account */
 @Composable
 fun BanGate(m: AppModel) {
     val a = m.admin
-    androidx.activity.compose.BackHandler { m.act.finish() }
-    Box(Modifier.fillMaxSize().background(Ui.bg).background(Brush.radialGradient(listOf(Color(0xFF0B2036), Color(0xFF030810)), radius = 1600f, center = Offset(540f, 600f))).eatTouches().padding(20.dp), contentAlignment = Alignment.Center) {
-        Column(Modifier.widthIn(max = 400.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.size(60.dp).clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(listOf(Ui.acc, Ui.acc2))), contentAlignment = Alignment.Center) { Ic("ban", 32.dp, Color(0xFF03111C)) }
-            Text(a.banTitle(), style = Ui.grotesk(30.sp, 700, ls = 2.sp), textAlign = TextAlign.Center)
-            Text(a.banText(), style = Ui.sans(14.sp, 400, Ui.soft).copy(lineHeight = 21.sp), textAlign = TextAlign.Center)
-            val why = a.ban?.get("why") as? String ?: ""
-            if (why.isNotEmpty()) Text(T("Reason: {r}", "r" to T(why)), style = Ui.sans(14.sp, 400, Color(0xFFFFB3B3)).copy(lineHeight = 21.sp), textAlign = TextAlign.Center)
-            FlyButton(T("CONTACT US"), "mail", Modifier.fillMaxWidth()) { m.act.openUrl("mailto:mendurb@gmail.com?subject=My%20Flyntro%20account") }
-            Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                LinkText(T("Community rules")) { m.act.openUrl(AppModel.SITE + "terms#rules") }; Text("  ·  ", style = Ui.sans(11.sp, 400, Ui.muted))
-                LinkText(T("Log out")) { m.logout() }
-            }
+    GatePage(m, "ban") {
+        Text(a.banTitle(), style = Ui.grotesk(30.sp, 700, ls = 2.sp), textAlign = TextAlign.Center)
+        Text(a.banText(), style = Ui.sans(14.sp, 400, Ui.soft).copy(lineHeight = 21.sp), textAlign = TextAlign.Center)
+        val why = a.ban?.get("why") as? String ?: ""
+        if (why.isNotEmpty()) Text(T("Reason: {r}", "r" to T(why)), style = Ui.sans(14.sp, 400, Color(0xFFFFB3B3)).copy(lineHeight = 21.sp), textAlign = TextAlign.Center)
+        FlyButton(T("CONTACT US"), "mail", Modifier.fillMaxWidth()) { m.act.openUrl("mailto:mendurb@gmail.com?subject=My%20Flyntro%20account") }
+        Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+            LinkText(T("Community rules")) { m.act.openUrl(AppModel.SITE + "terms#rules") }; Text("  ·  ", style = Ui.sans(11.sp, 400, Ui.muted))
+            LinkText(T("Log out")) { m.logout() }
         }
     }
 }

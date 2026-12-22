@@ -20,6 +20,8 @@ import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.FirebaseTooManyRequestsException
 import com.google.firebase.firestore.*
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.tasks.await
 import org.json.JSONObject
 import kotlin.math.floor
@@ -35,8 +37,9 @@ class ChatItem(val id: String, val text: String, val who: String, at: Long = 0L,
 class RealChat(val id: String, val other: String, val d: Map<String, Any?>, val pend: Boolean, val mt: Long, val last: String, val lastFrom: String,
                val t: Long, val seenOther: Long, val seenMe: Long, val ok: Boolean, val dlOther: Long = 0L) { var unread = false }
 /** one row of the Chats page: [n] = new messages, [mine] = the last message is mine ([seen] = they saw it), [gone] = one of us left */
-class ChatRow(val p: Person, val text: String, val t: Long, val n: Int, val mine: Boolean, val seen: Boolean, val gone: Boolean, val friend: Boolean, val online: Boolean, val c: RealChat? = null, val dl: Boolean = false) {
-    var pin = false; var mute = false; var mu = false   // pinned, alerts muted, marked unread by hand
+data class ChatRow(val p: Person, val text: String, val t: Long, val n: Int, val mine: Boolean, val seen: Boolean, val gone: Boolean, val friend: Boolean, val online: Boolean, val c: RealChat? = null, val dl: Boolean = false,
+    val pin: Boolean = false, val mute: Boolean = false, val mu: Boolean = false,   // pinned, alerts muted, marked unread by hand
+    val look: String = "") {   // (what the row shows of the person: a Person changes in place, so without this a new name or photo would not be drawn)
     val new get() = n > 0 || mu
 }
 
@@ -64,7 +67,6 @@ class AppModel(val act: MainActivity) : WorldUi {
     // ---------- screen state ----------
     var phase by mutableStateOf(if (uid == null) "auth" else "loading")   // auth | loading | app
     var loadMsg by mutableStateOf(T("Loading the 3D Earth…"))
-    var statusIcon by mutableStateOf("globe"); var statusText by mutableStateOf("")
     var countryIcon by mutableStateOf("pin"); var countryText by mutableStateOf(T("Finding your location…"))
     var dockShown by mutableStateOf(false)
     var flyBusy by mutableStateOf(false)
@@ -81,7 +83,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     // chat sheet
     var chatOpen by mutableStateOf(false)
     /** a full page hides the whole globe (the chat, Chats, Settings, the profile form, a profile gallery, the admin page): nothing is drawn behind it */
-    fun coversGlobe() = chatOpen || chatsOpen || settingsOpen || profileOpen || gallery != null || admin.open
+    fun coversGlobe() = phase == "auth" || chatOpen || chatsOpen || settingsOpen || profileOpen || gallery != null || admin.open
     var active by mutableStateOf<Person?>(null)
     val messages: SnapshotStateList<ChatItem> = mutableStateListOf()
     var msgInput by mutableStateOf("")
@@ -129,14 +131,12 @@ class AppModel(val act: MainActivity) : WorldUi {
         toastIcon = icon; toastText = text; toastOn = true
         toastJob?.let { main.removeCallbacks(it) }; toastJob = Runnable { toastOn = false }.also { main.postDelayed(it, ms) }
     }
-    private var lastStatus = ""
-    override fun status(icon: String, text: String) { val t = if (quietStatus(text)) "" else text; val k = "$icon|$t"; if (k == lastStatus) return; lastStatus = k; ui { statusIcon = icon; statusText = t } }
-    /** the top shows only the big city name (owner chose idea 20, 2026-12-09): no hint and no "searching" line (the FLY button says SEARCHING) */
-    private fun quietStatus(t: String) = t == "Tap FLY to meet someone new" || t == "Choose who you want to meet and tap FLY" || t == "Looking for someone who is searching right now…" || (t.startsWith("Searching for ") && t.endsWith(" online…"))
+    /** the top shows only the place (owner, 2026-12-09): there is no status line, so the globe does not have to make its texts */
+    override fun status(icon: String, text: String) { }
+    override val wantsStatus get() = false
     /** bottom of the top city name / chips in dp from the screen top (country names stay below it) */
     var chipsBottomDp by mutableStateOf(0f)
     override fun country(icon: String, text: String) = ui { countryIcon = icon; countryText = text }
-    fun setStatus(icon: String, text: String) = status(icon, text)
 
     // who it is stays a surprise until the chat opens
     override fun flightStarted(p: Person) = ui {
@@ -144,7 +144,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         main.postDelayed({ if (world.mode == "flying") { pinchHint = true; main.postDelayed({ pinchHint = false }, 10000) } }, 2400)
     }
     override fun landed(p: Person) = ui {
-        pinchHint = false; inFlight = false; startLocalClock(p)
+        pinchHint = false; inFlight = false
         store?.let { s -> if (p.country.isNotEmpty()) s.countries.add(p.country); s.flights++; s.persist() }
         main.postDelayed({ openChat(p, true) }, 600)
     }
@@ -174,7 +174,7 @@ class AppModel(val act: MainActivity) : WorldUi {
 
     fun start() {
         scope.launch(Dispatchers.IO) { try { Clock.sync() } catch (e: Exception) { }; clockDone.complete(Unit) }
-        scope.launch(Dispatchers.IO) { while (isActive) { delay(3_600_000); if (visible) try { Clock.sync() } catch (e: Exception) { } } }   // the exact time again every hour (day and night on the globe)
+        scope.launch(Dispatchers.IO) { while (isActive) { delay(3_600_000); onScreen.first { it }; try { Clock.sync() } catch (e: Exception) { } } }   // the exact time again every hour (day and night on the globe)
         if (uid == null) return
         locEarly = scope.async { requireLocation() }
         scope.launch {
@@ -193,7 +193,6 @@ class AppModel(val act: MainActivity) : WorldUi {
     private fun enterApp() {
         if (entered || uid == null) return; entered = true
         phase = "app"; w { enter() }; showDock()
-        setStatus("globe", "Tap FLY to meet someone new")
     }
 
     fun screenFree() = phase == "app" && !gateOn
@@ -223,13 +222,13 @@ class AppModel(val act: MainActivity) : WorldUi {
     }
 
     // ---------- FLY: pair with people who are searching at the same moment (Fly.kt: the same protocol and fields as the web app) ----------
-    private var findT0 = 0L; private var stillJob: Job? = null
     private val flyer: Fly? by lazy {
         val u = uid ?: return@lazy null
         Fly(db, u, scope, card = { myCard() }, search = { mySearch() }, blocked = { store?.blocked?.contains("u_$it") == true },
             onPaired = { o, c -> paired(o, c) },
-            onStopped = { flyBusy = false; stillJob?.cancel(); stillJob = null },
-            onFailed = { msg -> setStatus("globe", "Tap FLY to meet someone new"); toast("x", msg, 5000) })
+            onStopped = { flyBusy = false },
+            onFailed = { msg -> toast("x", msg, 5000) },
+            onSlow = { toast("x", T("No internet connection."), 3500) })
     }
     private fun searching() = flyer?.on == true
     fun stopSearch() { flyer?.stop() }
@@ -253,36 +252,26 @@ class AppModel(val act: MainActivity) : WorldUi {
         val mode = world.mode
         if (!searching() && flyWaitJob == null && mode != "searching" && mode != "flying" && notifGate()) return
         if (mode == "searching" || mode == "flying") return
-        if (searching() || flyWaitJob != null) { stopSearch(); stopFlyWait(); setStatus("globe", "Tap FLY to meet someone new"); toast("search", T("Search stopped"), 1800); return }
+        if (searching() || flyWaitJob != null) { stopSearch(); stopFlyWait(); toast("search", T("Search stopped"), 1800); return }
         val f = flyer
         if (me == null || f == null || myPlace == null || flightsN == null) { flyWhenReady(); return }
         if (flyLocked) { flyVerify(); return }   // 10 flights without the blue tick: verify first
         if (me?.get("vf") != true && me?.get("vr") == null && (flightsN ?: 0) >= FLIGHTS_WARN && !flightsOk) { flyGate(); return }   // 5–9 flights without the blue tick: a reminder
         flightsOk = false
         // FLY: wait until someone else who fits is searching at the same time. Tap again to stop.
-        flyBusy = true; findT0 = System.currentTimeMillis()
-        setStatus("search", "Looking for someone who is searching right now…")
-        stillJob?.cancel()
-        stillJob = scope.launch { while (isActive) { delay(5000); if (System.currentTimeMillis() - findT0 > 45000) setStatus("search", "Still looking… try wider ages or countries, or try again later") } }
-        f.start(visible)
+        flyBusy = true; f.start(visible)
     }
-    /** FLY tapped while the profile or the location is still loading: the button already says "Searching…", the status line says what we wait for,
-     *  and the search starts by itself when both are there (tap again = stop). A lock screen (location, email, device) explains itself. */
+    /** FLY tapped while the profile or the location is still loading: the button already says "Searching…" and the search starts by itself
+     *  when both are there (tap again = stop). Without a connection a short message says so; a lock screen (location, email, device) explains itself. */
     private var flyWaitJob: Job? = null
     fun stopFlyWait() { flyWaitJob?.let { it.cancel(); flyWaitJob = null; flyBusy = false } }
     private fun flyWhenReady() {
         if (rtRetryJob != null) realtimeInit()   // the profile did not load (no connection): try again now
-        flyBusy = true; var said = ""
+        flyBusy = true; var said = false
         flyWaitJob = scope.launch {
-            while (true) {
-                val why = when {
-                    gateOn || mailGate || devGate -> ""
-                    myPlace == null -> "Finding your location…"
-                    me == null || flightsN == null -> if (rtRetryJob != null) "No connection. Trying again…" else "Loading your profile…"
-                    else -> null
-                } ?: break
-                if (why.isNotEmpty() && why != said) { setStatus("search", why); said = why }
-                delay(250)
+            while (gateOn || mailGate || devGate || myPlace == null || me == null || flightsN == null) {
+                if (!said && !gateOn && !mailGate && !devGate && (me == null || flightsN == null) && rtRetryJob != null) { said = true; toast("x", T("No internet connection."), 3000) }
+                delay(250); onScreen.first { it }
             }
             flyWaitJob = null; flyBusy = false
             fly()
@@ -328,15 +317,11 @@ class AppModel(val act: MainActivity) : WorldUi {
     fun flySheetVerify() { flySheet = false; openVerify() }
 
     private fun flyTo(t: Person) {
-        clockJob?.cancel()
         if (t.real) store?.addRecent(t.uid)
         stopRealChat(); chatOpen = false; dockShown = false; inFlight = true; act.hideKeyboard()
-        setStatus("search", if (pref == "f") "Searching for women online…" else if (pref == "m") "Searching for men online…" else "Searching for someone online…")
         w { val here = hereCountry(); flyTo(t, here) }
     }
 
-    // ---------- local time of the city you landed in ----------
-    private var clockJob: Job? = null
     // ---------- Settings (owner chose idea 5 "glass", 2026-12-08) ----------
     var showOnline by mutableStateOf(!prefs.getBoolean("hideonline", false))
     var receipts by mutableStateOf(!prefs.getBoolean("noreceipts", false))
@@ -349,11 +334,11 @@ class AppModel(val act: MainActivity) : WorldUi {
     /** Settings > Display > Language: the sheet with the languages */
     var langOpen by mutableStateOf(false)
     /** a language was picked: the texts change by themselves (Compose state); the place sign and the filter line are made again */
-    fun langPicked(code: String) {
-        langOpen = false
-        if (code == I18n.picked) return
-        I18n.pick(code)
-        refreshFilterText()
+    fun langPicked(code: String) { langOpen = false; if (code != I18n.picked) { I18n.pick(code); langTexts() } }
+    /** the phone's own language changed while Flyntro is open ("Same as phone") */
+    fun phoneLang() { if (I18n.refresh()) langTexts() }
+    private fun langTexts() {
+        refreshFilterText(); Push.channel(act)   // (its name in the phone's notification settings follows too)
         val t = world.last; val p = myPlace
         when {
             world.mode == "flying" -> world.country?.let { country("pin", I18n.cName(it)) } ?: country("waves", T("Over the ocean"))
@@ -366,7 +351,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     var nfSheet by mutableStateOf(false)
     private fun nfSnooze() = prefs.edit().putLong("nf_snooze", System.currentTimeMillis() + 86_400_000L).apply()
     private fun notifGate(): Boolean {
-        if (me == null || uid == null || (push && Push.allowed(act)) || prefs.getLong("nf_snooze", 0L) > System.currentTimeMillis()) return false
+        if (me == null || uid == null || (push && Push.allowed(act)) || prefs.getLong("nf_snooze", 0L) - System.currentTimeMillis() in 1..86_400_000L) return false
         nfSheet = true; return true
     }
     fun nfAllow() {
@@ -434,20 +419,13 @@ class AppModel(val act: MainActivity) : WorldUi {
         }
     }
     fun mePerson(): Person? { val d = meState.value ?: return null; val u = uid ?: return null; return try { toPerson(u, d) } catch (e: Exception) { null } }
+    private var blockedJob: Job? = null
     fun openBlocked() {
-        blockedOpen = true; blockedList.clear()
-        val s = store ?: return
-        scope.launch {
-            for (id in s.blocked.toList()) {
-                var p: Person? = null
-                if (id.startsWith("u_")) {
-                    val u = id.removePrefix("u_")
-                    try { loadProfile(u, null) } catch (e: CancellationException) { throw e } catch (e: Exception) { }
-                    p = realById[u] ?: profiles[u] ?: Person(id, "m", T("Someone"), 0, "", "", 0.0, 0.0, Looks.SKIN[1], Looks.HAIR[0], "", real = true, uid = u)
-                }
-                if (p != null) blockedList.add(p)
-            }
-        }
+        blockedOpen = true; blockedJob?.cancel()
+        val us = (store ?: return).blocked.filter { it.length > 2 && it.startsWith("u_") }.map { it.removePrefix("u_") }.distinct()
+        fun show() { blockedList.clear(); blockedList.addAll(us.map { u -> realById[u] ?: profiles[u] ?: Person("u_$u", "m", T("Someone"), 0, "", "", 0.0, 0.0, Looks.SKIN[1], Looks.HAIR[0], "", real = true, uid = u) }.filter { store?.blocked?.contains(it.id) == true }) }
+        show()   // everyone at once; the names that this phone does not have yet follow
+        blockedJob = scope.launch { for (part in us.filter { realById[it] == null && profiles[it] == null }.chunked(25)) { loadProfiles(part.associateWith { null }); show() } }
     }
     fun unblock(p: Person) {
         val s = store ?: return
@@ -461,19 +439,7 @@ class AppModel(val act: MainActivity) : WorldUi {
             act.startActivity(android.content.Intent.createChooser(i, T("Invite friends")))
         } catch (e: Exception) { }
     }
-    fun chooseClock24(on: Boolean) { clock24 = on; prefs.edit().putBoolean("clock24", on).apply(); if (world.mode == "landed") world.target?.let { startLocalClock(it) } }
-    private fun startLocalClock(p: Person) {
-        clockJob?.cancel()
-        clockJob = scope.launch {
-            var zone = ""; var tries = 0
-            while (isActive && zone.isEmpty() && tries < 3) { zone = Tz.zoneOf(act, p.lat, p.lng); if (zone.isEmpty()) delay(8000L * ++tries) }
-            if (zone.isEmpty()) return@launch
-            while (isActive && world.mode == "landed") {
-                try { status("clock", "Local time · " + Tz.localTime(zone, com.flyntro.app.gl.Clock.now(), clock24)) } catch (e: Exception) { status("clock", "") }
-                delay(5000)
-            }
-        }
-    }
+    fun chooseClock24(on: Boolean) { clock24 = on; prefs.edit().putBoolean("clock24", on).apply() }
 
     // ---------- chat ----------
     /** "Online": the freshest of the person's profile (lastSeen), their "seen" time in this chat and their last message */
@@ -496,8 +462,14 @@ class AppModel(val act: MainActivity) : WorldUi {
     var headerTick by mutableIntStateOf(0)
     private fun chatHeader(p: Person) { headerOnline = onlineLevel(p); headerTick++ }
 
+    /** texts typed but not sent yet: every chat keeps its own (a text for one person must never be waiting in the box of another chat, 2026-12-22) */
+    private val drafts = HashMap<String, String>()
     fun openChat(p: Person, isNew: Boolean) {
         store?.let { s -> if (s.munread.remove(p.id)) { s.persist(); showUnread() } }
+        if (active?.id != p.id) {
+            active?.let { if (msgInput.isNotBlank()) drafts[it.id] = msgInput else drafts.remove(it.id) }
+            msgInput = drafts.remove(p.id) ?: ""; if (snapDraft?.p?.id != p.id) snapDraft = null
+        }
         active = p; isFriend = store?.friends?.contains(p.id) == true; chatLeft = ""; replyTo = null; frSt = if (isFriend) "friend" else frState(p)
         chatOpen = true; dockShown = false; chatHeader(p)
         Push.clear(act, p.uid); openRealChat(p, isNew)
@@ -505,8 +477,13 @@ class AppModel(val act: MainActivity) : WorldUi {
     fun send() {
         val v = msgInput.trim(); val p = active ?: return; if (v.isEmpty()) return
         pushAskOnce(); msgInput = ""; val q = replyTo; replyTo = null; forceEnd++
-            val extra: Map<String, Any> = if (q != null) mapOf("q" to mapOf("i" to q.i, "t" to q.t, "w" to q.w)) else emptyMap()
-            scope.launch { val ok = sendReal(p, v, extra); if (!ok && msgInput.isEmpty()) { msgInput = v; if (q != null && replyTo == null) replyTo = q } }
+        val extra: Map<String, Any> = if (q != null) mapOf("q" to mapOf("i" to q.i, "t" to q.t, "w" to q.w)) else emptyMap()
+        scope.launch {
+            if (sendReal(p, v, extra)) return@launch
+            // not sent: the text goes back to the box of its own chat
+            if (active?.id == p.id) { if (msgInput.isEmpty()) { msgInput = v; if (q != null && replyTo == null) replyTo = q } }
+            else if (drafts[p.id].isNullOrEmpty()) drafts[p.id] = v
+        }
     }
     fun addFriend() { active?.let { friendAsk(it) } }
     // ---------- friend requests (owner, 2026-12-15): Add friend asks the other person inside the chat, they Accept or Decline ----------
@@ -577,8 +554,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     }
     /** the back arrow in the chat: always back to the Chats page (it is opened at once under the chat if it was not open) */
     var chatsInstant by mutableStateOf(false)
-    fun backToChats() { if (!chatsOpen) { chatsInstant = true; buildChatRowsNow(); chatsOpen = true }; closeChat() }
-    private fun buildChatRowsNow() { scope.launch { buildChatRows(); showUnread() } }
+    fun backToChats() { if (!chatsOpen) { chatsInstant = true; openChatsList() }; closeChat() }
     fun closeChat(dock: Boolean = true) {
         w { hideDest = false }   // the city you flew to now shows on the map
         stopRealChat(); chatOpen = false; replyTo = null; act.hideKeyboard()
@@ -588,7 +564,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         val p = active ?: return; val s = store ?: return
         s.blocked.add(p.id); s.reports.put(JSONObject().put("id", p.id).put("reason", reason).put("at", java.time.Instant.now().toString()))
         if (p.real) { reportReal(p, reason); stopRealChat() }
-        s.friends.remove(p.id); s.persist()
+        s.friends.remove(p.id); s.persist(); drafts.remove(p.id); msgInput = ""; snapDraft = null
         w { blocked = s.blocked.toSet(); highlight() }
         w { hideDest = false }
         reportOpen = false; chatOpen = false; act.hideKeyboard(); active = null
@@ -620,7 +596,7 @@ class AppModel(val act: MainActivity) : WorldUi {
             "friend" -> friendAsk(p)
             "report" -> { openChat(p, false); reportOpen = true; return }
         }
-        scope.launch { buildChatRows() }
+        buildChatRows()
     }
     var chatMenu by mutableStateOf<ChatMenu?>(null)
     fun chatMenuDo() {
@@ -628,10 +604,10 @@ class AppModel(val act: MainActivity) : WorldUi {
         scope.launch {
             val ok = if (cm.step == "del") deleteChat(p) else unfriend(p)
             if (!ok) return@launch
-            if (active?.id == p.id && chatOpen) closeChat()
+            drafts.remove(p.id); if (active?.id == p.id) { msgInput = ""; if (chatOpen) closeChat() }
             if (gallery != null && cm.step == "unf") gallery = null
             toast(if (cm.step == "del") "trash" else "userx", if (cm.step == "del") T("You left the chat") else T("{name} was removed from your friends", "name" to p.name), 2600)
-            if (chatsOpen) openChatsList()
+            if (chatsOpen) buildChatRows()
         }
     }
     private suspend fun deleteChat(p: Person): Boolean {
@@ -650,16 +626,32 @@ class AppModel(val act: MainActivity) : WorldUi {
         s.friends.remove(p.id); s.persist(); isFriend = false; return true
     }
 
-    fun openChatsList() { scope.launch { buildChatRows(); showUnread(); chatsOpen = true } }
+    /** opens at once with what this phone knows (it waited for every profile before, one after another, 2026-12-22) */
+    fun openChatsList() { buildChatRows(); showUnread(); chatsOpen = true }
     var chatSearch by mutableStateOf(""); var chatFilter by mutableStateOf("all")
     private var chatRowsJob: Job? = null
     /** the open Chats page follows new messages */
     private fun chatsLiveUpdate() { if (!chatsOpen) return; chatRowsJob?.cancel(); chatRowsJob = scope.launch { delay(300); buildChatRows() } }
-    private suspend fun buildChatRows() {
+    /** the rows from what this phone knows now, and once more when the profiles that were missing have been read (all together) */
+    private fun buildChatRows() {
+        chatRowsJob?.cancel(); chatRowsJob = null; paintChatRows()
+        val miss = realChats.values.filter { shown(it) && realById[it.other] == null && profiles[it.other] == null }.associate { it.other to it.d }
+        if (miss.isNotEmpty()) chatRowsJob = scope.launch { loadProfiles(miss); paintChatRows() }
+    }
+    /** profiles read at the same time; one that cannot be read is left out */
+    private suspend fun loadProfiles(l: Map<String, Map<String, Any?>?>, server: Boolean = true) = coroutineScope {
+        l.map { (u, d) -> async { try { loadProfile(u, d, server) } catch (e: CancellationException) { throw e } catch (e: Exception) { null } } }.awaitAll()
+    }
+    /** names and photos of my chats from this phone's own copy (no database reads), so the Chats page and the alerts know them right away */
+    private val preAsked = HashSet<String>()
+    private fun preloadProfiles() {
+        val l = realChats.values.filter { realById[it.other] == null && profiles[it.other] == null && preAsked.add(it.other) }.associate { it.other to it.d }
+        if (l.isNotEmpty()) scope.launch { loadProfiles(l, server = false); if (chatsOpen) paintChatRows() }
+    }
+    private fun paintChatRows() {
         val s = store ?: return; val mine = uid ?: return
         // real chats with messages, or where FLY paired the two people (an ask that did not work out is not a chat)
-        val real = realChats.values.filter { shown(it) && !s.blocked.contains("u_" + it.other) }.sortedByDescending { it.t }
-        real.forEach { c -> try { loadProfile(c.other, c.d) } catch (e: CancellationException) { throw e } catch (e: Exception) { } }
+        val real = realChats.values.filter { shown(it) && !s.blocked.contains("u_" + it.other) }
         val rows = ArrayList<ChatRow>()
         real.forEach { c ->
             val p = realById[c.other] ?: profiles[c.other] ?: Person("u_" + c.other, "m", T("Traveler"), 0, "", "", 0.0, 0.0, Looks.SKIN[1], Looks.HAIR[0], "", real = true, uid = c.other)
@@ -671,11 +663,11 @@ class AppModel(val act: MainActivity) : WorldUi {
                 n = maxOf(1, arr.count { ((it as? Map<*, *>)?.get("a") as? Number)?.toLong()?.let { a -> a > after } == true })
             }
             val frGot = !s.friends.contains(p.id) && (c.d["fr"] as? Map<*, *>)?.let { it["st"] == "ask" && it["f"] == p.uid } == true
-            rows.add(ChatRow(p, if (gone) T("{name} left the chat", "name" to p.name) else if (frGot) T("Sent you a friend request") else if (has) msgText(c.last) else T("Say hi!"), c.t, n, my, my && c.seenOther >= c.mt && receipts, gone, s.friends.contains(p.id), !gone && isOnline(p), c, my && c.dlOther >= c.mt))
+            rows.add(ChatRow(p, if (gone) T("{name} left the chat", "name" to p.name) else if (frGot) T("Sent you a friend request") else if (has) msgText(c.last).replace('\n', ' ') else T("Say hi!"), c.t, n, my, my && c.seenOther >= c.mt && receipts, gone, s.friends.contains(p.id), !gone && isOnline(p), c, my && c.dlOther >= c.mt,
+                pin = s.pinned.contains(p.id), mute = s.muted.contains(p.id), mu = n == 0 && s.munread.contains(p.id), look = p.name + "|" + p.g + "|" + p.city + "|" + p.country + "|" + p.pics + "|" + p.vf + "|" + p.photo))
         }
-        rows.forEach { it.pin = s.pinned.contains(it.p.id); it.mute = s.muted.contains(it.p.id); it.mu = it.n == 0 && s.munread.contains(it.p.id) }
         rows.sortWith(compareByDescending<ChatRow> { it.pin }.thenByDescending { it.t })   // pinned chats first
-        chatRows.clear(); chatRows.addAll(rows)
+        if (rows != chatRows.toList()) { chatRows.clear(); chatRows.addAll(rows) }
     }
     /** "4:35 PM" today, "Yesterday", "Mon" this week, else "Dec 3" */
     fun chatWhen(ms: Long): String {
@@ -699,7 +691,9 @@ class AppModel(val act: MainActivity) : WorldUi {
     val realChats = LinkedHashMap<String, RealChat>()
     private var unsubChats: ListenerRegistration? = null
     private var started = false
-    var visible = true
+    /** is Flyntro on the screen? The loops below wait for it, so nothing wakes the phone while the app is in the background (2026-12-22) */
+    private val onScreen = MutableStateFlow(true)
+    var visible: Boolean get() = onScreen.value; set(v) { onScreen.value = v }
 
     // ---------- settings + filters saved in the account (owner, 2026-12-12, same as the web: prefsSnap/prefsApply/prefsPull in index.html) ----------
     // prefs/{uid} = {s, at}; s = {pref, filters, friends, blocked, pinned, muted, set {hideonline…}}. At start the newer copy wins, then changes are written a few seconds later.
@@ -736,22 +730,31 @@ class AppModel(val act: MainActivity) : WorldUi {
         w { pref = p; this.km = k; this.cities = ci; blocked = s.blocked.toSet(); highlight() }
         chatsLiveUpdate()
     }
-    private suspend fun prefsPull() {
-        val u = uid ?: return; val sk = "flyntro_psync_$u"
-        val d = try { db.collection("prefs").document(u).get(Source.SERVER).await() } catch (e: CancellationException) { throw e } catch (e: Exception) { return }   // (offline: next start)
+    private var prefsJob: Job? = null
+    /** my account's copy first (tried again while there is no connection: before, one offline start meant no saving until the next start), then my changes a few seconds after they are made */
+    private fun prefsStart() {
+        if (prefsJob?.isActive == true) return
+        prefsJob = scope.launch {
+            var wait = 5000L
+            while (!prefsPull()) { delay(wait); wait = minOf(wait * 2, 120_000L); onScreen.first { it } }
+            while (true) { onScreen.first { it }; prefsPush(); delay(4000) }
+        }
+    }
+    private suspend fun prefsPull(): Boolean {
+        val u = uid ?: return true; val sk = "flyntro_psync_$u"
+        val d = try { db.collection("prefs").document(u).get(Source.SERVER).await() } catch (e: CancellationException) { throw e } catch (e: Exception) { return false }
         val mine = prefs.getLong(sk, 0L)
         @Suppress("UNCHECKED_CAST") val cs = if (d.exists()) d.get("s") as? Map<String, Any?> else null
         val at = (d.get("at") as? Number)?.toLong() ?: 0L
         if (cs != null && at > mine) { prefsApply(cs); prefsLast = prefsKey(prefsSnap()); prefs.edit().putLong(sk, at).apply() }   // changed on another device
         else prefsLast = if (cs != null) prefsKey(cs) else ""
-        prefsOn = true
-        scope.launch { while (isActive) { if (visible) prefsPush(); delay(4000) } }
+        prefsOn = true; return true
     }
     private var prefsBusy = false
     fun prefsPush() {
         val u = uid ?: return; if (!prefsOn || prefsBusy || auth.currentUser == null) return
         val s = prefsSnap(); if (s.isEmpty()) return; val k = prefsKey(s); if (k == prefsLast) return
-        prefsBusy = true; val at = System.currentTimeMillis()
+        prefsBusy = true; val at = Clock.now()   // (the exact time, not the phone's clock: a phone set to tomorrow would win over every other device)
         db.collection("prefs").document(u).set(mapOf("s" to s, "at" to at))
             .addOnSuccessListener { prefsLast = k; prefs.edit().putLong("flyntro_psync_$u", at).apply(); prefsBusy = false }
             .addOnFailureListener { prefsBusy = false }
@@ -762,7 +765,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         rtRetryJob?.cancel(); rtRetryJob = null
         scope.launch {
             // the profile and the chats load while the location is being found (its lock screen shows when it is needed; FLY waits for both)
-            launch { prefsPull() }   // my settings and filters from my account (any device)
+            prefsStart()   // my settings and filters from my account (any device)
             if (unsubChats == null) listenChats(true)   // my chats at once from this phone's copy (works offline), the server then brings what changed (owner, 2026-12-15)
             requireVerified()   // the app stays locked until an email/password account has confirmed its email (the database rules require it too)
             if (admin.watch()) return@launch   // closed or paused by the administrator: only the lock screen (BanGate)
@@ -793,11 +796,13 @@ class AppModel(val act: MainActivity) : WorldUi {
         if (world.last == null && (world.mode == "intro" || world.mode == "idle")) country("pin", city + if (co.isNotEmpty()) ", " + I18n.cName(co) else "")
     }
 
+    /** a profile or a FLY card (written by the other person's app, so the sizes and numbers are checked here too) */
     fun toPerson(u: String, d: Map<String, Any?>): Person {
-        val p = Person("u_$u", d["gender"] as? String ?: "m", d["name"] as? String ?: T("Traveler"), num(d["age"]).toInt(), d["city"] as? String ?: "", Geo.canon(d["country"] as? String ?: ""),
-            num(d["lat"]), num(d["lng"]), Looks.SKIN[u[0].code % Looks.SKIN.size], Looks.HAIR[u.getOrElse(1) { 'a' }.code % Looks.HAIR.size], d["bio"] as? String ?: "", real = true, uid = u,
+        fun s(k: String, n: Int) = (d[k] as? String ?: "").take(n)
+        fun deg(k: String, m: Double) = num(d[k]).let { if (it.isNaN()) 0.0 else it.coerceIn(-m, m) }
+        return Person("u_$u", if (d["gender"] == "f") "f" else "m", s("name", 80).ifBlank { T("Traveler") }, num(d["age"]).toInt().coerceIn(0, 120), s("city", 80), Geo.canon(s("country", 80)),
+            deg("lat", 90.0), deg("lng", 180.0), Looks.SKIN[u.getOrElse(0) { 'a' }.code % Looks.SKIN.size], Looks.HAIR[u.getOrElse(1) { 'a' }.code % Looks.HAIR.size], s("bio", 200), real = true, uid = u,
             photo = d["photo"] as? String ?: "", pics = Photos.picsOf(d["pics"]), vf = d["vf"] == true, about = About.of(d), seen = ChatDoc.tms(d["lastSeen"]).takeIf { it > 0 } ?: Clock.now())   // (no lastSeen: the copy came from a live search, so they are online now)
-        return p
     }
     /** a person met through FLY (their place is where the jet flies to) */
     private fun upsertReal(u: String, d: Map<String, Any?>) {
@@ -813,13 +818,16 @@ class AppModel(val act: MainActivity) : WorldUi {
         }
     }
     /** profiles of people we chat with: from this phone first (no read), then from the copy in the chat document, then from the database */
-    private suspend fun loadProfile(u: String, chatDoc: Map<String, Any?>?): Person? {
+    private suspend fun loadProfile(u: String, chatDoc: Map<String, Any?>?, server: Boolean = true): Person? {
         realById[u]?.let { return it }; profiles[u]?.let { return it }
+        if (u.isEmpty() || '/' in u) return null   // (not a user id)
         val ref = db.collection("users").document(u); var data: Map<*, *>? = null
         try { val s = ref.get(Source.CACHE).await(); if (s.exists()) data = s.data } catch (e: CancellationException) { throw e } catch (e: Exception) { }
         if (data == null) data = ChatDoc.cardIn(chatDoc, u)?.let { c -> c.entries.associate { it.key.toString() to it.value } + ("vf" to false) }   // (the tick never comes from a card: freshProfile reads it)
+        if (data == null && !server) return null
         if (data == null) { try { val s = ref.get().await(); if (s.exists()) data = s.data } catch (e: CancellationException) { throw e } catch (e: Exception) { return null } }
         val dd = data?.entries?.associate { it.key.toString() to it.value } ?: return null
+        realById[u]?.let { return it }; profiles[u]?.let { return it }   // (read twice at the same moment: everyone gets the same Person)
         val p = toPerson(u, dd); if (dd["lastSeen"] == null) p.seen = 0L
         profiles[u] = p; return p
     }
@@ -829,9 +837,10 @@ class AppModel(val act: MainActivity) : WorldUi {
         if (!p.real || System.currentTimeMillis() - (freshAt[p.uid] ?: 0L) < 600_000) return
         freshAt[p.uid] = System.currentTimeMillis()
         db.collection("users").document(p.uid).get().addOnSuccessListener { s ->
-            val d = s.data ?: return@addOnSuccessListener; val n = toPerson(p.uid, d)
+            val d = s.data ?: return@addOnSuccessListener; val n = toPerson(p.uid, d); if (d["lastSeen"] == null) n.seen = 0L
             w { p.name = n.name; p.age = n.age; p.g = n.g; p.bio = n.bio; p.photo = n.photo; p.pics = n.pics; p.seen = n.seen; p.city = n.city; p.country = n.country; p.vf = n.vf; p.about = n.about }   // (not the coordinates: the jet may be on its way there)
             if (active === p && chatOpen) chatHeader(p)
+            chatsLiveUpdate()
         }.addOnFailureListener { freshAt.remove(p.uid) }
     }
 
@@ -839,42 +848,54 @@ class AppModel(val act: MainActivity) : WorldUi {
         if (started) return; started = true
         if (unsubChats == null) listenChats(true)
         presence()
-        scope.launch { while (isActive) { delay(120_000); presence() } }
+        scope.launch { while (isActive) { delay(120_000); onScreen.first { it }; presence() } }
     }
 
     private var chatsRetry = 0; private var chatsLive = false
+    /** the chat documents are turned into maps off the main thread, one after the other (50 chats with their messages made the start stutter, 2026-12-22) */
+    private val chatsExec = java.util.concurrent.ThreadPoolExecutor(1, 1, 5, java.util.concurrent.TimeUnit.SECONDS, java.util.concurrent.LinkedBlockingQueue()).apply { allowCoreThreadTimeOut(true) }
+    private class ChatChange(val id: String, val removed: Boolean, val d: Map<String, Any?>, val pend: Boolean)
     /** my chats: the newest 50 (needs the index in firestore.indexes.json; without it every chat document is read once, which also works) */
     private fun listenChats(indexed: Boolean) {
         var q: Query = db.collection("chats").whereArrayContains("members", uid!!)
         if (indexed) q = q.orderBy("updatedAt", Query.Direction.DESCENDING).limit(CHATS_LIMIT)
-        unsubChats = q.addSnapshotListener(MetadataChanges.INCLUDE) { snap, e ->
-            if (snap != null) { chatsRetry = 0; onChats(snap); return@addSnapshotListener }
-            unsubChats?.remove(); unsubChats = null
-            if (indexed && e?.code == FirebaseFirestoreException.Code.FAILED_PRECONDITION) { listenChats(false); return@addSnapshotListener }   // the index is not there (yet)
-            val wait = minOf(60_000L, 3000L shl minOf(chatsRetry++, 5))
-            main.postDelayed({ if (!disposed && unsubChats == null && me != null) listenChats(indexed) }, wait)
+        unsubChats = q.addSnapshotListener(chatsExec, MetadataChanges.INCLUDE) { snap, e ->
+            if (snap != null) {
+                val live = !snap.metadata.isFromCache
+                val l = snap.getDocumentChanges(MetadataChanges.INCLUDE).map { ch -> val doc = ch.document; val gone = ch.type == DocumentChange.Type.REMOVED
+                    ChatChange(doc.id, gone, if (gone) emptyMap() else doc.getData(DocumentSnapshot.ServerTimestampBehavior.ESTIMATE), doc.metadata.hasPendingWrites()) }
+                main.post { if (!disposed) { chatsRetry = 0; onChats(l, live) } }
+                return@addSnapshotListener
+            }
+            main.post {
+                if (disposed) return@post
+                unsubChats?.remove(); unsubChats = null
+                if (indexed && e?.code == FirebaseFirestoreException.Code.FAILED_PRECONDITION) { listenChats(false); return@post }   // the index is not there (yet)
+                val wait = minOf(60_000L, 3000L shl minOf(chatsRetry++, 5))
+                main.postDelayed({ if (!disposed && unsubChats == null && auth.currentUser != null) listenChats(indexed) }, wait)
+            }
         }
     }
     /** pull to refresh on Chats: reconnect to the database (listeners resume and read only what changed) and wait for the server's answer */
     private var chatsLiveWait: kotlinx.coroutines.CompletableDeferred<Unit>? = null
     suspend fun refreshChats() {
-        if (me == null && uid == null) { delay(900); return }
+        if (uid == null) { delay(900); return }
         val w = kotlinx.coroutines.CompletableDeferred<Unit>(); chatsLiveWait = w
-        try { db.disableNetwork().await(); db.enableNetwork().await() } catch (_: Exception) {}
-        kotlinx.coroutines.withTimeoutOrNull(8000) { w.await() }; chatsLiveWait = null
+        // both at once, they are done in this order: waiting in between left the database off for good when the page was closed at that moment (2026-12-22)
+        try { db.disableNetwork(); db.enableNetwork() } catch (_: Exception) {}
+        try { withTimeoutOrNull(8000) { w.await() } } finally { if (chatsLiveWait === w) chatsLiveWait = null }
         chatsLiveUpdate()
     }
-    private fun onChats(snap: QuerySnapshot) {
-        val s = store ?: return; val mine = uid ?: return
-        val live = !snap.metadata.isFromCache; var changed = false
+    private fun onChats(l: List<ChatChange>, live: Boolean) {
+        val s = store ?: return; val mine = uid ?: return; var changed = false
         if (live) chatsLiveWait?.let { chatsLiveWait = null; it.complete(Unit) }
-        for (ch in snap.getDocumentChanges(MetadataChanges.INCLUDE)) {
-            val doc = ch.document; val id = doc.id
-            if (ch.type == DocumentChange.Type.REMOVED) { realChats.remove(id); continue }
-            val d: Map<String, Any?> = doc.getData(DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
-            val other = (d["members"] as? List<*>)?.map { it.toString() }?.firstOrNull { it != mine } ?: mine
-            val prev = realChats[id]; val mt = ChatDoc.msgTime(d); val sm = d["seen"] as? Map<*, *>; val pend = doc.metadata.hasPendingWrites()
-            val c = RealChat(id, other, d, pend, mt, d["lastText"] as? String ?: "", d["lastFrom"] as? String ?: "", if (mt > 0) mt else ChatDoc.tms(d["updatedAt"]),
+        for (ch in l) {
+            val id = ch.id; val d = ch.d; val pend = ch.pend
+            if (ch.removed) { realChats.remove(id); continue }
+            val other = (d["members"] as? List<*>)?.map { it.toString() }?.firstOrNull { it != mine } ?: continue
+            if (id != chatIdOf(other)) continue   // (one chat per person: anything else was not made by our apps)
+            val prev = realChats[id]; val mt = minOf(ChatDoc.msgTime(d), Clock.now() + 60_000L); val sm = d["seen"] as? Map<*, *>
+            val c = RealChat(id, other, d, pend, mt, (d["lastText"] as? String ?: "").take(200), d["lastFrom"] as? String ?: "", if (mt > 0) mt else ChatDoc.tms(d["updatedAt"]),
                 ChatDoc.tms(sm?.get(other)), ChatDoc.tms(sm?.get(mine)), (d["fly"] as? Map<*, *>)?.get("st") == "ok", dlTime(d, other))
             val cv = chatView; val isOpen = cv != null && cv.id == id && chatOpen && visible; val read = s.read[id] ?: 0L
             c.unread = !isOpen && c.lastFrom.isNotEmpty() && c.lastFrom != mine && mt > read && mt > ChatDoc.hidAt(d, mine) && !ChatDoc.ended(d) && !s.blocked.contains("u_$other")
@@ -889,21 +910,21 @@ class AppModel(val act: MainActivity) : WorldUi {
         }
         if (live) chatsLive = true
         if (changed) s.persist()
-        showUnread(); chatsLiveUpdate()
+        preloadProfiles(); showUnread(); chatsLiveUpdate()
     }
 
     /** "last active" for chat headers: written at most every 20 minutes, and only while the app is on screen */
     private fun presence() {
         if (me == null || !visible || !showOnline) return   // ("Online status" off in Settings: no "last active" time)
-        val sp = Store.global(act); val k = "flyntro_seen_$uid"; val t = System.currentTimeMillis()
-        if (t - sp.getLong(k, 0L) < PRESENCE_EVERY) return
+        val sp = Store.global(act); val k = "flyntro_seen_$uid"; val t = Clock.now()
+        if (t - sp.getLong(k, 0L) in 0 until PRESENCE_EVERY) return   // (a time in the future comes from a phone whose clock was wrong: written again)
         sp.edit().putLong(k, t).apply()
         db.collection("users").document(uid!!).update("lastSeen", FieldValue.serverTimestamp())
     }
 
     fun onResume() {
         visible = true
-        if (uid == null) return
+        if (uid == null || disposed) return
         if (pushStarted) { val ok = Push.allowed(act); if (ok != pushAllowed) { pushAllowed = ok; if (ok && push) scope.launch { Push.sync(act, true) } } }   // (back from the phone's notification settings)
         if (mailGate) mailCheck(false)   // back from the email app: check the link at once
         if (graceEnd > 0 && graceJob != null) scope.launch { graceConfirmed() }
@@ -914,6 +935,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         if (me != null && System.currentTimeMillis() - lastLocCheck > 60000) { lastLocCheck = System.currentTimeMillis(); scope.launch { syncLocation() } }
     }
     fun onPause() {
+        if (disposed) return
         if (seenFor != null) flushSeen()   // (they were on screen until now)
         visible = false; prefsPush(); flyer?.pause()   // the search pauses (its queue document is removed) and starts again by itself when the app comes back
     }
@@ -932,26 +954,19 @@ class AppModel(val act: MainActivity) : WorldUi {
     private var seenJob: Job? = null; private var seenFor: ChatView? = null
 
     private fun stopRealChat() { if (seenFor != null) flushSeen(); chatView?.unsub?.remove(); chatView = null; moreBtn = false; moreBusy = false }
-    private suspend fun ensureChat(p: Person) {   // the chat document normally exists already (FLY writes it); this is only for older chats
-        if (realChats.containsKey(chatIdOf(p.uid))) return
-        try {
-            val ref = db.collection("chats").document(chatIdOf(p.uid))
-            if (!ref.get().await().exists()) ref.set(hashMapOf("members" to listOf(uid!!, p.uid).sorted(), "updatedAt" to FieldValue.serverTimestamp())).await()
-        } catch (e: CancellationException) { throw e } catch (e: Exception) { }
-    }
     private fun openRealChat(p: Person, isNew: Boolean) {
         stopRealChat()
         val id = chatIdOf(p.uid); val hello = T("You landed in {city}. Say hi to {name}!", "city" to p.city.ifEmpty { T("their city") }, "name" to p.name)
         val cv = ChatView(id, p, isNew, hello); chatView = cv
         messages.clear(); seenOther = 0; dlOther = 0; snapOpened.clear()
         messages.add(ChatItem("sys", if (isNew) hello else T("Chat with {name}", "name" to p.name), "sys"))
-        if (me == null) return
         if (realChats.containsKey(id)) { showChat(cv); return }
+        if (me == null) return
         scope.launch {   // an older chat that is not among the newest 50: read its document once
             try {
                 val s = db.collection("chats").document(id).get().await()
                 if (chatView !== cv) return@launch
-                if (s.exists()) cv.d0 = s.getData(DocumentSnapshot.ServerTimestampBehavior.ESTIMATE) else ensureChat(p)
+                if (s.exists()) cv.d0 = s.getData(DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)   // (FLY makes the chat document: without one there is no chat)
             } catch (e: CancellationException) { throw e } catch (e: Exception) { }
             if (chatView === cv) showChat(cv)
         }
@@ -970,15 +985,15 @@ class AppModel(val act: MainActivity) : WorldUi {
         cv.hid = ChatDoc.hidAt(d, uid)
         val left = if (ChatDoc.ended(d) && ChatDoc.unBy(d) != uid) cv.p.name else ""; if (chatLeft != left) { chatLeft = left; if (left.isNotEmpty()) scrollToEnd++ }
         val r = d["r"] as? Map<*, *>; val mine = uid ?: return; val other = cv.p.uid; val pend = c?.pend == true
-        var horizon = Long.MIN_VALUE; val now = HashSet<String>()
+        var horizon = Long.MIN_VALUE; val now = HashSet<String>(); val lim = Clock.now() + 60_000L   // (no message is from the future: a made-up time would keep it at the end for good)
         for (u in listOf(mine, other)) {
             val arr = r?.get(u) as? List<*> ?: continue
-            if (arr.size >= ChatDoc.R_KEEP) (arr[0] as? Map<*, *>)?.let { horizon = maxOf(horizon, (it["a"] as? Number)?.toLong() ?: 0L) }   // older messages of this person are no longer in the document
+            if (arr.size >= ChatDoc.R_KEEP) (arr[0] as? Map<*, *>)?.let { horizon = maxOf(horizon, minOf((it["a"] as? Number)?.toLong() ?: 0L, lim)) }   // older messages of this person are no longer in the document
             for (x0 in arr) {
-                val x = x0 as? Map<*, *> ?: continue; val i = x["i"] as? String ?: continue; if (i.isEmpty()) continue
-                val m = cv.msgs.getOrPut(i) { CMsg(i, u, (x["t"] ?: "").toString(), (x["a"] as? Number)?.toLong() ?: 0L) }
-                if (m.snap == null) (x["s"] as? String)?.let { s -> m.snap = s; m.secs = (x["d"] as? Number)?.toInt() ?: 5 }
-                if (m.q == null) (x["q"] as? Map<*, *>)?.let { q -> (q["i"] as? String)?.takeIf { it.isNotEmpty() }?.let { qi -> m.q = Quote(qi, (q["t"] ?: "").toString().take(80), (q["w"] ?: "").toString()) } }   // (a reply: the message it answers)   // (a chat photo: also when the same message came from the messages collection first)
+                val x = x0 as? Map<*, *> ?: continue; val i = ChatDoc.msgId(x["i"]) ?: continue
+                val m = cv.msgs.getOrPut(i) { CMsg(i, u, ChatDoc.text(x["t"]), minOf((x["a"] as? Number)?.toLong() ?: 0L, lim)) }
+                if (m.snap == null) ChatDoc.snapId(x["s"])?.let { s -> m.snap = s; m.secs = (x["d"] as? Number)?.toInt()?.coerceIn(1, 60) ?: 5 }   // (a chat photo: also when the same message came from the messages collection first)
+                if (m.q == null) (x["q"] as? Map<*, *>)?.let { q -> ChatDoc.msgId(q["i"])?.let { qi -> m.q = Quote(qi, (q["t"] ?: "").toString().take(80), (q["w"] ?: "").toString()) } }   // (a reply: the message it answers)
                 if (u == mine) { now.add(i); if (!pend) cv.okIds.add(i); m.pend = pend && i !in cv.okIds }
             }
         }
@@ -1010,7 +1025,7 @@ class AppModel(val act: MainActivity) : WorldUi {
                 for (ch in snap.getDocumentChanges(MetadataChanges.INCLUDE)) {
                     if (ch.type == DocumentChange.Type.REMOVED) continue   // (it only left the window of the newest 40)
                     val doc = ch.document; val x = doc.getData(DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
-                    val m = cv.msgs.getOrPut(doc.id) { CMsg(doc.id, x["from"]?.toString() ?: "", (x["text"] ?: "").toString(), ChatDoc.tms(x["at"]).takeIf { it > 0 } ?: Clock.now()) }
+                    val m = cv.msgs.getOrPut(doc.id) { CMsg(doc.id, x["from"]?.toString() ?: "", ChatDoc.text(x["text"]), ChatDoc.tms(x["at"]).takeIf { it > 0 } ?: Clock.now()) }
                     m.sub = true; m.pend = doc.metadata.hasPendingWrites()
                 }
                 if (first && !snap.metadata.isFromCache) {   // (a copy from this phone may hold fewer messages than the server)
@@ -1027,7 +1042,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         db.collection("chats").document(cv.id).collection("messages").orderBy("at").endBefore(od).limitToLast(CHAT_PAGE).get()
             .addOnSuccessListener { older ->
                 if (chatView !== cv) return@addOnSuccessListener
-                older.documents.forEach { o -> if (!cv.msgs.containsKey(o.id)) cv.msgs[o.id] = CMsg(o.id, o.get("from")?.toString() ?: "", (o.get("text") ?: "").toString(), ChatDoc.tms(o.get("at"))).also { it.sub = true } }
+                older.documents.forEach { o -> if (!cv.msgs.containsKey(o.id)) cv.msgs[o.id] = CMsg(o.id, o.get("from")?.toString() ?: "", ChatDoc.text(o.get("text")), ChatDoc.tms(o.get("at"))).also { it.sub = true } }
                 val first = older.documents.firstOrNull()
                 if (older.size() < CHAT_PAGE || first == null) { cv.floor = Long.MIN_VALUE; cv.oldest = null; moreBtn = false } else { cv.oldest = first; cv.floor = ChatDoc.tms(first.get("at")) }
                 moreBusy = false; paintChat(cv, true)   // (the list keeps the place you were reading)
@@ -1082,7 +1097,6 @@ class AppModel(val act: MainActivity) : WorldUi {
         val d = realChats[id]?.d ?: chatView?.takeIf { it.id == id }?.d0
         if (ChatDoc.ended(d)) { toast("userx", T("{name} left the chat.", "name" to p.name), 3000); return false }
         return try {
-            if (d == null) ensureChat(p)   // (normally the chat document exists: FLY wrote it)
             val mref = ref.collection("messages").document(); val st = FieldValue.serverTimestamp()
             val (upd, only) = ChatDoc.sendUpdate(d, mine, mref.id, text, Clock.now(), st, extra, receipts)
             scrollToEnd++
@@ -1094,7 +1108,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     }
     // ---------- chat photos: view once, shown for a few seconds, then gone from the server; unlock after 5 messages from each person ----------
     var snapMine by mutableIntStateOf(0); var snapTheirs by mutableIntStateOf(0); var snapOk by mutableStateOf(false)
-    class SnapDraft(val bytes: ByteArray, val type: String, val preview: android.graphics.Bitmap)
+    class SnapDraft(val p: Person, val bytes: ByteArray, val type: String, val preview: android.graphics.Bitmap)   // p = whose chat it was picked in: it can only go there
     class SnapShow(val bmp: android.graphics.Bitmap, val secs: Int)
     var snapDraft by mutableStateOf<SnapDraft?>(null); var snapSecs by mutableIntStateOf(5); var snapBusy by mutableStateOf(false); var snapErr by mutableStateOf("")
     var snapShow by mutableStateOf<SnapShow?>(null)
@@ -1107,38 +1121,42 @@ class AppModel(val act: MainActivity) : WorldUi {
     fun snapButton() {
         val p = active ?: return; if (!p.real) return
         if (!snapOk) { lockOpen = true; return }   // (owner chose idea 5, 2026-12-08: a small sheet from below, see LockSheet)
-        act.pickImage { uri ->
-            if (uri == null) return@pickImage
-            scope.launch {
-                try {
-                    val (bytes, type) = Photos.shrink(act, uri)
-                    val bmp = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: throw Exception("bad image")
-                    snapErr = ""; snapBusy = false; snapDraft = SnapDraft(bytes, type, bmp)
-                } catch (e: CancellationException) { throw e } catch (e: Exception) { toast("x", T("This photo could not be used. Try another one."), 3000) }
-            }
-        }
+        act.pickImage("snap:" + p.uid) { uri -> if (uri != null) scope.launch { draftSnap(p, uri) } }
+    }
+    private suspend fun draftSnap(p: Person, uri: android.net.Uri) {
+        try {
+            val (bytes, type) = Photos.shrink(act, uri)
+            val bmp = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: throw Exception("bad image")
+            if (!chatOpen || active?.id != p.id) return   // (another chat is open by now: this photo was meant for p)
+            snapErr = ""; snapBusy = false; snapDraft = SnapDraft(p, bytes, type, bmp)
+        } catch (e: CancellationException) { throw e } catch (e: Throwable) { toast("x", T("This photo could not be used. Try another one."), 3000) }   // (Throwable: a giant photo can also run out of memory)
     }
     fun sendSnap() {
-        val p = active ?: return; val dr = snapDraft ?: return; if (snapBusy) return
-        snapBusy = true; snapErr = ""
+        val dr = snapDraft ?: return; val p = dr.p; if (snapBusy) return
+        snapBusy = true; snapErr = ""; val secs = snapSecs
         scope.launch {
             try {
-                val id = Photos.snapSend(p.uid, snapSecs, dr.bytes, dr.type)
-                if (!sendReal(p, "📷 Photo", mapOf("s" to id, "d" to snapSecs))) { Photos.snapDelete(id); throw Exception(T("Photo not sent. Check your connection.")) }
-                snapDraft = null
+                val id = Photos.snapSend(p.uid, secs, dr.bytes, dr.type)
+                if (!sendReal(p, "📷 Photo", mapOf("s" to id, "d" to secs))) { Photos.snapDelete(id); throw Exception(T("Photo not sent. Check your connection.")) }
+                if (snapDraft === dr) snapDraft = null
             } catch (e: CancellationException) { throw e } catch (e: Exception) { snapErr = Photos.serverMsg(e.message) ?: if (e is java.io.IOException) T("Photo not sent. Check your connection.") else e.message ?: T("Photo not sent.") } finally { snapBusy = false }
         }
     }
     fun openSnap(it: ChatItem) {
-        val id = it.snap ?: return; if (it.who == "me" || id in snapSeen || snapShow != null) return
-        markSnap(id)   // once asked, it is gone from the server either way
-        active?.let { p -> snapOpenedWrite(p, id) }
+        val id = it.snap ?: return; val p = active ?: return; if (it.who == "me" || id in snapSeen || snapShow != null || snapLoading.isNotEmpty()) return
+        snapLoading = id
         scope.launch {
-            val r = try { Photos.snapOpen(id) } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
-            if (r == null) { toast("camera", T("This photo was already opened or has expired."), 3000); return@launch }
-            snapShow = SnapShow(r.first, r.second)
+            try {
+                // no answer from the server = the photo is still there: it stays unopened and can be tapped again (before, a weak connection lost the photo, 2026-12-22)
+                val r = Photos.snapOpen(id)
+                markSnap(id); snapOpenedWrite(p, id)   // answered: it is gone from the server either way
+                if (r == null) toast("camera", T("This photo was already opened or has expired."), 3000) else snapShow = SnapShow(r.first, r.second)
+            } catch (e: CancellationException) { throw e } catch (e: Exception) { toast("x", T("No connection. Try again."), 3000) }
+            finally { snapLoading = "" }
         }
     }
+    /** the chat photo that is being opened right now (its bubble says "Loading…") */
+    var snapLoading by mutableStateOf("")
     /** my own profile as other people see it (with the photos as they are in the form right now) */
     fun previewMe() {
         val u = uid ?: return; val d = HashMap<String, Any?>(me ?: emptyMap()); if (profileOpen) d["pics"] = myPics.toList()
@@ -1179,9 +1197,12 @@ class AppModel(val act: MainActivity) : WorldUi {
         if (patch.containsKey("vr")) { n["vf"] = false; n["vr"] = Timestamp.now(); toast("vcheck", T("New photos: your blue tick is in review"), 3200) }
     }
     private suspend fun savePics() {
-        val m = me ?: return
-        val tp = tickPatch(myPics.toList())
-        try { db.collection("users").document(uid!!).update(mapOf<String, Any>("pics" to myPics.toList()) + tp).await(); val n = HashMap(m); n["pics"] = myPics.toList(); tickApplied(tp, n); me = n; meState.value = n } catch (e: CancellationException) { throw e } catch (e: Exception) { }
+        if (me == null) return   // (a new profile: the photos are saved together with it)
+        val pics = myPics.toList(); val tp = tickPatch(pics)
+        try {
+            withTimeoutOrNull(15_000) { db.collection("users").document(uid!!).update(mapOf<String, Any>("pics" to pics) + tp).await() }   // (no answer: it waits on this phone and is sent with the next connection)
+            val n = HashMap(me ?: return); n["pics"] = pics; tickApplied(tp, n); me = n; meState.value = n
+        } catch (e: CancellationException) { throw e } catch (e: Exception) { picErr = T("Could not save. Check your connection and try again.") }   // (refused: nobody else would see the photo, so say it)
     }
     // ---------- the blue tick (owner, 2026-12-11): a random pose, a selfie doing it, the administrator compares it with the profile photos ----------
     var verifyOpen by mutableStateOf(false); var verif by mutableStateOf<Photos.Verif?>(null); var verifBusy by mutableStateOf(false); var verifErr by mutableStateOf("")
@@ -1202,27 +1223,37 @@ class AppModel(val act: MainActivity) : WorldUi {
     fun verifCancel() { scope.launch { verif = Photos.verif("DELETE").takeIf { it.status != "err" } ?: verif } }
     fun verifShot() {
         if (verifBusy) return
-        val ok = act.takeSelfie { uri ->
-            if (uri == null) return@takeSelfie
-            verifBusy = true; verifErr = ""
-            scope.launch {
-                try { val (b, t) = Photos.shrink(act, uri); val v = Photos.verif("PUT", b, t); if (v.status != "err") verif = v; verifErr = v.err; if (v.status == "pending") toast("check", T("Selfie sent for review"), 2600) }
-                catch (e: CancellationException) { throw e } catch (e: Exception) { verifErr = T("This photo could not be sent. Try again.") }
-                finally { verifBusy = false; act.forgetSelfie() }
-            }
-        }
-        if (!ok) verifErr = T("No camera app found on this phone.")
+        if (!act.takeSelfie { uri -> if (uri != null) sendSelfie(uri) }) verifErr = T("No camera app found on this phone.")
     }
-    fun pickPic(slot: Int) {
+    private fun sendSelfie(uri: android.net.Uri) {
+        if (verifBusy) return
+        verifBusy = true; verifErr = ""
+        scope.launch {
+            try { val (b, t) = Photos.shrink(act, uri); val v = Photos.verif("PUT", b, t); if (v.status != "err") verif = v; verifErr = v.err; if (v.status == "pending") toast("check", T("Selfie sent for review"), 2600) }
+            catch (e: CancellationException) { throw e } catch (e: Throwable) { verifErr = T("This photo could not be sent. Try again.") }
+            finally { verifBusy = false; act.forgetSelfie() }
+        }
+    }
+    fun pickPic(slot: Int) { if (!picBusy[slot]) act.pickImage("pic:$slot") { uri -> if (uri != null) addPic(slot, uri) } }
+    private fun addPic(slot: Int, uri: android.net.Uri) {
         if (picBusy[slot]) return
-        act.pickImage { uri ->
-            if (uri == null) return@pickImage
-            picBusy[slot] = true; picErr = ""
-            scope.launch {
-                try { val (b, t) = Photos.shrink(act, uri); myPics[slot] = Photos.upload(slot, b, t); savePics() }
-                catch (e: CancellationException) { throw e }
-                catch (e: Exception) { picErr = Photos.serverMsg(e.message) ?: T("This photo could not be added. Try another photo.") }
-                finally { picBusy[slot] = false }
+        picBusy[slot] = true; picErr = ""
+        scope.launch {
+            try { val (b, t) = Photos.shrink(act, uri); myPics[slot] = Photos.upload(slot, b, t); savePics() }
+            catch (e: CancellationException) { throw e }
+            catch (e: Throwable) { picErr = Photos.serverMsg(e.message) ?: T("This photo could not be added. Try another photo.") }
+            finally { picBusy[slot] = false }
+        }
+    }
+    /** Android closed Flyntro in the background while the photo picker or the camera was open (phones with little memory): go on with that photo
+     *  as soon as the profile is there again. what = "pic:<slot>", "snap:<uid>" or "selfie" (kept by MainActivity) */
+    fun pickedLater(what: String, uri: android.net.Uri) {
+        scope.launch {
+            withTimeoutOrNull(30_000) { while (me == null || phase != "app") delay(200); true } ?: return@launch
+            when (what.substringBefore(':')) {
+                "selfie" -> { openVerify(); sendSelfie(uri) }
+                "pic" -> what.substringAfter(':').toIntOrNull()?.takeIf { it in 0 until Photos.SLOTS }?.let { openProfile(false); addPic(it, uri) }
+                "snap" -> { val u = what.substringAfter(':'); openFromPush(u); withTimeoutOrNull(26_000) { while (!(chatOpen && active?.uid == u)) delay(200) }; active?.takeIf { it.uid == u }?.let { draftSnap(it, uri) } }
             }
         }
     }
@@ -1260,11 +1291,11 @@ class AppModel(val act: MainActivity) : WorldUi {
         if (profileFirst) data["accepted"] = mapOf("terms" to LEGAL_VERSION, "age18" to true, "at" to java.time.Instant.now().toString(), "app" to "android")
         val tp = tickPatch(myPics.toList()); data.putAll(tp)
         return try {
-            db.collection("users").document(uid!!).set(data, SetOptions.merge()).await()
+            withTimeoutOrNull(15_000) { db.collection("users").document(uid!!).set(data, SetOptions.merge()).await(); true } ?: return T("Could not save. Check your connection and try again.")   // (without a connection the button stayed busy for ever)
             val m = HashMap(me ?: emptyMap()); m.putAll(data); m["lastSeen"] = Timestamp.now(); tickApplied(tp, m); applyMe(m)
             profileOpen = false; startRealtime(); sessionName = name
             toast("check", T("Profile saved"), 2400); null
-        } catch (e: Exception) { T("Could not save. Check your connection and try again.") }
+        } catch (e: CancellationException) { throw e } catch (e: Exception) { T("Could not save. Check your connection and try again.") }
     }
 
     // ---------- location: required, from the device, shown as a city only ----------
@@ -1312,7 +1343,7 @@ class AppModel(val act: MainActivity) : WorldUi {
             val made = user.metadata?.creationTimestamp ?: return
             if (System.currentTimeMillis() - made > 30 * 60_000L) return
             if (db.collection("users").document(user.uid).get(Source.SERVER).await().exists()) return
-            prefsOn = false
+            prefsOn = false; prefsJob?.cancel()
             for (c in listOf("prefs", "grace")) try { db.collection(c).document(user.uid).delete().await() } catch (e: CancellationException) { throw e } catch (e: Exception) { }
             user.delete().await(); devNew = true
         } catch (e: CancellationException) { throw e } catch (e: Exception) { }
@@ -1361,7 +1392,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         graceJob?.cancel()
         graceJob = scope.launch {
             while (true) {
-                delay(minOf(30_000L, maxOf(1000L, graceEnd - Clock.now())))
+                delay(minOf(30_000L, maxOf(1000L, graceEnd - Clock.now()))); onScreen.first { it }
                 if (graceConfirmed()) return@launch
                 if (Clock.now() >= graceEnd) { graceSheet = false; graceJob = null; mailLock(); return@launch }   // the hour is over: locked until the email is confirmed
             }
@@ -1386,7 +1417,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         val u = auth.currentUser ?: return
         if (u.isEmailVerified) return
         mailMsg = ""; mailGate = true
-        val poll = scope.launch { while (true) { delay(6000); if (visible) mailCheck(false) } }   // notices the click on the link by itself
+        val poll = scope.launch { while (true) { delay(6000); onScreen.first { it }; mailCheck(false) } }   // notices the click on the link by itself
         try {
             while (true) {
                 val wt = CompletableDeferred<Boolean>(); mailWait = wt
@@ -1467,17 +1498,19 @@ class AppModel(val act: MainActivity) : WorldUi {
         is FirebaseAuthUserCollisionException -> if (e.errorCode == "ERROR_EMAIL_ALREADY_IN_USE") T("An account with this email already exists. Try logging in.") else T("This email already has an account. Log in with your email and password.")
         is FirebaseAuthWeakPasswordException -> T("Use a password with at least 8 characters.")
         is FirebaseAuthInvalidCredentialsException -> if (e.errorCode == "ERROR_INVALID_EMAIL") T("That email address is not valid.") else T("Wrong email or password.")
-        is FirebaseAuthInvalidUserException -> T("Wrong email or password.")
+        is FirebaseAuthInvalidUserException -> if (e.errorCode == "ERROR_USER_DISABLED") T("Your account is closed") else T("Wrong email or password.")
         is FirebaseAuthRecentLoginRequiredException -> T("For safety, log out, log in again, then delete your account.")
         is FirebaseTooManyRequestsException -> T("Too many tries. Please wait a few minutes.")
-        is FirebaseNetworkException -> T("No internet connection.")
-        is FirebaseAuthException -> e.message ?: T("Something went wrong. Try again.")
-        else -> e?.message ?: T("Something went wrong. Try again.")
+        is FirebaseNetworkException, is java.io.IOException -> T("No internet connection.")
+        is MainActivity.GoogleSignInError -> e.message ?: T("Google sign-in did not work. Try again, or use your email and password.")
+        // (never the raw English text of the library: the code is enough to find the reason)
+        else -> T("Something went wrong. Try again.") + ((e as? FirebaseAuthException)?.errorCode ?: (e as? FirebaseFirestoreException)?.code?.name)?.let { " ($it)" }.orEmpty()
     }
     suspend fun signup(name: String, email: String, pw: String) {
         val c = auth.createUserWithEmailAndPassword(email, pw).await()
-        c.user?.updateProfile(UserProfileChangeRequest.Builder().setDisplayName(name).build())?.await()
-        try { accountMail("verify") } catch (e: Exception) { }
+        // the account exists now: a problem with the name or the email is not a failed sign-up (the name is asked again in the profile, the email can be sent again)
+        try { withTimeoutOrNull(8000) { c.user?.updateProfile(UserProfileChangeRequest.Builder().setDisplayName(name).build())?.await() } } catch (e: CancellationException) { throw e } catch (e: Exception) { }
+        try { withTimeoutOrNull(15_000) { accountMail("verify") } } catch (e: CancellationException) { throw e } catch (e: Exception) { }
     }
     suspend fun login(email: String, pw: String) { auth.signInWithEmailAndPassword(email, pw).await() }
     suspend fun google(idToken: String) { auth.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null)).await() }
@@ -1491,7 +1524,18 @@ class AppModel(val act: MainActivity) : WorldUi {
         }
         if (k == "reset") auth.sendPasswordResetEmail(email!!).await() else auth.currentUser?.sendEmailVerification()?.await()
     }
-    fun logout() { stopSearch(); scope.launch { withTimeoutOrNull(2500) { Push.off(act) }; auth.signOut(); act.restart() } }
+    private var leaving = false
+    fun logout() {
+        if (leaving) return; leaving = true
+        stopSearch(); prefsPush(); prefsJob?.cancel()
+        scope.launch {
+            withTimeoutOrNull(2500) {   // with my token, so before signing out: no more notifications on this phone, and what is still on its way (settings, messages) is sent
+                launch { Push.off(act) }
+                launch { try { db.waitForPendingWrites().await() } catch (e: CancellationException) { throw e } catch (e: Exception) { } }
+            }
+            auth.signOut(); act.restart(wipe = true)
+        }
+    }
     // ---------- notifications while Flyntro is closed (data/Push.kt, photos Worker /v1/push + /v1/n) ----------
     private var pushStarted = false
     /** asked once, on a tap (FLY or Send): Android 13+ needs the permission before a notification can show */
@@ -1503,7 +1547,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     /** a tap on a notification: open that chat (over the Chats page, like opening it from the list) */
     fun openFromPush(u: String) {
         scope.launch {
-            val id = withTimeoutOrNull(25000) { while (!(chatsLive && me != null && realChats.containsKey(chatIdOf(u)))) delay(300); chatIdOf(u) } ?: return@launch
+            val id = withTimeoutOrNull(25000) { while (!(me != null && realChats.containsKey(chatIdOf(u)))) delay(200); chatIdOf(u) } ?: return@launch   // (from this phone's copy too, so it opens at once; the newest message follows)
             val c = realChats[id] ?: return@launch
             if (store?.blocked?.contains("u_$u") == true) return@launch
             val p = try { loadProfile(u, c.d) } catch (e: CancellationException) { throw e } catch (e: Exception) { null } ?: realById[u] ?: profiles[u] ?: return@launch
@@ -1511,16 +1555,34 @@ class AppModel(val act: MainActivity) : WorldUi {
             buildChatRows(); chatsOpen = true; openChat(p, false)
         }
     }
-    suspend fun deleteAccount(): String? {
-        val u = auth.currentUser ?: return null
+    // Delete account: runs here and not in the window, so nothing (Back, turning the phone) can stop it half way (2026-12-22)
+    var delBusy by mutableStateOf(false); var delErr by mutableStateOf("")
+    fun deleteAccount() {
+        if (delBusy) return
+        val u = auth.currentUser ?: return
         // Firebase deletes an account only within 5 minutes of signing in: check that first, so nothing is removed when the account itself cannot be
-        if (Clock.now() - (u.metadata?.lastSignInTimestamp ?: 0L) > 270_000L) return T("For safety, log out, log in again, then delete your account.")
-        return try {
-            stopSearch(); Photos.deleteAll()
-            for (c in listOf("queue", "users", "flights", "priv", "grace", "prefs")) try { db.collection(c).document(u.uid).delete().await() } catch (e: Exception) { }
-            prefs.edit().remove("grace_${u.uid}").apply()
-            u.delete().await(); store?.wipe(); Places.forgetCell(act); act.restart(); null
-        } catch (e: Exception) { authErr(e) }
+        if (Clock.now() - (u.metadata?.lastSignInTimestamp ?: 0L) > 270_000L) { delErr = T("For safety, log out, log in again, then delete your account."); return }
+        delBusy = true; delErr = ""
+        scope.launch {
+            try {
+                stopSearch(); prefsOn = false; prefsJob?.cancel()
+                // the photos server first: without an answer nothing else is removed, so a second try can start again from the beginning
+                try { Photos.deleteAll() } catch (e: CancellationException) { throw e } catch (e: Exception) { throw FirebaseNetworkException("photos") }
+                suspend fun del(c: String) = withTimeoutOrNull(15_000) { db.collection(c).document(u.uid).delete().await(); true } ?: throw FirebaseNetworkException(c)
+                try { del("queue") } catch (e: CancellationException) { throw e } catch (e: Exception) { }
+                del("users")   // what other people see: it must be gone before the account is
+                for (c in listOf("flights", "priv", "grace", "prefs")) try { del(c) } catch (e: CancellationException) { throw e } catch (e: Exception) { }
+                u.delete().await()
+            } catch (e: CancellationException) { throw e } catch (e: Exception) { delBusy = false; delErr = authErr(e); return@launch }
+            forgetAccount(u.uid); act.restart(wipe = true)
+        }
+    }
+    /** nothing of a deleted account stays on this phone (act.restart(wipe) also removes the database's own copy of chats and profiles) */
+    private fun forgetAccount(u: String) {
+        store?.wipe(); Places.forgetCell(act)
+        prefs.edit().apply { for (k in prefs.all.keys) if (u in k) remove(k) }.remove("pushreg").apply()   // grace_, devok_, frask_, frseen_, flyntro_seen_, flyntro_psync_ …
+        snapPrefs.edit().remove("seen_$u").apply(); act.forgetSelfie()
+        try { androidx.core.app.NotificationManagerCompat.from(act).cancelAll() } catch (e: Exception) { }
     }
 
     // ---------- camera view saved per account ----------

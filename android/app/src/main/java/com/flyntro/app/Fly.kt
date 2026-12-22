@@ -48,8 +48,17 @@ object ChatDoc {
     /** the chat document holds every message of this chat (or will: a chat that FLY started and that has no messages yet) */
     fun docOnly(d: Map<String, Any?>?): Boolean = d != null && ((d["rs"] == true && !oldMsg(d)) || (!hasText(d) && d["fly"] != null && d["rs"] != false))
     /** a copy of a public profile (the queue document, or fly.p / fly.q in a chat document) that is complete enough to fly to */
-    fun validCard(d: Map<*, *>?): Boolean = d != null && !(d["name"] as? String).isNullOrEmpty() && (d["gender"] == "f" || d["gender"] == "m") &&
-        d["age"] is Number && d["lat"] is Number && d["lng"] is Number
+    fun validCard(d: Map<*, *>?): Boolean {
+        if (d == null) return false; val n = d["name"] as? String ?: return false
+        fun inside(v: Any?, lo: Double, hi: Double) = (v as? Number)?.toDouble()?.let { it in lo..hi } == true   // (not a number or endless is outside too: a made-up place must never reach the globe)
+        return n.isNotBlank() && n.length <= 80 && (d["gender"] == "f" || d["gender"] == "m") && inside(d["age"], 18.0, 99.0) && inside(d["lat"], -90.0, 90.0) && inside(d["lng"], -180.0, 180.0)
+    }
+    /** ids and texts in r.<uid> are written by the other person's app: only the shape our apps write is used (a made-up id could crash the list) */
+    private val MSG_ID = Regex("[A-Za-z0-9-]{1,64}"); private val SNAP_ID = Regex("[0-9a-f]{32}")
+    fun msgId(v: Any?): String? = (v as? String)?.takeIf { MSG_ID.matches(it) }
+    fun snapId(v: Any?): String? = (v as? String)?.takeIf { SNAP_ID.matches(it) }
+    const val TEXT_MAX = 500
+    fun text(v: Any?): String = (v ?: "").toString().take(TEXT_MAX)
     /** The update for one new message of mine (d = the chat document as last seen, st = the server time placeholder), and whether the chat
      *  document alone holds the chat (then no message document is written: one write per message). */
     fun sendUpdate(d: Map<String, Any?>?, mine: String, msgId: String, text: String, now: Long, st: Any, extra: Map<String, Any> = emptyMap(), receipts: Boolean = true): Pair<HashMap<String, Any>, Boolean> {
@@ -95,6 +104,8 @@ class Fly(
     private val onStopped: () -> Unit,
     /** the search could not start: a short message for the person */
     private val onFailed: (String) -> Unit,
+    /** the search is still waiting for a connection (it starts by itself when there is one) */
+    private val onSlow: () -> Unit = {},
 ) {
     companion object {
         const val QUEUE_FRESH_MS = 130000L; const val QUEUE_BEAT_MS = 60000L; const val ASK_WAIT_MS = 9000L; const val ASK_FRESH_MS = 45000L
@@ -156,7 +167,9 @@ class Fly(
         try { queueRef().set(data).await() }
         catch (e: FirebaseFirestoreException) {   // an old document of mine that was refreshed less than 20 seconds ago cannot be overwritten yet: remove it, then write the new one
             if (e.code != FirebaseFirestoreException.Code.PERMISSION_DENIED) throw e
-            queueRef().delete().await(); queueRef().set(data).await()
+            if (!s.alive) return   // (stopped meanwhile: the document that is there now can belong to the next search, 2026-12-22)
+            queueRef().delete().await(); if (!s.alive) return
+            queueRef().set(data).await()
         }
     }
     private fun leaveQueue() { queueRef().delete() }
@@ -200,7 +213,7 @@ class Fly(
                 val st = FieldValue.serverTimestamp()
                 if (f != null && f["st"] == "ask" && f["from"] == c.uid && f["to"] == uid && f["sid"] == s.sid && askFresh(f)) {   // we asked each other at the same moment: say yes to theirs
                     (f["aid"] as? String)?.let { s.yes.add(it) }
-                    val upd = HashMap<String, Any>(); upd["fly.st"] = "ok"; upd["fly.q"] = my; upd["fly.u"] = st; upd["updatedAt"] = st; upd.putAll(ChatDoc.keepMsgTime(d))
+                    val upd = HashMap<String, Any>(); upd["fly.st"] = "ok"; upd["fly.q"] = my; upd["fly.u"] = st; upd["updatedAt"] = st; upd.putAll(ChatDoc.keepMsgTime(d)); if (d?.get("un") != null) upd["un"] = FieldValue.delete()
                     tx.update(ref, upd); "ok"
                 } else {
                     val fly = hashMapOf<String, Any>("aid" to aid, "from" to uid, "to" to c.uid, "sid" to theirSid, "xs" to s.sid, "st" to "ask", "at" to st, "u" to st, "p" to my)
@@ -221,6 +234,7 @@ class Fly(
                 if (f == null || f["aid"] != a.aid || f["st"] != "ask" || f["to"] != uid || f["sid"] != s.sid) return@runTransaction false   // (they gave up in the meantime)
                 val st = FieldValue.serverTimestamp()
                 val upd = HashMap<String, Any>(); upd["fly.st"] = "ok"; upd["fly.q"] = my; upd["fly.u"] = st; upd["updatedAt"] = st; upd.putAll(ChatDoc.keepMsgTime(d))
+                if (d?.get("un") != null) upd["un"] = FieldValue.delete()   // (paired again after one of us had left: the chat is open again, also when a later ask replaces this answer)
                 tx.update(ref, upd); true
             }.await()
         } catch (e: CancellationException) { throw e } catch (e: Exception) { false }
@@ -273,6 +287,7 @@ class Fly(
         if (withContext(NonCancellable) { cancelAsk(c.uid, aid) } == "ok") paired(s, c.uid, c.d)   // they said yes just before I closed my ask
     }
     private suspend fun runSearch(s: Session) {
+        val slow = scope.launch { delay(10_000); if (s.alive) onSlow() }   // (without a connection the button said SEARCHING for ever and nothing else, 2026-12-22)
         try { joinQueue(s) }
         catch (e: CancellationException) { throw e }
         catch (e: Exception) {
@@ -282,8 +297,8 @@ class Fly(
                     else T("Search could not start. Check your connection and try again."))
             }
             return
-        }
-        if (!s.alive) { if (s.pair == null) leaveQueue(); return }   // stopped while joining
+        } finally { slow.cancel() }
+        if (!s.alive) return   // stopped while joining (endSession removes the document; removing it here again could hit the document of the next search)
         s.hb = scope.launch { while (true) { delay(QUEUE_BEAT_MS); if (s.alive && s.pair == null) queueRef().update("at", FieldValue.serverTimestamp()) } }   // one small write a minute while waiting
         var next = Scanner(s); var more = true; var errs = 0
         while (s.alive && s.pair == null) {

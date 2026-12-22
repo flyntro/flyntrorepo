@@ -3,32 +3,28 @@ package com.flyntro.app.gl
 import android.graphics.*
 import android.opengl.GLES30.*
 import android.opengl.GLUtils
-import com.flyntro.app.data.Person
 import kotlin.math.max
-import com.flyntro.app.ui.Avatars
 import com.flyntro.app.ui.Fonts
 
-/** Country / city names and the yellow name tag, drawn inside OpenGL in the same frame as the globe,
+/** Country / city names and the name of the landing city, drawn inside OpenGL in the same frame as the globe,
  *  so they stay glued to the map (an Android view on top of the GL surface lags a frame behind and looks jumpy). */
 class LabelSprites(private val density: Float) {
     private class Tex(val id: Int, val wDp: Float, val hDp: Float, val ox: Float, val oy: Float)
-    private val RES = density * 1.6f   // texture pixels per dp: sharp up to the biggest label scale
-    private val PAD = 8f
+    private val RES = density * 1.25f   // texture pixels per dp: a little finer than the screen, so a name stays sharp between two pixels (1.6 took 60 % more graphics memory for the same picture)
+    private val PAD = 5f   // room for the soft shadow around a name
     /** one texture per name (least recently used ones are deleted); country, city and landing names are kept apart */
     private class Cache(val max: Int) : LinkedHashMap<String, Tex>(64, 0.75f, true) {
         override fun removeEldestEntry(e: MutableMap.MutableEntry<String, Tex>?): Boolean {
             if (size > max && e != null) { glDeleteTextures(1, intArrayOf(e.value.id), 0); return true }; return false
         }
     }
-    private val countries = Cache(300); private val cities = Cache(200); private val landings = Cache(8)
+    private val countries = Cache(110); private val cities = Cache(70); private val landings = Cache(4)   // (at most 60 countries and 30 cities are on the screen at once)
     /** new textures made in this frame: at most a few per frame, so zooming out never stalls a frame (the others come in the next frames) */
     private var made = 0
-    private fun budget(): Boolean = made++ < 6
+    private fun budget(): Boolean = made++ < 3
     private val country = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = Labels.COUNTRY_SIZE; letterSpacing = Labels.COUNTRY_TRACKING; color = Color.parseColor("#dceaf8"); textAlign = Paint.Align.CENTER; typeface = Fonts.typeface(Fonts.DMSANS, 600) }   // one calm size for every country (idea 2)
     private val city = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = Labels.CITY_SIZE; letterSpacing = Labels.CITY_TRACKING; color = Color.WHITE; typeface = Fonts.typeface(Fonts.DMSANS, 600) }
     private val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; setShadowLayer(3f, 0f, 0f, Color.argb(250, 0, 0, 0)) }
-    private val tagBg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#eeffd34d") }
-    private val tagText = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 11f; color = Color.parseColor("#1b1400"); typeface = Fonts.typeface(Fonts.DMSANS, 800) }
     private fun shadowPaint(src: Paint, blur: Float, dy: Float, a: Int) = Paint(src).apply { color = Color.argb(1, 0, 0, 0); setShadowLayer(blur, 0f, dy, Color.argb(a, 0, 0, 0)) }
     private val cShadow1 = shadowPaint(country, 3f, 1f, 204)
     private val ctShadow = shadowPaint(city, 4f, 1f, 250)
@@ -40,16 +36,16 @@ precision mediump float; in vec2 vUv; out vec4 o; uniform sampler2D uTex; unifor
 void main() { o = texture(uTex, vUv) * uA; }""")
     private val locRect = glGetUniformLocation(prog, "uRect"); private val locA = glGetUniformLocation(prog, "uA"); private val locTex = glGetUniformLocation(prog, "uTex")
 
-    private fun make(wDp: Float, hDp: Float, ox: Float, oy: Float, draw: (Canvas) -> Unit): Tex {
-        val bw = ((wDp + 2 * PAD) * RES).toInt().coerceAtLeast(1); val bh = ((hDp + 2 * PAD) * RES).toInt().coerceAtLeast(1)
+    private fun make(wDp: Float, hDp: Float, ox: Float, oy: Float, pad: Float = PAD, draw: (Canvas) -> Unit): Tex {
+        val bw = ((wDp + 2 * pad) * RES).toInt().coerceAtLeast(1); val bh = ((hDp + 2 * pad) * RES).toInt().coerceAtLeast(1)
         val bmp = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888)
-        val c = Canvas(bmp); c.scale(RES, RES); c.translate(PAD, PAD); draw(c)
+        val c = Canvas(bmp); c.scale(RES, RES); c.translate(pad, pad); draw(c)
         val t = IntArray(1); glGenTextures(1, t, 0); glBindTexture(GL_TEXTURE_2D, t[0])
         GLUtils.texImage2D(GL_TEXTURE_2D, 0, bmp, 0); bmp.recycle()
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
         glGenerateMipmap(GL_TEXTURE_2D)
-        return Tex(t[0], wDp + 2 * PAD, hDp + 2 * PAD, ox + PAD, oy + PAD)
+        return Tex(t[0], wDp + 2 * pad, hDp + 2 * pad, ox + pad, oy + pad)
     }
 
     private fun countryTex(text: String): Tex? = countries[text] ?: if (!budget()) null else countries.getOrPut(text) {
@@ -83,7 +79,7 @@ void main() { o = texture(uTex, vUv) * uA; }""")
         val name = city; val sub = country   // already in capitals (Labels.landing: the city by its own rules, the country in the app language)
         val w = max(landName.measureText(name), landCountry.measureText(sub)) + 30f
         val h1 = landName.fontSpacing; val h2 = landCountry.fontSpacing; val h = h1 + h2 + 2f
-        make(w, h, w / 2, h / 2) { c ->
+        make(w, h, w / 2, h / 2, 12f) { c ->
             val f1 = landName.fontMetrics; val base1 = -f1.ascent + (h1 - (f1.descent - f1.ascent)) / 2
             c.drawText(name, w / 2, base1, landShadow2); c.drawText(name, w / 2, base1, landShadow3); c.drawText(name, w / 2, base1, landShadow1); c.drawText(name, w / 2, base1, landName)
             if (sub.isNotEmpty()) { val f2 = landCountry.fontMetrics; val base2 = h1 + 2f - f2.ascent + (h2 - (f2.descent - f2.ascent)) / 2

@@ -19,8 +19,9 @@ object GlUtil {
     }
 
     fun program(vs: String, fs: String): Int {
-        val p = glCreateProgram()
-        glAttachShader(p, shader(GL_VERTEX_SHADER, vs)); glAttachShader(p, shader(GL_FRAGMENT_SHADER, fs)); glLinkProgram(p)
+        val p = glCreateProgram(); val v = shader(GL_VERTEX_SHADER, vs); val f = shader(GL_FRAGMENT_SHADER, fs)
+        glAttachShader(p, v); glAttachShader(p, f); glLinkProgram(p)
+        glDeleteShader(v); glDeleteShader(f)   // (they live on inside the program; the compiled sources are freed)
         val ok = IntArray(1); glGetProgramiv(p, GL_LINK_STATUS, ok, 0)
         if (ok[0] == 0) { val log = glGetProgramInfoLog(p); Log.e("Flyntro", "link: $log"); throw RuntimeException("link: $log") }
         return p

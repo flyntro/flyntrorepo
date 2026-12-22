@@ -3,6 +3,8 @@ package com.flyntro.app.gl
 import android.annotation.SuppressLint
 import android.content.Context
 import android.opengl.GLSurfaceView
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.view.Choreographer
 import android.view.GestureDetector
@@ -27,40 +29,54 @@ class GlobeView(ctx: Context, val world: World, onReady: () -> Unit,
         setEGLConfigChooser(MsaaChooser())
         renderer = GlobeRenderer(ctx, world, onReady)
         renderer.densityDp = density
+        renderer.onBusy = { main.post(kickR) }
         setRenderer(renderer)
         renderMode = RENDERMODE_WHEN_DIRTY   // frames are asked for by the ticker below
         preserveEGLContextOnPause = true
     }
 
     /* Drawing on demand: every frame while something moves (renderer.busy), otherwise about once a second (the sun moves slowly),
-       and nothing while the chat covers the globe. This saves most of the battery and heat while the globe stands still. */
-    private val IDLE_MS = 1000L
-    private var ticking = false; private var nextIdle = 0L; private var lastCovStep = 0L
-    private val ticker = object : Choreographer.FrameCallback {
-        override fun doFrame(frameTimeNanos: Long) {
-            if (!ticking) return
-            val now = SystemClock.uptimeMillis()
-            if (covered()) {
-                // nothing is drawn behind the chat, but the flight / landing roll goes on (about 15 steps a second), so the jet has really arrived when the chat is closed
-                if (lastCovStep == 0L) lastCovStep = now
-                if (now - lastCovStep >= 66) { val dt = (now - lastCovStep) / 1000.0; lastCovStep = now; synchronized(world) { var r = dt; while (r > 1e-6) { val s = minOf(r, 0.05); world.step(s); r -= s } } }
-            } else {
-                val uncovered = lastCovStep != 0L; lastCovStep = 0L
-                if (uncovered || renderer.busy || now >= nextIdle) { requestRender(); nextIdle = now + IDLE_MS }   // (at once when the page over it has closed)
+       and nothing while a page covers the globe. This saves most of the battery and heat while the globe stands still.
+       Between two drawings nothing runs at all (2026-12-22; before, the main thread was woken for every frame of the screen, 60-120 times a second,
+       only to find out that there was nothing to do): the next tick is either the next frame or a timer, and wake() brings it forward. */
+    private val IDLE_MS = 1000L; private val COVERED_MS = 66L
+    private val main = Handler(Looper.getMainLooper())
+    private var ticking = false; private var onFrame = false; private var nextIdle = 0L; private var lastCovStep = 0L
+    private val frameTick = Choreographer.FrameCallback { onFrame = false; tick() }
+    private val laterTick = Runnable { tick() }
+    private val kickR = Runnable { kick() }
+    private fun tick() {
+        if (!ticking) return
+        val now = SystemClock.uptimeMillis()
+        if (covered()) {
+            // nothing is drawn behind a page, but the flight / landing roll goes on (about 15 steps a second), so the jet has really arrived when the chat is closed
+            if (lastCovStep == 0L) lastCovStep = now
+            val moves = synchronized(world) {
+                if (now - lastCovStep >= COVERED_MS - 6) { var r = minOf((now - lastCovStep) / 1000.0, 2.0); lastCovStep = now; while (r > 1e-6) { val s = minOf(r, 0.05); world.step(s); r -= s } }
+                world.mode == "flying" || world.mode == "searching"
             }
-            Choreographer.getInstance().postFrameCallback(this)
+            later(if (moves) COVERED_MS else IDLE_MS); return
         }
+        val uncovered = lastCovStep != 0L; lastCovStep = 0L
+        val moving = renderer.busy || now < renderer.wakeUntil
+        if (uncovered || moving || now >= nextIdle) { requestRender(); nextIdle = now + IDLE_MS }   // (at once when the page over it has closed)
+        if (moving) nextFrame() else later(nextIdle - now)
     }
+    private fun nextFrame() { main.removeCallbacks(laterTick); if (!onFrame) { onFrame = true; Choreographer.getInstance().postFrameCallback(frameTick) } }
+    private fun later(ms: Long) { main.removeCallbacks(laterTick); main.postDelayed(laterTick, ms) }
+    private fun kick() { if (ticking) nextFrame() }
     override fun onResume() {
-        super.onResume(); wake()
-        if (!ticking) { ticking = true; Choreographer.getInstance().postFrameCallback(ticker) }
+        super.onResume(); ticking = true; wake()
     }
     override fun onPause() {
-        ticking = false; Choreographer.getInstance().removeFrameCallback(ticker)
+        ticking = false; onFrame = false; Choreographer.getInstance().removeFrameCallback(frameTick); main.removeCallbacks(laterTick)
         super.onPause()
     }
-    /** something changed (a touch, or the app changed the world): draw every frame for a moment */
-    fun wake() { renderer.wakeUntil = SystemClock.uptimeMillis() + 700; renderer.busy = true }
+    /** something changed (a touch, the app changed the world, a page opened or closed): draw every frame for a moment. From any thread. */
+    fun wake() {
+        renderer.wakeUntil = SystemClock.uptimeMillis() + 700; renderer.busy = true
+        if (Looper.myLooper() == Looper.getMainLooper()) kick() else main.post(kickR)
+    }
 
     private class MsaaChooser : EGLConfigChooser {
         override fun chooseConfig(egl: EGL10, display: EGLDisplay): EGLConfig {

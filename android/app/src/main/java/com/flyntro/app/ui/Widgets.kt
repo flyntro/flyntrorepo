@@ -1,9 +1,9 @@
 package com.flyntro.app.ui
 
+import com.flyntro.app.T
 import com.flyntro.app.Th
 
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.focus.onFocusChanged
@@ -12,42 +12,44 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.Text
-import androidx.compose.ui.graphics.drawscope.Fill
-import androidx.compose.ui.text.TextLayoutResult
 import coil.compose.AsyncImage
 import com.flyntro.app.data.Geo
 import com.flyntro.app.data.Person
@@ -71,10 +73,12 @@ object Ui {
     fun grotesk(size: TextUnit, w: Int = 700, color: Color = text, ls: TextUnit = TextUnit.Unspecified) = TextStyle(fontFamily = Fonts.grotesk, fontWeight = FontWeight(w), fontSize = size, color = color, letterSpacing = ls)
 }
 
+/** one soft white ripple for every button (made once; its drawing part only starts with the first press, so long lists stay light) */
+private val whiteRipple = androidx.compose.material3.ripple(color = Color.White)
 /** tappable with a visible press: a soft white ripple inside the element's shape (the clip set before .tap) */
 @Composable fun Modifier.tap(enabled: Boolean = true, onClick: () -> Unit): Modifier {
     val ctx = androidx.compose.ui.platform.LocalContext.current
-    return this.clickable(interactionSource = remember { MutableInteractionSource() }, indication = androidx.compose.material3.ripple(color = Color.White), enabled = enabled, onClick = { Haptic.tick(ctx); onClick() })
+    return this.clickable(interactionSource = null, indication = whiteRipple, enabled = enabled, role = Role.Button, onClick = { Haptic.tick(ctx); onClick() })
 }
 
 /** a light tick on every button tap while Settings → Vibrate is on (owner, 2026-12-12); the phone's own "touch vibration" setting is often off, so the vibrator is used directly */
@@ -98,18 +102,18 @@ fun Modifier.glass(r: Dp = 14.dp) = this.clip(RoundedCornerShape(r)).background(
 /** tap + press and hold (with the same white ripple as tap) */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable fun Modifier.tapHold(onLong: () -> Unit, onClick: () -> Unit): Modifier {
-    val hf = androidx.compose.ui.platform.LocalHapticFeedback.current
-    return this.combinedClickable(interactionSource = remember { MutableInteractionSource() }, indication = androidx.compose.material3.ripple(color = Color.White),
-        onLongClick = { hf.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); onLong() }, onClick = onClick)
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    return this.combinedClickable(interactionSource = null, indication = whiteRipple, role = Role.Button, onLongClick = onLong) { Haptic.tick(ctx); onClick() }   // (the vibration of the long press comes with combinedClickable)
 }
 
-/** blocks touches from reaching the globe underneath */
-@Composable fun Modifier.eatTouches(): Modifier = this.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { }
+/** blocks touches from reaching what is underneath (the globe, a page). Not "clickable": that made a whole page one single button for screen readers */
+fun Modifier.eatTouches(): Modifier = this.pointerInput(Unit) { detectTapGestures { } }
+/** a tap outside a sheet or a window closes it (no ripple over the whole screen) */
+@Composable fun Modifier.tapOutside(onClick: () -> Unit): Modifier { val f = rememberUpdatedState(onClick); return this.pointerInput(Unit) { detectTapGestures { f.value() } } }
 
 @Composable
-fun FlyButton(text: String, icon: String? = "plane", modifier: Modifier = Modifier, enabled: Boolean = true, dim: Boolean = false, small: String? = null, pulse: Boolean = false, onClick: () -> Unit) {
-    val inf = rememberInfiniteTransition(label = "p")
-    val b by inf.animateFloat(1f, 1.25f, infiniteRepeatable(tween(700, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "b")
+fun FlyButton(text: String, icon: String? = "plane", modifier: Modifier = Modifier, enabled: Boolean = true, dim: Boolean = false, small: String? = null, onClick: () -> Unit) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     // Everything (glow + gradient face) is painted in ONE drawBehind on the button itself: no clip layer, no alpha layer,
     // no system shadow. Those layers made the face vanish (dark button) on some phones while the keyboard was open.
     val faded = !enabled || dim
@@ -125,10 +129,9 @@ fun FlyButton(text: String, icon: String? = "plane", modifier: Modifier = Modifi
             val k = if (faded) 0.7f else 1f
             drawRoundRect(Brush.linearGradient(listOf(Ui.acc.copy(alpha = k), Ui.acc2.copy(alpha = k)), start = Offset.Zero, end = Offset(size.width, 0f)),
                 cornerRadius = androidx.compose.ui.geometry.CornerRadius(r))
-            if (pulse && b > 1.001f) drawRoundRect(Color.White.copy(alpha = (b - 1f) * 0.5f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(r))
             if (pressed) drawRoundRect(Color(0xFF03111B).copy(alpha = 0.22f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(r))
         }
-        .clickable(interactionSource = src, indication = null, enabled = enabled, onClick = onClick).padding(horizontal = 16.dp, vertical = if (small != null) 9.dp else 16.dp), contentAlignment = Alignment.Center) {
+        .clickable(interactionSource = src, indication = null, enabled = enabled, role = Role.Button, onClick = { Haptic.tick(ctx); onClick() }).padding(horizontal = 16.dp, vertical = if (small != null) 9.dp else 16.dp), contentAlignment = Alignment.Center) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
             if (icon != null) { Ic(icon, 20.dp, Color(0xFF03111B)); Spacer(Modifier.width(10.dp)) }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -138,9 +141,6 @@ fun FlyButton(text: String, icon: String? = "plane", modifier: Modifier = Modifi
         }
     }
 }
-
-fun Modifier.drawWithBrightness(k: Float) = if (k <= 1.001f) this else this.drawWithContentCompat(k)
-private fun Modifier.drawWithContentCompat(k: Float) = this.then(Modifier.drawBehind { drawRect(Color.White.copy(alpha = (k - 1f) * 0.5f)) })
 
 @Composable
 fun Btn(text: String, modifier: Modifier = Modifier, icon: String? = null, primary: Boolean = false, danger: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
@@ -160,32 +160,38 @@ fun Btn(text: String, modifier: Modifier = Modifier, icon: String? = null, prima
     }
 }
 
+/** the name of an icon-only button for screen readers */
+fun iconName(icon: String): String = when (icon) { "x" -> T("Close"); "back" -> T("Back"); "flag" -> T("Report and block"); "uplus" -> T("Add friend"); "ucheck" -> T("Friends"); "gear" -> T("Settings"); "chat" -> T("Chats"); "sliders" -> T("Filters"); "camera" -> T("Send a photo"); "send" -> T("Send"); "pencil" -> T("Edit profile"); else -> "" }
+fun Modifier.named(s: String): Modifier = if (s.isEmpty()) this else this.semantics { contentDescription = s }
+
 @Composable
 fun RoundX(icon: String = "x", tint: Color = Ui.text, size: Dp = 36.dp, bg: Color = Color(0x10FFFFFF), enabled: Boolean = true, onClick: () -> Unit) {
-    Box(Modifier.size(size).clip(CircleShape).background(bg).tap(enabled, onClick = onClick), contentAlignment = Alignment.Center) { Ic(icon, 18.dp, tint) }
+    Box(Modifier.size(size).clip(CircleShape).background(bg).tap(enabled, onClick = onClick).named(iconName(icon)), contentAlignment = Alignment.Center) { Ic(icon, 18.dp, tint) }
 }
 
 @Composable
 fun Field(value: String, onChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier, password: Boolean = false, keyboard: KeyboardType = KeyboardType.Text,
           maxLen: Int = 200, singleLine: Boolean = true, minLines: Int = 1, onDone: (() -> Unit)? = null, radius: Dp = 12.dp, pad: Dp = 12.dp) {
     var focused by remember { mutableStateOf(false) }
-    BasicTextField(value, { onChange(it.take(maxLen)) }, modifier
+    BasicTextField(value, { onChange(it.cut(maxLen)) }, modifier
         .fillMaxWidth().clip(RoundedCornerShape(radius)).background(Color(0x0DFFFFFF))
         .border(1.dp, if (focused) Ui.acc else Ui.line, RoundedCornerShape(radius))
         .onFocusChanged { focused = it.isFocused }.padding(pad),
         textStyle = Ui.sans(16.sp, 400, Color.White), singleLine = singleLine, minLines = minLines,
         visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,
-        keyboardOptions = KeyboardOptions(keyboardType = if (password) KeyboardType.Password else keyboard, imeAction = if (onDone != null) androidx.compose.ui.text.input.ImeAction.Send else androidx.compose.ui.text.input.ImeAction.Default),
+        keyboardOptions = KeyboardOptions(capitalization = if (password || keyboard != KeyboardType.Text) androidx.compose.ui.text.input.KeyboardCapitalization.None else androidx.compose.ui.text.input.KeyboardCapitalization.Sentences,   // (a message starts with a capital letter, like in the browser)
+            keyboardType = if (password) KeyboardType.Password else keyboard, imeAction = if (onDone != null) androidx.compose.ui.text.input.ImeAction.Send else androidx.compose.ui.text.input.ImeAction.Default),
         keyboardActions = KeyboardActions(onSend = { onDone?.invoke() }, onDone = { onDone?.invoke() }),
         cursorBrush = SolidColor(Ui.acc),
-        decorationBox = { inner -> Box { if (value.isEmpty()) Text(placeholder, style = Ui.sans(16.sp, 400, Ui.muted)); inner() } })
+        decorationBox = { inner -> Box { if (value.isEmpty()) Text(placeholder, style = Ui.sans(16.sp, 400, Ui.muted), maxLines = if (singleLine) 1 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis); inner() } })
 }
 
 
 /** check box row with optional links ("Terms of Service", "Privacy Policy") */
 @Composable
 fun CheckRow(checked: Boolean, onChange: (Boolean) -> Unit, content: @Composable () -> Unit) {
-    Row(Modifier.fillMaxWidth().tap { onChange(!checked) }, verticalAlignment = Alignment.Top) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    Row(Modifier.fillMaxWidth().toggleable(checked, interactionSource = null, indication = whiteRipple, role = Role.Checkbox) { Haptic.tick(ctx); onChange(it) }, verticalAlignment = Alignment.Top) {
         Box(Modifier.padding(top = 2.dp).size(18.dp).clip(RoundedCornerShape(4.dp))
             .background(if (checked) Ui.acc else Color.White).border(1.dp, if (checked) Ui.acc else Color(0xFF767676), RoundedCornerShape(4.dp)), contentAlignment = Alignment.Center) {
             if (checked) Ic("check", 14.dp, Color(0xFF03111B))
@@ -201,40 +207,66 @@ fun LegalText(onTerms: () -> Unit, onPrivacy: () -> Unit) {
     // the same text as the web (links: annotation "l" = t for terms, p for privacy)
     val txt = Th("I have read and agree to the <a href=\"terms\" target=\"_blank\" rel=\"noopener\">Terms of Service</a> and the <a href=\"privacy\" target=\"_blank\" rel=\"noopener\">Privacy Policy</a>.",
         link = SpanStyle(color = Ui.link, textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline))
-    var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
-    Text(txt, style = st.copy(lineHeight = 18.sp), onTextLayout = { layout = it }, modifier = Modifier.pointerTapLinks(txt, { layout }) { if (it == "t") onTerms() else onPrivacy() })
+    val terms = rememberUpdatedState(onTerms); val privacy = rememberUpdatedState(onPrivacy)
+    // only the two links open a page; a tap on the rest of the sentence ticks the box (before, the whole sentence swallowed the tap and the box
+    // could only be ticked on the little square, 2026-12-22)
+    val full = remember(txt) { buildAnnotatedString {
+        append(txt)
+        for (a in txt.getStringAnnotations("l", 0, txt.length)) addLink(LinkAnnotation.Clickable(a.item) { if (a.item == "t") terms.value() else privacy.value() }, a.start, a.end)
+    } }
+    Text(full, style = st.copy(lineHeight = 18.sp))
 }
 
-fun Modifier.pointerTapLinks(txt: androidx.compose.ui.text.AnnotatedString, layout: () -> TextLayoutResult?, onLink: (String) -> Unit): Modifier =
-    this.pointerInput(txt) {
-        detectTapGestures { pos ->
-            val l = layout() ?: return@detectTapGestures
-            val off = l.getOffsetForPosition(pos)
-            txt.getStringAnnotations("l", off, off).firstOrNull()?.let { onLink(it.item) }
-        }
-    }
+/** one line that gets a little smaller instead of wrapping or being cut off when a word is too long for its room (another language, a narrow phone; web fitFly) */
+@Composable
+internal fun OneLine(text: String, style: TextStyle, modifier: Modifier = Modifier) =
+    Text(text, style = style.copy(letterSpacing = if (style.letterSpacing.isSp && style.fontSize.isSp) (style.letterSpacing.value / style.fontSize.value).em else style.letterSpacing), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, modifier = modifier,
+        autoSize = TextAutoSize.StepBased(minFontSize = style.fontSize * 0.68f, maxFontSize = style.fontSize, stepSize = 0.25.sp))
+
+/** at most [n] letters; an emoji at the end is kept whole or left out, never cut in half */
+fun String.cut(n: Int): String = if (length <= n) this else substring(0, if (n > 0 && this[n - 1].isHighSurrogate()) n - 1 else n)
+
+/** loads a profile photo into the cache before it is shown (the next one of the gallery) */
+fun picAhead(ctx: android.content.Context, uid: String, slot: Int, ver: Long) {
+    val t = com.flyntro.app.data.Photos.warmToken() ?: return; val key = "pic/$uid/$slot/$ver"
+    coil.Coil.imageLoader(ctx).enqueue(coil.request.ImageRequest.Builder(ctx).data(com.flyntro.app.data.Photos.url(uid, slot, ver)).addHeader("Authorization", "Bearer $t").memoryCacheKey(key).diskCacheKey(key).build())
+}
 
 /** one profile photo from photos.flyntro.com (sent with my sign-in token; kept in Coil's memory and disk cache by its version) */
 @Composable
 fun PicImage(uid: String, slot: Int, ver: Long, modifier: Modifier, scale: ContentScale = ContentScale.Crop) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
-    val token by androidx.compose.runtime.produceState<String?>(null) { value = com.flyntro.app.data.Photos.token() }
-    val t = token ?: return
     val key = "pic/$uid/$slot/$ver"
-    val req = androidx.compose.runtime.remember(key, t) {
-        coil.request.ImageRequest.Builder(ctx).data(com.flyntro.app.data.Photos.url(uid, slot, ver)).addHeader("Authorization", "Bearer $t")
-            .memoryCacheKey(key).diskCacheKey(key).crossfade(true).build()
+    // the token of a moment ago: the picture is there in the first frame (lists of photos flashed empty before, 2026-12-22)
+    var token by remember(key) { mutableStateOf(com.flyntro.app.data.Photos.warmToken()) }
+    var shown by remember(key) { mutableIntStateOf(0) }    // which try is on the screen
+    var fails by remember(key) { mutableIntStateOf(0) }
+    // no connection or an old token: tried again by itself after 1.5 s, 5 s, 15 s, then every minute while it is on the screen (before, the photo stayed empty until the page was opened again)
+    LaunchedEffect(key, fails) {
+        if (fails == 0 && token != null) return@LaunchedEffect
+        if (fails > 0) kotlinx.coroutines.delay(when (fails) { 1 -> 1500L; 2 -> 5000L; 3 -> 15000L; else -> 60000L })
+        val t = com.flyntro.app.data.Photos.token()
+        if (t != null) { token = t; shown = fails } else fails++
     }
-    AsyncImage(req, null, modifier, contentScale = scale)
+    val t = token ?: return
+    key(key, shown) {
+        val req = remember(t) {
+            coil.request.ImageRequest.Builder(ctx).data(com.flyntro.app.data.Photos.url(uid, slot, ver)).addHeader("Authorization", "Bearer $t")
+                .memoryCacheKey(key).diskCacheKey(key).crossfade(true).build()
+        }
+        AsyncImage(req, null, modifier, contentScale = scale, onError = { e ->
+            val gone = (e.result.throwable as? coil.network.HttpException)?.response?.code == 404   // (the photo was removed: nothing to wait for)
+            if (!gone && fails == shown) fails = shown + 1
+        })
+    }
 }
 
 /** the person's avatar (drawn like the web app, or their photo) */
 @Composable
 fun Avatar(p: Person, size: Dp, online: Boolean = false) {
     Box(Modifier.size(size)) {
-        Canvas(Modifier.matchParentSize()) {
-            drawIntoCanvas { c -> Avatars.draw(c.nativeCanvas, p, 0f, 0f, this.size.width) }
-        }
+        val g = p.g; val skin = p.skin; val hair = p.hair
+        Spacer(Modifier.matchParentSize().drawWithCache { val a = Avatars.Look(g, skin, hair, this.size.width); onDrawBehind { drawIntoCanvas { a.draw(it.nativeCanvas) } } })
         val mp = if (p.real) com.flyntro.app.data.Photos.main(p.pics) else null
         if (mp != null) PicImage(p.uid, mp.first, mp.second, Modifier.matchParentSize().clip(CircleShape))
         else if (p.photo.isNotEmpty()) AsyncImage(p.photo, null, Modifier.matchParentSize().clip(CircleShape), contentScale = ContentScale.Crop)
@@ -245,7 +277,7 @@ fun Avatar(p: Person, size: Dp, online: Boolean = false) {
 @Composable
 fun Flag(country: String, h: Dp = 11.dp) {
     val url = Geo.flagUrl(country) ?: return
-    AsyncImage(url, country, Modifier.height(h).width(h * 1.5f).clip(RoundedCornerShape(3.dp)).border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(3.dp)), contentScale = ContentScale.Crop)
+    AsyncImage(url, com.flyntro.app.I18n.cName(country), Modifier.height(h).width(h * 1.5f).clip(RoundedCornerShape(3.dp)).border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(3.dp)), contentScale = ContentScale.Crop)
 }
 
 /** logo "Crescent Earth": the night Earth with a cyan-to-violet lit edge, the jet and a short trail inside the globe, then FLYNTRO

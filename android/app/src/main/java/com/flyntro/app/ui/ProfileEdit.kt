@@ -4,13 +4,13 @@ import com.flyntro.app.T
 import com.flyntro.app.Th
 import com.flyntro.app.I18n
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -39,7 +39,9 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -51,6 +53,7 @@ import coil.compose.AsyncImage
 import com.flyntro.app.AppModel
 import com.flyntro.app.data.About
 import com.flyntro.app.data.Geo
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -90,12 +93,12 @@ fun BoxScope.ProfilePanel(m: AppModel) {
         m.myPlace?.let { x["city"] = it.city; x["country"] = it.country; x["lat"] = it.lat; x["lng"] = it.lng }
         m.uid?.let { m.toPerson(it, x) }
     }
-    if (open) androidx.activity.compose.BackHandler(m.gallery == null && !m.verifyOpen && m.tickInfo == null) { when { pick != null -> pick = null; leave -> leave = false; m.profileFirst -> {}; else -> close() } }
+    if (open) BackHandler(m.gallery == null && !m.verifyOpen && m.tickInfo == null) { if (!m.profileFirst) close() }
     AnimatedVisibility(open, Modifier.fillMaxSize(), enter = fadeIn(tween(220)), exit = fadeOut(tween(200))) {
         Box(Modifier.fillMaxSize().background(Color(0xFF06101D)).background(Brush.radialGradient(listOf(Color(0xFF12305A), Color.Transparent), center = Offset(1300f, 0f), radius = 1500f)).eatTouches(), contentAlignment = Alignment.TopCenter) {
             Column(Modifier.widthIn(max = 520.dp).fillMaxSize().windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).imePadding().navigationBarsPadding()) {
                 CollapsePage(if (m.profileFirst) T("Create your profile") else T("Edit profile"), if (m.profileFirst) null else ({ close() }), Modifier.weight(1f), scroll = scroll, bottomPad = 20.dp, right = {
-                    Box(Modifier.clip(RoundedCornerShape(99.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF5FF0FF), Color(0xFF3A8BFF)))).graphicsLayer { alpha = if (busy) 0.5f else 1f }
+                    Box(Modifier.graphicsLayer { alpha = if (busy) 0.5f else 1f }.clip(RoundedCornerShape(99.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF5FF0FF), Color(0xFF3A8BFF))))
                         .tap(!busy) { save() }.padding(horizontal = 18.dp, vertical = 10.dp)) { Text(T("Save"), style = Ui.sans(14.sp, 800, Color(0xFF04121F))) }
                 }) {
                     // ---- me + Preview + how complete ----
@@ -104,7 +107,7 @@ fun BoxScope.ProfilePanel(m: AppModel) {
                     val done = steps.count { it }; val pct = Math.round(done * 100f / steps.size); val left = steps.size - done
                     PfCard(Modifier.padding(14.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(52.dp).clip(CircleShape).background(Color(0xFF142134))) { draft()?.let { Avatar(it, 52.dp) } }
+                            Box(Modifier.size(52.dp).clip(CircleShape).background(Color(0xFF142134))) { draft()?.let { key(it.pics, it.photo, it.g) { Avatar(it, 52.dp) } } }
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -136,13 +139,13 @@ fun BoxScope.ProfilePanel(m: AppModel) {
                     // ---- basics ----
                     PfLabel(T("Basics"))
                     PfCard {
-                        InputRow("user", T("First name"), name, { name = it.take(40) })
+                        InputRow("user", T("First name"), name, { name = it.cut(40) })
                         InputRow("cake", T("Age"), age, { age = it.filter { c -> c.isDigit() }.take(2) }, keyboard = KeyboardType.Number)
                         PRow("gender", T("I am")) {
                             Row(Modifier.clip(RoundedCornerShape(10.dp)).background(Color(0xFF06101D)).padding(3.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                 for ((k, t) in listOf("f" to T("Woman"), "m" to T("Man"))) {
                                     val on = gender == k; val sh = RoundedCornerShape(8.dp)
-                                    Box(Modifier.clip(sh).background(if (on) Color(0x2628D3FF) else Color.Transparent).border(1.dp, if (on) Color(0x885FE3FF) else Color.Transparent, sh).tap { gender = k }.padding(horizontal = 12.dp, vertical = 7.dp)) {
+                                    Box(Modifier.clip(sh).background(if (on) Color(0x2628D3FF) else Color.Transparent).border(1.dp, if (on) Color(0x885FE3FF) else Color.Transparent, sh).tap { gender = k }.picked(on).padding(horizontal = 12.dp, vertical = 7.dp)) {
                                         Text(t, style = Ui.sans(13.sp, 600, if (on) Color.White else GREY))
                                     }
                                 }
@@ -201,7 +204,7 @@ fun BoxScope.ProfilePanel(m: AppModel) {
             else -> PickSheet(f, about, { about = it }) { pick = null }
         }
     }
-    if (leave) LeaveSheet({ leave = false }) { leave = false; m.profileOpen = false }
+    LeaveSheet(open && leave, { leave = false }) { leave = false; m.profileOpen = false }
 }
 
 /** "MAIN" on the first photo: one line in every language; a long word (da HOVEDBILLEDE) gets tighter letters and, if still too wide, a little smaller */
@@ -233,7 +236,7 @@ internal fun Modifier.fitWidth() = layout { m, c ->
 @Composable internal fun AddText() = Text(T("Add"), style = Ui.sans(14.sp, 600, CYAN))
 
 @Composable internal fun CountryValue(c: String) {
-    if (c.isEmpty()) AddText() else { Text(c, style = Ui.sans(14.sp, 400, GREY), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 150.dp)); if (Geo.flagUrl(c) != null) { Spacer(Modifier.width(6.dp)); Flag(c, 13.dp) } }
+    if (c.isEmpty()) AddText() else { Text(I18n.cName(c), style = Ui.sans(14.sp, 400, GREY), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 150.dp)); if (Geo.flagUrl(c) != null) { Spacer(Modifier.width(6.dp)); Flag(c, 13.dp) } }
 }
 
 /** one line: icon, label (+ small text), the value on the right, an arrow when it opens something */
@@ -270,17 +273,6 @@ internal fun Modifier.fitWidth() = layout { m, c ->
     if (!last) Sep()
 }
 
-/** a label, then a text box under it (no longer used on the page: the text sheet replaced it) */
-@Composable internal fun TextBlock(ic: String, t: String, v: String, set: (String) -> Unit, max: Int, hint: String, minH: Int = 0, last: Boolean = false) {
-    PRow(ic, t, sep = false) { if (v.isNotEmpty() || max == 160) Text("${v.length}/$max", style = Ui.sans(11.sp, 400, Color(0xFF6D8299))) }
-    val sh = RoundedCornerShape(12.dp)
-    BasicTextField(v, set, Modifier.padding(start = 14.dp, end = 14.dp, bottom = 12.dp).fillMaxWidth().heightIn(min = minH.dp).clip(sh).background(Color(0x08FFFFFF)).border(1.dp, Color(0x12FFFFFF), sh).padding(horizontal = 12.dp, vertical = 10.dp),
-        textStyle = Ui.sans(14.sp, 400, Color(0xFFC5D3E2)).copy(lineHeight = 20.sp), cursorBrush = SolidColor(CYAN), singleLine = max < 100,
-        keyboardOptions = KeyboardOptions(capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Sentences),
-        decorationBox = { inner -> Box { if (v.isEmpty()) Text(hint, style = Ui.sans(14.sp, 400, Color(0xFF5C6F84))); inner() } })
-    if (!last) Sep()
-}
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable internal fun Chips(items: List<About.Item>) {
     if (items.isEmpty()) return
@@ -292,7 +284,7 @@ internal fun Modifier.fitWidth() = layout { m, c ->
 @Composable internal fun ChipView(x: About.Item, on: Boolean, big: Boolean = false, dim: Boolean = false, onClick: (() -> Unit)? = null) {
     val sh = RoundedCornerShape(99.dp)
     Row(Modifier.graphicsLayer { alpha = if (dim) 0.4f else 1f }.clip(sh).background(if (on) Color(0x1F28D3FF) else Color(0xFF121D2E)).border(1.dp, if (on) Color(0x885FE3FF) else Color(0x1AFFFFFF), sh)
-        .then(if (onClick != null) Modifier.tap { onClick() } else Modifier).padding(horizontal = if (big) 13.dp else 10.dp, vertical = if (big) 8.dp else 5.dp), verticalAlignment = Alignment.CenterVertically) {
+        .then(if (onClick != null) Modifier.tap { onClick() }.picked(on) else Modifier).padding(horizontal = if (big) 13.dp else 10.dp, vertical = if (big) 8.dp else 5.dp), verticalAlignment = Alignment.CenterVertically) {
         if (x.flag.isNotEmpty()) { AsyncImage("https://flagcdn.com/w40/${x.flag}.png", null, Modifier.size(16.dp, 11.dp).clip(RoundedCornerShape(2.dp)), contentScale = ContentScale.Crop); Spacer(Modifier.width(5.dp)) }
         else if (x.e.isNotEmpty()) Text(x.e + " ", style = Ui.sans(if (big) 14.sp else 12.5.sp))
         Text(x.n, style = Ui.sans(if (big) 14.sp else 12.5.sp, 400, Ui.text))
@@ -323,7 +315,7 @@ internal fun Modifier.fitWidth() = layout { m, c ->
                 .tap { if (drag == null && System.currentTimeMillis() - lastDrag > 400) m.pickPic(i) }, contentAlignment = Alignment.Center) {
                 if (v > 0) {
                     PicImage(m.uid ?: "", i, v, Modifier.matchParentSize())
-                    Box(Modifier.align(Alignment.TopEnd).padding(5.dp).size(24.dp).clip(CircleShape).background(Color(0xCC06101D)).tap { m.removePic(i) }, contentAlignment = Alignment.Center) { Ic("x", 13.dp, Color.White) }
+                    Box(Modifier.align(Alignment.TopEnd).padding(5.dp).size(24.dp).clip(CircleShape).background(Color(0xCC06101D)).tap { m.removePic(i) }.named(T("Remove photo")), contentAlignment = Alignment.Center) { Ic("x", 13.dp, Color.White) }
                     if (i == mainSlot) MainLabel()
                 } else Ic("plus", 22.dp, Color(0xFF9FB3C8))
                 if (m.picBusy[i]) Box(Modifier.matchParentSize().background(Color(0xA0020710)), contentAlignment = Alignment.Center) { androidx.compose.material3.CircularProgressIndicator(Modifier.size(24.dp), color = Ui.acc, strokeWidth = 2.5.dp) }
@@ -339,128 +331,109 @@ internal fun Modifier.fitWidth() = layout { m, c ->
     }
 }
 
-/** the sheet that picks: a country (From, Next place), languages (up to 5, with search), interests (up to 6), here to (up to 3) */
+/** a sheet that is put on the page only while it is needed: it comes in from below, and after its closing movement [gone] takes it off the page */
+@Composable private fun rememberSheetOpen(gone: () -> Unit): MutableState<Boolean> {
+    val st = remember { mutableStateOf(false) }; val g by rememberUpdatedState(gone)
+    LaunchedEffect(Unit) { st.value = true; snapshotFlow { st.value }.first { !it }; kotlinx.coroutines.delay(260); g() }
+    return st
+}
+
+/** the sheet that picks: a country (From), languages (up to 5, with search), interests (up to 6), here to (up to 3) */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable internal fun BoxScope.PickSheet(f: String, about: About.Me, set: (About.Me) -> Unit, close: () -> Unit) {
-    val one = f == "from" || f == "next"
+    val one = f == "from"; val chips = f == "ints" || f == "here"
     val max = when (f) { "langs" -> About.MAX_LANGS; "ints" -> About.MAX_INTS; "here" -> About.MAX_HERE; else -> 1 }
-    val chips = f == "ints" || f == "here"
-    val sel = remember(f) { mutableStateListOf<String>().also { it.addAll(when (f) { "from" -> listOf(about.from).filter { s -> s.isNotEmpty() }; "next" -> listOf(about.next).filter { s -> s.isNotEmpty() }; "langs" -> about.langs; "ints" -> about.ints; else -> about.here }) } }
-    var q by remember(f) { mutableStateOf("") }
-    val done = { if (!one) set(when (f) { "langs" -> about.copy(langs = sel.toList()); "ints" -> about.copy(ints = sel.toList()); else -> about.copy(here = sel.toList()) }); close() }
-    val sw = rememberSwipeDown(true) { done() }
-    var shown by remember { mutableStateOf(false) }; LaunchedEffect(Unit) { shown = true }
-    androidx.activity.compose.BackHandler { done() }
-    Box(Modifier.matchParentSize().background(Color(0xAA000000)).pointerInput(Unit) { detectTapGestures { done() } })
-    AnimatedVisibility(shown, Modifier.align(Alignment.BottomCenter).statusBarsPadding().imePadding(), enter = slideInVertically(tween(300)) { it }) {
-        val shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
-        Column(Modifier.widthIn(max = 480.dp).fillMaxWidth().swipeDownMove(sw).clip(shape).background(CARD).border(1.dp, Color(0x5528D3FF), shape).eatTouches().navigationBarsPadding().padding(start = 18.dp, end = 18.dp, bottom = 20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.fillMaxWidth().swipeDownGrip(sw).padding(top = 10.dp, bottom = 14.dp), contentAlignment = Alignment.Center) { Box(Modifier.size(40.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF24364D))) }
-            val (h, p) = when (f) {
-                "from" -> T("Where are you from?") to T("The country where you grew up, if it is not the one you live in now.")
-                "next" -> T("Next place I want to see") to T("A country you dream of visiting. People from there may tell you about it.")
-                "langs" -> T("Languages I speak") to T("Up to 5. People can find someone to practice with.")
-                "ints" -> T("Interests") to T("Pick up to 6. Good ways to start a chat.")
-                else -> T("Here to") to T("Up to 3. What you would like from Flyntro.")
+    val sel = remember(f) { mutableStateListOf<String>().also { it.addAll(when (f) { "from" -> listOf(about.from).filter { s -> s.isNotEmpty() }; "langs" -> about.langs; "ints" -> about.ints; else -> about.here }) } }
+    var q by remember(f) { mutableStateOf("") }; var open by rememberSheetOpen(close)
+    val done = { if (!one) set(when (f) { "langs" -> about.copy(langs = sel.toList()); "ints" -> about.copy(ints = sel.toList()); else -> about.copy(here = sel.toList()) }); open = false }
+    Sheet(open, done, scroll = false) {
+        val (h, p) = when (f) {
+            "from" -> T("Where are you from?") to T("The country where you grew up, if it is not the one you live in now.")
+            "langs" -> T("Languages I speak") to T("Up to 5. People can find someone to practice with.")
+            "ints" -> T("Interests") to T("Pick up to 6. Good ways to start a chat.")
+            else -> T("Here to") to T("Up to 3. What you would like from Flyntro.")
+        }
+        PickHead(h, p)
+        val toggle = { k: String -> if (sel.contains(k)) sel.remove(k) else if (sel.size < max) sel.add(k); Unit }
+        if (chips) {
+            val list = if (f == "ints") About.INTS else About.HERE
+            FlowRow(Modifier.weight(1f, fill = false).fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                list.forEach { x -> val on = sel.contains(x.k); ChipView(x, on, big = true, dim = !on && sel.size >= max) { toggle(x.k) } }
             }
-            Text(h, style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 18.sp, color = Ui.text), textAlign = TextAlign.Center)
-            Text(p, style = Ui.sans(13.sp, 400, GREY), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp, bottom = 14.dp))
-            val toggle = { k: String -> if (sel.contains(k)) sel.remove(k) else if (sel.size < max) sel.add(k) }
-            if (chips) {
-                val list = if (f == "ints") About.INTS else About.HERE
-                FlowRow(Modifier.weight(1f, fill = false).fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    list.forEach { x -> val on = sel.contains(x.k); ChipView(x, on, big = true, dim = !on && sel.size >= max) { toggle(x.k) } }
-                }
-            } else {
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFF121D2E)).border(1.dp, Color(0x1AFFFFFF), RoundedCornerShape(14.dp)).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Ic("search", 17.dp, Color(0xFF6D8299)); Spacer(Modifier.width(8.dp))
-                    BasicTextField(q, { q = it.take(40) }, Modifier.weight(1f).padding(vertical = 12.dp), singleLine = true, textStyle = Ui.sans(15.sp, 400, Ui.text), cursorBrush = SolidColor(CYAN),
-                        decorationBox = { inner -> Box { if (q.isEmpty()) Text(if (f == "langs") T("Search a language") else T("Search a country"), style = Ui.sans(15.sp, 400, Color(0xFF6D8299))); inner() } })
-                }
-                Spacer(Modifier.height(6.dp))
-                val ql = q.trim().lowercase()
-                val items: List<About.Item> = if (one) I18n.sortedCountries().map { About.Item(it, it, kind = 2) }.filter { ql.isEmpty() || (it.n + " " + it.en).lowercase().contains(ql) }
-                    else About.LANGS.filter { ql.isEmpty() || (it.n + " " + it.en + " " + it.nat).lowercase().contains(ql) }
-                LazyColumn(Modifier.weight(1f, fill = false).fillMaxWidth().heightIn(max = 430.dp)) {
-                    if (one && sel.isNotEmpty() && ql.isEmpty()) item { Row(Modifier.fillMaxWidth().tap { set(if (f == "from") about.copy(from = "") else about.copy(next = "")); close() }.padding(vertical = 13.dp, horizontal = 4.dp)) { Text(T("Remove"), style = Ui.sans(15.sp, 400, Ui.err)) }; Sep() }
-                    if (items.isEmpty()) item { Text(T("Nothing found"), style = Ui.sans(13.sp, 400, GREY), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(18.dp)) }
-                    items(items, key = { it.k }) { x ->
-                        val on = sel.contains(x.k); val dim = !one && !on && sel.size >= max
-                        Row(Modifier.fillMaxWidth().graphicsLayer { alpha = if (dim) 0.4f else 1f }.tap {
-                            if (one) { set(if (f == "from") about.copy(from = x.k) else about.copy(next = x.k)); close() } else toggle(x.k)
-                        }.padding(vertical = 12.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                            if (one) { if (Geo.flagUrl(x.k) != null) Flag(x.k, 15.dp) else Spacer(Modifier.width(22.dp)) }
-                            else AsyncImage("https://flagcdn.com/w40/${x.flag}.png", null, Modifier.size(22.dp, 15.dp).clip(RoundedCornerShape(2.dp)), contentScale = ContentScale.Crop)
-                            Spacer(Modifier.width(12.dp))
-                            // name (+ native name) take the free space, so every box sits at the same place on the right
-                            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                                Text(x.n, style = Ui.sans(15.sp, 400, Ui.text), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false))
-                                if (x.nat.isNotEmpty() && x.nat != x.n) { Spacer(Modifier.width(6.dp)); Text(x.nat, style = Ui.sans(12.sp, 400, GREY), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false)) }
-                            }
-                            Spacer(Modifier.width(12.dp))
-                            val sh = RoundedCornerShape(7.dp)
-                            Box(Modifier.size(22.dp).clip(sh).background(if (on) Color(0xFF28D3FF) else Color.Transparent).border(1.5.dp, if (on) Color(0xFF28D3FF) else Color(0x33FFFFFF), sh), contentAlignment = Alignment.Center) { if (on) Ic("check", 14.dp, Color(0xFF04121F)) }
+        } else {
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFF121D2E)).border(1.dp, Color(0x1AFFFFFF), RoundedCornerShape(14.dp)).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Ic("search", 17.dp, Color(0xFF6D8299)); Spacer(Modifier.width(8.dp))
+                BasicTextField(q, { q = it.cut(40) }, Modifier.weight(1f).padding(vertical = 12.dp), singleLine = true, textStyle = Ui.sans(15.sp, 400, Ui.text), cursorBrush = SolidColor(CYAN),
+                    decorationBox = { inner -> Box { if (q.isEmpty()) Text(if (f == "langs") T("Search a language") else T("Search a country"), style = Ui.sans(15.sp, 400, Color(0xFF6D8299)), maxLines = 1, overflow = TextOverflow.Ellipsis); inner() } })
+            }
+            Spacer(Modifier.height(6.dp))
+            val ql = q.trim().lowercase()
+            val all = remember(f, I18n.lang) { if (one) I18n.sortedCountries().map { About.Item(it, it, kind = 2) }.map { it to (it.n + " " + it.en).lowercase() } else About.LANGS.map { it to (it.n + " " + it.en + " " + it.nat).lowercase() } }
+            val items = remember(all, ql) { all.filter { ql.isEmpty() || it.second.contains(ql) }.map { it.first } }
+            LazyColumn(Modifier.weight(1f, fill = false).fillMaxWidth().heightIn(max = 430.dp)) {
+                if (one && sel.isNotEmpty() && ql.isEmpty()) item { Row(Modifier.fillMaxWidth().tap { set(about.copy(from = "")); open = false }.padding(vertical = 13.dp, horizontal = 4.dp)) { Text(T("Remove"), style = Ui.sans(15.sp, 400, Ui.err)) }; Sep() }
+                if (items.isEmpty()) item { Text(T("Nothing found"), style = Ui.sans(13.sp, 400, GREY), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(18.dp)) }
+                items(items, key = { it.k }) { x ->
+                    val on = sel.contains(x.k); val dim = !one && !on && sel.size >= max
+                    Row(Modifier.fillMaxWidth().graphicsLayer { alpha = if (dim) 0.4f else 1f }.tap { if (one) { set(about.copy(from = x.k)); open = false } else toggle(x.k) }.picked(on).padding(vertical = 12.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (one) { if (Geo.flagUrl(x.k) != null) Flag(x.k, 15.dp) else Spacer(Modifier.width(22.dp)) }
+                        else AsyncImage("https://flagcdn.com/w40/${x.flag}.png", null, Modifier.size(22.dp, 15.dp).clip(RoundedCornerShape(2.dp)), contentScale = ContentScale.Crop)
+                        Spacer(Modifier.width(12.dp))
+                        // name (+ native name) take the free space, so every box sits at the same place on the right
+                        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                            Text(x.n, style = Ui.sans(15.sp, 400, Ui.text), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false))
+                            if (x.nat.isNotEmpty() && x.nat != x.n) { Spacer(Modifier.width(6.dp)); Text(x.nat, style = Ui.sans(12.sp, 400, GREY), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false)) }
                         }
-                        Sep()
+                        Spacer(Modifier.width(12.dp))
+                        val sh = RoundedCornerShape(7.dp)
+                        Box(Modifier.size(22.dp).clip(sh).background(if (on) Color(0xFF28D3FF) else Color.Transparent).border(1.5.dp, if (on) Color(0xFF28D3FF) else Color(0x33FFFFFF), sh), contentAlignment = Alignment.Center) { if (on) Ic("check", 14.dp, Color(0xFF04121F)) }
                     }
-                }
-            }
-            if (!one) {
-                Spacer(Modifier.height(14.dp))
-                Box(Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(24.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF28D3FF), Color(0xFF3A6DF0)))).tap { done() }, contentAlignment = Alignment.Center) {
-                    Text(T("DONE") + if (sel.isNotEmpty()) " · " + T("{n} SELECTED", "n" to sel.size) else "", style = Ui.sans(14.sp, 700, Color(0xFF04121F), 1.sp))
+                    Sep()
                 }
             }
         }
+        if (!one) { Spacer(Modifier.height(14.dp)); SheetBtn(T("DONE") + if (sel.isNotEmpty()) " · " + T("{n} SELECTED", "n" to sel.size) else "") { done() } }
+        Spacer(Modifier.height(20.dp).navigationBarsPadding())
     }
 }
+@Composable private fun PickHead(h: String, p: String) {
+    Text(h, style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 18.sp, color = Ui.text), textAlign = TextAlign.Center)
+    Text(p, style = Ui.sans(13.sp, 400, GREY), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp, bottom = 14.dp))
+}
 
-/** Work or study: typed in its own box in a small sheet above the keyboard (not inside the row) */
+/** Work or study, About you, I'd like to talk about: typed in its own box in a small sheet above the keyboard (not inside the row) */
 @Composable internal fun BoxScope.TextSheet(ic: String, title: String, sub: String, v0: String, max: Int, multi: Boolean, set: (String) -> Unit, close: () -> Unit) {
-    var v by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(v0, androidx.compose.ui.text.TextRange(v0.length))) }
+    var v by remember { mutableStateOf(TextFieldValue(v0, TextRange(v0.length))) }
     val focus = remember { androidx.compose.ui.focus.FocusRequester() }
-    val kb = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
-    val done = { set((if (multi) v.text.replace(Regex("[ \\t]+"), " ").replace(Regex("\\n{3,}"), "\n\n") else v.text.replace(Regex("\\s+"), " ")).trim().take(max)); kb?.hide(); close() }
-    val sw = rememberSwipeDown(true) { done() }
-    LaunchedEffect(Unit) { kotlinx.coroutines.delay(80); try { focus.requestFocus() } catch (e: Exception) {} }
-    androidx.activity.compose.BackHandler { done() }
-    Box(Modifier.matchParentSize().background(Color(0xAA000000)).pointerInput(Unit) { detectTapGestures { done() } })
-    val shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
-    Column(Modifier.align(Alignment.BottomCenter).imePadding().widthIn(max = 480.dp).fillMaxWidth().swipeDownMove(sw).clip(shape).background(CARD).border(1.dp, Color(0x5528D3FF), shape).eatTouches().navigationBarsPadding().padding(start = 18.dp, end = 18.dp, bottom = 20.dp),
-        horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.fillMaxWidth().swipeDownGrip(sw).padding(top = 10.dp, bottom = 14.dp), contentAlignment = Alignment.Center) { Box(Modifier.size(40.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF24364D))) }
-        Text(title, style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 18.sp, color = Ui.text), textAlign = TextAlign.Center)
-        Text(sub, style = Ui.sans(13.sp, 400, GREY), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp, bottom = 14.dp))
+    val kb = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current; var open by rememberSheetOpen(close)
+    val done = { set((if (multi) v.text.replace(Regex("[ \\t]+"), " ").replace(Regex("\\n{3,}"), "\n\n") else v.text.replace(Regex("\\s+"), " ")).trim().cut(max)); kb?.hide(); open = false }
+    Sheet(open, done, bottom = 20.dp) {
+        LaunchedEffect(Unit) { kotlinx.coroutines.delay(80); try { focus.requestFocus() } catch (e: IllegalStateException) { } }
+        PickHead(title, sub)
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFF121D2E)).border(1.dp, Color(0x5528D3FF), RoundedCornerShape(14.dp)).padding(horizontal = 12.dp), verticalAlignment = if (multi) Alignment.Top else Alignment.CenterVertically) {
             Ic(ic, 17.dp, Color(0xFF6D8299), Modifier.padding(top = if (multi) 16.dp else 0.dp)); Spacer(Modifier.width(8.dp))
-            BasicTextField(v, { if (it.text.length <= max) v = it }, Modifier.weight(1f).focusRequester(focus).padding(vertical = 14.dp).then(if (multi) Modifier.heightIn(min = 96.dp) else Modifier), singleLine = !multi,
+            BasicTextField(v, { v = fitted(it, v, max) }, Modifier.weight(1f).focusRequester(focus).padding(vertical = 14.dp).then(if (multi) Modifier.heightIn(min = 96.dp) else Modifier), singleLine = !multi,
                 textStyle = Ui.sans(16.sp, 400, Ui.text), cursorBrush = SolidColor(CYAN),
                 keyboardOptions = KeyboardOptions(capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Sentences, imeAction = if (multi) androidx.compose.ui.text.input.ImeAction.Default else androidx.compose.ui.text.input.ImeAction.Done),
                 keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { done() }),
                 decorationBox = { inner -> Box { if (v.text.isEmpty()) Text(T("Type here"), style = Ui.sans(16.sp, 400, Color(0xFF5C6F84))); inner() } })
             Spacer(Modifier.width(8.dp)); Text("${v.text.length}/$max", modifier = Modifier.padding(top = if (multi) 17.dp else 0.dp), style = Ui.sans(11.sp, 400, Color(0xFF6D8299)))
         }
-        Box(Modifier.padding(top = 14.dp).fillMaxWidth().height(48.dp).clip(RoundedCornerShape(24.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF28D3FF), Color(0xFF3A6DF0)))).tap { done() }, contentAlignment = Alignment.Center) {
-            Text(T("DONE"), style = Ui.sans(14.sp, 700, Color(0xFF04121F), 1.sp))
-        }
+        Spacer(Modifier.height(14.dp)); SheetBtn(T("DONE")) { done() }
     }
+}
+/** a text box with a limit, like maxlength on the web: of a text that is too long only as much goes in as still fits (before, pasting a long text did nothing at all, 2026-12-22) */
+internal fun fitted(new: TextFieldValue, old: TextFieldValue, max: Int): TextFieldValue {
+    val over = new.text.length - max; if (over <= 0) return new
+    val e = new.selection.end; var s = e - over; if (s > 0 && new.text[s - 1].isHighSurrogate()) s--   // (not half of an emoji)
+    if (s < 0) return old
+    val t = new.text.removeRange(s, e); return if (t == old.text) old else TextFieldValue(t, TextRange(s))
 }
 
 /** back with changes that are not saved: ask first */
-@Composable internal fun BoxScope.LeaveSheet(stay: () -> Unit, leave: () -> Unit) {
-    androidx.activity.compose.BackHandler { stay() }
-    Box(Modifier.matchParentSize().background(Color(0xAA000000)).pointerInput(Unit) { detectTapGestures { stay() } })
-    val shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
-    Column(Modifier.align(Alignment.BottomCenter).widthIn(max = 480.dp).fillMaxWidth().clip(shape).background(CARD).border(1.dp, Color(0x5528D3FF), shape).eatTouches().navigationBarsPadding().padding(20.dp),
-        horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(52.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0x3328D3FF), Color(0x333A6DF0)))), contentAlignment = Alignment.Center) { Ic("pen", 24.dp, Color(0xFF28D3FF)) }
-        Spacer(Modifier.height(10.dp))
-        Text(T("Leave without saving?"), style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 17.sp, color = Ui.text))
-        Text(T("Your changes to your profile are not saved yet."), style = Ui.sans(13.sp, 400, GREY), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp, bottom = 14.dp))
-        Box(Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(23.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF28D3FF), Color(0xFF3A6DF0)))).tap { stay() }, contentAlignment = Alignment.Center) {
-            Text(T("KEEP EDITING"), style = Ui.sans(14.sp, 700, Color(0xFF04121F), 1.sp))
-        }
-        Box(Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(12.dp)).tap { leave() }.padding(12.dp), contentAlignment = Alignment.Center) { Text(T("Leave without saving"), style = Ui.sans(14.sp, 600, Ui.err)) }
-    }
+@Composable internal fun BoxScope.LeaveSheet(open: Boolean, stay: () -> Unit, leave: () -> Unit) = Sheet(open, stay, bottom = 12.dp) {
+    SheetIcon("pen"); Spacer(Modifier.height(10.dp)); SheetTitle(T("Leave without saving?")); Spacer(Modifier.height(4.dp))
+    SheetText(T("Your changes to your profile are not saved yet.")); Spacer(Modifier.height(14.dp))
+    SheetBtn(T("KEEP EDITING")) { stay() }
+    Box(Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(12.dp)).tap { leave() }.padding(12.dp), contentAlignment = Alignment.Center) { Text(T("Leave without saving"), style = Ui.sans(14.sp, 600, Ui.err), textAlign = TextAlign.Center) }
 }
