@@ -43,3 +43,23 @@ No. Only while the app is open and in the foreground.
 
 **Is location data shared with third parties? (if asked)**
 > No. A rounded point (about 2 km) is sent to a city lookup service (BigDataCloud) only to get the city name. It is not sold or shared for ads. Only the city is kept.
+
+## Update 2026-12-22: owner chose to submit the declaration (route 1, keep precise location)
+
+What Play shows (reported by the local session): only `ACCESS_FINE_LOCATION` is declared, no background question,
+a list of **User-facing features** and a **Precise location reason** box (up to 4000 characters) that also asks why the
+Android 17 **location button** is not enough.
+
+**User-facing features:** tick only **Other**. If it asks for a description:
+> Finding the user's city for FLY (the main feature: the globe and the jet start from the user's city) and for the city shown on the profile.
+
+**Precise location reason (paste as is):**
+> Flyntro needs the user's city for its main feature, FLY: the globe and the jet start from the user's city, the jet flies from there to the person they get connected with, and the city and country are shown on the profile and used for the distance and local time in a chat. The city must be right, because other people see it.
+>
+> Why approximate location is not enough: on many phones approximate location is not available or arrives very late, for example when the network location provider or Wi-Fi scanning is turned off, indoors, or on phones without Google location services. In our testing this left people stuck on the location screen. With precise location the phone can also use GPS, so the city is found quickly and reliably. Near city and country borders approximate location can also give the wrong city or even the wrong country, which would then be shown to others.
+>
+> We keep the data minimal: precise location is used only while the app is open, never in the background. On the device the position is rounded to about 2 km before the city lookup, and only city, country and the city centre (2 decimals) are stored. The exact position never leaves the phone. Users who allow only approximate location can still use the app.
+>
+> Why the location button is not enough: the app needs the city automatically every time it opens and when it comes back to the foreground, before the user taps FLY, so FLY starts from the right place and the city on the profile stays current when the user travels (the profile city cannot be typed; it always comes from the location, which also prevents fake places). A button that shares location once per tap would make users tap it every time they open the app, and a forgotten tap would leave a wrong city on their public profile.
+
+Then: **show the owner the filled form and wait for their OK before Save / Submit**, as in the steps above.
