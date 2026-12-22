@@ -163,7 +163,8 @@ class Fly(
 
     private suspend fun joinQueue(s: Session) {   // my public profile, my choices and the session id
         val data = HashMap<String, Any>(card() ?: throw IllegalStateException("no profile"))
-        data["s2"] = search(); data["sid"] = s.sid; data["t0"] = FieldValue.serverTimestamp(); data["at"] = FieldValue.serverTimestamp()
+        data["s2"] = search() - "avoid"   // (who I met lately stays on this phone: everyone who searches can read this document; I say no to them myself, 2026-12-22)
+        data["sid"] = s.sid; data["t0"] = FieldValue.serverTimestamp(); data["at"] = FieldValue.serverTimestamp()
         try { queueRef().set(data).await() }
         catch (e: FirebaseFirestoreException) {   // an old document of mine that was refreshed less than 20 seconds ago cannot be overwritten yet: remove it, then write the new one
             if (e.code != FirebaseFirestoreException.Code.PERMISSION_DENIED) throw e
@@ -217,7 +218,11 @@ class Fly(
                     tx.update(ref, upd); "ok"
                 } else {
                     val fly = hashMapOf<String, Any>("aid" to aid, "from" to uid, "to" to c.uid, "sid" to theirSid, "xs" to s.sid, "st" to "ask", "at" to st, "u" to st, "p" to my)
-                    if (d != null) { val upd = HashMap<String, Any>(); upd["fly"] = fly; upd["updatedAt"] = st; upd.putAll(ChatDoc.keepMsgTime(d)); tx.update(ref, upd) }
+                    if (d != null) {
+                        val upd = HashMap<String, Any>(); upd["fly"] = fly; upd["updatedAt"] = st; upd.putAll(ChatDoc.keepMsgTime(d))
+                        if (d["un"] != null && !ChatDoc.ended(d)) upd["un"] = FieldValue.delete()   // (an old "left the chat" that a newer yes has already ended: without that yes it would count again)
+                        tx.update(ref, upd)
+                    }
                     else tx.set(ref, hashMapOf("members" to listOf(uid, c.uid).sorted(), "fly" to fly, "updatedAt" to st))
                     "asked"
                 }

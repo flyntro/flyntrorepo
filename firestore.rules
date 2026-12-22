@@ -43,8 +43,9 @@ service cloud.firestore {
         && n.get('city', '') is string && n.get('city', '').size() <= 80
         && n.get('country', '') is string && n.get('country', '').size() <= 80
         && (n.get('photo', '') == '' || (n.photo is string && n.photo.size() <= 600 && n.photo.matches('https://lh[0-9]+[.]googleusercontent[.]com/.*')))
-        && (!('pics' in n) || (n.pics is list && n.pics.size() <= 4));
+        && (!('pics' in n) || (n.pics is list && n.pics.size() <= 4 && num(n.pics, 0) && num(n.pics, 1) && num(n.pics, 2) && num(n.pics, 3)));
     }
+    function num(l, i) { return l.size() <= i || l[i] is number; }
 
     // Public profile of every user: first name, age, gender, city and city coordinates, bio, photo, lastSeen
     match /users/{uid} {
@@ -67,9 +68,9 @@ service cloud.firestore {
           && n.get('work', '') is string && n.get('work', '').size() <= 60
           && n.get('next', '') is string && n.get('next', '').size() <= 60
           && n.get('talk', '') is string && n.get('talk', '').size() <= 80
-          && n.get('langs', []) is list && n.get('langs', []).size() <= 5
-          && n.get('ints', []) is list && n.get('ints', []).size() <= 6
-          && n.get('here', []) is list && n.get('here', []).size() <= 3;
+          && n.get('langs', []).size() <= 5 && n.get('langs', []).join(',').size() <= 100   // (join: a list of texts, together not longer than this)
+          && n.get('ints', []).size() <= 6 && n.get('ints', []).join(',').size() <= 100
+          && n.get('here', []).size() <= 3 && n.get('here', []).join(',').size() <= 100;
       }
       // one profile at a time; the whole list (searching, counting) only for the administrator (nobody can copy every profile)
       allow get: if signedIn();
@@ -109,11 +110,18 @@ service cloud.firestore {
           || !exists(/databases/$(database)/documents/flights/$(uid))
           || get(/databases/$(database)/documents/flights/$(uid)).data.n < 10;
       }
+      // the meeting choices: known fields and sizes only (every searcher reads them). "avoid" (who I met lately) was public here until 1.0.1: newer apps keep it on the device
+      function choicesOk(s) {
+        return s.keys().hasOnly(['pref', 'ageMin', 'ageMax', 'mode', 'countries', 'avoid'])
+          && s.pref in ['all', 'f', 'm'] && s.mode in ['all', 'only', 'except'] && s.ageMin is number && s.ageMax is number
+          && s.get('countries', []).join(',').size() <= 6000 && s.get('avoid', []).join(',').size() <= 6000;
+      }
       allow read: if signedIn();
       allow create: if trustedMe(uid)
         && cardOk(request.resource.data)
         && request.resource.data.keys().hasOnly(['name', 'age', 'gender', 'city', 'country', 'lat', 'lng', 'bio', 'photo', 'pics', 's2', 'sid', 't0', 'at'])
-        && request.resource.data.at == request.time
+        && request.resource.data.at == request.time && request.resource.data.t0 == request.time
+        && request.resource.data.sid is string && request.resource.data.sid.size() <= 40 && choicesOk(request.resource.data.s2)
         && myDevice()
         && flightsLeft(uid);
       allow update: if trustedMe(uid)
@@ -160,10 +168,6 @@ service cloud.firestore {
       allow delete: if isMe(uid);
     }
 
-    // A chat between exactly two users. The id is the two user ids sorted and joined with "_".
-    // Each person changes only their own part: r.<uid> (their newest messages), seen.<uid>, h.<uid> (when they deleted the chat), the last
-    // message only as their own, and "left the chat" (un) only for themselves, so nobody can write words in the other person's name (2026-12-11).
-    // The FLY handshake (fly) follows its steps: a new ask from me; the answer of the person asked (ok within 2 minutes of the ask, or no); my "x".
     // my settings, filters and people lists, kept in the account so they come back on any device (owner, 2026-12-12); only I can read or write them
     match /prefs/{uid} {
       allow get, delete: if isMe(uid);
@@ -171,49 +175,69 @@ service cloud.firestore {
         && request.resource.data.s is map && request.resource.data.at is number;
     }
 
+    // A chat between exactly two users. The id is the two user ids sorted and joined with "_". It starts with a FLY ask.
+    // Words can be written only when FLY paired the two (the person asked said yes) and nobody left since then (open), so nobody can write to
+    // someone who never agreed, or go on writing to someone who left (2026-12-22). Each person changes only their own part: r.<uid> (their newest
+    // messages), seen.<uid>, dl.<uid>, op.<uid>, h.<uid> (when they deleted the chat), the last message only as their own, and "left the chat" (un)
+    // only for themselves, so nobody can write words in the other person's name (2026-12-11).
     match /chats/{chatId} {
       function otherOf(m) { return m[0] == request.auth.uid ? m[1] : m[0]; }
-      function newAsk(f, o) { return f.from == request.auth.uid && f.to == o && f.st == 'ask' && f.at == request.time; }
+      // the FLY handshake (fly) follows its steps: a new ask from me; the answer of the person asked (ok within 2 minutes of the ask, or no); my "x"
+      function newAsk(f, o) {
+        return f.keys().hasOnly(['aid', 'from', 'to', 'sid', 'xs', 'st', 'at', 'u', 'p'])
+          && f.from == request.auth.uid && f.to == o && f.st == 'ask' && f.at == request.time && cardOk(f.p)
+          && f.aid.size() <= 40 && f.sid.size() <= 40 && f.xs.size() <= 40;
+      }
       function flyStep(n, d, o) {
-        return n.get('fly', null) == d.get('fly', null)
-          || newAsk(n.fly, o)
-          || (d.get('fly', null) != null && n.fly.aid == d.fly.aid && n.fly.from == d.fly.from && n.fly.to == d.fly.to && (
-               (d.fly.to == request.auth.uid && d.fly.st == 'ask' && n.fly.st == 'ok' && n.fly.u == request.time && request.time < d.fly.at + duration.value(120, 's'))
-               || (d.fly.to == request.auth.uid && n.fly.st == 'no')
-               || (d.fly.from == request.auth.uid && n.fly.st == 'x')));
+        return (n.st == 'ask' && newAsk(n, o))
+          || (d.st == 'ask' && n.diff(d).affectedKeys().hasOnly(['st', 'q', 'u']) && (
+               (d.from == request.auth.uid && n.st == 'x')
+               || (d.to == request.auth.uid && (n.st == 'no'
+                    || (n.st == 'ok' && n.u == request.time && request.time < d.at + duration.value(120, 's') && cardOk(n.q))))));
       }
       // friend request (fr = {f, st, at}): I ask (f = me), only the person asked answers ok / no, either one ends it (un, f = me) (2026-12-17)
       function frStep(n, d, o) {
-        return n.get('fr', null) == d.get('fr', null)
-          || (n.fr.at == request.time && (
-               (n.fr.st in ['ask', 'un'] && n.fr.f == request.auth.uid)
-               || (n.fr.st in ['ok', 'no'] && n.fr.f == o && d.get('fr', null) != null && d.fr.f == o && d.fr.st == 'ask')));
+        return n.keys().hasOnly(['f', 'st', 'at']) && n.at == request.time && (
+             (n.f == request.auth.uid && (n.st == 'un' || (n.st == 'ask' && open(resource.data))))
+             || (n.f == o && n.st in ['ok', 'no'] && d.f == o && d.st == 'ask'));
       }
-      function ownPartOnly(n, d) {
-        let o = otherOf(d.members);
-        return n.get('r', {}).get(o, null) == d.get('r', {}).get(o, null)
-          && n.get('dl', {}).get(o, null) == d.get('dl', {}).get(o, null)   // (delivered / opened: only my own)
-          && n.get('op', {}).get(o, null) == d.get('op', {}).get(o, null)
-          && n.get('r', {}).get(request.auth.uid, []).size() <= 130   // (the apps keep 100-120 of my newest messages: nobody can make the chat document huge)
-          && frStep(n, d, o)
-          && n.get('seen', {}).get(o, null) == d.get('seen', {}).get(o, null)
-          && n.get('h', {}).get(o, null) == d.get('h', {}).get(o, null)
-          && ((n.get('lastText', null) == d.get('lastText', null) && n.get('lastFrom', null) == d.get('lastFrom', null)) || n.get('lastFrom', null) == request.auth.uid)
-          && (n.get('un', null) == d.get('un', null) || n.un.by == request.auth.uid)
-          && flyStep(n, d, o);
+      // left = one of the two left (un = {by, at}) and FLY has not paired them again since then
+      function left(d) { return d.get('un', null) != null && !(d.get('fly', {}).get('st', '') == 'ok' && d.fly.get('u', d.fly.at) > d.un.at); }
+      function open(d) { return (d.get('lastText', null) != null || d.get('fly', {}).get('st', '') == 'ok') && !left(d); }   // (older chats have messages, but maybe no fly)
+      // I leave; or "left" is taken away because FLY paired the two again (together with the yes, or later)
+      function unStep(n, d) {
+        return n.get('un', null) != null ? n.un.keys().hasOnly(['by', 'at']) && n.un.by == request.auth.uid && n.un.at == request.time
+          : (d.fly.st == 'ask' && n.fly.st == 'ok') || !left(d);
       }
-      allow read: if signedIn() && (resource == null || request.auth.uid in resource.data.members);
+      function mine(n, d) { return n.diff(d).affectedKeys().hasOnly([request.auth.uid]); }   // only my own entry of a map changes
+      function changeOk(n, d) {
+        let c = n.diff(d).affectedKeys();
+        return c.hasOnly(['fly', 'updatedAt', 'lastText', 'lastFrom', 'lastId', 'lastAt', 'rs', 'r', 'seen', 'dl', 'op', 'h', 'un', 'fr'])
+          && (!c.hasAny(['r', 'lastText', 'lastFrom', 'lastId']) || (open(d) && n.lastFrom == request.auth.uid && n.lastText.size() <= 500 && n.lastId.size() <= 64))
+          && (!('r' in c) || (mine(n.r, d.get('r', {})) && n.r[request.auth.uid].size() <= 130))   // (the apps keep 100-120 of my newest messages: nobody can make the chat document huge)
+          && (!('seen' in c) || (mine(n.seen, d.get('seen', {})) && n.seen[request.auth.uid] == request.time))
+          && (!('dl' in c) || (mine(n.dl, d.get('dl', {})) && n.dl[request.auth.uid].size() <= 64))
+          && (!('op' in c) || (mine(n.op, d.get('op', {})) && n.op[request.auth.uid].join(',').size() <= 3000))
+          && (!('h' in c) || (mine(n.h, d.get('h', {})) && n.h[request.auth.uid] == request.time))
+          && (!('un' in c) || unStep(n, d))
+          && (!('fly' in c) || flyStep(n.fly, d.get('fly', {}), otherOf(d.members)))
+          && (!('fr' in c) || frStep(n.fr, d.get('fr', {}), otherOf(d.members)))
+          && (!('updatedAt' in c) || n.updatedAt == request.time)
+          && (!('lastAt' in c) || n.lastAt == request.time || n.lastAt == d.updatedAt)   // (d.updatedAt: a FLY write keeps the time of the newest message)
+          && (!('rs' in c) || n.rs is bool);
+      }
+      allow read: if signedIn() && (resource == null ? request.auth.uid in chatId.split('_') : request.auth.uid in resource.data.members);   // (nobody can find out whether two other people have a chat)
       allow create: if trusted()
+        && request.resource.data.keys().hasOnly(['members', 'fly', 'updatedAt'])
         && request.resource.data.members is list
         && request.resource.data.members.size() == 2
         && request.auth.uid in request.resource.data.members
         && chatId == request.resource.data.members[0] + '_' + request.resource.data.members[1]
-        && request.resource.data.keys().hasOnly(['members', 'fly', 'updatedAt'])
-        && (!('fly' in request.resource.data) || newAsk(request.resource.data.fly, otherOf(request.resource.data.members)));
+        && request.resource.data.updatedAt == request.time
+        && newAsk(request.resource.data.fly, otherOf(request.resource.data.members));
       allow update: if trusted()
         && request.auth.uid in resource.data.members
-        && request.resource.data.members == resource.data.members
-        && ownPartOnly(request.resource.data, resource.data);
+        && changeOk(request.resource.data, resource.data);
 
       match /messages/{msgId} {
         allow read: if signedIn()
@@ -223,7 +247,9 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['from', 'text', 'at'])
           && request.resource.data.text is string
           && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 500
-          && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members;
+          && request.resource.data.at == request.time
+          && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members
+          && open(get(/databases/$(database)/documents/chats/$(chatId)).data);
       }
     }
 
@@ -231,7 +257,7 @@ service cloud.firestore {
     match /reports/{id} {
       allow create: if trusted()
         && request.resource.data.keys().hasOnly(['from', 'about', 'reason', 'at'])
-        && request.resource.data.from == request.auth.uid
+        && request.resource.data.from == request.auth.uid && request.resource.data.at == request.time
         && request.resource.data.about is string && request.resource.data.about.size() <= 128
         && request.resource.data.reason in ['spam', 'inappropriate', 'harassment', 'underage', 'other'];
       allow read, update, delete: if isAdmin();

@@ -3,6 +3,7 @@
 import { initializeApp } from 'firebase/app';
 import * as A from 'firebase/auth';
 import * as F from 'firebase/firestore';
+import { card as card0, queueDoc, chatId, newChat, yes, say } from './docs.mjs';
 
 const PROJECT = 'demo-flyntro', ADMIN = 'YfAjaQigwqR7ME1eQBSKUQdfmGQ2';
 let n = 0, fails = 0;
@@ -23,14 +24,14 @@ async function client(uid) {   // the Auth emulator takes unsigned custom tokens
   const dev = 'w-' + hex(); const b = F.writeBatch(db); b.set(F.doc(db, 'devices', dev), { uid: c.user.uid, at: F.serverTimestamp() }); b.set(F.doc(db, 'priv', c.user.uid), { dev }); await b.commit();
   return { uid: c.user.uid, db, dev };
 }
-const card = { name: 'T', age: 30, gender: 'f', city: 'Tirana', country: 'Albania', lat: 41.33, lng: 19.82, bio: 'hello', photo: '' };
+const card = Object.assign({}, card0, { bio: 'hello' });
 const stamp = Date.now();
 const admin = await client(ADMIN), bad = await client('bad' + stamp), other = await client('oth' + stamp);
 check(admin.uid === ADMIN, 'the administrator signs in with the owner uid');
 await F.setDoc(F.doc(bad.db, 'users', bad.uid), card);
 await F.setDoc(F.doc(other.db, 'users', other.uid), card);
-const pair = [bad.uid, other.uid].sort(), chat = pair.join('_');
-await F.setDoc(F.doc(bad.db, 'chats', chat), { members: pair, updatedAt: F.serverTimestamp() });
+const chat = chatId(bad, other);
+await newChat(bad, other); await yes(other, bad);   // (FLY paired them)
 const rep = await F.addDoc(F.collection(other.db, 'reports'), { from: other.uid, about: bad.uid, reason: 'harassment', at: F.serverTimestamp() });
 
 // reports
@@ -56,12 +57,12 @@ check(await can(F.updateDoc(F.doc(admin.db, 'users', bad.uid), { bio: '' })), 't
 check(!(await can(F.updateDoc(F.doc(other.db, 'users', bad.uid), { bio: 'hacked' }))), 'a normal user cannot change another profile');
 
 // pause and close
-const msg = c => can(F.updateDoc(F.doc(c.db, 'chats', chat), { lastText: 'hi', lastFrom: c.uid, updatedAt: F.serverTimestamp() }));   // (as the apps write it: the last message is always the writer's own)
+const msg = c => can(F.updateDoc(F.doc(c.db, 'chats', chat), say(c, 'm' + Date.now(), 'hi')));   // (as the apps write it: the last message is always the writer's own)
 check(await msg(bad), 'before: the person can write in their chat');
 await F.setDoc(F.doc(admin.db, 'mod', bad.uid), { ban: true, why: 'test', until: F.Timestamp.fromMillis(Date.now() + 864e5) }, { merge: true });
 check(!(await msg(bad)), 'paused: cannot write in a chat');
 check(!(await can(F.addDoc(F.collection(bad.db, 'chats', chat, 'messages'), { from: bad.uid, text: 'hi', at: F.serverTimestamp() }))), 'paused: cannot write old-style messages');
-check(!(await can(F.setDoc(F.doc(bad.db, 'queue', bad.uid), Object.assign({ at: F.serverTimestamp() }, card)))), 'paused: cannot search (FLY)');
+check(!(await can(F.setDoc(F.doc(bad.db, 'queue', bad.uid), queueDoc()))), 'paused: cannot search (FLY)');
 check(!(await can(F.setDoc(F.doc(bad.db, 'users', bad.uid), card))), 'paused: cannot change the profile');
 check(await msg(other), 'the other person still can');
 await F.setDoc(F.doc(admin.db, 'mod', bad.uid), { until: F.Timestamp.fromMillis(Date.now() - 1000) }, { merge: true });
@@ -76,7 +77,7 @@ check(await can(F.deleteDoc(F.doc(admin.db, 'queue', bad.uid))), 'the administra
 await F.setDoc(F.doc(admin.db, 'mod', bad.uid), { ban: false }, { merge: true });
 await F.updateDoc(F.doc(admin.db, 'devices', bad.dev), { banned: F.deleteField() });
 check(await msg(bad), 'reopened: can write again');
-check(await can(F.setDoc(F.doc(bad.db, 'queue', bad.uid), Object.assign({ at: F.serverTimestamp() }, card))), 'reopened: can search again');
+check(await can(F.setDoc(F.doc(bad.db, 'queue', bad.uid), queueDoc())), 'reopened: can search again');
 await F.deleteDoc(F.doc(bad.db, 'queue', bad.uid));
 check(await can(F.deleteDoc(F.doc(admin.db, 'users', bad.uid))), 'the administrator can delete a profile');
 console.log(fails ? fails + ' FAILED' : 'ALL OK'); process.exit(fails ? 1 : 0);

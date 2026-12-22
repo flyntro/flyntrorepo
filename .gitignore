@@ -2,3 +2,5 @@ tests/node_modules
 firebase-debug.log
 firestore-debug.log
 ui-debug.log
+tests/.android/
+android/app/src/emu/res/raw/

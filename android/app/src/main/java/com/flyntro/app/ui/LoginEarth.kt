@@ -45,6 +45,7 @@ fun LoginEarth(formTop: Float, modifier: Modifier = Modifier, animate: Boolean =
 @Composable
 fun LoginEarth(formTop: () -> Float, modifier: Modifier = Modifier, animate: Boolean = true) {
     val ctx = LocalContext.current
+    val move = remember(animate) { animate && try { android.provider.Settings.Global.getFloat(ctx.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f } catch (e: Exception) { true } }   // ("Remove animations" in the phone's settings: the Earth stands still)
     var data by remember { mutableStateOf<EarthLines?>(null) }
     var start by remember { mutableStateOf<Pair<Double, Double>?>(null) }
     LaunchedEffect(Unit) {
@@ -74,7 +75,7 @@ fun LoginEarth(formTop: () -> Float, modifier: Modifier = Modifier, animate: Boo
     val fade = animateFloatAsState(if (start != null && data != null) 1f else 0f, tween(1200), label = "earth")
     val t = remember { mutableFloatStateOf(0f) }
     LaunchedEffect(start, data) {
-        if (start == null || data == null || !animate) return@LaunchedEffect
+        if (start == null || data == null || !move) return@LaunchedEffect
         val t0 = withFrameNanos { it }
         while (true) { withFrameNanos { n -> t.floatValue = (n - t0) / 1e9f }; delay(20) }   // (about 30 pictures a second: it turns very slowly)
     }

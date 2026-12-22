@@ -29,7 +29,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
@@ -288,39 +287,29 @@ private const val TRAIL = "M28 62Q44 54 61 41"
 private const val JET = "M71.60 33.22C71.97 33.76 71.25 34.56 70.17 35.28L67.80 36.88L68.20 43.05L67.12 43.77L65.43 38.48L62.63 40.37L62.50 42.50L61.63 43.08L60.72 40.56L58.73 38.77L59.59 38.19L61.61 38.86L64.41 36.97L60.14 33.43L61.22 32.70L66.78 35.37L69.16 33.77C70.23 33.05 71.24 32.68 71.60 33.22Z"
 @Composable
 fun Ticket(fontSize: TextUnit = 34.sp, small: Boolean = false) {
-    val word = remember { Icons.path(WORD).asComposePath() }
-    val cres = remember { Icons.path(CRES).asComposePath() }
-    val trail = remember { Icons.path(TRAIL).asComposePath() }
-    val jet = remember { Icons.path(JET).asComposePath() }
     val wDp = if (small) 118.dp else 240.dp
     val hDp = wDp * (3024f / 14280f)
     val m = if (small) Modifier.height(42.dp).padding(horizontal = 4.dp) else Modifier
     Box(m, contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(wDp, hDp)) {
-            val k = this.size.width / 14280f
-            scale(k, k, Offset.Zero) {
-                translate(0f, 2232f) {
-                    translate(-588f, -2820f) {
-                        scale(42f, 42f, Offset.Zero) {
-                            drawCircle(Brush.radialGradient(0.7f to Color(0x733A8BFF), 1f to Color(0x003A8BFF), center = Offset(56f, 50f), radius = 38f), 38f, Offset(56f, 50f))
-                            drawCircle(Color(0xFF0A1A38), 30f, Offset(50f, 50f))
-                            drawPath(cres, Brush.linearGradient(0f to Color(0xFF5FF0FF), 0.5f to Color(0xFF3A8BFF), 1f to Color(0xFF5B4BFF), start = Offset(20f, 20f), end = Offset(80f, 80f)))
-                            drawCircle(Color(0x545FF0FF), 30f, Offset(50f, 50f), style = Stroke(1f))
-                            drawPath(trail, Color(0x8CFFFFFF), style = Stroke(1.6f, cap = StrokeCap.Round))
-                            drawPath(jet, Color.White)
-                        }
-                    }
-                    translate(3544f, 0f) {
-                        // soft dark shadow around the word (no box) so it stays readable on bright land or sea
-                        if (small) {
-                            for ((wd, al) in listOf(620f to 0.10f, 460f to 0.14f, 320f to 0.2f, 200f to 0.28f))
-                                drawPath(word, Color(0xFF020812).copy(alpha = al), style = Stroke(width = wd, join = StrokeJoin.Round))
-                        }
-                        drawPath(word, Color.White)
-                    }
+        Spacer(Modifier.size(wDp, hDp).drawWithCache {
+            val k = this.size.width / 14280f; val g = 42f * k; val gx = -588f * k; val gy = (2232f - 2820f) * k   // k: units of the word; g: units of the globe (its corner is at gx, gy)
+            fun at(x: Float, y: Float) = Offset(x * g, y * g)
+            val cres = Icons.sized(CRES, g); val trail = Icons.sized(TRAIL, g); val jet = Icons.sized(JET, g); val word = Icons.sized(WORD, k)
+            val halo = Brush.radialGradient(0.7f to Color(0x733A8BFF), 1f to Color(0x003A8BFF), center = at(56f, 50f), radius = 38f * g)
+            val edge = Brush.linearGradient(0f to Color(0xFF5FF0FF), 0.5f to Color(0xFF3A8BFF), 1f to Color(0xFF5B4BFF), start = at(20f, 20f), end = at(80f, 80f))
+            val shade = if (small) listOf(620f to 0.10f, 460f to 0.14f, 320f to 0.2f, 200f to 0.28f).map { (w, al) -> Stroke(width = w * k, join = StrokeJoin.Round) to Color(0xFF020812).copy(alpha = al) } else emptyList()
+            onDrawBehind {
+                translate(gx, gy) {
+                    drawCircle(halo, 38f * g, at(56f, 50f)); drawCircle(Color(0xFF0A1A38), 30f * g, at(50f, 50f))
+                    drawPath(cres, edge); drawCircle(Color(0x545FF0FF), 30f * g, at(50f, 50f), style = Stroke(g))
+                    drawPath(trail, Color(0x8CFFFFFF), style = Stroke(1.6f * g, cap = StrokeCap.Round)); drawPath(jet, Color.White)
+                }
+                translate(3544f * k, 2232f * k) {
+                    for ((st, c) in shade) drawPath(word, c, style = st)   // soft dark shadow around the word (no box) so it stays readable on bright land or sea
+                    drawPath(word, Color.White)
                 }
             }
-        }
+        })
     }
 }
 

@@ -44,6 +44,11 @@ android {
         initWith(buildTypes.getByName("release"))
         matchingFallbacks += listOf("release")
     }
+    buildTypes.create("emu") {   // only for tests on an Android emulator (tests/README.md): the release code talking to the local Firebase emulators; never uploaded
+        initWith(buildTypes.getByName("release"))
+        matchingFallbacks += listOf("release")
+        signingConfig = signingConfigs.getByName("debug")
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

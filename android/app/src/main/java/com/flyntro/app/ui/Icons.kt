@@ -1,17 +1,18 @@
 package com.flyntro.app.ui
 
-import androidx.compose.foundation.Canvas
+import android.graphics.Matrix
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asComposePath
-import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.PathParser
@@ -89,22 +90,24 @@ object Icons {
         "land" to listOf(El("M2 22h20"), El("M3.8 9.6 5.6 9l3 3.3 4.4-1.2-3-6.5 2.4-.7 5.6 5.9 4-1.1a1.6 1.6 0 1 1 .8 3.1L5.4 16.4 2 11z", filled = true)),
         "takeoff" to listOf(El("M2 22h20"), El("M2.5 17.5 21 12.6a1.6 1.6 0 1 0-.8-3.1l-4.4 1.2-6-5.4-2.3.6 3.4 6.3-4.3 1.1-2.9-2.2-1.7.4 1.6 3.9z", filled = true)),
     )
-    private val parsed = HashMap<String, android.graphics.Path>()
-    fun path(d: String): android.graphics.Path = parsed.getOrPut(d) { PathParser.createPathFromPathData(d) }
+    private val parsed = HashMap<String, android.graphics.Path>(); private val sized = HashMap<String, HashMap<Float, Path>>()
+    private fun path(d: String): android.graphics.Path = parsed.getOrPut(d) { PathParser.createPathFromPathData(d) }
+    /** An outline in the size it is drawn (k times bigger), moved by dx, dy (in its own units), kept for the next one of the same size. Never draw an outline
+     *  inside scale { }: Android 8.0 and 8.1 paint it as a picture in its own units and stretch that, so the icons were blurry there and the word FLYNTRO
+     *  (14280 units wide, more than a picture may have) did not show at all (found on an Android 8 device, 2026-12-22). */
+    fun sized(d: String, k: Float, dx: Float = 0f, dy: Float = 0f): Path = sized.getOrPut(d) { HashMap() }.let { m ->
+        if (m.size > 12) m.clear()
+        m.getOrPut(k) { android.graphics.Path(path(d)).apply { transform(Matrix().apply { setTranslate(dx, dy); postScale(k, k) }) }.asComposePath() }
+    }
 }
 
 @Composable
 fun Ic(name: String, size: Dp = 18.dp, color: Color = Color.Unspecified, modifier: Modifier = Modifier) {
     if (name == "vcheck") { VTick(size, modifier); return }   // the blue tick everywhere (owner, 2026-12-11)
-    val els = remember(name) { (Icons.map[name] ?: emptyList()).map { Triple(Icons.path(it.d).asComposePath(), it.fill, it.filled) } }
+    val els = remember(name) { Icons.map[name] ?: emptyList() }
     val col = if (color == Color.Unspecified) Ui.text else color
-    Canvas(modifier.size(size)) {
-        val k = this.size.width / 24f
-        scale(k, k, pivot = androidx.compose.ui.geometry.Offset.Zero) {
-            for ((p, fill, filled) in els) {
-                if (filled) drawPath(p, fill ?: col, style = Fill)
-                else drawPath(p, col, style = Stroke(width = 2f, cap = StrokeCap.Round, join = StrokeJoin.Round))
-            }
-        }
-    }
+    Spacer(modifier.size(size).drawWithCache {
+        val k = this.size.width / 24f; val ps = els.map { Icons.sized(it.d, k) }; val line = Stroke(width = 2f * k, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        onDrawBehind { for (i in els.indices) if (els[i].filled) drawPath(ps[i], els[i].fill ?: col) else drawPath(ps[i], col, style = line) }
+    })
 }

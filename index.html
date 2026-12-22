@@ -1297,9 +1297,10 @@ function picURL(uid, slot, ver) {
 }
 /** a picked photo, made smaller in the browser: longest side 1080 px, WebP (JPEG where WebP can't be made), under 380 KB */
 async function shrinkPhoto(file) {
-  let img;
+  let img, src = '';
+  const done = () => { if (src) URL.revokeObjectURL(src); if (img && img.close) img.close(); };   // (a phone photo is 50 MB in memory: freed at once)
   try { img = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
-  catch (e) { img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file); }); }
+  catch (e) { try { img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src = URL.createObjectURL(file); }); } catch (er) { done(); throw er; } }
   const w0 = img.width, h0 = img.height; if (!w0 || !h0) throw new Error('bad image');
   for (const [side, q] of [[1080, 0.8], [1080, 0.7], [900, 0.68], [720, 0.65]]) {
     const k = Math.min(1, side / Math.max(w0, h0)), w = Math.round(w0 * k), h = Math.round(h0 * k);
@@ -1307,9 +1308,9 @@ async function shrinkPhoto(file) {
     const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.drawImage(img, 0, 0, w, h);
     let b = await new Promise(r => c.toBlob(r, 'image/webp', q));
     if (!b || b.type !== 'image/webp') b = await new Promise(r => c.toBlob(r, 'image/jpeg', q + 0.05));
-    if (b && b.size <= 380 * 1024) return b;
+    if (b && b.size <= 380 * 1024) { done(); return b; }
   }
-  throw new Error('too big');
+  done(); throw new Error('too big');
 }
 async function uploadPic(slot, blob) {
   const t = await picToken(); if (!t) throw new Error('signed out');
@@ -1319,7 +1320,16 @@ async function uploadPic(slot, blob) {
   return j.ver;
 }
 async function deletePic(slot) { const t = await picToken(); if (!t) return; await fetch(`${PHOTOS}/p/${slot}`, { method: 'DELETE', headers: { authorization: 'Bearer ' + t } }); }
-async function deleteAllPics() { try { const t = await picToken(); if (t) await fetch(`${PHOTOS}/me`, { method: 'DELETE', headers: { authorization: 'Bearer ' + t } }); } catch (e) {} }
+/** every photo of mine leaves the server (delete account): tried 3 times, no answer = an error, so the account is not deleted while its photos stay (2026-12-22) */
+async function deleteAllPics() {
+  let why = null;
+  for (let k = 0; k < 3; k++) {
+    if (k) await new Promise(r => setTimeout(r, 1200 * k));
+    try { const t = await picToken(); if (!t) throw new Error('no token'); const r = await fetch(`${PHOTOS}/me`, { method: 'DELETE', headers: { authorization: 'Bearer ' + t } }); if (r.ok || r.status === 401 || r.status === 403) return; why = new Error('photos ' + r.status); }
+    catch (e) { why = e; }
+  }
+  throw why;
+}
 // gallery: tap the photo or the name in the chat header
 let galP = null, galI = 0, galList = [], galZone = '', galT = 0;
 const galMine = p => p && SESSION && p.uid === SESSION.uid;
@@ -1335,16 +1345,16 @@ function openGallery(p) {
   $('galBio').textContent = p.bio || ''; $('galBio').hidden = !p.bio;
   const fo = isFounder(p); $('galVf').hidden = !p.vf && !fo; $('galVf').classList.toggle('fo', fo); $('galVf').dataset.tk = fo ? 'f' : 'v'; $('galVf').dataset.n = p.name || ''; if (p.vf || fo) $('galVf').innerHTML = (fo ? gTick() + T('Founder') : vTick() + T('Verified'));   // bottom left, next to "1 of 4" (owner, 2026-12-11)
   galPaintActs(); galLines();
-  if (p.lat != null) zoneOf(p.lat, p.lng).then(z => { if (galP === p && z) { galZone = z; galLines(); } });
+  if (hasPlace(p)) zoneOf(p.lat, p.lng).then(z => { if (galP === p && z) { galZone = z; galLines(); } });
   clearInterval(galT); galT = setInterval(() => { if (galP) galLines(); else clearInterval(galT); }, 15000);
   $('gal').classList.add('open'); galShow();
 }
 function galLines() {
   const p = galP; if (!p) return;
   const here = myLoc || (me && me.lat != null ? me : null);
-  let h = '<div class="gln"><span>' + T('CITY') + '</span><b>' + esc(p.city || '') + flagImg(p.country) + '</b></div>';
+  let h = p.city ? '<div class="gln"><span>' + T('CITY') + '</span><b>' + esc(p.city) + flagImg(p.country) + '</b></div>' : '';
   if (galZone) { try { h += '<div class="gln"><span>' + T('LOCAL TIME') + '</span><b>' + esc(localTime(galZone, true)) + '</b></div>'; } catch (e) {} }
-  if (!galMine(p) && here && p.lat != null) h += '<div class="gln"><span>' + T('DISTANCE') + '</span><b>' + esc(distTxt(angDist(ll2v(here.lat, here.lng), ll2v(p.lat, p.lng)) * 6371)) + '</b></div>';
+  if (!galMine(p) && here && hasPlace(p)) h += '<div class="gln"><span>' + T('DISTANCE') + '</span><b>' + esc(distTxt(angDist(ll2v(here.lat, here.lng), ll2v(p.lat, p.lng)) * 6371)) + '</b></div>';
   // more about them (owner, 2026-12-12)
   const ln = (k, v) => v ? '<div class="gln"><span>' + k + '</span><b>' + v + '</b></div>' : '';
   if (p.from && p.from !== p.country) h += ln(T('FROM'), esc(cName(p.from)) + flagImg(p.from));
@@ -1363,10 +1373,11 @@ function galPaintActs() {
 function galShow() {
   const box = $('galImg'); box.querySelectorAll('img,svg.big').forEach(x => x.remove());
   const n = galList.length;
-  $('galCnt').hidden = n < 2; if (n > 1) $('galCnt').innerHTML = icon('camera') + (galI + 1) + ' of ' + n;
+  $('galCnt').hidden = n < 2; if (n > 1) $('galCnt').innerHTML = icon('camera') + esc(T('{i} of {n}', { i: galI + 1, n }));
   if (!n) { box.insertAdjacentHTML('afterbegin', avatarSVG(galP).replace('<svg', '<svg class="big" style="position:absolute;inset:18% 10% 30%;width:80%;height:52%"')); return; }
   const k = galList[galI], p = galP, idx = galI;
   picURL(p.uid, k.slot, k.ver).then(u => { if (u && galP === p && galI === idx) { box.querySelectorAll('img').forEach(x => x.remove()); box.insertAdjacentHTML('afterbegin', '<img src="' + u + '" alt="">'); } });
+  if (n > 1) { const nx = galList[(idx + 1) % n]; picURL(p.uid, nx.slot, nx.ver); }   // (the next photo is ready when you swipe, 2026-12-22)
 }
 const galStep = d => { if (galList.length < 2) return; galI = (galI + d + galList.length) % galList.length; galShow(); if ($('gview').classList.contains('open')) gvShow(); };
 const galTap = d => e => { e.stopPropagation(); if (Date.now() - ($('galImg')._sw || 0) > 400) galStep(d); };
@@ -1391,7 +1402,7 @@ function gvOpen() { $('gview').classList.add('open'); gvShow(); }
 function gvClose() { $('gview').classList.remove('open'); $('gvImg').innerHTML = ''; }
 function gvShow() {
   const n = galList.length, k = galList[galI], p = galP, idx = galI; if (!k) return;
-  $('gvCnt').textContent = (galI + 1) + ' of ' + n; $('gvCnt').hidden = n < 2;
+  $('gvCnt').textContent = T('{i} of {n}', { i: galI + 1, n }); $('gvCnt').hidden = n < 2;
   $('gvDots').innerHTML = n > 1 ? galList.map((_, i) => '<i' + (i === galI ? ' class="on"' : '') + '></i>').join('') : '';
   picURL(p.uid, k.slot, k.ver).then(u => { if (u && galP === p && galI === idx) $('gvImg').innerHTML = '<img src="' + u + '" alt="">'; });
 }
@@ -1951,7 +1962,10 @@ function okFor(s, p) {   // does person p fit the meeting choices s?
   return true;
 }
 const myCard = () => ({ name: me.name, age: me.age, gender: me.gender, city: me.city || '', country: me.country || '', lat: me.lat, lng: me.lng, bio: me.bio || '', photo: okPhoto(me.photo), pics: picsOf(me) });
-const validCard = d => !!d && typeof d.name === 'string' && !!d.name && (d.gender === 'f' || d.gender === 'm') && typeof d.age === 'number' && typeof d.lat === 'number' && typeof d.lng === 'number';
+// a copy of a public profile (the queue document, or fly.p / fly.q in a chat document) that is complete enough to fly to. It was written by the other
+// person's app, so the numbers are checked too: a made-up place must never reach the globe (same in the Android app, ChatDoc.validCard)
+const within = (v, lo, hi) => typeof v === 'number' && v >= lo && v <= hi;
+const validCard = d => !!d && typeof d.name === 'string' && !!d.name.trim() && d.name.length <= 80 && (d.gender === 'f' || d.gender === 'm') && within(d.age, 18, 99) && within(d.lat, -90, 90) && within(d.lng, -180, 180);
 const QUEUE_FRESH_MS = 130000, QUEUE_BEAT_MS = 60000, ASK_WAIT_MS = 9000, ASK_FRESH_MS = 45000, SCAN_PAGE = 12, SCAN_PAGES = 6;
 const queueRef = () => fb.doc(fb.db, 'queue', SESSION.uid);
 const chatIdOf = uid => [SESSION.uid, uid].sort().join('_');
@@ -1967,11 +1981,14 @@ function keepMsgTime(d) {   // before a FLY write moves updatedAt: keep the time
 const askFresh = f => !!f && nowMs() - tms(f.at) < ASK_FRESH_MS;
 
 async function joinQueue(fs) {   // my public profile, my choices and the session id
-  const data = Object.assign(myCard(), { s2: mySearch(), sid: fs.sid, t0: fb.serverTimestamp(), at: fb.serverTimestamp() });
+  const s2 = mySearch(); delete s2.avoid;   // (who I met lately stays on this device: everyone who searches can read this document; I say no to them myself, 2026-12-22)
+  const data = Object.assign(myCard(), { s2, sid: fs.sid, t0: fb.serverTimestamp(), at: fb.serverTimestamp() });
   try { await fb.setDoc(queueRef(), data); }
   catch (e) {   // an old document of mine that was refreshed less than 20 seconds ago cannot be overwritten yet: remove it, then write the new one
     if (!e || e.code !== 'permission-denied') throw e;
-    await fb.deleteDoc(queueRef()); await fb.setDoc(queueRef(), data);
+    if (!fs.alive) return;   // (stopped meanwhile: the document that is there now can belong to the next search, 2026-12-22)
+    await fb.deleteDoc(queueRef()); if (!fs.alive) return;
+    await fb.setDoc(queueRef(), data);
   }
 }
 function leaveQueue() { if (fb && SESSION) fb.deleteDoc(queueRef()).catch(() => {}); }
@@ -1994,6 +2011,8 @@ function queueScanner(fs) {   // the people who fit, longest waiting first; the 
     return list.shift() || null;
   };
 }
+// my yes: an old "left the chat" goes away with it (the chat is open again, also when a later ask replaces this answer)
+const yesUpd = (d, ST) => Object.assign({ 'fly.st': 'ok', 'fly.q': myCard(), 'fly.u': ST, updatedAt: ST }, keepMsgTime(d), d.un ? { un: fb.deleteField() } : null);
 async function sendAsk(fs, c) {   // r: 'ok' = paired at once (they had just asked me), 'asked' = waiting for the answer, 'fail'
   const ref = chatRef(c.uid), aid = rid(); fs.asked.add(aid);
   try {
@@ -2001,10 +2020,10 @@ async function sendAsk(fs, c) {   // r: 'ok' = paired at once (they had just ask
       const s = await tx.get(ref), d = s.exists() ? s.data() : null, f = d && d.fly, ST = fb.serverTimestamp();
       if (f && f.st === 'ask' && f.from === c.uid && f.to === SESSION.uid && f.sid === fs.sid && askFresh(f)) {   // we asked each other at the same moment: say yes to theirs
         fs.yes.add(f.aid);
-        tx.update(ref, Object.assign({ 'fly.st': 'ok', 'fly.q': myCard(), 'fly.u': ST, updatedAt: ST }, keepMsgTime(d))); return 'ok';
+        tx.update(ref, yesUpd(d, ST)); return 'ok';
       }
       const fly = { aid, from: SESSION.uid, to: c.uid, sid: c.d.sid, xs: fs.sid, st: 'ask', at: ST, u: ST, p: myCard() };
-      if (d) tx.update(ref, Object.assign({ fly, updatedAt: ST }, keepMsgTime(d)));
+      if (d) tx.update(ref, Object.assign({ fly, updatedAt: ST }, keepMsgTime(d), d.un && !chatEnded(d) ? { un: fb.deleteField() } : null));   // (an old "left the chat" that a newer yes has already ended: without that yes it would count again)
       else tx.set(ref, { members: [SESSION.uid, c.uid].sort(), fly, updatedAt: ST });
       return 'asked';
     });
@@ -2017,7 +2036,7 @@ async function acceptAsk(fs, a) {   // true when we are paired
     return await fb.runTransaction(fb.db, async tx => {
       const s = await tx.get(ref), d = s.exists() ? s.data() : null, f = d && d.fly, ST = fb.serverTimestamp();
       if (!f || f.aid !== a.aid || f.st !== 'ask' || f.to !== SESSION.uid || f.sid !== fs.sid) return false;   // (they gave up in the meantime)
-      tx.update(ref, Object.assign({ 'fly.st': 'ok', 'fly.q': myCard(), 'fly.u': ST, updatedAt: ST }, keepMsgTime(d)));
+      tx.update(ref, yesUpd(d, ST));
       return true;
     });
   } catch (e) { console.warn('accept', e); return false; }
@@ -2065,13 +2084,14 @@ async function askOne(fs, c) {
   if (await cancelAsk(c.uid, aid) === 'ok') paired(fs, c.uid, c.d);   // they said yes just before I closed my ask
 }
 async function runSearch(fs) {
+  const slow = setTimeout(() => { if (fs.alive) toast('x', T('No internet connection.'), 3500); }, 10000);   // (without a connection the button said SEARCHING for ever and nothing else, 2026-12-22)
   try { await joinQueue(fs); }
   catch (e) {
     console.warn('queue', e);
     if (finding && finding.fs === fs) { stopSearch(); setStatus('globe', 'Tap FLY to meet someone new'); toast('x', e && e.code === 'permission-denied' ? T('Search is not ready yet: the database rules need an update.') : T('Search could not start. Check your connection and try again.'), 5000); }
     return;
-  }
-  if (!fs.alive) { if (!fs.pair) leaveQueue(); return; }   // stopped while joining
+  } finally { clearTimeout(slow); }
+  if (!fs.alive) return;   // stopped while joining (endSession removes the document; removing it here again could hit the document of the next search)
   fs.hb = setInterval(() => { if (fs.alive && !fs.pair) fb.updateDoc(queueRef(), { at: fb.serverTimestamp() }).catch(() => {}); }, QUEUE_BEAT_MS);   // one small write a minute while waiting
   let next = queueScanner(fs), more = true, errs = 0;
   while (fs.alive && !fs.pair) {
@@ -2104,7 +2124,7 @@ function paired(fs, uid, card) {
 }
 // the chats listener calls this for every chat document that changed: asks for me, and answers to my own ask
 function onFly(d, fromCache) {
-  const f = d.fly; if (!f || !f.aid || fromCache) return;
+  const f = d.fly; if (!f || typeof f.aid !== 'string' || !f.aid || fromCache) return;
   const fs = finding && finding.fs, mine = SESSION.uid;
   if (f.from === mine) {
     if (!fs || fs.pair || !fs.asked.has(f.aid)) return;
@@ -2314,35 +2334,50 @@ function onlineLevel(p) {
 let hdrP = null, hdrLv = -1;
 function chatHeader(p) {
   hdrP = p; const lv = hdrLv = onlineLevel(p); setAv($('pAvatar'), p);
-  $('pName').innerHTML = esc(p.name + ', ' + p.age) + (isFounder(p) ? flagImg(p.country) + tickFor(p) : tickFor(p) + flagImg(p.country));
+  $('pName').innerHTML = esc(p.age ? p.name + ', ' + p.age : p.name) + (isFounder(p) ? flagImg(p.country) + tickFor(p) : tickFor(p) + flagImg(p.country));
   $('pLoc').innerHTML = '<i></i>' + [T('Offline'), T('Active recently'), T('Online')][lv]; $('pLoc').classList.toggle('on', lv === 2); $('pLoc').classList.toggle('rec', lv === 1);   // (no green dot on the photo: the status is under the name)
   stripFor(p);
 }
+const hasPlace = p => typeof p.lat === 'number' && typeof p.lng === 'number' && !!(p.lat || p.lng);   // (0, 0 = not known)
 // the strip under the chat header: their city · their local time · how far away they are (like a travel card)
 let stripT = 0, stripP = null, stripZone = '';
 function paintStrip() {
   const p = stripP; if (!p) return;
   const here = myLoc || (me && me.lat != null ? me : null), sep = '<span>·</span>';
-  let h = icon('pin') + '<b>' + esc(p.city + (p.country ? ', ' + cName(p.country) : '')) + '</b>';
+  let h = p.city || p.country ? icon('pin') + '<b>' + esc([p.city, cName(p.country)].filter(Boolean).join(', ')) + '</b>' : '';
   if (stripZone) { try { h += sep + icon('clock') + esc(localTime(stripZone, true)); } catch (e) {} }
-  if (here && p.lat != null) h += sep + icon('plane') + esc(distTxt(angDist(ll2v(here.lat, here.lng), ll2v(p.lat, p.lng)) * 6371));
+  if (here && hasPlace(p)) h += sep + icon('plane') + esc(distTxt(angDist(ll2v(here.lat, here.lng), ll2v(p.lat, p.lng)) * 6371));
   $('pStrip').innerHTML = h;
 }
 function stripFor(p) {
-  if (stripP !== p) { stripP = p; stripZone = ''; if (p.lat != null) zoneOf(p.lat, p.lng).then(z => { if (stripP === p && z) { stripZone = z; paintStrip(); } }); }
+  if (stripP !== p) { stripP = p; stripZone = ''; if (hasPlace(p)) zoneOf(p.lat, p.lng).then(z => { if (stripP === p && z) { stripZone = z; paintStrip(); } }); }
   paintStrip(); clearInterval(stripT); stripT = setInterval(() => { if ($('sheet').classList.contains('open')) paintStrip(); else { clearInterval(stripT); stripP = null; } }, 15000);
 }
+// texts typed but not sent yet: every chat keeps its own (a text for one person must never be waiting in the box of another chat, 2026-12-22)
+const drafts = new Map(); let draftFor = '';
+function draftSwap(id) {   // id = the chat that opens now ('' = none)
+  const m = $('msg'); if (draftFor === id) return;
+  if (draftFor) { if (m.value.trim()) drafts.set(draftFor, m.value); else drafts.delete(draftFor); }
+  m.value = drafts.get(id) || ''; drafts.delete(id); draftFor = id;
+}
+const draftDrop = id => { drafts.delete(id); if (draftFor === id) { $('msg').value = ''; draftFor = ''; } };   // (left or blocked: nothing stays)
 function openChat(p, isNew) {
   if (save.munread.includes(p.id)) { save.munread = save.munread.filter(x => x !== p.id); persist(); }
+  draftSwap(p.id);
   active = p; chatHeader(p); friendBtn(p); setReply(null); msgStick = true;
   $('sheet').classList.add('open'); $('dock').classList.add('hide'); document.body.classList.remove('docked');
   $('snapBtn').hidden = true; sheetEl.classList.remove('left');
   openRealChat(p, isNew);
 }
 function send() {
-  const v = $('msg').value.trim(); if (!v || !active) return;
+  const v = $('msg').value.trim(), p = active; if (!v || !p) return;
   pushAskOnce();
-  { const q = replyTo; $('msg').value = ''; setReply(null); sendReal(active, v, q ? { q } : null).then(ok => { if (ok === false && !$('msg').value) { $('msg').value = v; if (q && !replyTo) setReply(q, true); } }); return; }
+  const q = replyTo; $('msg').value = ''; setReply(null);
+  sendReal(p, v, q ? { q } : null).then(ok => {   // not sent: the text goes back to the box of its own chat
+    if (ok !== false) return;
+    if (draftFor === p.id) { if (!$('msg').value) { $('msg').value = v; if (q && !replyTo && active === p) setReply(q, true); } }
+    else if (!drafts.get(p.id)) drafts.set(p.id, v);
+  });
 }
 $('msg').addEventListener('focus', () => setTimeout(toBottom, 350));
 $('send').onclick = send; $('msg').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); send(); } });
@@ -2396,18 +2431,19 @@ $('rDo').onclick = () => {
   const p = active; save.blocked.push(p.id); save.reports.push({ id: p.id, reason, at: new Date().toISOString() });
   if (p.real) { reportReal(p, reason); stopRealChat(); }
   save.friends = save.friends.filter(id => id !== p.id); persist(); refreshStats();
+  draftDrop(p.id); if ($('smodal').classList.contains('open')) snapClose();
   $('rmodal').classList.remove('open'); $('sheet').classList.remove('open'); $('msg').blur(); active = null;
   if (S.mode !== 'flying' && S.mode !== 'searching') showDock();
   toast('flag', T('{name} was reported and blocked', { name: p.name }));
 };
 // drag a sheet down by its handle to close it (owner, 2026-12-08): follows the finger, closes past 110 px or on a quick flick, else springs back
 function swipeDown(grip, sheet, close, ok, sink) {   // sink: the sheet sinks into the bar under it (its part below where it started is cut off)
-  let y0 = 0, t0 = 0, dy = 0, on = false;
-  grip.addEventListener('pointerdown', e => { if (ok && !ok()) return; on = true; y0 = e.clientY; t0 = performance.now(); dy = 0; sheet.style.transition = 'none'; });
-  grip.addEventListener('pointermove', e => { if (!on) return; dy = Math.max(0, e.clientY - y0); if (dy > 6 && !grip.hasPointerCapture(e.pointerId)) try { grip.setPointerCapture(e.pointerId); } catch (x) {} sheet.style.transform = 'translateY(' + dy + 'px)'; if (sink) sheet.style.clipPath = 'inset(0 -2px ' + dy + 'px -2px round 30px 30px 0 0)'; });
+  let y0 = 0, dy = 0, on = false, way = [];   // way = where the finger was in the last 80 ms (its speed when it lets go: the average of a slow start missed quick flicks, 2026-12-22)
+  grip.addEventListener('pointerdown', e => { if (ok && !ok()) return; on = true; y0 = e.clientY; dy = 0; way = [[performance.now(), e.clientY]]; sheet.style.transition = 'none'; });
+  grip.addEventListener('pointermove', e => { if (!on) return; const t = performance.now(); way.push([t, e.clientY]); while (way.length > 2 && t - way[0][0] > 80) way.shift(); dy = Math.max(0, e.clientY - y0); if (dy > 6 && !grip.hasPointerCapture(e.pointerId)) try { grip.setPointerCapture(e.pointerId); } catch (x) {} sheet.style.transform = 'translateY(' + dy + 'px)'; if (sink) sheet.style.clipPath = 'inset(0 -2px ' + dy + 'px -2px round 30px 30px 0 0)'; });
   const end = () => {
     if (!on) return; on = false; sheet.style.transition = '';
-    const fast = dy > 30 && dy / Math.max(1, performance.now() - t0) > 0.6;
+    const a = way[0], b = way[way.length - 1], fast = dy > 30 && performance.now() - b[0] < 80 && (b[1] - a[1]) / Math.max(1, b[0] - a[0]) > 0.6;
     if (dy > 110 || fast) { close(); requestAnimationFrame(() => { sheet.style.transform = ''; sheet.style.clipPath = ''; }); }
     else { sheet.style.transform = ''; sheet.style.clipPath = ''; }
   };
@@ -2421,7 +2457,7 @@ function backToChats() {
   closeChatSheet();
 }
 $('closeSheet').onclick = backToChats;
-$('btnChats').onclick = async () => { const r = $('btnChats').getBoundingClientRect(), c = $('chats').style; const z = parseFloat(getComputedStyle($('chats')).zoom) || 1; c.setProperty('--ox', (r.left + r.width / 2) / z + 'px'); c.setProperty('--oy', (r.top + r.height / 2) / z + 'px'); await renderChats(); showUnread(); $('chats').classList.add('open'); };   // opens as a circle growing out of the Chats button
+$('btnChats').onclick = () => { const r = $('btnChats').getBoundingClientRect(), c = $('chats').style; const z = parseFloat(getComputedStyle($('chats')).zoom) || 1; c.setProperty('--ox', (r.left + r.width / 2) / z + 'px'); c.setProperty('--oy', (r.top + r.height / 2) / z + 'px'); renderChats(); showUnread(); $('chats').classList.add('open'); };   // opens as a circle growing out of the Chats button
 // Chats page: search, filter chips (All / Unread / Friends / Online), one row per chat (flag, online dot, time, ticks, unread count)
 let chatRows = [], chatFilter = 'all';
 function chatWhen(ms) {
@@ -2432,10 +2468,17 @@ function chatWhen(ms) {
   if (ms >= start - 6 * day) return dfmt(d, { weekday: 'short' });
   return dfmt(d, { month: 'short', day: 'numeric' });
 }
+/** the rows from what this device knows now, and once more when the profiles that were missing have been read (the page waited for all of them before, 2026-12-22) */
+let rowsRun = 0;
 async function renderChats() {
+  const run = ++rowsRun; chatRowsNow();
+  const miss = [...realChats.values()].filter(c => chatShown(c) && !realById.has(c.other) && !profiles.has(c.other)); if (!miss.length || !fb) return;
+  await Promise.all(miss.map(c => loadProfile(c.other, c.d).catch(() => null)));
+  if (run === rowsRun) chatRowsNow();
+}
+function chatRowsNow() {
   // real chats with messages, or where FLY paired the two people (an ask that did not work out is not a chat); not the deleted or unfriended ones
   const real = [...realChats.values()].filter(c => chatShown(c) && !save.blocked.includes('u_' + c.other)).sort((a, b) => b.t - a.t);
-  await Promise.all(real.map(c => loadProfile(c.other, c.d).catch(() => null)));
   const rows = real.map(c => {
     const p = realById.get(c.other) || profiles.get(c.other) || { id: 'u_' + c.other, uid: c.other, real: true, g: 'm', name: T('Traveler'), age: '', city: '', country: '', seen: 0, skin: SKIN[1], hair: HAIR[0] };
     const gone = chatEnded(c.d), has = c.last && c.mt > hidAt(c.d), mine = has && c.lastFrom === SESSION.uid;
@@ -2540,6 +2583,7 @@ $('cmodal').addEventListener('click', e => { if (e.target === $('cmodal')) $('cC
 $('cDo').onclick = async () => {
   const f = cmFor, step = $('cDo').dataset.step; if (!f) return; $('cmodal').classList.remove('open'); cmFor = null;
   const p = f.p, ok = step === 'del' ? await deleteChat(p) : await unfriend(p); if (!ok) return;
+  draftDrop(p.id);
   if (active && active.id === p.id) closeChatSheet();
   toast(step === 'del' ? 'trash' : 'userx', step === 'del' ? T('You left the chat') : T('{name} was removed from your friends', { name: p.name }), 2600);
   if ($('chats').classList.contains('open')) renderChats();
@@ -3329,28 +3373,35 @@ const prefsKey = o => JSON.stringify(o, Object.keys(o).sort()) + JSON.stringify(
 function prefsApply(c) {
   const arr = v => Array.isArray(v) ? v.filter(x => typeof x === 'string') : [];
   save.pref = ['all', 'f', 'm'].includes(c.pref) ? c.pref : save.pref;
-  if (c.filters) save.filters = Object.assign({}, DEF_FILTERS, c.filters, { countries: arr(c.filters.countries) });
+  if (c.filters) { const F = c.filters, age = (v, d) => within(+v, 18, 99) ? Math.round(+v) : d; save.filters = { ageMin: age(F.ageMin, 18), ageMax: age(F.ageMax, 99), mode: ['all', 'only', 'except'].includes(F.mode) ? F.mode : 'all', countries: arr(F.countries) }; }
   save.friends = realIds(c.friends); save.blocked = realIds(c.blocked); save.pinned = realIds(c.pinned); save.muted = realIds(c.muted);
   persist();
   const set = c.set || {}; PSET.forEach(k => { if (set[k]) LS.set('flyntro_' + k, true); else LS.del('flyntro_' + k); });
   refreshFilterText(); document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.g === save.pref));
   try { if ($('settingsPanel').classList.contains('open')) renderSettings(); if ($('chats').classList.contains('open')) renderChats(); } catch (e) {}
 }
+/** my account's copy first (tried again while there is no connection: before, one offline start meant no saving until the next start), then my changes a few seconds after they are made */
+let prefsRun = false;
+async function prefsStart(f, uid) {
+  if (prefsRun) return; prefsRun = true;   // (once per page: every new try of realtimeInit started one more timer before, 2026-12-22)
+  let wait = 5000;
+  while (!(await prefsPull(f, uid))) { await new Promise(r => setTimeout(r, wait)); wait = Math.min(wait * 2, 120000); }
+  setInterval(() => { if (!document.hidden) prefsPush(f, uid); }, 4000);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) prefsPush(f, uid); });
+}
 async function prefsPull(f, uid) {
   const sk = 'flyntro_psync_' + uid;
   let d = null;
-  try { const sn = await f.getDoc(f.doc(f.db, 'prefs', uid)); d = sn.exists() ? sn.data() : null; } catch (e) { console.warn('prefs', e); return; }   // (offline: try at the next start)
+  try { const sn = await f.getDocFromServer(f.doc(f.db, 'prefs', uid)); d = sn.exists() ? sn.data() : null; } catch (e) { console.warn('prefs', e); return false; }
   const mine = LS.get(sk, { at: 0, k: '' });
   if (d && d.s && +d.at > +mine.at) { prefsApply(d.s); prefsLast = prefsKey(prefsSnap()); LS.set(sk, { at: +d.at, k: prefsLast }); }   // changed on another device
   else prefsLast = d && d.s ? prefsKey(d.s) : '';   // the account has nothing yet, or this device is newer: written below
-  prefsOn = true; prefsPush(f, uid);
-  setInterval(() => { if (!document.hidden) prefsPush(f, uid); }, 4000);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) prefsPush(f, uid); });
+  prefsOn = true; prefsPush(f, uid); return true;
 }
 async function prefsPush(f, uid) {
   if (!prefsOn || prefsBusy || !f.auth.currentUser) return;
   const s = prefsSnap(), k = prefsKey(s); if (k === prefsLast) return;
-  prefsBusy = true; const at = Date.now();
+  prefsBusy = true; const at = Math.round(nowMs());   // (the exact time, not this device's clock: a device set to tomorrow would win over every other one)
   try { await f.setDoc(f.doc(f.db, 'prefs', uid), { s, at }); prefsLast = k; LS.set('flyntro_psync_' + uid, { at, k }); } catch (e) { console.warn('prefs save', e); }
   prefsBusy = false;
 }
@@ -3360,7 +3411,7 @@ async function realtimeInit() {
   try { f = await fbInit(); } catch (e) { console.warn('firebase', e); fbFails++; return rtRetry(T('Online features could not load. Check your connection.')); }
   const user = await new Promise(res => { const un = f.onAuthStateChanged(f.auth, u => { un(); res(u); }); });
   if (!user || user.uid !== SESSION.uid) { await Auth.logout(); location.reload(); return; }   // old device-only account or expired sign-in
-  prefsPull(f, user.uid);   // my settings and filters from my account (any device)
+  prefsStart(f, user.uid);   // my settings and filters from my account (any device)
   if (!unsubChats) listenChats(true);   // my chats at once from this device's copy (works offline), the server then brings what changed (owner, 2026-12-15)
   // the profile and the chats load while the location is being found (its lock screen shows when it is needed; FLY waits for both)
   await requireVerified(f);   // the app stays locked until an email/password account has confirmed its email (the database rules require it too)
@@ -3401,7 +3452,7 @@ async function claimDevice(f) {
 // its few documents and the sign-in account itself are deleted, so it never shows up anywhere; the gate then says so
 async function dropNewAccount(f, user) {
   try {
-    if (Date.now() - Date.parse(user.metadata.creationTime || 0) > 30 * 60000) return false;
+    if (nowMs() - Date.parse(user.metadata.creationTime || 0) > 30 * 60000) return false;
     prefsOn = false;
     const ps = await f.getDoc(f.doc(f.db, 'users', user.uid)); if (ps.exists()) return false;
     for (const c of ['prefs', 'grace']) { try { await f.deleteDoc(f.doc(f.db, c, user.uid)); } catch (e) {} }
@@ -3542,9 +3593,11 @@ function setMe(d) {
   // the jet starts in my city (only before the first flight)
   placeAt(me.lat, me.lng, me.city + (me.country ? ', ' + cName(me.country) : ''));
 }
+/** a profile or a FLY card (written by the other person's app, so the sizes and numbers are checked here too) */
 function toPerson(uid, d) {
-  return { id: 'u_' + uid, uid, real: true, g: d.gender, name: d.name, age: d.age, city: d.city || '', country: canon(d.country || ''),
-    lat: d.lat, lng: d.lng, bio: d.bio || '', photo: d.photo || '', pics: picsOf(d), skin: SKIN[uid.charCodeAt(0) % SKIN.length], hair: HAIR[uid.charCodeAt(1) % HAIR.length],
+  const s = (v, n) => typeof v === 'string' ? v.slice(0, n) : '', deg = (v, m) => typeof v === 'number' && isFinite(v) ? Math.max(-m, Math.min(m, v)) : 0;
+  return { id: 'u_' + uid, uid, real: true, g: d.gender === 'f' ? 'f' : 'm', name: s(d.name, 80).trim() || T('Traveler'), age: within(d.age, 1, 120) ? Math.floor(d.age) : '', city: s(d.city, 80), country: canon(s(d.country, 80)),
+    lat: deg(d.lat, 90), lng: deg(d.lng, 180), bio: s(d.bio, 200), photo: okPhoto(d.photo), pics: picsOf(d), skin: SKIN[uid.charCodeAt(0) % SKIN.length], hair: HAIR[uid.charCodeAt(1) % HAIR.length],
     vf: d.vf === true, ...aboutOf(d), seen: d.lastSeen && d.lastSeen.toMillis ? d.lastSeen.toMillis() : nowMs() };   // (no lastSeen: the copy came from a live search, so they are online now)
 }
 // more about me: the keys are the same in the Android app (data/About.kt); never rename one (they are stored in users/{uid})
@@ -3571,12 +3624,14 @@ const profiles = new Map();   // profiles of people we chat with
 const cardIn = (d, uid) => { const f = d && d.fly; return f ? (f.from === uid && validCard(f.p) ? f.p : f.to === uid && validCard(f.q) ? f.q : null) : null; };
 async function loadProfile(uid, chatDoc) {   // from this device first (no read), then from the copy in the chat document, then from the database
   if (realById.has(uid) || profiles.has(uid)) return realById.get(uid) || profiles.get(uid);
+  if (!uid || uid.includes('/')) return null;   // (not a user id)
   const ref = fb.doc(fb.db, 'users', uid); let data = null;
   try { const s = await fb.getDocFromCache(ref); if (s.exists()) data = s.data(); } catch (e) {}
   if (!data) { data = cardIn(chatDoc, uid); if (data) data = Object.assign({}, data, { vf: false }); }   // (the tick never comes from a card: freshProfile reads it)
   let live = false;
   if (!data) { try { const s = await fb.getDoc(ref); if (s.exists()) { data = s.data(); live = true; } } catch (e) { return null; } }
   if (!data) return null;
+  if (realById.has(uid) || profiles.has(uid)) return realById.get(uid) || profiles.get(uid);   // (read twice at the same moment: everyone gets the same person)
   const p = toPerson(uid, data); if (!data.lastSeen) p.seen = 0; p.v = ll2v(p.lat, p.lng); profiles.set(uid, p);
   if (live) freshAt.set(uid, Date.now()); else freshProfile(p);   // (a copy on the device or the card from the FLY can be old: new photos did not show on the web, owner 2026-12-16)
   return p;
@@ -3586,7 +3641,7 @@ async function freshProfile(p) {   // the chat header (name, city, "Online"): th
   if (!p.real || !fb || Date.now() - (freshAt.get(p.uid) || 0) < 600000) return; freshAt.set(p.uid, Date.now());
   try {
     const s = await fb.getDoc(fb.doc(fb.db, 'users', p.uid)); if (!s.exists()) return;
-    const n = toPerson(p.uid, s.data());
+    const n = toPerson(p.uid, s.data()); if (!s.data().lastSeen) n.seen = 0;   // (they hide it: not "Online")
     for (const k of ['name', 'age', 'g', 'bio', 'photo', 'pics', 'seen', 'city', 'country', 'vf', 'from', 'work', 'next', 'talk', 'langs', 'ints', 'here']) p[k] = n[k];   // (not the coordinates: the jet may be on its way there)
     if (active === p && sheetEl.classList.contains('open')) chatHeader(p);
     chatsLiveUpdate();   // (the Chats list shows the new photo too)
@@ -3606,7 +3661,7 @@ function listenChats(indexed) {
   unsubChats = fb.onSnapshot(q, { includeMetadataChanges: true }, snap => { chatsRetry = 0; onChats(snap); }, e => {
     console.warn('chats', e); unsubChats = null;
     if (indexed && e && e.code === 'failed-precondition') { listenChats(false); return; }   // the index is not there (yet)
-    setTimeout(() => { if (!unsubChats && me) listenChats(indexed); }, Math.min(60000, 3000 * 2 ** chatsRetry++));
+    setTimeout(() => { if (!unsubChats && fb.auth.currentUser) listenChats(indexed); }, Math.min(60000, 3000 * 2 ** chatsRetry++));   // (also before my profile is there, 2026-12-22)
   });
 }
 /* ----- pull to refresh on the Chats page (owner chose idea 15 with half of the Earth, 2026-12-15): the jet flies on the spot while the top of
@@ -3616,7 +3671,7 @@ let chatsLiveWait = null;
 async function refreshChats() {
   if (!fb || !fb.db || typeof fb.disableNetwork !== 'function') { await new Promise(r => setTimeout(r, 900)); return; }
   const got = new Promise(r => { chatsLiveWait = r; });
-  try { await fb.disableNetwork(fb.db); await fb.enableNetwork(fb.db); } catch (e) {}
+  try { fb.disableNetwork(fb.db).catch(() => {}); fb.enableNetwork(fb.db).catch(() => {}); } catch (e) {}   // (both at once, they are done in this order: nothing in between can leave the database off)
   await Promise.race([got, new Promise(r => setTimeout(r, 8000))]); chatsLiveWait = null;
   if ($('chats').classList.contains('open')) renderChats();
 }
@@ -3681,9 +3736,10 @@ function onChats(snap) {
   snap.docChanges({ includeMetadataChanges: true }).forEach(ch => {
     const id = ch.doc.id;
     if (ch.type === 'removed') { realChats.delete(id); return; }
-    const d = ch.doc.data({ serverTimestamps: 'estimate' }), other = (d.members || []).find(u => u !== SESSION.uid) || SESSION.uid;
-    const prev = realChats.get(id), mt = msgTime(d), sm = d.seen || {}, pend = ch.doc.metadata.hasPendingWrites;
-    const c = { id, other, d, pend, mt, last: d.lastText || '', lastFrom: d.lastFrom || '', t: mt || tms(d.updatedAt),
+    const d = ch.doc.data({ serverTimestamps: 'estimate' }), other = (Array.isArray(d.members) ? d.members : []).find(u => u !== SESSION.uid);
+    if (typeof other !== 'string' || id !== chatIdOf(other)) return;   // (one chat per person: anything else was not made by our apps)
+    const prev = realChats.get(id), mt = Math.min(msgTime(d), nowMs() + 60000), sm = d.seen || {}, pend = ch.doc.metadata.hasPendingWrites;
+    const c = { id, other, d, pend, mt, last: String(d.lastText || '').slice(0, 200), lastFrom: d.lastFrom || '', t: mt || tms(d.updatedAt),
       seenOther: tms(sm[other]), seenMe: tms(sm[SESSION.uid]), ok: !!(d.fly && d.fly.st === 'ok'), dlOther: dlTime(d, other) };
     const isOpen = !!chatView && chatView.id === id && sheetEl.classList.contains('open') && !document.hidden;
     c.unread = !isOpen && !!c.lastFrom && c.lastFrom !== SESSION.uid && mt > (save.read[id] || 0) && mt > hidAt(d) && !chatEnded(d) && !save.blocked.includes('u_' + other);
@@ -3718,7 +3774,7 @@ function dlTime(d, who) {
 }
 function presence() {   // "last active" for chat headers: written at most every 20 minutes, and only while the app is on screen
   if (!me || !fb || document.hidden || !PREF.online()) return;   // (Settings: "Online status" off = no "last active" time)
-  const k = 'flyntro_seen_' + SESSION.uid, t = Date.now(); if (t - LS.get(k, 0) < PRESENCE_EVERY) return; LS.set(k, t);
+  const k = 'flyntro_seen_' + SESSION.uid, t = Math.round(nowMs()), ago = t - LS.get(k, 0); if (ago >= 0 && ago < PRESENCE_EVERY) return; LS.set(k, t);   // (a time in the future comes from a device whose clock was wrong: written again)
   fb.updateDoc(fb.doc(fb.db, 'users', SESSION.uid), { lastSeen: fb.serverTimestamp() }).catch(e => console.warn('presence', e));
 }
 document.addEventListener('visibilitychange', () => {
@@ -3733,12 +3789,6 @@ document.addEventListener('visibilitychange', () => {
 const R_KEEP = 100, R_TRIM = 120, CHAT_PAGE = 40;
 let chatView = null, seenTimer = 0, seenFor = null;
 function stopRealChat() { if (seenTimer) flushSeen(); if (unsubMsgs) { unsubMsgs(); unsubMsgs = null; } chatView = null; }
-async function ensureChat(p) {   // the chat document normally exists already (FLY writes it); this is only for older chats
-  const id = chatIdOf(p.uid);
-  if (realChats.has(id)) return id;
-  try { const ref = fb.doc(fb.db, 'chats', id); if (!(await fb.getDoc(ref)).exists()) await fb.setDoc(ref, { members: [SESSION.uid, p.uid].sort(), updatedAt: fb.serverTimestamp() }); } catch (e) { console.warn('chat', e); }
-  return id;
-}
 // the chat document holds every message of this chat (or will: a chat that FLY started and that has no messages yet)
 // "Delete chat" (h.<uid> = when that person removed it: older messages are hidden for them) and "Unfriend" (un = {by, at}: removed for both;
 // ended until FLY pairs the two again, which writes a newer fly answer)
@@ -3753,9 +3803,9 @@ async function openRealChat(p, isNew) {
   $('messages').innerHTML = '';
   const cv = chatView = { id, p, isNew, hello, sys: bubble(isNew ? hello : T('Chat with {name}', { name: p.name }), 'sys'), msgs: new Map(), els: new Map(), okIds: new Set(),
     more: null, oldest: null, floor: -Infinity, sub: false, seenUpTo: 0, d0: null, painted: false };
-  if (!me) return;
-  if (!realChats.has(id)) {   // an older chat that is not among the newest 50: read its document once
-    try { const s = await fb.getDoc(fb.doc(fb.db, 'chats', id)); if (chatView !== cv) return; if (s.exists()) cv.d0 = s.data({ serverTimestamps: 'estimate' }); else await ensureChat(p); }
+  if (!realChats.has(id)) {   // an older chat that is not among the newest 50: read its document once (FLY makes the chat document: without one there is no chat)
+    if (!me) return;
+    try { const s = await fb.getDoc(fb.doc(fb.db, 'chats', id)); if (chatView !== cv) return; if (s.exists()) cv.d0 = s.data({ serverTimestamps: 'estimate' }); }
     catch (e) { console.warn('chat', e); }
     if (chatView !== cv) return;
   }
@@ -3765,22 +3815,24 @@ async function openRealChat(p, isNew) {
   if (c) { if (c.mt > (save.read[id] || 0)) { save.read[id] = c.mt; persist(); } c.unread = false; showUnread(); }
   freshProfile(p);
 }
+// ids in r.<uid> are written by the other person's app: only the shape our apps write is used
+const msgIdOk = v => typeof v === 'string' && /^[A-Za-z0-9-]{1,64}$/.test(v), snapIdOk = v => typeof v === 'string' && /^[0-9a-f]{32}$/.test(v);
 // the chat document changed (or the chat was just opened): take the newest messages from it
 function chatFromDoc(cv) {
   if (chatView !== cv) return;
   const c = realChats.get(cv.id), d = c ? c.d : cv.d0; if (!d) return;
   cv.hid = hidAt(d); cv.left = chatEnded(d) && d.un.by !== SESSION.uid;
   const r = d.r || {}, mine = SESSION.uid, other = cv.p.uid, pend = !!(c && c.pend);
-  let horizon = -Infinity; const now = new Set();
+  let horizon = -Infinity; const now = new Set(), lim = nowMs() + 60000;   // (no message is from the future: a made-up time would keep it at the end for good)
   for (const uid of [mine, other]) {
     const arr = Array.isArray(r[uid]) ? r[uid] : [];
-    if (arr.length >= R_KEEP && arr[0]) horizon = Math.max(horizon, +arr[0].a || 0);   // older messages of this person are no longer in the document
+    if (arr.length >= R_KEEP && arr[0]) horizon = Math.max(horizon, Math.min(+arr[0].a || 0, lim));   // older messages of this person are no longer in the document
     for (const x of arr) {
-      if (!x || !x.i) continue;
+      if (!x || !msgIdOk(x.i)) continue;
       let m = cv.msgs.get(x.i);
-      if (!m) { m = { id: x.i, from: uid, text: String(x.t || ''), t: +x.a || 0 }; cv.msgs.set(x.i, m); }
-      if (typeof x.s === 'string' && !m.snap) { m.snap = x.s; m.secs = +x.d || 5; }
-      if (x.q && typeof x.q === 'object' && !m.q && x.q.i) m.q = { i: String(x.q.i), t: String(x.q.t || '').slice(0, 80), w: String(x.q.w || '') };   // (a reply: the message it answers)   // (a chat photo: also when the same message came from the messages collection first)
+      if (!m) { m = { id: x.i, from: uid, text: String(x.t || '').slice(0, 500), t: Math.min(+x.a || 0, lim) }; cv.msgs.set(x.i, m); }
+      if (snapIdOk(x.s) && !m.snap) { m.snap = x.s; m.secs = Math.max(1, Math.min(60, Math.round(+x.d) || 5)); }
+      if (x.q && typeof x.q === 'object' && !m.q && msgIdOk(x.q.i)) m.q = { i: String(x.q.i), t: String(x.q.t || '').slice(0, 80), w: String(x.q.w || '') };   // (a reply: the message it answers)   // (a chat photo: also when the same message came from the messages collection first)
       if (uid === mine) { now.add(x.i); if (!pend) cv.okIds.add(x.i); m.pend = pend && !cv.okIds.has(x.i); }
     }
   }
@@ -3810,7 +3862,7 @@ function startSubChat(cv) {
     snap.docChanges({ includeMetadataChanges: true }).forEach(ch => {
       if (ch.type === 'removed') return;   // (it only left the window of the newest 40)
       const x = ch.doc.data({ serverTimestamps: 'estimate' }); let m = cv.msgs.get(ch.doc.id);
-      if (!m) { m = { id: ch.doc.id, from: x.from, text: String(x.text || ''), t: tms(x.at) || nowMs() }; cv.msgs.set(m.id, m); }
+      if (!m) { m = { id: ch.doc.id, from: x.from, text: String(x.text || '').slice(0, 500), t: tms(x.at) || nowMs() }; cv.msgs.set(m.id, m); }
       m.sub = true; m.pend = ch.doc.metadata.hasPendingWrites;
     });
     if (first && !snap.metadata.fromCache) {   // (a copy from this device may hold fewer messages than the server)
@@ -3828,7 +3880,7 @@ function moreButton(cv) {   // "Load earlier messages" (chats that keep every me
     try {
       const older = await fb.getDocs(fb.query(fb.collection(fb.db, 'chats', cv.id, 'messages'), fb.orderBy('at'), fb.endBefore(cv.oldest), fb.limitToLast(CHAT_PAGE)));
       if (chatView !== cv) return;
-      older.forEach(o => { const x = o.data(); if (!cv.msgs.has(o.id)) cv.msgs.set(o.id, { id: o.id, from: x.from, text: String(x.text || ''), t: tms(x.at), sub: true }); });
+      older.forEach(o => { const x = o.data(); if (!cv.msgs.has(o.id)) cv.msgs.set(o.id, { id: o.id, from: x.from, text: String(x.text || '').slice(0, 500), t: tms(x.at), sub: true }); });
       const m = $('messages'), h0 = m.scrollHeight, top0 = m.scrollTop;
       if (older.size < CHAT_PAGE || !older.docs[0]) { cv.floor = -Infinity; b.remove(); cv.more = null; }
       else { cv.oldest = older.docs[0]; cv.floor = tms(older.docs[0].data().at); b.disabled = false; }
@@ -3898,7 +3950,6 @@ async function sendReal(p, text, extra) {
   const d = c ? c.d : (chatView && chatView.id === id ? chatView.d0 : null);
   if (chatEnded(d)) { toast('userx', T('{name} left the chat.', { name: p.name }), 3000); return false; }
   try {
-    if (!d) await ensureChat(p);   // (normally the chat document exists: FLY wrote it)
     const mref = fb.doc(fb.collection(fb.db, 'chats', id, 'messages')), ST = fb.serverTimestamp();
     const mineArr = d && d.r && Array.isArray(d.r[SESSION.uid]) ? d.r[SESSION.uid] : [], item = Object.assign({ i: mref.id, t: text, a: Math.round(nowMs()) }, extra || {});
     const upd = { lastText: text.slice(0, 100), lastFrom: SESSION.uid, lastId: mref.id, lastAt: ST, updatedAt: ST };

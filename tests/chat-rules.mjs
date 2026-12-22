@@ -4,6 +4,7 @@
 import { initializeApp } from 'firebase/app';
 import * as A from 'firebase/auth';
 import * as F from 'firebase/firestore';
+import { card, newChat, askAgain, yes, leave } from './docs.mjs';
 
 const PROJECT = 'demo-flyntro'; let n = 0, fails = 0;
 const check = (ok, msg) => { console.log((ok ? 'ok   ' : 'FAIL ') + msg); if (!ok) fails++; };
@@ -19,7 +20,6 @@ const can = async p => { try { await p; return true; } catch (e) { return false;
 F.setLogLevel('silent');
 const s = Date.now(), a = await client(`cra${s}@gmail.com`), b = await client(`crb${s}@gmail.com`), c = await client(`crc${s}@gmail.com`);
 const pair = [a.uid, b.uid].sort(), id = pair.join('_'), ref = x => F.doc(x.db, 'chats', id), ST = () => F.serverTimestamp();
-const card = { name: 'T', age: 30, gender: 'f', city: 'Tirana', country: 'Albania', lat: 41.33, lng: 19.82 };
 const ask = (x, to, aid, st = 'ask') => ({ aid, from: x.uid, to: to.uid, sid: 's1', xs: 's2', st, at: ST(), u: ST(), p: card });
 const say = (x, i, t) => ({ ['r.' + x.uid]: F.arrayUnion({ i, t, a: Date.now() }), lastText: t, lastFrom: x.uid, lastId: i, lastAt: ST(), updatedAt: ST(), ['seen.' + x.uid]: ST() });
 
@@ -64,4 +64,36 @@ check(!(await can(F.addDoc(F.collection(c.db, 'feedback'), fbd(c, { from: a.uid 
 check(!(await can(F.addDoc(F.collection(c.db, 'feedback'), fbd(c, { kind: 'x' })))), 'feedback kind is one of 3');
 check(!(await can(F.addDoc(F.collection(c.db, 'feedback'), fbd(c, { text: 'x'.repeat(1001) })))), 'feedback text max 1000');
 check(!(await can(F.getDocs(F.collection(c.db, 'feedback')))), 'people cannot read feedback');
+// 2026-12-22: words only between two people FLY paired, and only while nobody has left
+{
+  const d = await client(`crd${s}@gmail.com`), e = await client(`cre${s}@gmail.com`), up = (x, y, o) => can(F.updateDoc(F.doc(x.db, 'chats', [x.uid, y.uid].sort().join('_')), o)), sub = (x, y) => can(F.addDoc(F.collection(x.db, 'chats', [x.uid, y.uid].sort().join('_'), 'messages'), { from: x.uid, text: 'hi', at: ST() }));
+  const cref = F.doc(d.db, 'chats', [d.uid, e.uid].sort().join('_'));
+  check(!(await can(F.setDoc(cref, { members: [d.uid, e.uid].sort(), updatedAt: ST() }))), 'a chat starts only with a FLY ask');
+  check(!(await can(F.setDoc(cref, { members: [d.uid, e.uid].sort(), fly: Object.assign(ask(d, e, 'q0'), { p: Object.assign({}, card, { lat: 'x' }) }), updatedAt: ST() }))), 'an ask with a broken card is refused');
+  check(await can(F.getDoc(cref)), 'I can look whether we have a chat');
+  check(!(await can(F.getDoc(F.doc(a.db, 'chats', [d.uid, e.uid].sort().join('_'))))), 'nobody can find out whether two other people have a chat');
+  check(await can(newChat(d, e, 'q1')), 'someone asks');
+  check(!(await up(d, e, say(d, 'n1', 'hello stranger'))) && !(await sub(d, e)), 'no words before the other person said yes');
+  check(!(await up(d, e, { fr: { f: d.uid, st: 'ask', at: ST() } })), 'and no friend request');
+  check(!(await up(d, e, { ['seen.' + d.uid]: 'x'.repeat(100000) })) && !(await up(d, e, { ['r.x']: ['x'] })) && !(await up(d, e, { more: 1 })), 'no other content either');
+  check(!(await can(yes(e, d, { 'fly.q': { name: 'x' } }))), 'a yes with a broken card is refused');
+  check(await can(yes(e, d)), 'they say yes');
+  check(await up(d, e, say(d, 'n2', 'hello')) && await sub(d, e), 'now I can write');
+  check(await up(e, d, { ['dl.' + e.uid]: 'n2' }) && await up(e, d, { ['op.' + e.uid]: ['a'.repeat(32)] }), 'delivered and opened: my own');
+  check(await up(d, e, { fr: { f: d.uid, st: 'ask', at: ST() } }) && await up(e, d, { fr: { f: d.uid, st: 'ok', at: ST() } }), 'a friend request is answered');
+  check(!(await up(d, e, { un: { by: d.uid, at: F.Timestamp.fromMillis(Date.now() + 1e9) } })), 'I cannot leave in the future');
+  check(await up(e, d, leave(e)), 'they leave');
+  check(!(await up(d, e, say(d, 'n3', 'come back'))) && !(await sub(d, e)) && !(await up(e, d, say(e, 'n4', 'x'))), 'nobody writes after that');
+  check(!(await up(d, e, { un: F.deleteField() })), 'I cannot undo it');
+  check(await up(d, e, { ['h.' + d.uid]: ST() }), 'I can delete the chat for me');
+  check(await can(askAgain(d, e, 'q2')) && !(await up(d, e, { un: F.deleteField() })), 'FLY asks again: still closed');
+  check(await can(yes(e, d, { un: F.deleteField() })), 'their yes opens the chat again');
+  check(await up(d, e, say(d, 'n5', 'hello again')), 'and I can write');
+  check(await can(askAgain(e, d, 'q3')) && await up(e, d, { 'fly.st': 'x' }) && await up(e, d, say(e, 'n6', 'hi')), 'a later ask that ends without a yes does not close it');
+  check(!(await up(d, e, { 'fly.st': 'ok', 'fly.q': card, 'fly.u': ST() })), 'an ask that was taken back cannot be answered');
+  // an older app answers yes without taking "left" away: the newer yes still opens the chat, and a newer app takes it away later
+  await up(d, e, leave(d)); await can(askAgain(d, e, 'q4')); await can(yes(e, d));
+  check(await up(d, e, say(d, 'n7', 'hi')), 'a yes of an older app opens the chat too');
+  check(await can(askAgain(d, e, 'q5', { un: F.deleteField() })) && await up(e, d, say(e, 'n8', 'hi')), 'the old "left" goes away with the next ask');
+}
 console.log(fails ? fails + ' FAILED' : 'ALL OK'); process.exit(fails ? 1 : 0);

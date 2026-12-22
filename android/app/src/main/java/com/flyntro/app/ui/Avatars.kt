@@ -28,13 +28,14 @@ object Avatars {
             shader = LinearGradient(s / 2 - dx, s / 2 - dy, s / 2 + dx, s / 2 + dy, Color.parseColor(if (f) "#ffc69a" else "#8fe0ff"), Color.parseColor(if (f) "#ff6fa8" else "#4f6dff"), Shader.TileMode.CLAMP)
         }
         private val hair = paint(hairCol); private val skin = paint(skinCol); private val shirt = paint(if (f) "#7b2a5a" else "#1e3a73")
-        private val neck = RectF(28f, 36f, 36f, 46f)
+        private val k = s / 64f; private val neck = RectF(28f * k, 36f * k, 36f * k, 46f * k)
+        private fun big(p: Path) = Path(p).apply { transform(Matrix().apply { setScale(k, k) }) }   // (in the size it is drawn, see Icons.sized)
+        private val back = if (f) big(P_BACK_F) else null; private val body = big(P_SHIRT); private val front = big(if (f) P_FRONT_F else P_FRONT_M)
         fun draw(c: Canvas) {
             c.save(); c.clipPath(clip); c.drawRect(0f, 0f, s, s, bg)
-            c.scale(s / 64f, s / 64f)
-            if (f) c.drawPath(P_BACK_F, hair)
-            c.drawPath(P_SHIRT, shirt); c.drawRoundRect(neck, 3f, 3f, skin); c.drawCircle(32f, 27f, 11f, skin)
-            c.drawPath(if (f) P_FRONT_F else P_FRONT_M, hair)
+            back?.let { c.drawPath(it, hair) }
+            c.drawPath(body, shirt); c.drawRoundRect(neck, 3f * k, 3f * k, skin); c.drawCircle(32f * k, 27f * k, 11f * k, skin)
+            c.drawPath(front, hair)
             c.restore()
         }
     }

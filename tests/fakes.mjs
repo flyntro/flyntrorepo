@@ -3,6 +3,7 @@
 import { initializeApp } from 'firebase/app';
 import * as A from 'firebase/auth';
 import * as F from 'firebase/firestore';
+import { card, queueDoc, newChat } from './docs.mjs';
 
 const PROJECT = 'demo-flyntro';
 const claimDevQ = async (db, uid, id = 'w-' + [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, '0')).join('')) => { const b = F.writeBatch(db); b.set(F.doc(db, 'devices', id), { uid, at: F.serverTimestamp() }); b.set(F.doc(db, 'priv', uid), { dev: id }); await b.commit(); return id; };   // one account per device (the rules require it to search)
@@ -19,12 +20,11 @@ async function client(email, confirmed, opts = {}) {
   if (opts.dev !== false) { try { await claimDevQ(db, c.user.uid); } catch (e) {} }
   return { uid: c.user.uid, db };
 }
-const card = { name: 'T', age: 30, gender: 'f', city: 'Tirana', country: 'Albania', lat: 41.33, lng: 19.82, bio: '', photo: '' };
 const can = async p => { try { await p; return true; } catch (e) { return false; } };
 async function tryAll(c) {
   return {
     profile: await can(F.setDoc(F.doc(c.db, 'users', c.uid), card)),
-    queue: await can(F.setDoc(F.doc(c.db, 'queue', c.uid), Object.assign({ at: F.serverTimestamp() }, card)))
+    queue: await can(F.setDoc(F.doc(c.db, 'queue', c.uid), queueDoc()))
   };
 }
 const stamp = Date.now();
@@ -59,14 +59,13 @@ for (const dom of ['mailinator.com', 'x.yopmail.com', '10MinuteMail.com']) {
   const x = await tryAll(t);
   check(!x.profile && !x.queue, `a confirmed throwaway email (${dom}) can do neither`);
 }
-const other = [good.uid, old.uid].sort();
-check(!(await can(F.setDoc(F.doc(old.db, 'chats', other.join('_')), { members: other }))), 'an unconfirmed email (after its hour) cannot start a chat');
-check(await can(F.setDoc(F.doc(good.db, 'chats', other.join('_')), { members: other })), 'a confirmed email can start a chat');
+check(!(await can(newChat(old, good))), 'an unconfirmed email (after its hour) cannot start a chat');
+check(await can(newChat(good, old)), 'a confirmed email can start a chat');
 
 // ---------- one account per device ----------
 const hex = () => [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, '0')).join('');
 const claim = (c, id) => can(F.runTransaction(c.db, async tx => { await tx.get(F.doc(c.db, 'devices', id)); tx.set(F.doc(c.db, 'devices', id), { uid: c.uid, at: F.serverTimestamp() }); tx.set(F.doc(c.db, 'priv', c.uid), { dev: id }); }));
-const search = c => can(F.setDoc(F.doc(c.db, 'queue', c.uid), Object.assign({ at: F.serverTimestamp() }, card)));
+const search = c => can(F.setDoc(F.doc(c.db, 'queue', c.uid), queueDoc()));
 const phone = 'a-' + hex() + hex();
 const p1 = await client(`p1${stamp}@gmail.com`, true, { dev: false }), p2 = await client(`p2${stamp}@gmail.com`, true, { dev: false });
 check(!(await search(p1)), 'an account without a device cannot search');

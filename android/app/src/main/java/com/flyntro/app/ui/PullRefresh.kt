@@ -88,6 +88,7 @@ fun PullIndicator(st: PullState) {
     Box(Modifier.fillMaxWidth().height(h).clipToBounds()) {   // (nothing may show outside the pulled gap: the Earth drew under the search box, owner 2026-12-15)
         val p = (st.pull / (MAX_DP * d.density)).coerceIn(0f, 1f); val rot = st.rot
         Canvas(Modifier.align(Alignment.BottomCenter).wrapContentHeight(Alignment.Bottom, unbounded = true).size(120.dp, 64.dp).clipToBounds().graphicsLayer { alpha = min(1f, p * 1.5f); val s = .55f + .45f * p; scaleX = s; scaleY = s; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(.5f, 1f) }) {
+            var jetAt = Offset.Zero; var jetTurn = 0f
             scale(d.density, d.density, pivot = Offset.Zero) {
                 val W = 120f; val H = 64f; val cx = W / 2; val R = 44f; val cy = H + 10; val tilt = .62f
                 val RR = R + 12; val ja = (-PI / 2 + .22).toFloat(); val N = 46
@@ -102,9 +103,10 @@ fun PullIndicator(st: PullState) {
                 drawCircle(Color(0x995FE3FF), R, Offset(cx, cy), style = Stroke(1f))
                 drawCircle(Brush.radialGradient(0f to Color(0x593A8BFF), R / (R + 9) to Color(0x593A8BFF), 1f to Color(0x003A8BFF), center = Offset(cx, cy), radius = R + 9), R + 9, Offset(cx, cy))
                 val jx = cx + cos(ja) * RR; val jy = cy + sin(ja) * RR
-                val path = Path().apply { JET.forEachIndexed { i, (x, y) -> if (i == 0) moveTo(x, y) else lineTo(x, y) }; close() }
-                withTransform({ translate(jx, jy); rotate(Math.toDegrees((ja + PI / 2)).toFloat(), Offset.Zero); scale(.85f, .85f, Offset.Zero) }) { drawPath(path, Color.White) }
+                jetAt = Offset(jx * d.density, jy * d.density); jetTurn = Math.toDegrees((ja + PI / 2)).toFloat()
             }
+            val k = .85f * d.density; val path = Path().apply { JET.forEachIndexed { i, (x, y) -> if (i == 0) moveTo(x * k, y * k) else lineTo(x * k, y * k) }; close() }   // (an outline is never drawn inside scale { }, see Icons.sized)
+            withTransform({ translate(jetAt.x, jetAt.y); rotate(jetTurn, Offset.Zero) }) { drawPath(path, Color.White) }
         }
     }
 }

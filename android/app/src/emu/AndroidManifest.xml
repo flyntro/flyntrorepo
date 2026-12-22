@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- build type "emu": the release code on an Android emulator, talking to the local Firebase emulators and tests/android-proxy.mjs. Never uploaded anywhere. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <application android:networkSecurityConfig="@xml/emu_net" android:usesCleartextTraffic="true" tools:replace="android:usesCleartextTraffic">
+        <provider android:name=".EmuInit" android:authorities="${applicationId}.emu" android:exported="false" android:initOrder="50" />
+    </application>
+</manifest>
