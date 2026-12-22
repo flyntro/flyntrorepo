@@ -24,7 +24,8 @@
 </script>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261217083528';
+window.APP_VERSION='20261222055319';
+window.APP_RELEASE='1.0.0';   /* the version people see (Settings); bump-version.sh copies it from android/app/build.gradle.kts */
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -3227,7 +3228,7 @@ function renderSettings() {
     row('globe', T('Language'), nav((LANG_NAMES.find(x => x[0] === LANG) || LANG_NAMES[0])[1]), 'lang'), row('map', T('City names on the map'), sw('cities', PREF.cities()))]);
   h += group(T('Help and info'), (installEvt ? [row('plane', T('Install the Flyntro app'), nav(), 'install')] : []).concat([row('help', T('Help and contact'), nav(), 'help'), row('flag', T('Community rules'), nav(), 'rules'), row('star', T('Rate Flyntro on Google Play'), nav(), 'rate'),
     row('share', T('Invite friends'), nav(), 'share'), row('bug', T('Report a problem or send feedback'), nav(), 'feedback'), row('doc', T('Terms of Service'), nav(), 'terms'), row('shield', T('Privacy Policy'), nav(), 'privacy')]));
-  h += '<div class="stg">' + row('trash', T('Delete account'), '', 'delete', '', 'danger') + '</div><div class="stmade">' + T('Made with {heart} in Kosovo', { heart: '<svg viewBox="0 0 24 24" fill="currentColor" aria-label="' + esc(T('heart##aria')) + '" role="img"><path d="M12 21s-7.5-4.6-9.6-9.4C.9 8 3.1 4 6.9 4c2.2 0 3.9 1.2 5.1 3 1.2-1.8 2.9-3 5.1-3 3.8 0 6 4 4.5 7.6C19.5 16.4 12 21 12 21z"/></svg>' }) + '</div><div class="stver">Flyntro web · ' + esc(String(window.APP_VERSION || '')) + '</div>';
+  h += '<div class="stg">' + row('trash', T('Delete account'), '', 'delete', '', 'danger') + '</div><div class="stmade">' + T('Made with {heart} in Kosovo', { heart: '<svg viewBox="0 0 24 24" fill="currentColor" aria-label="' + esc(T('heart##aria')) + '" role="img"><path d="M12 21s-7.5-4.6-9.6-9.4C.9 8 3.1 4 6.9 4c2.2 0 3.9 1.2 5.1 3 1.2-1.8 2.9-3 5.1-3 3.8 0 6 4 4.5 7.6C19.5 16.4 12 21 12 21z"/></svg>' }) + '</div><div class="stver">Flyntro web · ' + esc(String(window.APP_RELEASE || '')) + '</div>';
   B.innerHTML = h;
   const d = me || {}, p = me ? toPerson(SESSION.uid, me) : { id: 'u_' + SESSION.uid, uid: SESSION.uid, real: true, g: 'm', name: SESSION.name, city: '', country: '', skin: SKIN[1], hair: HAIR[0], pics: [0, 0, 0, 0] };
   setAv($('stAv'), p);
@@ -3969,7 +3970,7 @@ $('fbSend').onclick = async () => {
   if (!fbKind || text.length < 3 || !fb || !SESSION) return;
   $('fbSend').disabled = true; $('fbSend').textContent = T('SENDING…');
   try {
-    await fb.addDoc(fb.collection(fb.db, 'feedback'), { from: SESSION.uid, kind: fbKind, text, at: fb.serverTimestamp(), v: String(window.APP_VERSION || '').slice(0, 20), plat: 'web', name: String((me && me.name) || SESSION.name || '').slice(0, 40) });
+    await fb.addDoc(fb.collection(fb.db, 'feedback'), { from: SESSION.uid, kind: fbKind, text, at: fb.serverTimestamp(), v: (String(window.APP_RELEASE || '') + '/' + String(window.APP_VERSION || '').slice(0, 8)).slice(0, 20), plat: 'web', name: String((me && me.name) || SESSION.name || '').slice(0, 40) });
     fbClose(); toast('check', T('Thank you! The Flyntro team got your message.'));
   } catch (e) { console.warn('feedback', e); $('fbSend').textContent = T('SEND'); fbPaint(); toast('x', T('Could not send it. Check your connection and try again.')); }
 };
