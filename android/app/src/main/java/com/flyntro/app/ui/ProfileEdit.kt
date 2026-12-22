@@ -265,7 +265,7 @@ internal fun Modifier.fitWidth() = layout { m, c ->
         IconBox(ic); Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(t, style = Ui.sans(15.sp, 400, Ui.text))
-            if (v.isNotBlank()) Text(v, style = Ui.sans(13.sp, 400, Color(0xFFC5D3E2)), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
+            if (v.isNotBlank()) Text(v, style = Ui.sans(13.sp, 400, Color(0xFFC5D3E2)).own(), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
         }
         Spacer(Modifier.width(8.dp)); if (v.isBlank()) AddText()
         Spacer(Modifier.width(6.dp)); Ic("chev", 16.dp, DIM)
@@ -393,7 +393,7 @@ internal fun Modifier.fitWidth() = layout { m, c ->
             }
         }
         if (!one) { Spacer(Modifier.height(14.dp)); SheetBtn(T("DONE") + if (sel.isNotEmpty()) " · " + T("{n} SELECTED", "n" to sel.size) else "") { done() } }
-        Spacer(Modifier.height(20.dp).navigationBarsPadding())
+        Spacer(Modifier.navigationBarsPadding().height(20.dp))
     }
 }
 @Composable private fun PickHead(h: String, p: String) {

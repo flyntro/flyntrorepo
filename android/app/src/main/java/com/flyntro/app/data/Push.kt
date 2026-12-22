@@ -71,7 +71,8 @@ object Push {
 
     fun channel(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
-        if (nm.getNotificationChannel(CHANNEL) == null) nm.createNotificationChannel(NotificationChannel(CHANNEL, T("Messages"), NotificationManager.IMPORTANCE_HIGH).apply { description = T("New messages while Flyntro is closed") })
+        nm.createNotificationChannel(   // (made again when it exists: that only updates its name, to the language chosen now)
+            NotificationChannel(CHANNEL, T("Messages"), NotificationManager.IMPORTANCE_HIGH).apply { description = T("New messages while Flyntro is closed") })
     }
     /** a message came in while the app is closed: one notification per chat (a newer one replaces it) */
     fun show(ctx: Context, from: String, name: String, text: String) {

@@ -3,19 +3,23 @@ package com.flyntro.app.ui
 import android.graphics.Paint
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PointMode
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalContext
 import com.flyntro.app.data.Net
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.nio.ByteBuffer
@@ -37,7 +41,9 @@ private class EarthLines(val seg: FloatArray, val lit: FloatArray)
  * [formTop] = where the form starts (px), the Earth gets darker behind it.
  */
 @Composable
-fun LoginEarth(formTop: Float, modifier: Modifier = Modifier, animate: Boolean = true) {
+fun LoginEarth(formTop: Float, modifier: Modifier = Modifier, animate: Boolean = true) = LoginEarth({ formTop }, modifier, animate)
+@Composable
+fun LoginEarth(formTop: () -> Float, modifier: Modifier = Modifier, animate: Boolean = true) {
     val ctx = LocalContext.current
     var data by remember { mutableStateOf<EarthLines?>(null) }
     var start by remember { mutableStateOf<Pair<Double, Double>?>(null) }
@@ -65,48 +71,58 @@ fun LoginEarth(formTop: Float, modifier: Modifier = Modifier, animate: Boolean =
         data = lines.await()
         if (start == null) start = trace.await()?.let { center(it) } ?: (50.0 to 15.0)
     }
-    val fade by animateFloatAsState(if (start != null && data != null) 1f else 0f, tween(1200), label = "earth")
-    var t by remember { mutableFloatStateOf(0f) }
+    val fade = animateFloatAsState(if (start != null && data != null) 1f else 0f, tween(1200), label = "earth")
+    val t = remember { mutableFloatStateOf(0f) }
     LaunchedEffect(start, data) {
         if (start == null || data == null || !animate) return@LaunchedEffect
-        val t0 = withFrameNanos { it }; var last = 0L
-        while (true) withFrameNanos { n -> if (n - last >= 33_000_000L) { last = n; t = (n - t0) / 1e9f } }
+        val t0 = withFrameNanos { it }
+        while (true) { withFrameNanos { n -> t.floatValue = (n - t0) / 1e9f }; delay(20) }   // (about 30 pictures a second: it turns very slowly)
     }
-    val st = remember { val r = java.util.Random(7); FloatArray(90 * 3) { r.nextFloat() } }
-    val line = remember { Paint().apply { color = 0xFF7FD8FF.toInt(); alpha = 102; strokeWidth = 1.6f; isAntiAlias = true } }
-    val dot = remember { Paint().apply { color = 0xFFFFD27A.toInt() } }
-    val buf = remember { FloatArray(7644 * 4 + 64) }
-    Canvas(modifier.alpha(fade)) {
+    val top0 by rememberUpdatedState(formTop)
+    // the turn, the fade and the place of the form are only read while drawing; everything that depends on the size is made once (2026-12-22)
+    Spacer(modifier.graphicsLayer { alpha = fade.value }.drawWithCache {
         val W = size.width; val H = size.height
-        drawRect(Color(0xFF030810))
-        for (i in 0 until 90) drawCircle(Color.White.copy(alpha = .2f + st[i * 3 + 2] * .45f), 1.3f, Offset(st[i * 3] * W, st[i * 3 + 1] * H * .34f))
-        val d = data ?: return@Canvas; val (lat0, lon0) = start ?: return@Canvas
+        val r = java.util.Random(7); val stars = Array(5) { ArrayList<Offset>() }
+        repeat(90) { val x = r.nextFloat(); val y = r.nextFloat(); stars[(r.nextFloat() * 5).toInt().coerceAtMost(4)].add(Offset(x * W, y * H * .34f)) }
+        val line = Paint().apply { color = 0xFF7FD8FF.toInt(); alpha = 102; strokeWidth = 1.6f; isAntiAlias = true }
+        val dot = Paint().apply { color = 0xFFFFD27A.toInt(); strokeWidth = 2.6f; strokeCap = Paint.Cap.SQUARE }
         val R = max(W * 1.25f, 440f * density); val cx = W / 2; val top = min(H * .3f, 250f * density); val cy = top + R
-        val T = (max(-85.0, min(30.0, lat0 - 58)) * PI / 180); val cT = cos(T).toFloat(); val sT = sin(T).toFloat()
-        val rot = ((-lon0 + t * 1.2) * PI / 180); val cR = cos(rot).toFloat(); val sR = sin(rot).toFloat()
-        drawCircle(Brush.radialGradient(0.906f to Color(0x5028D3FF), 0.94f to Color(0x302A7FD0), 1f to Color(0x0028D3FF), center = Offset(cx, cy), radius = R * 1.07f), R * 1.07f, Offset(cx, cy))
-        drawCircle(Brush.radialGradient(listOf(Color(0xFF123C6A), Color(0xFF081A30), Color(0xFF040B16)), center = Offset(cx, top + R * .6f), radius = R * 1.1f), R, Offset(cx, cy))
-        val s = d.seg; var n = 0
-        var i = 0
-        while (i < s.size) {
-            val x = s[i]; val y = s[i + 1]; val z = s[i + 2]; val x1 = x * cR + z * sR; val z1 = -x * sR + z * cR
-            val pz = y * sT + z1 * cT; val py = cy - (y * cT - z1 * sT) * R
-            if (pz >= .02f && py <= H) {
-                val u = s[i + 3]; val v = s[i + 4]; val w = s[i + 5]; val u1 = u * cR + w * sR; val w1 = -u * sR + w * cR
-                if (v * sT + w1 * cT >= .02f && n + 4 <= buf.size) { buf[n] = cx + x1 * R; buf[n + 1] = py; buf[n + 2] = cx + u1 * R; buf[n + 3] = cy - (v * cT - w1 * sT) * R; n += 4 }
+        val glow = Brush.radialGradient(0.906f to Color(0x5028D3FF), 0.94f to Color(0x302A7FD0), 1f to Color(0x0028D3FF), center = Offset(cx, cy), radius = R * 1.07f)
+        val sea = Brush.radialGradient(listOf(Color(0xFF123C6A), Color(0xFF081A30), Color(0xFF040B16)), center = Offset(cx, top + R * .6f), radius = R * 1.1f)
+        val d = data; val at = start
+        val buf = FloatArray((d?.seg?.size ?: 0) / 6 * 4)
+        // the city lights in 10 brightness groups, each group drawn with one call (one call per light before: about 2,000 for every picture)
+        val lit = Array(10) { FloatArray(((d?.lit?.size ?: 0) / 30 + 1) * 2) }; val cnt = IntArray(10)
+        onDrawBehind {
+            drawRect(Color(0xFF030810))
+            stars.forEachIndexed { b, p -> drawPoints(p, PointMode.Points, Color.White.copy(alpha = .245f + b * .09f), 2.6f, StrokeCap.Round) }
+            if (d == null || at == null) return@onDrawBehind
+            val (lat0, lon0) = at
+            val T = (max(-85.0, min(30.0, lat0 - 58)) * PI / 180); val cT = cos(T).toFloat(); val sT = sin(T).toFloat()
+            val rot = ((-lon0 + t.floatValue * 1.2) * PI / 180); val cR = cos(rot).toFloat(); val sR = sin(rot).toFloat()
+            drawCircle(glow, R * 1.07f, Offset(cx, cy)); drawCircle(sea, R, Offset(cx, cy))
+            val nc = drawContext.canvas.nativeCanvas; val s = d.seg; var n = 0; var i = 0
+            while (i < s.size) {
+                val x = s[i]; val y = s[i + 1]; val z = s[i + 2]; val x1 = x * cR + z * sR; val z1 = -x * sR + z * cR
+                val pz = y * sT + z1 * cT; val py = cy - (y * cT - z1 * sT) * R
+                if (pz >= .02f && py <= H) {
+                    val u = s[i + 3]; val v = s[i + 4]; val w = s[i + 5]; val u1 = u * cR + w * sR; val w1 = -u * sR + w * cR
+                    if (v * sT + w1 * cT >= .02f) { buf[n] = cx + x1 * R; buf[n + 1] = py; buf[n + 2] = cx + u1 * R; buf[n + 3] = cy - (v * cT - w1 * sT) * R; n += 4 }
+                }
+                i += 6
             }
-            i += 6
+            nc.drawLines(buf, 0, n, line)
+            val l = d.lit; i = 0; var k = 0; cnt.fill(0)
+            while (i < l.size) {
+                val x = l[i]; val y = l[i + 1]; val z = l[i + 2]; val x1 = x * cR + z * sR; val z1 = -x * sR + z * cR
+                val py = cy - (y * cT - z1 * sT) * R
+                if (y * sT + z1 * cT > .05f && py < H) { val b = (k * 7919) % 10; val c = cnt[b]; if (c + 2 <= lit[b].size) { lit[b][c] = cx + x1 * R + 1.3f; lit[b][c + 1] = py + 1.3f; cnt[b] = c + 2 } }
+                i += 3; k++
+            }
+            for (b in 0 until 10) { dot.alpha = ((.2f + .05f * b) * 255).toInt(); nc.drawPoints(lit[b], 0, cnt[b], dot) }
+            drawArc(Color(0xB36AD8FF), 194.4f, 151.2f, false, Offset(cx - R, cy - R), androidx.compose.ui.geometry.Size(R * 2, R * 2), style = Stroke(3f))
+            // darker behind the form; follows the fields when the keyboard pushes them up
+            val f = top0(); if (f > 0) { val y0 = max(0f, f - 70 * density); drawRect(Brush.verticalGradient(listOf(Color(0x00030810), Color(0xE0030810)), y0, f + 50 * density), Offset(0f, y0), androidx.compose.ui.geometry.Size(W, H - y0)) }
         }
-        drawContext.canvas.nativeCanvas.drawLines(buf, 0, n, line)
-        val l = d.lit; i = 0; var k = 0
-        while (i < l.size) {
-            val x = l[i]; val y = l[i + 1]; val z = l[i + 2]; val x1 = x * cR + z * sR; val z1 = -x * sR + z * cR
-            val py = cy - (y * cT - z1 * sT) * R
-            if (y * sT + z1 * cT > .05f && py < H) { dot.alpha = ((.2f + .5f * ((k * 7919) % 10) / 10f) * 255).toInt(); drawContext.canvas.nativeCanvas.drawRect(cx + x1 * R, py, cx + x1 * R + 2.6f, py + 2.6f, dot) }
-            i += 3; k++
-        }
-        drawArc(Color(0xB36AD8FF), 194.4f, 151.2f, false, Offset(cx - R, cy - R), androidx.compose.ui.geometry.Size(R * 2, R * 2), style = Stroke(3f))
-        // darker behind the form; follows the fields when the keyboard pushes them up
-        if (formTop > 0) { val y0 = max(0f, formTop - 70 * density); drawRect(Brush.verticalGradient(listOf(Color(0x00030810), Color(0xE0030810)), y0, formTop + 50 * density), Offset(0f, y0), androidx.compose.ui.geometry.Size(W, H - y0)) }
-    }
+    })
 }

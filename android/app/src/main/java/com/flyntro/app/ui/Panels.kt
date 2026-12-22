@@ -31,7 +31,6 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.foundation.background
-import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -55,7 +54,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.Role
@@ -306,7 +304,7 @@ private fun ReplyBar(m: AppModel) {
         Spacer(Modifier.width(10.dp)); Ic("reply", 18.dp, Ui.acc); Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
             Text(if (rq.w == m.uid) T("Replying to yourself") else T("Replying to {name}", "name" to m.qName(rq.w)), style = Ui.sans(12.sp, 700, Ui.acc), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(rq.t, style = Ui.sans(12.5.sp, 400, Color(0xFFC9D8E6)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(rq.t, style = Ui.sans(12.5.sp, 400, Color(0xFFC9D8E6)).own(left = true), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Box(Modifier.padding(6.dp).size(32.dp).clip(CircleShape).background(Color(0x10FFFFFF)).tap { m.replyTo = null }.named(T("Cancel reply")), contentAlignment = Alignment.Center) { Ic("x", 16.dp, Color(0xFFC9D8E6)) }
     }
@@ -343,6 +341,9 @@ fun SwipeReply(it: ChatItem, m: AppModel, content: @Composable () -> Unit) {
     }
 }
 
+/** a text a person wrote: its own direction (Arabic, Hebrew, Persian or Urdu from the right; the web dir=auto). [left] = one line that starts at the left like the lines around it */
+internal fun TextStyle.own(left: Boolean = false): TextStyle = copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content, textAlign = if (left) TextAlign.Left else textAlign)
+
 /** the quoted message inside a reply; a tap jumps to it */
 @Composable
 fun QuoteBox(q: Quote, m: AppModel) {
@@ -350,7 +351,7 @@ fun QuoteBox(q: Quote, m: AppModel) {
         Box(Modifier.width(3.dp).fillMaxHeight().background(Ui.acc))
         Column(Modifier.padding(horizontal = 9.dp, vertical = 5.dp)) {
             Text(m.qName(q.w), style = Ui.sans(12.sp, 700, Ui.acc), maxLines = 1)
-            Text(q.t, style = Ui.sans(12.5.sp, 400, Color(0xFFC9D8E6)).copy(lineHeight = 16.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(q.t, style = Ui.sans(12.5.sp, 400, Color(0xFFC9D8E6)).copy(lineHeight = 16.sp).own(), maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -409,7 +410,7 @@ fun BubbleBody(it: ChatItem, m: AppModel) {
             Column(Modifier.maxWidthFrac(0.82f).alpha(if (it.pending) 0.6f else 1f).background(if (flash) Color(0x405FE3FF) else if (mine) Color(0x2228D3FF) else Color(0x10FFFFFF), shape)
                 .border(1.dp, if (flash) Ui.acc else if (mine) Color(0x885FE3FF) else Color(0x22FFFFFF), shape).padding(horizontal = 13.dp, vertical = 9.dp)) {
                 it.q?.let { q -> QuoteBox(q, m) }
-                Text(it.text, style = Ui.sans(14.sp, 400, if (mine) Color(0xFFE6FBFF) else Ui.text).copy(lineHeight = 19.sp))
+                Text(it.text, style = Ui.sans(14.sp, 400, if (mine) Color(0xFFE6FBFF) else Ui.text).copy(lineHeight = 19.sp).own())
             }
         }
     }
@@ -510,7 +511,7 @@ fun ChatRowView(r: ChatRow, time: String, last: Boolean, onHold: () -> Unit, onT
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                     if (r.mine && !r.gone) { Ic(if (r.seen || r.dl) "ticks" else "check", 17.dp, if (r.seen) Color(0xFF3D9BFF) else dim); Spacer(Modifier.width(5.dp)) }
-                    Text(r.text, style = Ui.sans(14.sp, if (new) 600 else 400, if (r.gone) Color(0xFFFFB0B0) else if (new) Color(0xFFE8F1FB) else soft), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(r.text, style = Ui.sans(14.sp, if (new) 600 else 400, if (r.gone) Color(0xFFFFB0B0) else if (new) Color(0xFFE8F1FB) else soft).own(left = true), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 if (r.friend) { Spacer(Modifier.width(8.dp)); Ic("users", 14.dp, soft) }
                 if (r.mute) { Spacer(Modifier.width(8.dp)); Ic("bellx", 13.dp, dim) }
@@ -840,7 +841,7 @@ fun Gallery(m: AppModel) {
                     Ic("camera", 14.dp, Color(0xFF5FE3FF)); Spacer(Modifier.width(6.dp)); Text(T("{i} of {n}", "i" to idx + 1, "n" to list.size), style = Ui.sans(12.sp, 600, Color(0xFFE8F1FB)))
                 }
             }
-            if (p.bio.isNotEmpty()) Text(p.bio, style = Ui.sans(14.sp, 400, Color(0xFFDCEAF8)).copy(lineHeight = 20.sp), modifier = Modifier.padding(bottom = 10.dp))
+            if (p.bio.isNotEmpty()) Text(p.bio, style = Ui.sans(14.sp, 400, Color(0xFFDCEAF8)).copy(lineHeight = 20.sp).own(), modifier = Modifier.padding(bottom = 10.dp))
             val line = @Composable { label: String, value: @Composable RowScope.() -> Unit -> GalLine(label, value) }
             val vs = Ui.sans(14.sp, 600, Color(0xFFEEF4FB))
             if (p.city.isNotEmpty()) line(T("CITY")) { Text(p.city, style = vs, maxLines = 1, overflow = TextOverflow.Ellipsis); if (Geo.flagUrl(p.country) != null) { Spacer(Modifier.width(8.dp)); Flag(p.country, 15.dp) } }
@@ -860,7 +861,7 @@ fun Gallery(m: AppModel) {
             if (ab.talk.isNotEmpty()) {
                 Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x2EFFFFFF)))
                 Text(T("LIKES TO TALK ABOUT"), style = Ui.sans(11.sp, 600, Color(0xFF8AA3BF)).copy(letterSpacing = 2.sp), modifier = Modifier.padding(top = 10.dp))
-                Text(ab.talk, style = Ui.sans(14.sp, 500, Color(0xFFDCEAF8)), modifier = Modifier.padding(top = 4.dp, bottom = 10.dp))
+                Text(ab.talk, style = Ui.sans(14.sp, 500, Color(0xFFDCEAF8)).own(), modifier = Modifier.padding(top = 4.dp, bottom = 10.dp))
             }
             if (inChat) Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 val fr = m.isFriend; val sh = RoundedCornerShape(99.dp)

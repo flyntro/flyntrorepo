@@ -1,8 +1,5 @@
 package com.flyntro.app
 
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -15,12 +12,9 @@ import com.flyntro.app.data.About
 import com.flyntro.app.ui.*
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import org.robolectric.shadows.ShadowLooper
-import java.io.File
 
 /** pictures of the Edit profile rows (build/profile.png) and the interests sheet (build/profile-pick.png), idea 5 of 2026-12-12 */
 @RunWith(RobolectricTestRunner::class)
@@ -28,14 +22,10 @@ import java.io.File
 @Config(sdk = [35], qualifiers = "w420dp-h1400dp-xhdpi")
 class ProfileShot {
     private fun shot(name: String, content: @androidx.compose.runtime.Composable () -> Unit) {
-        val a = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
-        Fonts.init(a.assets)
+        val a = Frames.activity()
         a.setContent { content() }
-        ShadowLooper.idleMainLooper(); repeat(20) { ShadowLooper.idleMainLooper(50, java.util.concurrent.TimeUnit.MILLISECONDS) }
-        val v = a.window.decorView
-        val bm = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
-        v.draw(Canvas(bm))
-        File("build/$name.png").outputStream().use { bm.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        Frames.run(1000)
+        Frames.save(a, "$name")
     }
     private val me = About.Me(from = "", work = "Architect", next = "Japan", talk = "Old movies", langs = listOf("sq", "en", "de"), ints = listOf("travel", "music", "coffee"), here = listOf("friends", "practice"))
     @Test fun rows() = shot("profile") {

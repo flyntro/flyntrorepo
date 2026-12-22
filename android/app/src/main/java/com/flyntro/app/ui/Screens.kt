@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.semantics
@@ -38,7 +39,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.ImeAction
@@ -54,7 +54,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.flyntro.app.AppModel
 import kotlinx.coroutines.launch
@@ -296,7 +295,7 @@ fun StartOverlay(m: AppModel) {
             }
         }
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = fade.value }.background(Ui.bg).eatTouches().onSizeChanged { rootH = it.height }) {
-            LoginEarth(formTop, Modifier.fillMaxSize())
+            LoginEarth({ formTop }, Modifier.fillMaxSize())
             // the logo and the slogan stay where they are while typing (owner, 2026-12-12): only the form below moves up over the keyboard
             Column(Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 54.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Ticket(30.sp)
@@ -307,7 +306,7 @@ fun StartOverlay(m: AppModel) {
                 Column(Modifier.fillMaxSize().verticalScroll(scroll), horizontalAlignment = Alignment.CenterHorizontally) {
                     Column(Modifier.widthIn(max = 440.dp).fillMaxWidth().heightIn(min = minH).statusBarsPadding().navigationBarsPadding().padding(start = 22.dp, end = 22.dp, top = 54.dp, bottom = 18.dp),
                         horizontalAlignment = Alignment.CenterHorizontally) {
-                        Column(Modifier.alpha(0f), horizontalAlignment = Alignment.CenterHorizontally) {   // same room as the fixed logo above (keeps the layout)
+                        Column(Modifier.alpha(0f).clearAndSetSemantics { }, horizontalAlignment = Alignment.CenterHorizontally) {   // same room as the fixed logo above (keeps the layout)
                             Ticket(30.sp)
                             Text(T("Meet people worldwide."), style = Ui.sans(14.sp, 400, Ui.soft), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
                         }

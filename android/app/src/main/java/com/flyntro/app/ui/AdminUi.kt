@@ -10,13 +10,11 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -25,7 +23,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
@@ -113,12 +110,12 @@ internal fun AdmRowView(p: com.flyntro.app.data.Person?, title: String, sub: Str
 /** the four numbers and the tabs on top of the Admin page */
 @Composable
 internal fun AdmTop(stats: List<String>, tab: String, appCheck: Pair<Boolean, String>?, onTab: (String) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.fillMaxWidth().padding(bottom = 14.dp).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(T("People"), T("Searching##now"), T("Open reports"), T("Closed##accounts")).forEachIndexed { i, l ->
-            Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(Color(0x08FFFFFF)).border(1.dp, Color(0x10FFFFFF), RoundedCornerShape(14.dp)).padding(vertical = 10.dp, horizontal = 4.dp),
+            Column(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(14.dp)).background(Color(0x08FFFFFF)).border(1.dp, Color(0x10FFFFFF), RoundedCornerShape(14.dp)).padding(vertical = 10.dp, horizontal = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(stats[i], style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 19.sp, color = Ui.text))
-                Text(l, style = Ui.sans(10.5.sp, 400, soft), maxLines = 1)
+                Text(l, style = Ui.sans(10.5.sp, 400, soft), textAlign = TextAlign.Center, maxLines = 2)   // (a longer word in another language goes on a second line)
             }
         }
     }

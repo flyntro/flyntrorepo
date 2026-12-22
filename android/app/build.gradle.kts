@@ -88,6 +88,7 @@ dependencies {
     testImplementation("org.robolectric:robolectric:4.18.1")
 }
 tasks.withType<Test>().configureEach {
+    maxParallelForks = (Runtime.getRuntime().availableProcessors() - 1).coerceIn(1, 4)   // test classes next to each other (one after the other: 20 minutes)
     // FlyEmulatorTest runs only when FLYNTRO_PEER points to the web peer script (../tests/webpeer.mjs, see tests/README.md);
     // ROBOLECTRIC_DEPS = a folder that holds android-all-instrumented-*.jar (no download)
     val peer = System.getenv("FLYNTRO_PEER")

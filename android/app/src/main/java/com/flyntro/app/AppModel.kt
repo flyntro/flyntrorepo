@@ -67,7 +67,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     // ---------- screen state ----------
     var phase by mutableStateOf(if (uid == null) "auth" else "loading")   // auth | loading | app
     var loadMsg by mutableStateOf(T("Loading the 3D Earth…"))
-    var countryIcon by mutableStateOf("pin"); var countryText by mutableStateOf(T("Finding your location…"))
+    var countryText by mutableStateOf(T("Finding your location…"))
     var dockShown by mutableStateOf(false)
     var flyBusy by mutableStateOf(false)
     var toastIcon by mutableStateOf("check"); var toastText by mutableStateOf(""); var toastOn by mutableStateOf(false)
@@ -102,11 +102,9 @@ class AppModel(val act: MainActivity) : WorldUi {
     fun replyOf(it: ChatItem) { val p = active ?: return; if (!p.real || chatLeft.isNotEmpty() || it.who == "sys") return
         replyTo = Quote(it.id, (if (it.snap != null) "📷 Photo" else it.text).take(80), if (it.who == "me") uid ?: "" else p.uid) }
     fun qName(w: String) = if (w == uid) T("You") else active?.name ?: ""
-    var keepScrollAnchor by mutableIntStateOf(0)
 
     // panels and modals
     var chatsOpen by mutableStateOf(false); val chatRows: SnapshotStateList<ChatRow> = mutableStateListOf()
-    var acctOpen by mutableStateOf(false)
     var settingsOpen by mutableStateOf(false)
     private val prefs get() = act.getSharedPreferences("flyntro", android.content.Context.MODE_PRIVATE)
     var clock24 by mutableStateOf(act.getSharedPreferences("flyntro", android.content.Context.MODE_PRIVATE).getBoolean("clock24", false))
@@ -122,7 +120,6 @@ class AppModel(val act: MainActivity) : WorldUi {
     var myPlace by mutableStateOf<Place?>(null)
     var me: Map<String, Any?>? = null
     val meState = mutableStateOf<Map<String, Any?>?>(null)
-    var hinted = false
 
     // ---------- toast / status (callable from any thread) ----------
     private var toastJob: Runnable? = null
@@ -136,7 +133,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     override val wantsStatus get() = false
     /** bottom of the top city name / chips in dp from the screen top (country names stay below it) */
     var chipsBottomDp by mutableStateOf(0f)
-    override fun country(icon: String, text: String) = ui { countryIcon = icon; countryText = text }
+    override fun country(icon: String, text: String) = ui { countryText = text }
 
     // who it is stays a surprise until the chat opens
     override fun flightStarted(p: Person) = ui {
@@ -196,7 +193,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     }
 
     fun screenFree() = phase == "app" && !gateOn
-    fun canExplore() = screenFree() && (world.mode == "idle" || world.mode == "landed") && !chatOpen && !chatsOpen && !acctOpen && !settingsOpen && !profileOpen && !filtersOpen && !reportOpen
+    fun canExplore() = screenFree() && (world.mode == "idle" || world.mode == "landed") && !chatOpen && !chatsOpen && !settingsOpen && !profileOpen && !filtersOpen && !reportOpen
 
     fun showDock() { dockShown = true }
 
@@ -1181,7 +1178,7 @@ class AppModel(val act: MainActivity) : WorldUi {
 
     // ---------- profile ----------
     fun openProfile(first: Boolean) {
-        profileFirst = first; acctOpen = false; picErr = ""
+        profileFirst = first; picErr = ""
         Photos.picsOf(me?.get("pics")).forEachIndexed { i, v -> myPics[i] = v; picBusy[i] = false }
         profileOpen = true
     }

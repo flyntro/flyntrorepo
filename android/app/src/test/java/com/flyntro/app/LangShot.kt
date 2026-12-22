@@ -1,8 +1,5 @@
 package com.flyntro.app
 
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
@@ -19,12 +16,9 @@ import androidx.compose.ui.unit.sp
 import com.flyntro.app.ui.*
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import org.robolectric.shadows.ShadowLooper
-import java.io.File
 
 /** the tight places in every language (build/lang-<code>.png): page titles next to Save, the FLY pill (FLY, VERIFY TO FLY), Settings rows with choices,
  *  the MAIN label on a photo, the four numbers on top of the Admin page */
@@ -57,8 +51,7 @@ class LangShot {
     @Test fun nb() = shot("nb")
     private fun shot(l: String) {
         run {
-            val a = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
-            Fonts.init(a.assets); I18n.init(a); I18n.pick(l)
+            val a = Frames.activity(); I18n.init(a); I18n.pick(l)
             a.setContent {
                 Column(Modifier.fillMaxSize().background(Color(0xFF06101D))) {
                     for (t in listOf(T("Edit profile"), T("Create your profile"), T("Settings"), T("Chats"))) {
@@ -97,11 +90,8 @@ class LangShot {
                     }
                 }
             }
-            ShadowLooper.idleMainLooper(); repeat(6) { ShadowLooper.idleMainLooper(32, java.util.concurrent.TimeUnit.MILLISECONDS) }
-            val v = a.window.decorView
-            val bm = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
-            v.draw(Canvas(bm))
-            File("build/lang-$l.png").outputStream().use { bm.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            Frames.run(200)
+            Frames.save(a, "lang-$l")
             I18n.pick("")   // back to the phone's language (English here) for the tests that run after this one
         }
     }

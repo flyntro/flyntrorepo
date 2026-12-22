@@ -119,7 +119,8 @@ class MainActivity : ComponentActivity() {
             // the app language for every text (Japanese / Chinese letters drawn the right way even when the phone has another language)
             val ll = androidx.compose.runtime.remember(I18n.lang) { androidx.compose.ui.text.intl.LocaleList(I18n.locale.toLanguageTag()) }
             val ts = androidx.compose.material3.LocalTextStyle.current
-            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalTextStyle provides ts.copy(localeList = ll)) { AppScreen(model) }
+            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalTextStyle provides ts.copy(localeList = ll),
+                androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) { AppScreen(model) }   // (left to right also on an Arabic or Hebrew phone: every language of the app is; the mirrored page did not fit the gestures, 2026-12-22)
         } }
         val mp = ViewGroup.LayoutParams.MATCH_PARENT
         root.addView(globe, FrameLayout.LayoutParams(mp, mp)); root.addView(compose, FrameLayout.LayoutParams(mp, mp))

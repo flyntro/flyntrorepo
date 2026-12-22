@@ -1,8 +1,5 @@
 package com.flyntro.app
 
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -17,12 +14,9 @@ import com.flyntro.app.data.Poses
 import com.flyntro.app.ui.*
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import org.robolectric.shadows.ShadowLooper
-import java.io.File
 
 /** picture of all 20 poses for the blue tick + the tick itself (build/poses.png) */
 @RunWith(RobolectricTestRunner::class)
@@ -30,8 +24,7 @@ import java.io.File
 @Config(sdk = [35], qualifiers = "w420dp-h900dp-xhdpi")
 class VerifyShot {
     @Test fun shot() {
-        val a = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
-        Fonts.init(a.assets)
+        val a = Frames.activity()
         a.setContent {
             Column(Modifier.fillMaxSize().background(Color(0xFF0B1626)).padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row { Text("Bora, 30", style = Ui.grotesk(17.sp)); Spacer(Modifier.width(5.dp)); VTick(16.dp) }
@@ -40,10 +33,7 @@ class VerifyShot {
                 }
             }
         }
-        repeat(4) { ShadowLooper.idleMainLooper(); Thread.sleep(200) }
-        val v = a.window.decorView
-        val bm = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
-        v.draw(Canvas(bm))
-        File("build/poses.png").outputStream().use { bm.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        repeat(4) { Frames.run(160, 200) }
+        Frames.save(a, "poses")
     }
 }

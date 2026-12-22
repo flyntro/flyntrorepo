@@ -55,7 +55,7 @@ class Admin(val m: AppModel) {
         val u = m.uid ?: return false
         val first = CompletableDeferred<Boolean>()
         unsub = db.collection("mod").document(u).addSnapshotListener { s, e ->
-            if (e != null) { first.complete(false); return@addSnapshotListener }
+            if (e != null) { unsub = null; first.complete(false); m.scope.launch { delay(60_000); watch() }; return@addSnapshotListener }   // (an error ends a listener: watched again a minute later)
             val was = ban != null
             modDoc = if (s != null && s.exists()) s.data else null
             val banned = banActive(modDoc)
@@ -270,9 +270,11 @@ class Admin(val m: AppModel) {
     fun search(q: String) { query = q; searchJob?.cancel(); searchJob = m.scope.launch { delay(450); loadTab() } }
 
     // ---------- one person ----------
+    private var userJob: Job? = null
     fun openUser(uid: String) {
+        userJob?.cancel()   // (a slow answer about the person before must not show up on this page)
         userOpen = true; user = null; userMsg = T("Loading…")
-        m.scope.launch {
+        userJob = m.scope.launch {
             try {
                 val pr = async { loadProf(uid) }
                 val md = async { db.collection("mod").document(uid).get(Source.SERVER).await().data ?: emptyMap() }
@@ -287,7 +289,7 @@ class Admin(val m: AppModel) {
             catch (e: Exception) { userMsg = T("Could not load: {e}", "e" to ((e as? FirebaseFirestoreException)?.code ?: e.message).toString()) }
         }
     }
-    fun closeUser() { userOpen = false; user = null }
+    fun closeUser() { userJob?.cancel(); userOpen = false; user = null }
     private suspend fun ask(title: String, text: String = "", choices: List<Triple<String, String, String?>>? = null, input: String? = null, ok: String = T("OK"), red: Boolean = false, need: Boolean = false): Pair<String?, String>? {
         val d = CompletableDeferred<Pair<String?, String>?>()
         ask = Ask(title, text, choices, input, ok, red, need, d)
@@ -305,7 +307,7 @@ class Admin(val m: AppModel) {
     fun act(a: String) {
         val u = user ?: return
         m.scope.launch {
-            try { if (doAct(a, u)) { openUser(u.uid); if (open) { loadStats(); loadTab() } } }
+            try { if (doAct(a, u)) { if (userOpen && user?.uid == u.uid) openUser(u.uid); if (open) { loadStats(); loadTab() } } }
             catch (e: CancellationException) { throw e }
             catch (e: Exception) { m.toast("x", T("Could not do it: {e}", "e" to ((e as? FirebaseFirestoreException)?.code ?: e.message).toString()), 3500) }
         }
