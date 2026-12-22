@@ -352,7 +352,7 @@ internal fun Modifier.fitWidth() = layout { m, c ->
     var shown by remember { mutableStateOf(false) }; LaunchedEffect(Unit) { shown = true }
     androidx.activity.compose.BackHandler { done() }
     Box(Modifier.matchParentSize().background(Color(0xAA000000)).pointerInput(Unit) { detectTapGestures { done() } })
-    AnimatedVisibility(shown, Modifier.align(Alignment.BottomCenter).imePadding(), enter = slideInVertically(tween(300)) { it }) {
+    AnimatedVisibility(shown, Modifier.align(Alignment.BottomCenter).statusBarsPadding().imePadding(), enter = slideInVertically(tween(300)) { it }) {
         val shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
         Column(Modifier.widthIn(max = 480.dp).fillMaxWidth().swipeDownMove(sw).clip(shape).background(CARD).border(1.dp, Color(0x5528D3FF), shape).eatTouches().navigationBarsPadding().padding(start = 18.dp, end = 18.dp, bottom = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally) {
@@ -369,7 +369,7 @@ internal fun Modifier.fitWidth() = layout { m, c ->
             val toggle = { k: String -> if (sel.contains(k)) sel.remove(k) else if (sel.size < max) sel.add(k) }
             if (chips) {
                 val list = if (f == "ints") About.INTS else About.HERE
-                FlowRow(Modifier.fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(Modifier.weight(1f, fill = false).fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     list.forEach { x -> val on = sel.contains(x.k); ChipView(x, on, big = true, dim = !on && sel.size >= max) { toggle(x.k) } }
                 }
             } else {
@@ -382,7 +382,7 @@ internal fun Modifier.fitWidth() = layout { m, c ->
                 val ql = q.trim().lowercase()
                 val items: List<About.Item> = if (one) I18n.sortedCountries().map { About.Item(it, it, kind = 2) }.filter { ql.isEmpty() || (it.n + " " + it.en).lowercase().contains(ql) }
                     else About.LANGS.filter { ql.isEmpty() || (it.n + " " + it.en + " " + it.nat).lowercase().contains(ql) }
-                LazyColumn(Modifier.fillMaxWidth().heightIn(max = 430.dp)) {
+                LazyColumn(Modifier.weight(1f, fill = false).fillMaxWidth().heightIn(max = 430.dp)) {
                     if (one && sel.isNotEmpty() && ql.isEmpty()) item { Row(Modifier.fillMaxWidth().tap { set(if (f == "from") about.copy(from = "") else about.copy(next = "")); close() }.padding(vertical = 13.dp, horizontal = 4.dp)) { Text(T("Remove"), style = Ui.sans(15.sp, 400, Ui.err)) }; Sep() }
                     if (items.isEmpty()) item { Text(T("Nothing found"), style = Ui.sans(13.sp, 400, GREY), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(18.dp)) }
                     items(items, key = { it.k }) { x ->

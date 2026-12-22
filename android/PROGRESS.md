@@ -285,6 +285,9 @@ Workflow `.github/workflows/play-release.yml` builds the signed bundle (`bundleP
   The one place to change it: `versionName` fallback in `app/build.gradle.kts`; `./bump-version.sh` copies it to the web
   (`window.APP_RELEASE`, shown in Settings). versionCode keeps growing by itself (1000 + workflow run number), so Play and
   the in-app update are not affected by the reset.
+- 1.0.1 (2026-12-22, owner): the Language sheet (24 languages) ran under the status bar and its list did not scroll. Now it stops
+  under the status bar, the list scrolls (opens at the chosen language) and only the top part drags it closed; the tick sits at the right
+  edge. Pick sheets (languages, interests, country) keep DONE in view on small phones / with the keyboard. Same fix on the web. Test `LangSheetProbe`.
 - 1.0.0 (2026-12-22, owner; built as 1.20.56 on the branch, renamed before release): Android 12+ copies nothing to the cloud
   backup or a new phone (`res/xml/data_extraction_rules.xml`); everything of 1.20.55 and 1.20.56 below.
 - 1.20.56 (2026-12-17/18, owner): **17 more languages** (23 + English): Serbian Cyrillic + Latin, Russian, Polish, Greek, Finnish, Japanese, Chinese Simplified + Traditional, Portuguese of Brazil + Portugal, Spanish of Mexico (`es` = Spain), Indonesian, Dutch, Danish, Swedish, Norwegian Bokmål (`I18n.CODES`/`NAMES`/`of`, plural forms with ICU `PluralRules`, no space between CJK words in `T`, `colon()`); `CollapsePage` measures the title in one pass (`SubcomposeLayout`: a long title shrinks and never sits on Save), `MainLabel` + `fitWidth` (MAIN on one line), `distText` + translated units and clock, `PoseExamples` (the pose captions were English before), no split at a hyphen in es/pt/pl/sr (word joiner from `i18n/build.mjs`), picture test `LangShot` in all 23 languages. Not published yet (waiting for the owner, together with 1.20.55).

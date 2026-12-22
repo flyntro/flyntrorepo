@@ -1055,41 +1055,52 @@ fun BoxScope.PvSheet(m: AppModel) {
 }
 
 /** Settings > Display > Language (owner, 2026-12-16; the web the same): "Same as phone" (the phone's language when Flyntro has it,
- *  else English), then the 7 languages by their own names, with the name in the app language under it */
+ *  else English), then the 24 languages by their own names, with the name in the app language under it */
 @Composable
-fun BoxScope.LangSheet(m: AppModel) {
-    val sw = rememberSwipeDown(m.langOpen) { m.langOpen = false }
-    if (m.langOpen) androidx.activity.compose.BackHandler { m.langOpen = false }
-    AnimatedVisibility(m.langOpen, Modifier.matchParentSize(), enter = fadeIn(tween(250)), exit = fadeOut(tween(250))) {
-        Box(Modifier.fillMaxSize().background(Color(0xAA000000)).pointerInput(Unit) { detectTapGestures { m.langOpen = false } })
+fun BoxScope.LangSheet(m: AppModel) = LangSheet(m.langOpen, { m.langOpen = false }) { m.langPicked(it) }
+@Composable
+fun BoxScope.LangSheet(open: Boolean, close: () -> Unit, pick: (String) -> Unit) {
+    val sw = rememberSwipeDown(open) { close() }
+    if (open) androidx.activity.compose.BackHandler { close() }
+    AnimatedVisibility(open, Modifier.matchParentSize(), enter = fadeIn(tween(250)), exit = fadeOut(tween(250))) {
+        Box(Modifier.fillMaxSize().background(Color(0xAA000000)).pointerInput(Unit) { detectTapGestures { close() } })
     }
-    AnimatedVisibility(m.langOpen, Modifier.align(Alignment.BottomCenter), enter = slideInVertically(tween(300)) { it }, exit = slideOutVertically(tween(250)) { it }) {
+    // the sheet stops under the status bar; the list inside scrolls (24 languages do not fit on a phone; owner, 2026-12-22)
+    AnimatedVisibility(open, Modifier.align(Alignment.BottomCenter).statusBarsPadding().padding(top = 40.dp), enter = slideInVertically(tween(300)) { it }, exit = slideOutVertically(tween(250)) { it }) {
         val acc = Color(0xFF28D3FF); val cyan = Color(0xFF5FE3FF)
-        Column(Modifier.widthIn(max = 480.dp).fillMaxWidth().swipeDownMove(sw).swipeDownGrip(sw).clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(Color(0xFF0B1626))
-            .border(1.dp, Color(0x5528D3FF), RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).eatTouches().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 16.dp),
+        Column(Modifier.widthIn(max = 480.dp).fillMaxWidth().swipeDownMove(sw).clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(Color(0xFF0B1626))
+            .border(1.dp, Color(0x5528D3FF), RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).eatTouches().padding(horizontal = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally) {
+            // the top part (handle, icon, title) stays in place and is the grip: drag it down to close
+            Column(Modifier.fillMaxWidth().swipeDownGrip(sw).padding(top = 10.dp, bottom = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.size(40.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF24364D)))
             Spacer(Modifier.height(14.dp))
             Box(Modifier.size(52.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0x3328D3FF), Color(0x333A6DF0)))), contentAlignment = Alignment.Center) { Ic("globe", 26.dp, acc) }
             Spacer(Modifier.height(10.dp))
             Text(T("Language"), style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 17.sp, color = Ui.text))
-            Spacer(Modifier.height(6.dp))
+            }
             val cur = I18n.picked
             val phone = I18n.phoneLang()
             @Composable fun LRow(code: String, name: String, sub: String?) {
                 val on = code == cur
                 Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x0DFFFFFF)))
-                Row(Modifier.fillMaxWidth().heightIn(min = 50.dp).tap { m.langPicked(code) }.padding(horizontal = 4.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().heightIn(min = 50.dp).tap { pick(code) }.padding(horizontal = 4.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {   // takes all the room, so the tick sits at the right edge
                     Text(name, style = Ui.sans(15.sp, 600, if (on) cyan else Ui.text))
                     if (sub != null) Text(sub, style = Ui.sans(12.5.sp, 500, Color(0xFF7F93A8)), modifier = Modifier.padding(start = 8.dp).weight(1f, fill = false), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Spacer(Modifier.weight(1f))
+                    }
                     if (on) Ic("check", 18.dp, cyan)
                 }
             }
-            LRow("", T("Same as phone"), I18n.NAMES.firstOrNull { it.first == phone }?.second ?: "English")
-            for ((code, name) in I18n.NAMES) {
-                val loc = java.util.Locale.forLanguageTag(code).getDisplayName(I18n.locale).replaceFirstChar { it.titlecase(I18n.locale) }   // ("Chinese (Traditional)", "Portuguese (Brazil)")
-                LRow(code, name, if (code != I18n.lang && !loc.equals(name, true)) loc else null)
+            // opens with the chosen language in view
+            val at = I18n.NAMES.indexOfFirst { it.first == cur } + 1
+            val nav = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+            LazyColumn(Modifier.weight(1f, fill = false).fillMaxWidth(), rememberLazyListState((at - 3).coerceAtLeast(0)), contentPadding = PaddingValues(bottom = nav + 12.dp)) {
+                item { LRow("", T("Same as phone"), I18n.NAMES.firstOrNull { it.first == phone }?.second ?: "English") }
+                items(I18n.NAMES, key = { it.first }) { (code, name) ->
+                    val loc = java.util.Locale.forLanguageTag(code).getDisplayName(I18n.locale).replaceFirstChar { it.titlecase(I18n.locale) }   // ("Chinese (Traditional)", "Portuguese (Brazil)")
+                    LRow(code, name, if (code != I18n.lang && !loc.equals(name, true)) loc else null)
+                }
             }
         }
     }

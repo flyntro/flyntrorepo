@@ -174,7 +174,7 @@ fun BoxScope.VerifySheet(m: AppModel) {
     AnimatedVisibility(m.verifyOpen, Modifier.matchParentSize(), enter = fadeIn(tween(250)), exit = fadeOut(tween(250))) {
         Box(Modifier.fillMaxSize().background(Color(0xAA000000)).pointerInput(Unit) { detectTapGestures { m.verifyOpen = false } })
     }
-    AnimatedVisibility(m.verifyOpen, Modifier.align(Alignment.BottomCenter), enter = slideInVertically(tween(300)) { it }, exit = slideOutVertically(tween(250)) { it }) {
+    AnimatedVisibility(m.verifyOpen, Modifier.align(Alignment.BottomCenter).statusBarsPadding(), enter = slideInVertically(tween(300)) { it }, exit = slideOutVertically(tween(250)) { it }) {
         val grey = Color(0xFF8AA0B8)
         Column(Modifier.widthIn(max = 480.dp).fillMaxWidth().heightIn(max = 760.dp).swipeDownMove(sw).clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(Color(0xFF0B1626))
             .border(1.dp, Color(0x5528D3FF), RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).eatTouches().navigationBarsPadding()) {

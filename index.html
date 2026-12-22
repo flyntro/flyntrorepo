@@ -24,8 +24,8 @@
 </script>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261222055319';
-window.APP_RELEASE='1.0.0';   /* the version people see (Settings); bump-version.sh copies it from android/app/build.gradle.kts */
+window.APP_VERSION='20261222191509';
+window.APP_RELEASE='1.0.1';   /* the version people see (Settings); bump-version.sh copies it from android/app/build.gradle.kts */
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -211,7 +211,8 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .rmodal.open{display:grid}
 .lsheet{position:fixed;inset:0;z-index:40;background:#000a;opacity:0;pointer-events:none;transition:opacity .25s}.lsheet.open{opacity:1;pointer-events:auto}
 .lsheet .sh{position:absolute;left:0;right:0;bottom:0;margin:0 auto;max-width:480px;background:#0b1626;border-top:1px solid #28d3ff55;border-radius:24px 24px 0 0;padding:10px 20px calc(22px + env(safe-area-inset-bottom));text-align:center;transform:translateY(100%);transition:transform .3s cubic-bezier(.2,.8,.2,1)}.lsheet.open .sh{transform:none}
-.lgl{display:flex;flex-direction:column;margin-top:6px;text-align:left}.lgl button{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 4px;border:0;border-top:1px solid #ffffff0d;background:none;color:#e8f1fb;font:600 15px "DM Sans",sans-serif}.lgl button small{color:#7f93a8;font-weight:500;font-size:12.5px;margin-left:8px}.lgl button.on{color:#5fe3ff}.lgl button svg{width:18px;height:18px;flex:none}
+#lgSheet .sh{display:flex;flex-direction:column;max-height:calc(100% - 40px - env(safe-area-inset-top));padding-bottom:0}.lgh{flex:none}.lgl{display:flex;flex-direction:column;margin-top:6px;text-align:left;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding-bottom:calc(14px + env(safe-area-inset-bottom))}.lgl button{flex:none}   /* the list scrolls, the top part stays and is the grip */
+.lgl button{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 4px;border:0;border-top:1px solid #ffffff0d;background:none;color:#e8f1fb;font:600 15px "DM Sans",sans-serif}.lgl button small{color:#7f93a8;font-weight:500;font-size:12.5px;margin-left:8px}.lgl button.on{color:#5fe3ff}.lgl button svg{width:18px;height:18px;flex:none}
 .lsheet .grab{width:40px;height:4px;border-radius:2px;background:#24364d;margin:0 auto 14px}
 .lsheet .sh{touch-action:none}.grab{position:relative;touch-action:none;cursor:grab}.grab:before{content:"";position:absolute;left:-90px;right:-90px;top:-14px;bottom:-12px}   /* the handle: drag it down to close (bigger touch area) */
 .lsheet .ico{width:52px;height:52px;border-radius:50%;margin:0 auto 10px;background:linear-gradient(135deg,#28d3ff33,#3a6df033);display:grid;place-items:center;color:#28d3ff}.lsheet .ico svg{width:26px;height:26px}
@@ -718,7 +719,7 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active{tran
 <div class="gview" id="gview"><div class="gvimg" id="gvImg"></div><div class="gvtop"><span class="gvcnt" id="gvCnt"></span></div><button class="x" id="gvClose" title="Close"><i data-i="x"></i></button><div class="gvdots" id="gvDots"></div></div>
 <div class="lsheet" id="tkSheet"><div class="sh"><div class="grab"></div><div class="fltk" id="tkIco"></div><h4 id="tkH"></h4><p id="tkP"></p><button class="ok" id="tkOk" type="button">GOT IT</button></div></div>
 <div class="lsheet" id="fbSheet"><div class="sh"><div class="grab"></div><div class="ico"><i data-i="bug"></i></div><h4>Report a problem or send feedback</h4><p>Only the Flyntro team reads it. Thank you for helping!</p><div class="fbk" id="fbKind"><button type="button" data-k="bug"><i data-i="bug"></i>Problem</button><button type="button" data-k="idea"><i data-i="star"></i>Feedback</button><button type="button" data-k="other"><i data-i="chat"></i>Other</button></div><textarea id="fbText" maxlength="1000" rows="5"></textarea><div class="fbn" id="fbN">0 / 1000</div><button class="ok" id="fbSend" type="button" disabled>SEND</button></div></div>
-<div class="lsheet" id="lgSheet"><div class="sh"><div class="grab"></div><div class="ico"><i data-i="globe"></i></div><h4>Language</h4><div class="lgl" id="lgList"></div></div></div>
+<div class="lsheet" id="lgSheet"><div class="sh"><div class="lgh"><div class="grab"></div><div class="ico"><i data-i="globe"></i></div><h4>Language</h4></div><div class="lgl" id="lgList"></div></div></div>
 <div class="lsheet" id="pvSheet"><div class="sh"><div class="grab"></div><div class="ico"><i data-i="bell"></i></div><h4>Message text in notifications</h4><p>Your notifications can now show what people write to you, without opening Flyntro.</p><p data-i18n><b>It works only when the other person turned it on too.</b> If they keep it off, you both just see “<i>Name</i> sent you a message”. Anyone can see notifications on a locked screen, so turn it off if others use your phone.</p><button class="ok" id="pvOk" type="button">GOT IT</button></div></div>
 <div class="lsheet" id="vSheet"><div class="sh vsh"><div class="grab"></div><div id="vBody"></div><input type="file" id="vFile" accept="image/*" capture="user" hidden></div></div>
 <div class="lsheet" id="graceSheet"><div class="sh"><div class="ico"><i data-i="mail"></i></div><h4>Confirm your email within 1 hour</h4><p data-i18n>We sent a link to <b id="gMail"></b>. You can use Flyntro right now: just open the link in that email within the next hour.</p>
@@ -3173,14 +3174,14 @@ function openLang() {
   const cur = langPicked(), row = (c, n, sub) => '<button type="button" data-l="' + c + '"' + (c === cur ? ' class="on"' : '') + '><span>' + esc(n) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>' + (c === cur ? icon('check') : '') + '</button>';
   const phone = window.phoneLang ? window.phoneLang() : 'en', pn = LANG_NAMES.find(x => x[0] === phone);
   $('lgList').innerHTML = row('', T('Same as phone'), pn ? pn[1] : 'English') + LANG_NAMES.map(([c, n]) => row(c, n, c !== LANG && lName(c) && lName(c).toLowerCase() !== n.toLowerCase() ? lName(c) : '')).join('');
-  $('lgSheet').classList.add('open');
+  $('lgSheet').classList.add('open'); { const l = $('lgList'), on = l.querySelector('.on'); l.scrollTop = on ? on.offsetTop - l.offsetTop - l.clientHeight / 3 : 0; }   // the chosen language in view
 }
 $('lgList').addEventListener('click', e => {
   const b = e.target.closest('[data-l]'); if (!b) return; const l = b.dataset.l; $('lgSheet').classList.remove('open'); if (l === langPicked()) return;
   try { if (l) localStorage.setItem('flyntro_lang', l); else localStorage.removeItem('flyntro_lang'); } catch (x) {}
   setTimeout(() => location.reload(), 250);
 });
-swipeDown(document.querySelector('#lgSheet .sh'), document.querySelector('#lgSheet .sh'), () => $('lgSheet').classList.remove('open'));
+swipeDown(document.querySelector('#lgSheet .lgh'), document.querySelector('#lgSheet .sh'), () => $('lgSheet').classList.remove('open'));
 $('lgSheet').addEventListener('click', e => { if (e.target === $('lgSheet')) $('lgSheet').classList.remove('open'); });
 function stSet(what, on) {
   if (what === 'online') { stFlip('flyntro_hideonline', on); if (on) { LS.del('flyntro_seen_' + SESSION.uid); presence(); } }
