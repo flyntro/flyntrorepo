@@ -2,7 +2,10 @@ name: Play promote
 
 # Run by hand (Actions -> Play promote -> Run workflow). Puts the newest finished release of one track (closed testing = alpha) on another
 # track (production) without building it again: exactly the version that was tested. The notes come from play-store/whatsnew/.
-# "check only" asks Google whether the release would be accepted, prints the answer and changes nothing.
+#   check only                          asks Google whether the release would be accepted, prints the answer and changes nothing
+#   publish                             sends it now
+#   publish when countries are chosen   looks once a minute (up to 5.5 hours) whether the countries of the track are chosen in Play Console
+#                                       (Google has no other way to choose them), then sends it; stops by itself when the time is over
 on:
   workflow_dispatch:
     inputs:
@@ -19,7 +22,7 @@ on:
       mode:
         description: check only = nothing is changed
         type: choice
-        options: [check only, publish]
+        options: [check only, publish, publish when countries are chosen]
         default: check only
 
 concurrency:
@@ -32,7 +35,7 @@ permissions:
 jobs:
   promote:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -44,25 +47,53 @@ jobs:
           MODE: ${{ inputs.mode }}
         run: |
           python3 -m pip install --quiet --user google-auth requests
-          python3 - <<'EOF'
-          import json, os, requests
+          python3 -u - <<'EOF'
+          import json, os, time, requests
           from google.oauth2 import service_account
           from google.auth.transport.requests import Request
-          frm, to, dry = os.environ['FROM'], os.environ['TO'], os.environ['MODE'] != 'publish'
+          frm, to, mode = os.environ['FROM'], os.environ['TO'], os.environ['MODE']
+          dry, wait = mode == 'check only', mode == 'publish when countries are chosen'
           cr = service_account.Credentials.from_service_account_info(json.loads(os.environ['SA']), scopes=['https://www.googleapis.com/auth/androidpublisher'])
-          cr.refresh(Request())
-          h = {'Authorization': 'Bearer ' + cr.token}
           base = 'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.flyntro.app/edits'
+          def call(how, url, **k):   # (the sign-in lasts an hour: a new one when needed)
+              if not cr.valid: cr.refresh(Request())
+              return requests.request(how, url, headers={'Authorization': 'Bearer ' + cr.token}, timeout=60, **k)
           def ask(what, r):
               print(what + ':', r.status_code)
               if not r.ok: print(r.text[:4000]); raise SystemExit(1)
               return r.json() if r.text.strip() else {}
-          e = base + '/' + ask('edit', requests.post(base, headers=h, json={}))['id']
+          def countries(e):   # how many countries the track has: 0 = none chosen yet, None = Google did not answer
+              r = call('GET', e + '/countryAvailability/' + to)
+              c = r.json() if r.ok and r.text.strip() else {}
+              return (len(c.get('countries', [])), c.get('restOfWorld'), r.status_code) if r.ok else (None, None, r.status_code)
+
+          if wait:
+              end, last = time.time() + 330 * 60, None
+              while True:
+                  n = (None, None, 'no answer')
+                  try:
+                      r = call('POST', base, json={})
+                      if r.ok:
+                          e = base + '/' + r.json()['id']
+                          try: n = countries(e)
+                          finally: call('DELETE', e)
+                      else: n = (None, None, r.status_code)
+                  except Exception as x: n = (None, None, type(x).__name__)   # (no connection for a moment: the next look tells)
+                  if n != last: print(time.strftime('%H:%M:%S'), 'countries of', to + ':', n[0], '| rest of world', n[1], '| answer', n[2]); last = n
+                  if n[0] or n[1]: print('chosen: waiting two more minutes, in case more are being added'); time.sleep(120); break
+                  if time.time() > end: print('::notice::No countries were chosen for', to, 'yet. Nothing was changed: start this again after choosing them.'); raise SystemExit(0)
+                  time.sleep(60)
+
+          e = base + '/' + ask('edit', call('POST', base, json={}))['id']
           kept = False
           try:
-              rel = [x for x in ask('track ' + frm, requests.get(e + '/tracks/' + frm, headers=h)).get('releases', []) if x.get('status') == 'completed' and x.get('versionCodes')]
+              rel = [x for x in ask('track ' + frm, call('GET', e + '/tracks/' + frm)).get('releases', []) if x.get('status') == 'completed' and x.get('versionCodes')]
               if not rel: print('no finished release on', frm); raise SystemExit(1)
               best = max(rel, key=lambda x: max(map(int, x['versionCodes'])))
+              r = call('GET', e + '/tracks/' + to)
+              now = [v for x in (r.json().get('releases', []) if r.ok and r.text.strip() else []) if x.get('status') != 'draft' for v in x.get('versionCodes', [])]
+              print('on', to, 'now:', now or 'nothing')
+              if set(best['versionCodes']) <= set(now): print('::notice::Version', best.get('name'), 'is already on', to + ': nothing to do.'); raise SystemExit(0)
               notes = []
               for f in sorted(os.listdir('play-store/whatsnew')):
                   if f.startswith('whatsnew-'):
@@ -70,17 +101,16 @@ jobs:
                       if len(t) > 500: print(f, 'has more than 500 characters'); raise SystemExit(1)
                       notes.append({'language': f[9:], 'text': t})
               print('version', best.get('name'), best['versionCodes'], '| notes', [(n['language'], len(n['text'])) for n in notes])
-              r = requests.get(e + '/countryAvailability/' + to, headers=h)
-              c = r.json() if r.ok and r.text.strip() else {}
-              print('countries of', to + ':', len(c.get('countries', [])), '| rest of world', c.get('restOfWorld'), '| answer', r.status_code)
+              n = countries(e); print('countries of', to + ':', n[0], '| rest of world', n[1], '| answer', n[2])
+              if dry and n[0] == 0 and not n[1]: print('::notice::Choose the countries of', to, 'first: Play Console > Test and release > Production > Countries / regions.'); raise SystemExit(0)
               new = {'versionCodes': best['versionCodes'], 'status': 'completed', 'releaseNotes': notes}
               if best.get('name'): new['name'] = best['name']
-              ask('track ' + to, requests.put(e + '/tracks/' + to, headers=h, json={'track': to, 'releases': [new]}))
-              ask('Google checks it', requests.post(e + ':validate', headers=h))
+              ask('track ' + to, call('PUT', e + '/tracks/' + to, json={'track': to, 'releases': [new]}))
+              ask('Google checks it', call('POST', e + ':validate'))
               if dry: print('CHECK OK, nothing was changed')
               else:
-                  ask('publish', requests.post(e + ':commit', headers=h)); kept = True
-                  print('SENT TO GOOGLE:', best.get('name'), best['versionCodes'], 'on', to)
+                  ask('publish', call('POST', e + ':commit')); kept = True
+                  print('::notice::SENT TO GOOGLE:', best.get('name'), best['versionCodes'], 'on', to)
           finally:
-              if not kept: requests.delete(e, headers=h)
+              if not kept: call('DELETE', e)
           EOF
