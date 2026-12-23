@@ -5,6 +5,8 @@ import com.flyntro.app.Tb
 import com.flyntro.app.I18n
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -448,9 +450,10 @@ fun BoxScope.ChatsPanel(m: AppModel) {
                 item(key = "top") { Column {
                     PullIndicator(ptr)
                     // search
-                    Row(Modifier.padding(horizontal = 18.dp).fillMaxWidth().height(44.dp).clip(RoundedCornerShape(22.dp)).background(box).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    val sf = remember { FocusRequester() }
+                    Row(Modifier.padding(horizontal = 18.dp).fillMaxWidth().height(44.dp).clip(RoundedCornerShape(22.dp)).background(box).typeTap(sf).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Ic("search", 18.dp, Color(0xFF6F86A0)); Spacer(Modifier.width(10.dp))
-                        BasicTextField(m.chatSearch, { m.chatSearch = it.take(60) }, Modifier.weight(1f), textStyle = Ui.sans(16.sp, 400, Color(0xFFE8F1FB)), singleLine = true,
+                        BasicTextField(m.chatSearch, { m.chatSearch = it.cut(60) }, Modifier.weight(1f).focusRequester(sf), textStyle = Ui.sans(16.sp, 400, Color(0xFFE8F1FB)), singleLine = true,
                             keyboardOptions = KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search), cursorBrush = SolidColor(Ui.acc),
                             decorationBox = { inner -> Box { if (m.chatSearch.isEmpty()) Text(T("Search people or cities"), style = Ui.sans(16.sp, 400, Color(0xFF6F86A0)), maxLines = 1, overflow = TextOverflow.Ellipsis); inner() } })
                         if (m.chatSearch.isNotEmpty()) Box(Modifier.size(28.dp).clip(CircleShape).tap { m.chatSearch = "" }.named(T("Close")), contentAlignment = Alignment.Center) { Ic("x", 16.dp, Color(0xFF6F86A0)) }
@@ -1076,9 +1079,9 @@ fun BoxScope.FeedbackSheet(m: AppModel) = Sheet(m.fbOpen, { m.fbOpen = false }) 
     Spacer(Modifier.height(10.dp))
     val hint = when (m.fbKind) { "bug" -> T("What went wrong? What did you tap, and what happened?"); "idea" -> T("What would make Flyntro better for you?"); "other" -> T("Write to the Flyntro team…"); else -> T("First choose what it is about") }
     val fs = RoundedCornerShape(14.dp)
-    BasicTextField(m.fbText, { m.fbText = it.cut(1000) }, Modifier.fillMaxWidth().heightIn(min = 110.dp, max = 180.dp).clip(fs).background(Color(0x08FFFFFF)).border(1.dp, Color(0x1AFFFFFF), fs).padding(horizontal = 12.dp, vertical = 10.dp),
+    BasicTextField(m.fbText, { m.fbText = it.cut(1000) }, Modifier.fillMaxWidth().heightIn(min = 110.dp, max = 180.dp).clip(fs).background(Color(0x08FFFFFF)).border(1.dp, Color(0x1AFFFFFF), fs),
         textStyle = Ui.sans(14.sp, 400, Ui.text), cursorBrush = SolidColor(Color(0xFF28D3FF)), keyboardOptions = KeyboardOptions(capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Sentences),
-        decorationBox = { inner -> Box { if (m.fbText.isEmpty()) Text(hint, style = Ui.sans(14.sp, 400, Color(0xFF6D8299))); inner() } })
+        decorationBox = { inner -> Box(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) { if (m.fbText.isEmpty()) Text(hint, style = Ui.sans(14.sp, 400, Color(0xFF6D8299))); inner() } })
     Text("${m.fbText.length} / 1000", style = Ui.sans(11.sp, 400, Color(0xFF6D8299)), modifier = Modifier.fillMaxWidth().padding(top = 4.dp), textAlign = TextAlign.End)
     Spacer(Modifier.height(12.dp))
     SheetBtn(if (m.fbBusy) T("SENDING…") else T("SEND"), m.fbKind.isNotEmpty() && m.fbText.trim().length >= 3 && !m.fbBusy) { m.sendFeedback() }

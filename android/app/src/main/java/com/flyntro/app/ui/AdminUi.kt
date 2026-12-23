@@ -287,7 +287,7 @@ internal fun WarnBody(text: String, n: Int, flag: Boolean = false, onOk: () -> U
 fun BanGate(m: AppModel) {
     val a = m.admin
     GatePage(m, "ban") {
-        Text(a.banTitle(), style = Ui.grotesk(30.sp, 700, ls = 2.sp), textAlign = TextAlign.Center)
+        GateTitle(a.banTitle())
         Text(a.banText(), style = Ui.sans(14.sp, 400, Ui.soft).copy(lineHeight = 21.sp), textAlign = TextAlign.Center)
         val why = a.ban?.get("why") as? String ?: ""
         if (why.isNotEmpty()) Text(T("Reason: {r}", "r" to T(why)), style = Ui.sans(14.sp, 400, Color(0xFFFFB3B3)).copy(lineHeight = 21.sp), textAlign = TextAlign.Center)

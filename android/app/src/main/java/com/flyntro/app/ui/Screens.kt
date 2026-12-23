@@ -7,6 +7,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -50,6 +52,7 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -338,10 +341,11 @@ fun StartOverlay(m: AppModel) {
 fun LineField(icon: String, value: String, onChange: (String) -> Unit, placeholder: String, password: Boolean = false, keyboard: KeyboardType = KeyboardType.Text, maxLen: Int = 200, onDone: (() -> Unit)? = null, fill: ContentType? = null, onFocus: (Boolean) -> Unit = {}) {
     var focused by remember { mutableStateOf(false) }
     val c = if (focused) Ui.acc else Color(0xFF2C4566)
-    Row(Modifier.fillMaxWidth().drawBehind { drawRect(c, Offset(0f, size.height - density), androidx.compose.ui.geometry.Size(size.width, density)) }, verticalAlignment = Alignment.CenterVertically) {
+    val fr = remember { FocusRequester() }
+    Row(Modifier.fillMaxWidth().drawBehind { drawRect(c, Offset(0f, size.height - density), androidx.compose.ui.geometry.Size(size.width, density)) }.typeTap(fr), verticalAlignment = Alignment.CenterVertically) {
         Ic(icon, 18.dp, if (focused) Ui.acc else Color(0xFF5D7590)); Spacer(Modifier.width(11.dp))
         // fill: the phone's password manager may fill the field in and offer to save it (Android Autofill)
-        BasicTextField(value, { onChange(it.take(maxLen)) }, Modifier.weight(1f).then(if (fill != null) Modifier.semantics { contentType = fill } else Modifier).onFocusChanged { focused = it.isFocused; onFocus(it.isFocused) }.padding(vertical = 13.dp),
+        BasicTextField(value, { onChange(it.take(maxLen)) }, Modifier.weight(1f).then(if (fill != null) Modifier.semantics { contentType = fill } else Modifier).focusRequester(fr).onFocusChanged { focused = it.isFocused; onFocus(it.isFocused) }.padding(vertical = 13.dp),
             textStyle = Ui.sans(16.sp, 400, Color.White), singleLine = true,
             visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,
             keyboardOptions = KeyboardOptions(keyboardType = if (password) KeyboardType.Password else keyboard, imeAction = if (onDone != null) ImeAction.Send else ImeAction.Next),
@@ -461,10 +465,21 @@ internal fun GatePage(m: AppModel, icon: String, grad: List<Color> = listOf(Ui.a
     }
 }
 
+/** the big title of a page that locks the app: a little smaller when its longest word is wider than the page (ru МЕСТОПОЛОЖЕНИЕ, big letters in the phone's settings), so a word is never cut in two */
+@Composable
+internal fun GateTitle(text: String, size: Int = 30) {
+    val t = com.flyntro.app.I18n.keepHy(text); val st = Ui.grotesk(size.sp, 700, ls = 2.sp); val tm = rememberTextMeasurer(); val d = LocalDensity.current
+    BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        val w = constraints.maxWidth
+        val k = remember(t, w, d.density, d.fontScale) { (w / t.split(' ').maxOf { tm.measure(it, st, softWrap = false, maxLines = 1).size.width + 2 }.toFloat()).coerceIn(0.4f, 1f) }
+        Text(t, style = if (k < 1f) st.copy(fontSize = size.sp * k, letterSpacing = 2.sp * k) else st, textAlign = TextAlign.Center)
+    }
+}
+
 @Composable
 fun LocationGate(m: AppModel) {
     GatePage(m, "pin") {
-        Text(T("LOCATION REQUIRED"), style = Ui.grotesk(30.sp, 700, ls = 2.sp), textAlign = TextAlign.Center)
+        GateTitle(T("LOCATION REQUIRED"))
         Text(T("Flyntro shows where people really are, so it needs your location to work. Your exact position is never shown or stored: others only see your city."), style = Ui.sans(14.sp, 400, Ui.soft).copy(lineHeight = 21.sp), textAlign = TextAlign.Center)
         if (m.gateMsg.isNotEmpty()) Text(m.gateMsg, style = Ui.sans(14.sp, 400, Color(0xFFFFB3B3)).copy(lineHeight = 21.sp), textAlign = TextAlign.Center)
         FlyButton(m.gateBtn, "pin", Modifier.fillMaxWidth()) { m.gateButton() }
@@ -475,7 +490,7 @@ fun LocationGate(m: AppModel) {
 @Composable
 fun MailGate(m: AppModel) {
     GatePage(m, "check") {
-        Text(com.flyntro.app.I18n.keepHy(T("VERIFY YOUR EMAIL")), style = Ui.grotesk(30.sp, 700, ls = 2.sp), textAlign = TextAlign.Center)
+        GateTitle(T("VERIFY YOUR EMAIL"))
         Text(T("We sent a link to {email}. Open it to confirm that the email is yours, then come back here. This keeps Flyntro free of fake accounts.", "email" to m.sessionEmail), style = Ui.sans(14.sp, 400, Ui.soft).copy(lineHeight = 21.sp), textAlign = TextAlign.Center)
         if (m.mailMsg.isNotEmpty()) Text(m.mailMsg, style = Ui.sans(14.sp, 400, if (m.mailMsgOk) Color(0xFF9FE6B0) else Color(0xFFFFB3B3)).copy(lineHeight = 21.sp), textAlign = TextAlign.Center)
         FlyButton(com.flyntro.app.I18n.keepHy(T("I VERIFIED MY EMAIL")), "check", Modifier.fillMaxWidth()) { m.mailCheck(true) }
@@ -489,7 +504,7 @@ fun MailGate(m: AppModel) {
 @Composable
 fun DevGate(m: AppModel) {
     GatePage(m, "user") {
-        Text(T("ONE ACCOUNT PER DEVICE"), style = Ui.grotesk(28.sp, 700, ls = 2.sp), textAlign = TextAlign.Center)
+        GateTitle(T("ONE ACCOUNT PER DEVICE"), 28)
         Text(T("This phone already has a Flyntro account. To keep Flyntro free of fake profiles, each person can have only one account. Log in with your account, or log in to the other one and delete it first."), style = Ui.sans(14.sp, 400, Ui.soft).copy(lineHeight = 21.sp), textAlign = TextAlign.Center)
         if (m.devNew) Text(T("The new account was not kept, so nothing about it was saved."), style = Ui.sans(14.sp, 500, Ui.acc).copy(lineHeight = 21.sp), textAlign = TextAlign.Center)
         if (m.devRed.isNotEmpty()) Text(m.devRed,

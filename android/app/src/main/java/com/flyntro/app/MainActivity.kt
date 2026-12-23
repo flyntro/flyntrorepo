@@ -130,6 +130,9 @@ class MainActivity : ComponentActivity() {
             globe.renderer.topInsetDp = top / resources.displayMetrics.density
             navInsetDp = ins.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom / resources.displayMetrics.density; updateLabelBottom(); ins
         }
+        // Android 8: when a text box closes, the system gives the focus to the first text box it finds, so the keyboard came back by itself (also when the login page
+        // opened, and after every sheet of Edit profile). The empty window takes the focus instead; Android 9 and newer leave it alone (2026-12-23)
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.P) (window.decorView as? ViewGroup)?.let { it.isFocusableInTouchMode = true; it.descendantFocusability = ViewGroup.FOCUS_BEFORE_DESCENDANTS }
         setContentView(root)
         root.post { model.applyHaptics() }   // Settings → Vibrate off: no vibration on button taps either
         lifecycleScope.launch { snapshotFlow { model.coversGlobe() }.collect { globe.wake() } }   // a page opened over the globe, or the last one closed

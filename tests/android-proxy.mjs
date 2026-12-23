@@ -63,6 +63,10 @@ function answer(q, body, res) {
 const read = (q, res, go) => { const b = []; q.on('data', d => b.push(d)); q.on('end', () => { try { go(q, Buffer.concat(b), res); } catch (e) { console.error(e); res.writeHead(500); res.end(); } }); };
 const site = https.createServer({ key: fs.readFileSync(f('site.key')), cert: fs.readFileSync(f('site.crt')) }, (q, res) => read(q, res, answer));
 const proxy = http.createServer((q, res) => {
+  if (q.url.startsWith('http://10.0.2.2:')) {   // the Firebase emulators on this computer (the phone sends plain http through the proxy too)
+    const t = new URL(q.url), r = http.request({ host: '127.0.0.1', port: t.port, method: q.method, path: t.pathname + t.search, headers: q.headers }, a => { res.writeHead(a.statusCode, a.headers); a.pipe(res); });
+    r.on('error', () => { res.statusCode = 502; res.end('{}'); }); q.pipe(r); return;
+  }
   const u = new URL(q.url, 'http://x'); res.setHeader('content-type', 'application/json');
   if (u.pathname === '/calls') return res.end(JSON.stringify(calls)); if (u.pathname === '/clear') { calls.length = 0; return res.end('[]'); }
   if (u.pathname === '/city') { const c = CITIES.find(c => c[0] === u.searchParams.get('name')); if (c) { city = [...c]; city.fixed = true; } return res.end(JSON.stringify(city)); }
@@ -72,6 +76,7 @@ const proxy = http.createServer((q, res) => {
 proxy.on('connect', (q, sock, head) => {
   sock.on('error', () => {}); const [host, port] = q.url.split(':'); const ok = s => { s.on('error', () => sock.destroy()); sock.write('HTTP/1.1 200 OK\r\n\r\n'); if (head.length) s.write(head); s.pipe(sock); sock.pipe(s); };
   if (HOSTS.includes(host)) { const s = net.connect(site.address().port, '127.0.0.1', () => ok(s)); s.on('error', () => sock.destroy()); return; }
+  if (host === '10.0.2.2') { const s = net.connect(+port, '127.0.0.1', () => ok(s)); s.on('error', () => sock.destroy()); return; }
   calls.push(`CONNECT ${host}`); const up = process.env.HTTPS_PROXY && new URL(process.env.HTTPS_PROXY);
   if (!up) { const s = net.connect(+port || 443, host, () => ok(s)); s.on('error', () => sock.destroy()); return; }
   const r = http.request({ host: up.hostname, port: up.port, method: 'CONNECT', path: q.url }); r.on('connect', (a, s) => a.statusCode === 200 ? ok(s) : sock.end(`HTTP/1.1 ${a.statusCode} no\r\n\r\n`)); r.on('error', () => sock.destroy()); r.end();

@@ -46,7 +46,7 @@ data class ChatRow(val p: Person, val text: String, val t: Long, val n: Int, val
 /** Everything the web app's script does outside the 3D scene: accounts, profile, location, FLY pairing, chats. */
 class AppModel(val act: MainActivity) : WorldUi {
     companion object {
-        const val LEGAL_VERSION = "2026-12-17"
+        const val LEGAL_VERSION = "2026-12-22"
         const val SITE = "https://flyntro.com/"
         /** "Online" = active in the last 25 minutes (the profile's lastSeen is written at most every 20 minutes while the app is open) */
         const val ONLINE_MS = 25 * 60 * 1000L; const val RECENT_MS = 24 * 3600 * 1000L; const val PRESENCE_EVERY = 20 * 60 * 1000L
@@ -181,7 +181,7 @@ class AppModel(val act: MainActivity) : WorldUi {
             while (!glReady) delay(30)
             enterApp()
         }
-        main.postDelayed({ enterApp() }, 9000)
+        main.postDelayed({ if (glReady) enterApp() else main.postDelayed({ enterApp() }, 16_000) }, 9000)   // (never locked behind the loading screen; a slow phone whose globe is still being made keeps the loading screen, not an empty sky, 2026-12-22)
         realtimeInit()
     }
 
@@ -371,10 +371,13 @@ class AppModel(val act: MainActivity) : WorldUi {
         val u = uid ?: return
         if (fbKind.isEmpty() || t.length < 3 || fbBusy) return
         fbBusy = true
-        db.collection("feedback").add(hashMapOf("from" to u, "kind" to fbKind, "text" to t, "at" to FieldValue.serverTimestamp(),
-            "v" to BuildConfig.VERSION_NAME.take(20), "plat" to "android", "name" to ((me?.get("name") as? String) ?: "").take(40)))
-            .addOnSuccessListener { fbBusy = false; fbOpen = false; toast("check", T("Thank you! The Flyntro team got your message."), 3000) }
-            .addOnFailureListener { fbBusy = false; toast("x", T("Could not send it. Check your connection and try again."), 3500) }
+        val d = hashMapOf("from" to u, "kind" to fbKind, "text" to t, "at" to FieldValue.serverTimestamp(),
+            "v" to BuildConfig.VERSION_NAME.take(20), "plat" to "android", "name" to ((me?.get("name") as? String) ?: "").take(40))
+        scope.launch {   // (15 s without an answer = no connection: before, the button stayed on SENDING… for ever)
+            val sent = try { withTimeoutOrNull(15_000) { db.collection("feedback").add(d).await(); true } == true } catch (e: CancellationException) { throw e } catch (e: Exception) { false }
+            fbBusy = false
+            if (sent) { fbOpen = false; toast("check", T("Thank you! The Flyntro team got your message."), 3000) } else toast("x", T("Could not send it. Check your connection and try again."), 3500)
+        }
     }
     var km by mutableStateOf(prefs.getBoolean("km", false))
     var cities by mutableStateOf(!prefs.getBoolean("nocities", false))
@@ -1010,7 +1013,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         val op = ((d["op"] as? Map<*, *>)?.get(other) as? List<*>)?.mapNotNull { it as? String } ?: emptyList()   // chat photos of mine that they opened
         if (op != snapOpened.toList()) { snapOpened.clear(); snapOpened.addAll(op) }
         // photos I opened myself, also on another device (op.<me>): they show as Opened here too (owner, 2026-12-16)
-        uid?.let { me0 -> ((d["op"] as? Map<*, *>)?.get(me0) as? List<*>)?.mapNotNull { it as? String }?.forEach { markSnap(it) } }
+        ((d["op"] as? Map<*, *>)?.get(mine) as? List<*>)?.mapNotNull { it as? String }?.forEach { markSnap(it) }
         if (active === cv.p && headerOnline != onlineLevel(cv.p)) chatHeader(cv.p)
         frPaint()
     }

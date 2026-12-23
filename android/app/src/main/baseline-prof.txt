@@ -1,0 +1,4 @@
+# The app's own code is compiled on the phone when it is installed (Google Play), not while it runs the first times:
+# the first start, the globe and the lists are at full speed at once. (The libraries bring their own profiles.)
+HSPLcom/flyntro/app/**->**(**)**
+Lcom/flyntro/app/**;

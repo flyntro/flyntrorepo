@@ -207,18 +207,18 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .who{font-size:13px;color:#bcd2e4}.who b{color:#fff}.who button{color:#9fd8ff;text-decoration:underline;font-size:12.5px;margin:0 6px}
 .legal{font-size:11px;color:var(--muted)}.legal a{color:#9fd8ff;text-decoration:underline;margin:0 4px}
 .x.rep{margin-left:auto;margin-right:8px;color:#ffb3b3}.x.rep+.x{margin-left:0}
-.rmodal{position:fixed;inset:0;z-index:30;display:none;place-items:center;padding:20px;background:#020710d9}
+.rmodal{position:fixed;inset:0;z-index:30;display:none;place-items:center;padding:20px;background:#020710d9;overflow-y:auto}
 .rmodal.open{display:grid}
 .lsheet{position:fixed;inset:0;z-index:40;background:#000a;opacity:0;pointer-events:none;transition:opacity .25s}.lsheet.open{opacity:1;pointer-events:auto}
-.lsheet .sh{position:absolute;left:0;right:0;bottom:0;margin:0 auto;max-width:480px;background:#0b1626;border-top:1px solid #28d3ff55;border-radius:24px 24px 0 0;padding:10px 20px calc(22px + env(safe-area-inset-bottom));text-align:center;transform:translateY(100%);transition:transform .3s cubic-bezier(.2,.8,.2,1)}.lsheet.open .sh{transform:none}
+.lsheet .sh{position:absolute;left:0;right:0;bottom:0;margin:0 auto;max-width:480px;max-height:calc(100% - 14px - env(safe-area-inset-top));overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none;background:#0b1626;border-top:1px solid #28d3ff55;border-radius:24px 24px 0 0;padding:10px 20px calc(22px + env(safe-area-inset-bottom));text-align:center;transform:translateY(100%);transition:transform .3s cubic-bezier(.2,.8,.2,1)}.lsheet.open .sh{transform:none}
 #lgSheet .sh{display:flex;flex-direction:column;max-height:calc(100% - 40px - env(safe-area-inset-top));padding-bottom:0}.lgh{flex:none}.lgl{display:flex;flex-direction:column;margin-top:6px;text-align:left;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding-bottom:calc(14px + env(safe-area-inset-bottom))}.lgl button{flex:none}   /* the list scrolls, the top part stays and is the grip */
 .lgl button{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 4px;border:0;border-top:1px solid #ffffff0d;background:none;color:#e8f1fb;font:600 15px "DM Sans",sans-serif}.lgl button small{color:#7f93a8;font-weight:500;font-size:12.5px;margin-left:8px}.lgl button.on{color:#5fe3ff}.lgl button svg{width:18px;height:18px;flex:none}
 .lsheet .grab{width:40px;height:4px;border-radius:2px;background:#24364d;margin:0 auto 14px}
-.lsheet .sh{touch-action:none}.grab{position:relative;touch-action:none;cursor:grab}.grab:before{content:"";position:absolute;left:-90px;right:-90px;top:-14px;bottom:-12px}   /* the handle: drag it down to close (bigger touch area) */
+.lsheet .sh{touch-action:none}.lsheet .sh.long{touch-action:pan-y}/* taller than the screen (small phones, long languages): it scrolls, and only its top closes it */.grab{position:relative;touch-action:none;cursor:grab}.grab:before{content:"";position:absolute;left:-90px;right:-90px;top:-14px;bottom:-12px}   /* the handle: drag it down to close (bigger touch area) */
 .lsheet .ico{width:52px;height:52px;border-radius:50%;margin:0 auto 10px;background:linear-gradient(135deg,#28d3ff33,#3a6df033);display:grid;place-items:center;color:#28d3ff}.lsheet .ico svg{width:26px;height:26px}
 .tkb{display:inline-flex;align-items:center;cursor:pointer;padding:6px 4px;margin:-6px -4px;flex:none}.tkb .vtick{margin-left:5px}.gal .gvf.fo{border-color:#e0a21b77}
 .vtick{width:.95em;height:.95em;flex:none;margin-left:5px;vertical-align:-.14em}.gal .gname .vtick{width:.42em;height:.42em;margin-left:.12em;vertical-align:.18em}.crow .l1 .vtick{width:15px;height:15px;margin:0 1px 0 4px}
-.vsh{text-align:left;max-height:90vh;overflow:auto}.vsh h4,.vsh .vc{text-align:center}.vsh .vbig{width:64px;height:64px;display:block;margin:6px auto 8px}.vsh .pose{display:block;width:220px;height:220px;object-fit:cover;background:#0d1d31;margin:4px auto 10px;border-radius:22px;border:1px solid #28d3ff44}
+.vsh{text-align:left}.vsh h4,.vsh .vc{text-align:center}.vsh .vbig{width:64px;height:64px;display:block;margin:6px auto 8px}.vsh .pose{display:block;width:220px;height:220px;object-fit:cover;background:#0d1d31;margin:4px auto 10px;border-radius:22px;border:1px solid #28d3ff44}
 .vsh .vpose{font:800 18px Manrope,sans-serif;text-align:center;margin:0 6px 4px;color:#fff}.vsh .vleft{text-align:center;color:#5fe3ff;font:600 13px "DM Sans",sans-serif;margin-bottom:12px}
 .vsh .vno{background:#ff4d6d18;border:1px solid #ff4d6d44;color:#ffb3c0;border-radius:12px;padding:10px 12px;font-size:13px;margin:0 0 12px}.vsh .verr{color:#ffb3b3;font-size:13px;text-align:center;min-height:0;margin:8px 0 0}
 .vsh .vlink{display:block;width:100%;margin-top:10px;background:none;border:0;color:#8aa0b8;font:600 13px "DM Sans",sans-serif;padding:8px}
@@ -530,7 +530,7 @@ html.thp *{pointer-events:auto!important}
 .intro .mark{width:60px;height:60px;border-radius:18px;margin:0 auto}.intro .mark .ic{width:32px;height:32px}
 .wm{display:flex;align-items:center;justify-content:center;margin:0 auto!important}.wm svg{display:block;width:240px;height:51px;flex:0 0 auto}
 .wm-s{height:42px;box-sizing:border-box;padding:0 4px;margin:0!important}.wm-s svg{width:118px;height:25px;overflow:visible;filter:drop-shadow(0 0 3px #000d) drop-shadow(0 1px 8px #000b)}
-.intro h1{font:700 30px "Space Grotesk";letter-spacing:2px;margin:0}
+.intro h1{font:700 30px "Space Grotesk";letter-spacing:2px;margin:0}@media (max-width:359px){.intro h1{font-size:24px;letter-spacing:1px}}   /* (ru МЕСТОПОЛОЖЕНИЕ fits a 320 px phone) */
 .intro p{color:#bcd2e4;font-size:14px;line-height:1.55;margin:0}
 .devban{color:#ff8a8a!important;background:#ff4d5a1a;border:1px solid #ff4d5a55;border-radius:12px;padding:10px 12px}
 #devOut{position:relative}#devOut.hasav{padding-left:54px;padding-right:54px}
@@ -989,7 +989,7 @@ const FIREBASE_CONFIG = {
 };
 // Firebase App Check (blocks bots and copies of the app from using your quota): reCAPTCHA Enterprise (Fraud Defense) site key, registered in Firebase console -> App Check -> Flyntro Web. Not enforced yet.
 const APP_CHECK_KEY = '6LdCqD8uAAAAAFA8dBlt1eydkOmPnFguIDNkuKg2';
-const LEGAL_VERSION = '2026-12-17';   // change this date every time terms.html or privacy.html change
+const LEGAL_VERSION = '2026-12-22';   // change this date every time terms.html or privacy.html change
 // throwaway email services are not allowed (the same list is in firestore.rules and android Accounts.kt)
 const TEMP_MAIL = /@([a-z0-9-]+\.)*(mailinator\.com|guerrillamail\.com|guerrillamail\.net|guerrillamail\.org|guerrillamailblock\.com|sharklasers\.com|grr\.la|10minutemail\.com|10minutemail\.net|temp-mail\.org|temp-mail\.io|tempmail\.com|tempmail\.net|tempmail\.dev|tempmailo\.com|tmpmail\.org|tmpmail\.net|throwawaymail\.com|yopmail\.com|yopmail\.net|yopmail\.fr|getnada\.com|nada\.email|trashmail\.com|trashmail\.de|dispostable\.com|maildrop\.cc|mailnesia\.com|mohmal\.com|emailondeck\.com|fakeinbox\.com|tempail\.com|mintemail\.com|mailcatch\.com|spamgourmet\.com|1secmail\.com|1secmail\.org|1secmail\.net|minuteinbox\.com|burnermail\.io|moakt\.com|tempr\.email|discard\.email|mail\.tm|inboxkitten\.com|emailfake\.com|crazymailing\.com|mytemp\.email|dropmail\.me|tempinbox\.com|spambox\.us|getairmail\.com|mailpoof\.com|tempmailaddress\.com|fakemail\.net|emailtemporanea\.com|luxusmail\.org|internxt\.com|byom\.de|mail7\.io|33mail\.com|anonaddy\.me|mailsac\.com)$/i;
 const LS = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
@@ -1019,9 +1019,17 @@ const AUTH_ERR = {
   'auth/requires-recent-login': T('For safety, log out, log in again, then delete your account.'),
   'auth/popup-blocked': T('Your browser blocked the Google window. Allow pop-ups and try again.'),
   'auth/account-exists-with-different-credential': T('This email already has an account. Log in with your email and password.'),
-  'auth/unauthorized-domain': T('Google sign-in is not allowed on this address yet.')
+  'auth/unauthorized-domain': T('Google sign-in is not allowed on this address yet.'), 'auth/user-disabled': T('Your account is closed')
 };
-const authErr = e => AUTH_ERR[e && e.code] || (e && e.message) || T('Something went wrong. Try again.');
+// a database write with a time limit: true = the server has it, false = no answer yet (no connection: it waits on this device and is sent later), an error = refused
+const inTime = (p, ms = 15000) => Promise.race([p.then(() => true), new Promise(r => setTimeout(() => r(false), ms))]);
+// after signing out nothing of the account stays in this browser's copy of the database: chats, profiles (2026-12-22; ignored when another tab still uses it)
+async function dbForget(f) {
+  try { if (window.caches) caches.delete('flyntro-push').catch(() => {}); } catch (e) {}
+  try { await inTime(f.terminate(f.db).then(() => f.clearIndexedDbPersistence(f.db)), 2500); } catch (e) { console.warn('device copy', e); }
+}
+// (never the raw English text of the library: its code is enough to find the reason; our own messages have no code)
+const authErr = e => AUTH_ERR[e && e.code] || (e && !e.code && e.message) || T('Something went wrong. Try again.') + (e && e.code ? ' (' + String(e.code).replace('auth/', '') + ')' : '');
 // account emails (owner, 2026-12-16): the photos Worker sends our own designed email (in the app language, link to flyntro.com/auth) through Resend;
 // when the Worker cannot (no answer, daily limit, error), Firebase sends its plain email as before. 429 = too many tries for this address.
 async function accountMail(f, k, email) {
@@ -1039,7 +1047,9 @@ async function accountMail(f, k, email) {
 const Auth = {
   async signup(name, email, pw) {
     const accepted = { terms: LEGAL_VERSION, age18: true, at: new Date().toISOString() };
-    if (FIREBASE_CONFIG) { const f = await fbInit(); const c = await f.createUserWithEmailAndPassword(f.auth, email, pw); await f.updateProfile(c.user, { displayName: name }); try { await accountMail(f, 'verify'); } catch (e) {} return { uid: c.user.uid, name, email, accepted }; }
+    if (FIREBASE_CONFIG) { const f = await fbInit(); const c = await f.createUserWithEmailAndPassword(f.auth, email, pw);
+      // the account exists now: a problem with the name or the email is not a failed sign-up (the name is asked again in the profile, the email can be sent again)
+      try { await inTime(f.updateProfile(c.user, { displayName: name }), 8000); } catch (e) {} try { await inTime(accountMail(f, 'verify')); } catch (e) {} return { uid: c.user.uid, name, email, accepted }; }
     const db = LS.get('flyntro_accounts', {}); const k = email.toLowerCase();
     if (db[k]) throw { code: 'auth/email-already-in-use' };
     const salt = toHex(crypto.getRandomValues(new Uint8Array(16)));
@@ -1059,16 +1069,39 @@ const Auth = {
     return { uid: c.user.uid, name: (c.user.displayName || '').split(' ')[0] || 'Traveler', email: c.user.email || '' };
   },
   async reset(email) { if (!FIREBASE_CONFIG) throw { message: T('Password reset by email needs the online account service. For now, create a new account.') }; const f = await fbInit(); await accountMail(f, 'reset', email); },
-  async logout() { if (FIREBASE_CONFIG) { try { await Promise.race([pushOff(), new Promise(r => setTimeout(r, 2500))]); const f = await fbInit(); await f.signOut(f.auth); } catch (e) {} } LS.del('flyntro_session'); },
-  async remove() {
+  async logout() {
     if (FIREBASE_CONFIG) {
-      const f = await fbInit(); const u = f.auth.currentUser;
+      try {
+        const f = await fbInit(), u = f.auth.currentUser;
+        // with my token, so before signing out: no more notifications in this browser, and what is still on its way (settings, messages) is sent
+        if (u) await inTime(Promise.allSettled([pushOff(), prefsPush(f, u.uid).then(() => f.waitForPendingWrites(f.db))]), 2500);
+        await f.signOut(f.auth); await dbForget(f);
+      } catch (e) { console.warn('log out', e); }
+    }
+    LS.del('flyntro_session');
+  },
+  async remove() {
+    let f = null;
+    if (FIREBASE_CONFIG) {
+      f = await fbInit(); const u = f.auth.currentUser;
       // Firebase deletes an account only within 5 minutes of signing in: check that first, so nothing is removed when the account itself cannot be
       if (u && nowMs() - (Date.parse(u.metadata && u.metadata.lastSignInTime || '') || 0) > 270000) throw { code: 'auth/requires-recent-login' };
-      if (u) { await deleteAllPics(); for (const c of ['queue', 'users', 'flights', 'priv', 'grace', 'prefs']) { try { await f.deleteDoc(f.doc(f.db, c, u.uid)); } catch (e) {} } await f.deleteUser(u); }
+      if (u) {
+        try { stopSearch(); stopFlyWait(); } catch (e) {} prefsOn = false;
+        // the photos server first: without an answer nothing else is removed, so a second try can start again from the beginning (2026-12-22)
+        try { await deleteAllPics(); } catch (e) { throw { code: 'auth/network-request-failed' }; }
+        const del = async c => { if (!(await inTime(f.deleteDoc(f.doc(f.db, c, u.uid))))) throw { code: 'auth/network-request-failed' }; };
+        try { await del('queue'); } catch (e) {}
+        await del('users');   // what other people see: it must be gone before the account is
+        for (const c of ['flights', 'priv', 'grace', 'prefs']) { try { await del(c); } catch (e) {} }
+        await f.deleteUser(u);
+      }
     }
     else { const db = LS.get('flyntro_accounts', {}); delete db[SESSION.email.toLowerCase()]; LS.set('flyntro_accounts', db); }
-    LS.del('worldfly_v05_' + SESSION.uid); LS.del('flyntro_grace_' + SESSION.uid); LS.del('flyntro_session'); LS.del('flyntro_geocell');
+    // nothing of a deleted account stays on this device: every saved value with its id (chats read, friends, settings, friend requests…) and the database's own copy
+    try { for (const k of Object.keys(localStorage)) if (k.includes(SESSION.uid)) localStorage.removeItem(k); } catch (e) {}
+    for (const k of ['flyntro_session', 'flyntro_geocell', 'flyntro_pushreg']) LS.del(k);
+    if (f) { try { await inTime(pushOff(), 1500); } catch (e) {} await dbForget(f); }
   }
 };
 /* login page background: the Earth at night with country borders, turning very slowly; it starts over the visitor's own
@@ -1140,7 +1173,12 @@ function loginEarth() {
     $('closeSettings').onclick = () => $('settingsPanel').classList.remove('open');
     $('aOut').onclick = async () => { await Auth.logout(); location.reload(); };
     $('aEdit').onclick = () => { if (window.openProfile) window.openProfile(false); };
-    $('aDel').onclick = async () => { if (!confirm(T('Delete your account and all its data on this device? This cannot be undone.'))) return; try { await Auth.remove(); location.reload(); } catch (e) { alert(authErr(e)); } };
+    let delBusy = false;
+    $('aDel').onclick = async () => {
+      if (delBusy || !confirm(T('Delete your account and all its data on this device? This cannot be undone.'))) return;
+      delBusy = true; toast('trash', T('Deleting your account…'), 120000);
+      try { await Auth.remove(); location.reload(); } catch (e) { delBusy = false; toastEl.classList.remove('show'); alert(authErr(e)); }
+    };
     return;
   }
   $('btnAcct').hidden = true; $('btnSettings').hidden = true; $('loadmsg').hidden = true; $('loginEarth').hidden = false;   // signed out: just the login, no loading text behind it
@@ -1192,13 +1230,15 @@ function loginEarth() {
   };
   $('tabLogin').onclick = () => setMode('login'); $('tabSignup').onclick = () => setMode('signup');
   for (const id of ['aName', 'aEmail', 'aPass', 'chkAge', 'chkTerms']) for (const ev of ['input', 'change', 'keyup', 'blur']) $(id).addEventListener(ev, refresh);
+  let busy = false;   // (Enter pressed twice made two sign-ups)
   const go = async () => {
-    $('aErr').style.color = ''; const w = why(); if (w) { $('aErr').textContent = w; return; } $('aErr').textContent = ''; $('aSubmit').disabled = true;
+    if (busy) return;
+    $('aErr').style.color = ''; const w = why(); if (w) { $('aErr').textContent = w; return; } $('aErr').textContent = ''; $('aSubmit').disabled = busy = true;
     try {
       const email = $('aEmail').value.trim(), pw = $('aPass').value;
       const u = mode === 'signup' ? await Auth.signup($('aName').value.trim(), email, pw) : await Auth.login(email, pw);
       LS.set('flyntro_session', { uid: u.uid, name: u.name, email: u.email }); location.reload();
-    } catch (e) { $('aErr').textContent = authErr(e); $('aSubmit').disabled = false; refresh(); }
+    } catch (e) { $('aErr').textContent = authErr(e); $('aSubmit').disabled = busy = false; refresh(); }
   };
   $('aSubmit').onclick = go;
   for (const id of ['aEmail', 'aPass']) $(id).addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
@@ -1319,7 +1359,11 @@ async function uploadPic(slot, blob) {
   if (!r.ok) throw new Error(j.error || 'upload failed');
   return j.ver;
 }
-async function deletePic(slot) { const t = await picToken(); if (!t) return; await fetch(`${PHOTOS}/p/${slot}`, { method: 'DELETE', headers: { authorization: 'Bearer ' + t } }); }
+async function deletePic(slot) {   // (no good answer = an error: before, a photo could stay on the server while the profile said it was removed)
+  const t = await picToken(); if (!t) throw new Error('signed out');
+  const r = await fetch(`${PHOTOS}/p/${slot}`, { method: 'DELETE', headers: { authorization: 'Bearer ' + t } });
+  if (!r.ok && r.status !== 404) throw new Error('delete ' + r.status);
+}
 /** every photo of mine leaves the server (delete account): tried 3 times, no answer = an error, so the account is not deleted while its photos stay (2026-12-22) */
 async function deleteAllPics() {
   let why = null;
@@ -1439,10 +1483,11 @@ const SDF_RANGE = 8; // texels of coastline distance stored in the land texture
 /* ---------- accurate world time -> sun position -> day / night ---------- */
 let clockOffset = 0; // real UTC time minus this device's clock, in ms
 async function syncClock() {
+  const get = (url, o) => { const c = new AbortController(), t = setTimeout(() => c.abort(), 6000); return fetch(url, Object.assign({ cache: 'no-store', signal: c.signal }, o)).finally(() => clearTimeout(t)); };   // (a stalled answer: the next source)
   const sources = [   // all of these allow browser requests (CORS); the first that works wins
-    async () => Date.parse((await (await fetch('https://time.now/developer/api/timezone/Etc/UTC', { cache: 'no-store' })).json()).utc_datetime),
-    async () => { const m = (await (await fetch('https://cloudflare.com/cdn-cgi/trace', { cache: 'no-store' })).text()).match(/ts=([\d.]+)/); return parseFloat(m[1]) * 1000; },
-    async () => { const r = await fetch(location.href.split('#')[0], { method: 'HEAD', cache: 'no-store' }); return Date.parse(r.headers.get('date')); }
+    async () => Date.parse((await (await get('https://time.now/developer/api/timezone/Etc/UTC')).json()).utc_datetime),
+    async () => { const m = (await (await get('https://cloudflare.com/cdn-cgi/trace')).text()).match(/ts=([\d.]+)/); return parseFloat(m[1]) * 1000; },
+    async () => { const r = await get(location.href.split('#')[0], { method: 'HEAD' }); return Date.parse(r.headers.get('date')); }
   ];
   for (const src of sources) {
     let best = null;
@@ -2363,7 +2408,7 @@ function draftSwap(id) {   // id = the chat that opens now ('' = none)
 const draftDrop = id => { drafts.delete(id); if (draftFor === id) { $('msg').value = ''; draftFor = ''; } };   // (left or blocked: nothing stays)
 function openChat(p, isNew) {
   if (save.munread.includes(p.id)) { save.munread = save.munread.filter(x => x !== p.id); persist(); }
-  draftSwap(p.id);
+  draftSwap(p.id); if (snapFor && snapFor.uid !== p.uid) { snapFor = null; if ($('smodal').classList.contains('open')) snapClose(); }
   active = p; chatHeader(p); friendBtn(p); setReply(null); msgStick = true;
   $('sheet').classList.add('open'); $('dock').classList.add('hide'); document.body.classList.remove('docked');
   $('snapBtn').hidden = true; sheetEl.classList.remove('left');
@@ -2439,7 +2484,7 @@ $('rDo').onclick = () => {
 // drag a sheet down by its handle to close it (owner, 2026-12-08): follows the finger, closes past 110 px or on a quick flick, else springs back
 function swipeDown(grip, sheet, close, ok, sink) {   // sink: the sheet sinks into the bar under it (its part below where it started is cut off)
   let y0 = 0, dy = 0, on = false, way = [];   // way = where the finger was in the last 80 ms (its speed when it lets go: the average of a slow start missed quick flicks, 2026-12-22)
-  grip.addEventListener('pointerdown', e => { if (ok && !ok()) return; on = true; y0 = e.clientY; dy = 0; way = [[performance.now(), e.clientY]]; sheet.style.transition = 'none'; });
+  grip.addEventListener('pointerdown', e => { if (ok && !ok() || sheet.classList.contains('long') && e.clientY > sheet.getBoundingClientRect().top + 56) return; on = true; y0 = e.clientY; dy = 0; way = [[performance.now(), e.clientY]]; sheet.style.transition = 'none'; });
   grip.addEventListener('pointermove', e => { if (!on) return; const t = performance.now(); way.push([t, e.clientY]); while (way.length > 2 && t - way[0][0] > 80) way.shift(); dy = Math.max(0, e.clientY - y0); if (dy > 6 && !grip.hasPointerCapture(e.pointerId)) try { grip.setPointerCapture(e.pointerId); } catch (x) {} sheet.style.transform = 'translateY(' + dy + 'px)'; if (sink) sheet.style.clipPath = 'inset(0 -2px ' + dy + 'px -2px round 30px 30px 0 0)'; });
   const end = () => {
     if (!on) return; on = false; sheet.style.transition = '';
@@ -2449,6 +2494,9 @@ function swipeDown(grip, sheet, close, ok, sink) {   // sink: the sheet sinks in
   };
   grip.addEventListener('pointerup', end); grip.addEventListener('pointercancel', end);
 }
+// a sheet that is taller than the screen (small phones, long languages) scrolls instead (class "long"; before, its lower buttons could not be reached, 2026-12-22)
+{ const ro = new ResizeObserver(es => new Set(es.map(e => e.target.closest('.sh'))).forEach(s => s && s.classList.toggle('long', s.scrollHeight > s.clientHeight + 1)));
+  document.querySelectorAll('.lsheet .sh').forEach(s => { ro.observe(s); for (const c of s.children) ro.observe(c); }); }
 function closeChatSheet() { setReply(null); S.hideDest = false; stopRealChat(); $('sheet').classList.remove('open'); $('chats').classList.remove('under'); $('msg').blur(); if (S.mode !== 'flying' && S.mode !== 'searching') showDock(); }
 // back arrow in the chat: always goes back to the Chats page (it slides back in from the left), never straight to the globe
 function backToChats() {
@@ -3200,7 +3248,7 @@ function pushMutedSync() {
 async function openFromPush(uid) {
   if (!uid || typeof uid !== 'string' || !SESSION || uid === SESSION.uid) return;
   const id = chatIdOf(uid), until = Date.now() + 25000;
-  while (!(entered && chatsLive && realChats.has(id) && me) && Date.now() < until) await new Promise(r => setTimeout(r, 300));
+  while (!(entered && realChats.has(id)) && Date.now() < until) await new Promise(r => setTimeout(r, 200));   // (from this device's copy too, so it opens at once; the newest message follows)
   const c = realChats.get(id); if (!c || save.blocked.includes('u_' + uid)) return;
   await loadProfile(uid, c.d).catch(() => null);
   const p = realById.get(uid) || profiles.get(uid); if (!p) return;
@@ -3285,6 +3333,7 @@ function renderSettings() {
   B.querySelector('.sub').textContent = d.city ? d.city + (d.country ? ', ' + cName(d.country) : '') : T('Your profile');
   if (d.bio) { const b = B.querySelector('.bio'); b.hidden = false; b.textContent = '“' + d.bio + '”'; }
 }
+let pwBusy = false, blockedRun = 0;
 $('stBody').addEventListener('click', async e => {
   const t = e.target, sw = t.closest('.str') && t.closest('.str').querySelector('[data-sw]'), sb = t.closest('.stseg b'), act = t.closest('[data-act]');
   if (sb) {
@@ -3299,7 +3348,7 @@ $('stBody').addEventListener('click', async e => {
   const a = act.dataset.act;
   if (a === 'profile') { if (window.openProfile) window.openProfile(false); }   // the pencil: edit my profile
   else if (a === 'viewme') { if (!me || !me.name) { toast('user', T('Save your profile first'), 2400); return; } openGallery(toPerson(SESSION.uid, me)); }   // the rest of the card: my profile as others see it (owner, 2026-12-09)
-  else if (a === 'pw') { try { await Auth.reset(SESSION.email); toast('mail', T('We sent a link to {email} to set a new password.', { email: SESSION.email }), 4200); } catch (x) { toast('x', T('Could not send the email. Try again later.'), 3200); } }
+  else if (a === 'pw') { if (pwBusy) return; pwBusy = true; try { await Auth.reset(SESSION.email); toast('mail', T('We sent a link to {email} to set a new password.', { email: SESSION.email }), 4200); } catch (x) { toast('x', T('Could not send the email. Try again later.'), 3200); } pwBusy = false; }
   else if (a === 'logout') { await Auth.logout(); location.reload(); }
   else if (a === 'admin') openAdmin();
   else if (a === 'verify') openVerify();
@@ -3321,11 +3370,10 @@ $('stBody').addEventListener('click', async e => {
 });
 async function openBlocked() {
   const L = $('bList'); L.innerHTML = save.blocked.length ? '' : '<div class="empty" style="text-align:center;color:var(--muted);padding:14px">' + T('You have not blocked anyone.') + '</div>';
-  $('bmodal').classList.add('open');
-  for (const id of save.blocked.slice()) {
-    let p = null;
-    if (id.startsWith('u_')) { const uid = id.slice(2); try { await loadProfile(uid); } catch (e) {} p = realById.get(uid) || profiles.get(uid) || { id, uid, real: true, g: 'm', name: T('Someone'), city: '', country: '', skin: SKIN[1], hair: HAIR[0] }; }
-    if (!p) continue;
+  $('bmodal').classList.add('open'); const run = ++blockedRun, ids = save.blocked.filter(id => id.startsWith('u_'));
+  for (let i = 0; i < ids.length; i++) {
+    if (i % 25 === 0) { await Promise.all(ids.slice(i, i + 25).map(id => loadProfile(id.slice(2)).catch(() => null))); if (run !== blockedRun) return; }   // (opened again meanwhile: only the newest run fills the list)
+    const id = ids[i], uid = id.slice(2), p = realById.get(uid) || profiles.get(uid) || { id, uid, real: true, g: 'm', name: T('Someone'), city: '', country: '', skin: SKIN[1], hair: HAIR[0] };
     const b = document.createElement('div'); b.className = 'item';
     b.innerHTML = '<div class="av"></div><div style="min-width:0;flex:1"><strong></strong><small></small></div><button class="bun" type="button">' + T('Unblock') + '</button>';
     setAv(b.querySelector('.av'), p); b.querySelector('strong').textContent = p.name; b.querySelector('small').textContent = p.city ? p.city + (p.country ? ', ' + cName(p.country) : '') : '';
@@ -3983,9 +4031,10 @@ function snapBubble(el, m, cv) {
   const paint = () => {
     const gone = !mine && (snapSeen(m.snap) || !!(cv.myOpened && cv.myOpened.has(m.snap)));
     el.classList.toggle('view', !mine && !gone); el.classList.toggle('gone', gone);
+    const busy = !mine && !gone && snapLoading === m.snap;
     const op = mine && cv.opened && cv.opened.has(m.snap);   // (they opened it: they write the id into op.<them> in the chat document)
     el.classList.toggle('gone', gone || op);
-    el.innerHTML = icon('camera') + '<span>' + (mine ? (op ? T('Opened') : T('Photo · {n} s · view once', { n: m.secs })) : gone ? T('Opened') : T('Tap to view photo')) + '</span>';
+    el.innerHTML = icon('camera') + '<span>' + (mine ? (op ? T('Opened') : T('Photo · {n} s · view once', { n: m.secs })) : gone ? T('Opened') : busy ? T('Loading…') : T('Tap to view photo')) + '</span>';
   };
   el._sp = paint;
   paint(); if (!mine) el.onclick = () => { if (!snapSeen(m.snap) && !(cv.myOpened && cv.myOpened.has(m.snap))) openSnap(m, cv.p, paint); };
@@ -4022,7 +4071,8 @@ $('fbSend').onclick = async () => {
   if (!fbKind || text.length < 3 || !fb || !SESSION) return;
   $('fbSend').disabled = true; $('fbSend').textContent = T('SENDING…');
   try {
-    await fb.addDoc(fb.collection(fb.db, 'feedback'), { from: SESSION.uid, kind: fbKind, text, at: fb.serverTimestamp(), v: (String(window.APP_RELEASE || '') + '/' + String(window.APP_VERSION || '').slice(0, 8)).slice(0, 20), plat: 'web', name: String((me && me.name) || SESSION.name || '').slice(0, 40) });
+    const sent = await inTime(fb.addDoc(fb.collection(fb.db, 'feedback'), { from: SESSION.uid, kind: fbKind, text, at: fb.serverTimestamp(), v: (String(window.APP_RELEASE || '') + '/' + String(window.APP_VERSION || '').slice(0, 8)).slice(0, 20), plat: 'web', name: String((me && me.name) || SESSION.name || '').slice(0, 40) }));
+    if (!sent) throw new Error('no answer');
     fbClose(); toast('check', T('Thank you! The Flyntro team got your message.'));
   } catch (e) { console.warn('feedback', e); $('fbSend').textContent = T('SEND'); fbPaint(); toast('x', T('Could not send it. Check your connection and try again.')); }
 };
@@ -4038,13 +4088,16 @@ $('lockSheet').addEventListener('click', e => { if (e.target === $('lockSheet'))
 $('snapBtn').onclick = () => {
   const b = $('snapBtn'), cv = chatView; if (!cv || !active || !active.real) return;
   if (b.classList.contains('locked')) { openLockSheet(b._c || { mine: 0, theirs: 0 }, active.name); return; }
-  $('snapFile').value = ''; $('snapFile').click();
+  snapFor = active; $('snapFile').value = ''; $('snapFile').click();
 };
-let snapBlob = null, snapSecs = 5;
+let snapBlob = null, snapSecs = 5, snapFor = null;   // snapFor = whose chat the photo was picked in: it can only go there (2026-12-22)
+document.querySelectorAll('#sSecs button').forEach(b => { b.textContent = T('{n} s', { n: b.dataset.s }); });
 document.querySelectorAll('#sSecs button').forEach(x => x.onclick = () => { snapSecs = +x.dataset.s; document.querySelectorAll('#sSecs button').forEach(y => y.classList.toggle('on', y === x)); });
 $('snapFile').onchange = async () => {
-  const f = $('snapFile').files[0]; if (!f) return;
-  try { snapBlob = await shrinkPhoto(f); } catch (e) { toast('x', T('This photo could not be used. Try another one.'), 3000); return; }
+  const f = $('snapFile').files[0], p = snapFor; if (!f || !p) return;
+  let b; try { b = await shrinkPhoto(f); } catch (e) { toast('x', T('This photo could not be used. Try another one.'), 3000); return; }
+  if (snapFor !== p || !active || active.uid !== p.uid || !sheetEl.classList.contains('open')) return;   // (another chat is open by now: this photo was meant for p)
+  snapBlob = b;
   if ($('sPrev').src) URL.revokeObjectURL($('sPrev').src);
   $('sPrev').src = URL.createObjectURL(snapBlob); $('sErr').textContent = ''; $('sSend').disabled = false;
   document.querySelectorAll('#sSecs button').forEach(y => y.classList.toggle('on', +y.dataset.s === snapSecs));
@@ -4053,29 +4106,35 @@ $('snapFile').onchange = async () => {
 const snapClose = () => { $('smodal').classList.remove('open'); if ($('sPrev').src) { URL.revokeObjectURL($('sPrev').src); $('sPrev').removeAttribute('src'); } snapBlob = null; };
 $('sCancel').onclick = snapClose;
 $('sSend').onclick = async () => {
-  const p = active; if (!p || !p.real || !snapBlob) return;
+  const p = snapFor, blob = snapBlob, secs = snapSecs; if (!p || !p.real || !blob || $('sSend').disabled) return;
   $('sSend').disabled = true; $('sErr').textContent = '';
   try {
     const t = await picToken(); if (!t) throw new Error(T('Sign in again to send photos'));
-    const r = await fetch(`${PHOTOS}/s/${encodeURIComponent(p.uid)}?secs=${snapSecs}`, { method: 'PUT', headers: { authorization: 'Bearer ' + t, 'content-type': snapBlob.type }, body: snapBlob });
+    const r = await fetch(`${PHOTOS}/s/${encodeURIComponent(p.uid)}?secs=${secs}`, { method: 'PUT', headers: { authorization: 'Bearer ' + t, 'content-type': blob.type }, body: blob });
     const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error ? T(j.error) : T('Photo not sent. Check your connection.'));
-    const ok = await sendReal(p, '📷 Photo', { s: j.id, d: snapSecs });
+    const ok = await sendReal(p, '📷 Photo', { s: j.id, d: secs });
     if (!ok) { fetch(`${PHOTOS}/s/${j.id}`, { method: 'DELETE', headers: { authorization: 'Bearer ' + t } }).catch(() => {}); throw new Error(T('Photo not sent. Check your connection.')); }
-    snapClose();
+    if (snapBlob === blob) snapClose();
   } catch (e) { $('sErr').textContent = e instanceof TypeError ? T('Photo not sent. Check your connection.') : e.message || T('Photo not sent.'); $('sSend').disabled = false; }   // (TypeError = no connection)
 };
 // the viewer: the photo is fetched once (the server deletes it in the same request), shown for its seconds, then thrown away.
 // Screenshots: the Android app blocks them (FLAG_SECURE). A web page cannot block them, so the photo hides whenever the page loses focus,
 // a print-screen key is pressed, and it carries the viewer's name as a watermark.
-let sv = null;
+let sv = null; var snapLoading = '';   // the photo that is being opened right now: its bubble says "Loading…" (var: bubbles may be drawn before this line)
 async function openSnap(m, p, repaint) {
-  if (sv) return;
-  const t = await picToken(); if (!t) return;
-  snapMark(m.snap); repaint();   // once asked, it is gone from the server either way
-  snapOpened(p, m.snap);
-  let r; try { r = await fetch(`${PHOTOS}/s/${m.snap}`, { headers: { authorization: 'Bearer ' + t } }); } catch (e) { toast('x', T('Could not load the photo.'), 2600); return; }
-  if (!r.ok) { toast('camera', T('This photo was already opened or has expired.'), 3000); return; }
-  const url = URL.createObjectURL(await r.blob()), secs = +r.headers.get('x-snap-secs') || m.secs || 5;
+  if (sv || snapLoading) return;
+  snapLoading = m.snap; repaint();
+  // no answer from the server = the photo is still there: it stays unopened and can be tapped again (before, a weak connection lost the photo, 2026-12-22)
+  let blob = null, secs = 5;
+  try {
+    const t = await picToken(); if (!t) throw new Error('signed out');
+    const r = await fetch(`${PHOTOS}/s/${m.snap}`, { headers: { authorization: 'Bearer ' + t } });
+    if (r.ok) { blob = await r.blob(); secs = +r.headers.get('x-snap-secs') || m.secs || 5; }
+    else if (r.status !== 404 && r.status !== 410) throw new Error('snap ' + r.status);
+  } catch (e) { console.warn('open photo', e); snapLoading = ''; repaint(); toast('x', T('No connection. Try again.'), 3000); return; }
+  snapLoading = ''; snapMark(m.snap); repaint(); snapOpened(p, m.snap);   // answered: it is gone from the server either way
+  if (!blob) { toast('camera', T('This photo was already opened or has expired.'), 3000); return; }
+  const url = URL.createObjectURL(blob);
   const box = $('sImg'); box.querySelectorAll('img').forEach(x => x.remove());
   const img = document.createElement('img'); img.alt = ''; img.draggable = false; img.src = url; box.insertBefore(img, box.firstChild);
   const who = (me && me.name ? me.name : 'Flyntro') + ' · ' + dfmt(new Date(nowMs()), {});
@@ -4085,7 +4144,7 @@ async function openSnap(m, p, repaint) {
   sv = { url, end: t0 + secs * 1000, raf: 0 };
   const tick = () => {
     if (!sv) return; const left = Math.max(0, sv.end - performance.now());
-    bar.style.width = (left / (secs * 1000) * 100) + '%'; $('sLeft').textContent = Math.ceil(left / 1000) + ' s';
+    bar.style.width = (left / (secs * 1000) * 100) + '%'; $('sLeft').textContent = T('{n} s', { n: Math.ceil(left / 1000) });
     if (left <= 0) closeSnap(); else sv.raf = requestAnimationFrame(tick);
   };
   tick();
@@ -4126,13 +4185,14 @@ const fmtWhen = ms => dfmt(new Date(ms), { month: 'short', day: 'numeric', year:
 function watchMod(f) {   // my own moderation document, live; resolves after the first answer (true = my account is closed or paused)
   return new Promise(res => {
     let first = true;
-    unsubMod = f.onSnapshot(f.doc(f.db, 'mod', SESSION.uid), s => {
+    const listen = () => { unsubMod = f.onSnapshot(f.doc(f.db, 'mod', SESSION.uid), s => {
       modDoc = s.exists() ? s.data() : null;
       const banned = banActive(modDoc);
       showBan(banned ? modDoc : null);
       if (!banned) showWarn(modDoc);
       if (first) { first = false; res(banned); }
-    }, e => { console.warn('mod', e); if (first) { first = false; res(false); } });
+    }, e => { console.warn('mod', e); setTimeout(listen, 60000); if (first) { first = false; res(false); } }); };   // (a listener is dead after an error: started again)
+    listen();
   });
 }
 function showBan(d) {
@@ -4161,7 +4221,7 @@ function watchFlag(f) {
     $('warnT').textContent = T('Someone reported your account. Please be kind and follow the Flyntro community rules.');
     $('warnN').textContent = T('If people report you again, your account can be closed.');
     $('warnSheet').classList.add('open');
-  }, e => console.warn('flag', e));
+  }, e => { console.warn('flag', e); setTimeout(() => { unsubFlag = null; watchFlag(f); }, 60000); });
 }
 function showWarn(d) {
   const w = d && d.warn; if (!w || !w.t) return;
@@ -4189,7 +4249,7 @@ const VREASONS = [TK('The pose is not the one we asked for'), TK('Not the same p
 const PAUSES = [['1', TK('24 hours'), 864e5], ['7', TK('7 days'), 7 * 864e5], ['30', TK('30 days'), 30 * 864e5]];
 const ACTS = { warn: ['flag', TK('Warning sent')], pause: ['clock', TK('Account paused')], close: ['ban', TK('Account closed')], reopen: ['check', TK('Account reopened')], hide: ['eye', TK('Photos hidden')], show: ['eye', TK('Photos shown again')],
   delpics: ['trash', TK('Photos deleted')], bio: ['pen', TK('Bio cleared')], verify: ['vcheck', TK('Blue tick given')], vno: ['x', TK('Verification refused')], unverify: ['x', TK('Blue tick removed')], unqueue: ['x', TK('Removed from search')], done: ['check', TK('Reports handled')], delprof: ['trash', TK('Profile deleted')] };
-const adm = { tab: 'reports', reps: [], repEnd: null, repMore: true, showDone: false, prof: new Map(), uid: null, u: null };
+const adm = { tab: 'reports', reps: [], repEnd: null, repMore: true, showDone: false, prof: new Map(), uid: null, u: null, run: 0 };
 async function admProfile(uid, fresh) {   // {d: users doc or null, p: person for avatars}
   if (!fresh && adm.prof.has(uid)) return adm.prof.get(uid);
   let d = null; try { const s = await fb.getDoc(fb.doc(fb.db, 'users', uid)); if (s.exists()) d = s.data(); } catch (e) {}
@@ -4204,7 +4264,7 @@ function admRow(uid, sub, right, cls) {   // a person row; the name, photo and c
     setAv(b.querySelector('.av'), p);
     b.querySelector('b span').textContent = p.name + (d && d.age ? ', ' + d.age : '');
     if (p.country && ISO[p.country]) b.querySelector('b').insertAdjacentHTML('beforeend', flagImg(p.country));
-    b.querySelector('small').textContent = d ? [p.city, p.country].filter(Boolean).join(', ') || '—' : uid;
+    b.querySelector('small').textContent = d ? [p.city, cName(p.country)].filter(Boolean).join(', ') || '—' : uid;
   });
   return b;
 }
@@ -4373,7 +4433,7 @@ async function admDevice(uid, ban, pauseEnd) {   // ban or unban the phone or br
   } catch (e) { console.warn('device ban', e); }
 }
 async function openAdmUser(uid) {
-  adm.uid = uid; $('admUser').classList.add('open');
+  const run = ++adm.run; adm.uid = uid; adm.u = null; $('admUser').classList.add('open');   // (only the newest run paints: a slow answer about someone else must not take its place)
   const B = $('auBody'); B.innerHTML = admEmpty(T('Loading…'));
   const f = fb;
   try {
@@ -4384,7 +4444,7 @@ async function openAdmUser(uid) {
       f.getDoc(f.doc(f.db, 'queue', uid)).catch(() => null),
       picToken().then(t => fetch(`${PHOTOS}/admin/${encodeURIComponent(uid)}`, { headers: { authorization: 'Bearer ' + t } })).then(r => r.ok ? r.json() : { photos: [] }).catch(() => ({ photos: [] })),
       picToken().then(t => fetch(`${PHOTOS}/vadm`, { headers: { authorization: 'Bearer ' + t } })).then(r => r.ok ? r.json() : { list: [] }).then(j => (j.list || []).find(x => x.uid === uid) || null).catch(() => null)]);
-    if (adm.uid !== uid) return;
+    if (adm.run !== run) return;
     const { d, p } = pr, m = ms.exists() ? ms.data() : {}, banned = banActive(m), rl = reps.docs.map(x => Object.assign({ id: x.id }, x.data())).sort((a, b) => tsMs(b.at) - tsMs(a.at));
     const open = rl.filter(r => !r.done), hidden = (pics.photos || []).some(x => x.hidden), searching = qs && qs.exists() && tsMs(qs.data().at) > nowMs() - 130000;
     adm.u = { uid, d, p, m };
@@ -4431,7 +4491,7 @@ async function openAdmUser(uid) {
     setAv($('auAv'), p);
     B.querySelector('.adhead b span').textContent = p.name + (d && d.age ? ', ' + d.age : '');
     if (p.country && ISO[p.country]) B.querySelector('.adhead b').insertAdjacentHTML('beforeend', flagImg(p.country));
-    $('auSub').textContent = d ? [p.city, p.country].filter(Boolean).join(', ') : T('No profile (deleted or never made)');
+    $('auSub').textContent = d ? [p.city, cName(p.country)].filter(Boolean).join(', ') : T('No profile (deleted or never made)');
     if (d && d.bio) B.querySelector('.adbio').textContent = '“' + d.bio + '”';
     if (vreq && vreq.status !== 're' && $('auSelf')) picToken().then(t => fetch(`${PHOTOS}/vadm/${encodeURIComponent(uid)}`, { headers: { authorization: 'Bearer ' + t } })).then(async r => {
       if (!r.ok) return; const u = URL.createObjectURL(await r.blob()); $('auSelf').style.backgroundImage = 'url("' + u + '")'; $('auSelf').onclick = () => window.open(u, '_blank');
@@ -4446,9 +4506,10 @@ async function openAdmUser(uid) {
       RB.appendChild(b);   // (the note is its own line, like Android: a label before the city was replaced when the profile loaded)
     }
     B.querySelectorAll('[data-a]').forEach(b => b.onclick = () => admAct(b.dataset.a, open).catch(e => { console.warn('admin act', e); toast('x', T('Could not do it: {e}', { e: e.code || e.message }), 3500); }));
-  } catch (e) { console.warn('admin user', e); B.innerHTML = admEmpty(T('Could not load: {e}', { e: e.code || e.message })); }
+  } catch (e) { console.warn('admin user', e); if (adm.run === run) B.innerHTML = admEmpty(T('Could not load: {e}', { e: e.code || e.message })); }
 }
 async function admAct(a, open) {
+  if (!adm.u) return;
   const { uid, d, p, m } = adm.u, f = fb, nm = p.name || T('this person'); let r, msg = '';
   const cap = t => p.name ? t : t.charAt(0).toLocaleUpperCase(LOC) + t.slice(1);   // "this person is paused" starts a sentence: capital first letter
   if (a === 'copy') { try { await navigator.clipboard.writeText(uid); toast('check', T('User ID copied'), 1800); } catch (e) { prompt(T('User ID'), uid); } return; }
@@ -4515,11 +4576,11 @@ async function admAct(a, open) {
     await admLog(uid, 'delprof', d && d.name || ''); msg = T('Profile deleted');
   }
   if (msg) toast('check', msg, 2600);
-  openAdmUser(uid);
+  if (adm.uid === uid) openAdmUser(uid);   // (closed or another person opened meanwhile: left as it is)
   if ($('adminPanel').classList.contains('open')) { admStats(); admTab(); }
 }
 $('closeAdmin').onclick = () => $('adminPanel').classList.remove('open');
-$('closeAdmUser').onclick = () => { $('admUser').classList.remove('open'); adm.uid = null; };
+$('closeAdmUser').onclick = () => { $('admUser').classList.remove('open'); adm.uid = null; adm.run++; };
 
 /* ---------- Profile verification: the round blue tick (owner, 2026-12-11) ----------
    The photos server picks one of these 20 poses at random (same list and order in the Android app, ui/Verify.kt); the person takes a selfie doing it
@@ -4629,7 +4690,8 @@ function vPaint(err) {
 $('vFile').onchange = async () => {
   const f = $('vFile').files[0]; if (!f) return;
   // only a photo taken now: an older picture from the gallery is refused (the pose was given a moment ago)
-  if (vState && vState.posed && f.lastModified && f.lastModified < vState.posed - 60000) { const x = $('vErr'); if (x) x.textContent = T('Take a new selfie with your camera now, not an older photo.'); return; }
+  // (both times by the exact clock: on a device whose clock is behind every new selfie looked old)
+  if (vState && vState.posed && f.lastModified && f.lastModified + (nowMs() - Date.now()) < vState.posed - 60000) { const x = $('vErr'); if (x) x.textContent = T('Take a new selfie with your camera now, not an older photo.'); return; }
   const b = $('vShot'); if (b) { b.disabled = true; b.textContent = T('Sending…'); }
   try { const blob = await shrinkPhoto(f); vState = await vApi('PUT', blob); vPaint(); toast('check', T('Selfie sent for review'), 2600); }
   catch (e) { if (b) { b.disabled = false; b.innerHTML = icon('camera') + ' ' + T('TAKE THE SELFIE'); } const x = $('vErr'); if (x) x.textContent = e.message === 'too big' ? T('That photo is too big. Try again.') : e.message; }
@@ -4786,11 +4848,11 @@ $('pAvatar').onclick = document.querySelector('#sheet .pnm').onclick = () => ope
 // the account button (top right) shows my own profile the way other people see it (owner, 2026-12-08)
 $('btnAcct').onclick = () => { if (!me || !me.name) { toast('user', T('Save your profile first'), 2400); return; } openGallery(toPerson(SESSION.uid, me)); };
 // profile form: up to 4 photos, each uploaded at once (the list of photo versions is saved in the profile as "pics")
-let pfPics = [0, 0, 0, 0], pfSlot = -1, pfDrag = null;
+let pfPics = [0, 0, 0, 0], pfSlot = -1, pfDrag = null; const pfBusy = new Set();   // pfBusy = boxes whose photo is on its way (up or away)
 function paintPfPics() {
   const box = $('pfPics'); box.innerHTML = '';
   pfPics.forEach((v, i) => {
-    const b = document.createElement('div'); b.className = 'pic' + (v ? ' has' : ''); b.dataset.i = i;
+    const b = document.createElement('div'); b.className = 'pic' + (v ? ' has' : '') + (pfBusy.has(i) ? ' busy' : ''); b.dataset.i = i;
     b.innerHTML = v ? '<button class="rm" type="button" title="' + esc(T('Remove photo')) + '">' + icon('x') + '</button>' + (i === pfPics.findIndex(x => x) ? '<small' + (T('MAIN').length > 9 ? ' class="long"' : '') + '>' + T('MAIN') + '</small>' : '') : icon('plus');
     if (v) picURL(SESSION.uid, i, v).then(u => { if (u && pfPics[i] === v) b.insertAdjacentHTML('afterbegin', '<img src="' + u + '" alt="" draggable="false">'); });
     b.onclick = e => {
@@ -4818,7 +4880,7 @@ if (window.ResizeObserver) new ResizeObserver(fitMain).observe($('pfPics'));
   const at = x => { const r = tiles().map(e => e.getBoundingClientRect()); let k = r.findIndex(q => x < q.right + 3); return k < 0 ? r.length - 1 : k; };
   const stop = () => { clearTimeout(t); t = 0; };
   box.addEventListener('pointerdown', e => {
-    const el = e.target.closest('.pic.has'); if (!el || e.target.closest('.rm') || el.classList.contains('busy') || pfPics.filter(Boolean).length < 2) return;
+    const el = e.target.closest('.pic.has'); if (!el || e.target.closest('.rm') || pfBusy.size || el.classList.contains('busy') || pfPics.filter(Boolean).length < 2) return;
     x0 = e.clientX; y0 = e.clientY; stop();
     t = setTimeout(() => { t = 0; pfDrag = { el, from: +el.dataset.i, to: +el.dataset.i, id: e.pointerId }; el.classList.add('drag'); try { navigator.vibrate && navigator.vibrate(15); } catch (x) {} try { box.setPointerCapture(e.pointerId); } catch (x) {} }, 380);
   });
@@ -4857,19 +4919,25 @@ function tickPatch(next) {
   return me && me.vf === true && ch ? { vf: false, vr: fb.serverTimestamp() } : {};
 }
 function tickApplied(patch) { if (patch.vr) { me.vf = false; me.vr = Date.now(); toast('vcheck', T('New photos: your blue tick is in review'), 3200); renderSettings(); } }
-async function savePics() { if (me) { const tp = tickPatch(pfPics); try { await fb.updateDoc(fb.doc(fb.db, 'users', SESSION.uid), Object.assign({ pics: pfPics.slice() }, tp)); me.pics = pfPics.slice(); tickApplied(tp); renderSettings(); } catch (e) { console.warn('pics', e); } } }
+async function savePics() {
+  if (!me) return;   // (a new profile: the photos are saved together with it)
+  const pics = pfPics.slice(), tp = tickPatch(pics);
+  try { await inTime(fb.updateDoc(fb.doc(fb.db, 'users', SESSION.uid), Object.assign({ pics }, tp))); me.pics = pics; tickApplied(tp); renderSettings(); }
+  catch (e) { console.warn('pics', e); $('pfErr').style.color = ''; $('pfErr').textContent = T('Could not save. Check your connection and try again.'); }   // (refused: nobody else would see the photo, so say it)
+}
 async function removePfPic(i) {
-  const old = pfPics[i]; pfPics[i] = 0; paintPfPics();
-  try { await deletePic(i); await savePics(); } catch (e) { pfPics[i] = old; paintPfPics(); toast('x', T('Could not remove the photo. Try again.'), 3000); }
+  if (pfBusy.has(i)) return; const old = pfPics[i]; pfBusy.add(i); pfPics[i] = 0; paintPfPics();
+  try { await deletePic(i); await savePics(); } catch (e) { pfPics[i] = old; toast('x', T('Could not remove the photo. Try again.'), 3000); }
+  pfBusy.delete(i); paintPfPics();
 }
 $('pfFile').onchange = async () => {
-  const f = $('pfFile').files[0], i = pfSlot; if (!f || i < 0) return;
-  const el = $('pfPics').children[i]; el && el.classList.add('busy'); $('pfErr').style.color = ''; $('pfErr').textContent = '';
+  const f = $('pfFile').files[0], i = pfSlot; if (!f || i < 0 || pfBusy.has(i)) return;
+  const el = $('pfPics').children[i]; el && el.classList.add('busy'); pfBusy.add(i); $('pfErr').style.color = ''; $('pfErr').textContent = '';
   try {
-    const blob = await shrinkPhoto(f);
-    pfPics[i] = await uploadPic(i, blob); await savePics();
+    const blob = await shrinkPhoto(f), ver = await uploadPic(i, blob);
+    pfPics[i] = ver; await savePics();   // (pfPics is a new list when the form was opened again meanwhile)
   } catch (e) { console.warn('photo', e); $('pfErr').textContent = SERVER_MSGS.includes(e.message) ? T(e.message) : T('This photo could not be added. Try another photo (JPEG, PNG or WebP).'); }
-  paintPfPics();
+  pfBusy.delete(i); paintPfPics();
 };
 /* city picker: type any city in the world (Open-Meteo search), or use the device location */
 /* ---------- location: required, found from the device (GPS), shown as a city only ---------- */
@@ -4995,7 +5063,7 @@ async function pfSaveNow() {
   const tp = tickPatch(data.pics); Object.assign(data, tp);
   $('pfSave').disabled = $('pfSave2').disabled = true; $('pfErr').textContent = T('Saving…');
   try {
-    await fb.setDoc(fb.doc(fb.db, 'users', SESSION.uid), data, { merge: true });
+    if (!(await inTime(fb.setDoc(fb.doc(fb.db, 'users', SESSION.uid), data, { merge: true })))) throw new Error('no answer');   // (without a connection the button stayed on "Saving…" for ever)
     setMe(Object.assign({}, me, data, tp.vr ? { vr: Date.now() } : {})); tickApplied(tp); $('profile').classList.remove('open'); startRealtime();
     LS.set('flyntro_session', Object.assign({}, SESSION, { name })); toast('check', T('Profile saved'), 2400);
   } catch (e) { console.warn('save profile', e); $('pfErr').textContent = T('Could not save. Check your connection and try again.'); }

@@ -6,7 +6,9 @@ import com.flyntro.app.Th
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -35,6 +37,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -168,6 +171,13 @@ fun RoundX(icon: String = "x", tint: Color = Ui.text, size: Dp = 36.dp, bg: Colo
     Box(Modifier.size(size).clip(CircleShape).background(bg).tap(enabled, onClick = onClick).named(iconName(icon)), contentAlignment = Alignment.Center) { Ic(icon, 18.dp, tint) }
 }
 
+/** a tap anywhere on the row of a text box starts typing, not only one exactly on its small line of text (on the web the whole row is the label of its box, 2026-12-23) */
+@Composable
+internal fun Modifier.typeTap(focus: FocusRequester): Modifier {
+    val kb = LocalSoftwareKeyboardController.current
+    return pointerInput(focus) { detectTapGestures { try { focus.requestFocus(); kb?.show() } catch (e: IllegalStateException) { } } }
+}
+
 @Composable
 fun Field(value: String, onChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier, password: Boolean = false, keyboard: KeyboardType = KeyboardType.Text,
           maxLen: Int = 200, singleLine: Boolean = true, minLines: Int = 1, onDone: (() -> Unit)? = null, radius: Dp = 12.dp, pad: Dp = 12.dp) {
@@ -175,14 +185,15 @@ fun Field(value: String, onChange: (String) -> Unit, placeholder: String, modifi
     BasicTextField(value, { onChange(it.cut(maxLen)) }, modifier
         .fillMaxWidth().clip(RoundedCornerShape(radius)).background(Color(0x0DFFFFFF))
         .border(1.dp, if (focused) Ui.acc else Ui.line, RoundedCornerShape(radius))
-        .onFocusChanged { focused = it.isFocused }.padding(pad),
+        .onFocusChanged { focused = it.isFocused },
         textStyle = Ui.sans(16.sp, 400, Color.White), singleLine = singleLine, minLines = minLines,
         visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,
         keyboardOptions = KeyboardOptions(capitalization = if (password || keyboard != KeyboardType.Text) androidx.compose.ui.text.input.KeyboardCapitalization.None else androidx.compose.ui.text.input.KeyboardCapitalization.Sentences,   // (a message starts with a capital letter, like in the browser)
             keyboardType = if (password) KeyboardType.Password else keyboard, imeAction = if (onDone != null) androidx.compose.ui.text.input.ImeAction.Send else androidx.compose.ui.text.input.ImeAction.Default),
         keyboardActions = KeyboardActions(onSend = { onDone?.invoke() }, onDone = { onDone?.invoke() }),
         cursorBrush = SolidColor(Ui.acc),
-        decorationBox = { inner -> Box { if (value.isEmpty()) Text(placeholder, style = Ui.sans(16.sp, 400, Ui.muted), maxLines = if (singleLine) 1 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis); inner() } })
+        decorationBox = { inner -> Box(Modifier.padding(pad)) {   // (the padding is part of the text box: a tap on the edge of the chat box starts typing too)
+            if (value.isEmpty()) Text(placeholder, style = Ui.sans(16.sp, 400, Ui.muted), maxLines = if (singleLine) 1 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis); inner() } })
 }
 
 
@@ -209,9 +220,10 @@ fun LegalText(onTerms: () -> Unit, onPrivacy: () -> Unit) {
     val terms = rememberUpdatedState(onTerms); val privacy = rememberUpdatedState(onPrivacy)
     // only the two links open a page; a tap on the rest of the sentence ticks the box (before, the whole sentence swallowed the tap and the box
     // could only be ticked on the little square, 2026-12-22)
+    val look = TextLinkStyles(SpanStyle(color = Ui.link, textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline))   // (without it Material paints links dark purple)
     val full = remember(txt) { buildAnnotatedString {
         append(txt)
-        for (a in txt.getStringAnnotations("l", 0, txt.length)) addLink(LinkAnnotation.Clickable(a.item) { if (a.item == "t") terms.value() else privacy.value() }, a.start, a.end)
+        for (a in txt.getStringAnnotations("l", 0, txt.length)) addLink(LinkAnnotation.Clickable(a.item, look) { if (a.item == "t") terms.value() else privacy.value() }, a.start, a.end)
     } }
     Text(full, style = st.copy(lineHeight = 18.sp))
 }

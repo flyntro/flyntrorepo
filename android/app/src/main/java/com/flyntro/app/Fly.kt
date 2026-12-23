@@ -214,7 +214,7 @@ class Fly(
                 val st = FieldValue.serverTimestamp()
                 if (f != null && f["st"] == "ask" && f["from"] == c.uid && f["to"] == uid && f["sid"] == s.sid && askFresh(f)) {   // we asked each other at the same moment: say yes to theirs
                     (f["aid"] as? String)?.let { s.yes.add(it) }
-                    val upd = HashMap<String, Any>(); upd["fly.st"] = "ok"; upd["fly.q"] = my; upd["fly.u"] = st; upd["updatedAt"] = st; upd.putAll(ChatDoc.keepMsgTime(d)); if (d?.get("un") != null) upd["un"] = FieldValue.delete()
+                    val upd = HashMap<String, Any>(); upd["fly.st"] = "ok"; upd["fly.q"] = my; upd["fly.u"] = st; upd["updatedAt"] = st; upd.putAll(ChatDoc.keepMsgTime(d)); if (d["un"] != null) upd["un"] = FieldValue.delete()
                     tx.update(ref, upd); "ok"
                 } else {
                     val fly = hashMapOf<String, Any>("aid" to aid, "from" to uid, "to" to c.uid, "sid" to theirSid, "xs" to s.sid, "st" to "ask", "at" to st, "u" to st, "p" to my)
@@ -239,7 +239,7 @@ class Fly(
                 if (f == null || f["aid"] != a.aid || f["st"] != "ask" || f["to"] != uid || f["sid"] != s.sid) return@runTransaction false   // (they gave up in the meantime)
                 val st = FieldValue.serverTimestamp()
                 val upd = HashMap<String, Any>(); upd["fly.st"] = "ok"; upd["fly.q"] = my; upd["fly.u"] = st; upd["updatedAt"] = st; upd.putAll(ChatDoc.keepMsgTime(d))
-                if (d?.get("un") != null) upd["un"] = FieldValue.delete()   // (paired again after one of us had left: the chat is open again, also when a later ask replaces this answer)
+                if (d["un"] != null) upd["un"] = FieldValue.delete()   // (paired again after one of us had left: the chat is open again, also when a later ask replaces this answer)
                 tx.update(ref, upd); true
             }.await()
         } catch (e: CancellationException) { throw e } catch (e: Exception) { false }

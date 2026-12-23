@@ -5,6 +5,7 @@ import com.flyntro.app.Th
 import com.flyntro.app.I18n
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
@@ -240,8 +241,8 @@ internal fun Modifier.fitWidth() = layout { m, c ->
 }
 
 /** one line: icon, label (+ small text), the value on the right, an arrow when it opens something */
-@Composable internal fun PRow(ic: String, t: String, sub: String? = null, onClick: (() -> Unit)? = null, chev: Boolean = onClick != null, sep: Boolean = true, value: @Composable RowScope.() -> Unit = {}) {
-    Row(Modifier.fillMaxWidth().defaultMinSize(minHeight = 54.dp).then(if (onClick != null) Modifier.tap { onClick() } else Modifier).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+@Composable internal fun PRow(ic: String, t: String, sub: String? = null, onClick: (() -> Unit)? = null, chev: Boolean = onClick != null, sep: Boolean = true, modifier: Modifier = Modifier, value: @Composable RowScope.() -> Unit = {}) {
+    Row(modifier.fillMaxWidth().defaultMinSize(minHeight = 54.dp).then(if (onClick != null) Modifier.tap { onClick() } else Modifier).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         IconBox(ic); Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) { Text(t, style = Ui.sans(15.sp, 400, Ui.text)); if (sub != null) Text(sub, style = Ui.sans(12.sp, 400, GREY)) }
         Spacer(Modifier.width(8.dp)); value()
@@ -252,8 +253,10 @@ internal fun Modifier.fitWidth() = layout { m, c ->
 
 /** a line whose value is typed right in it (right-aligned; "Add" in cyan while empty) */
 @Composable internal fun InputRow(ic: String, t: String, v: String, set: (String) -> Unit, keyboard: KeyboardType = KeyboardType.Text, last: Boolean = false) {
-    PRow(ic, t, sep = !last) {
-        BasicTextField(v, set, Modifier.widthIn(min = 60.dp, max = 180.dp), singleLine = true, textStyle = Ui.sans(15.sp, 400, Ui.text).copy(textAlign = TextAlign.End),
+    val focus = remember { FocusRequester() }
+    var tv by remember { mutableStateOf(TextFieldValue(v, TextRange(v.length))) }   // (a tap on the label starts typing after the last letter)
+    PRow(ic, t, sep = !last, modifier = Modifier.typeTap(focus)) {
+        BasicTextField(if (tv.text == v) tv else TextFieldValue(v, TextRange(v.length)), { tv = it; set(it.text) }, Modifier.widthIn(min = 60.dp, max = 180.dp).focusRequester(focus), singleLine = true, textStyle = Ui.sans(15.sp, 400, Ui.text).copy(textAlign = TextAlign.End),
             keyboardOptions = KeyboardOptions(keyboardType = keyboard, capitalization = if (keyboard == KeyboardType.Text) androidx.compose.ui.text.input.KeyboardCapitalization.Sentences else androidx.compose.ui.text.input.KeyboardCapitalization.None),
             cursorBrush = SolidColor(CYAN), decorationBox = { inner -> Box(contentAlignment = Alignment.CenterEnd) { if (v.isEmpty()) Text(T("Add"), style = Ui.sans(15.sp, 600, CYAN)); inner() } })
     }
@@ -361,9 +364,10 @@ internal fun Modifier.fitWidth() = layout { m, c ->
                 list.forEach { x -> val on = sel.contains(x.k); ChipView(x, on, big = true, dim = !on && sel.size >= max) { toggle(x.k) } }
             }
         } else {
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFF121D2E)).border(1.dp, Color(0x1AFFFFFF), RoundedCornerShape(14.dp)).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            val qf = remember { FocusRequester() }
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFF121D2E)).border(1.dp, Color(0x1AFFFFFF), RoundedCornerShape(14.dp)).typeTap(qf).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Ic("search", 17.dp, Color(0xFF6D8299)); Spacer(Modifier.width(8.dp))
-                BasicTextField(q, { q = it.cut(40) }, Modifier.weight(1f).padding(vertical = 12.dp), singleLine = true, textStyle = Ui.sans(15.sp, 400, Ui.text), cursorBrush = SolidColor(CYAN),
+                BasicTextField(q, { q = it.cut(40) }, Modifier.weight(1f).focusRequester(qf).padding(vertical = 12.dp), singleLine = true, textStyle = Ui.sans(15.sp, 400, Ui.text), cursorBrush = SolidColor(CYAN),
                     decorationBox = { inner -> Box { if (q.isEmpty()) Text(if (f == "langs") T("Search a language") else T("Search a country"), style = Ui.sans(15.sp, 400, Color(0xFF6D8299)), maxLines = 1, overflow = TextOverflow.Ellipsis); inner() } })
             }
             Spacer(Modifier.height(6.dp))
@@ -404,13 +408,13 @@ internal fun Modifier.fitWidth() = layout { m, c ->
 /** Work or study, About you, I'd like to talk about: typed in its own box in a small sheet above the keyboard (not inside the row) */
 @Composable internal fun BoxScope.TextSheet(ic: String, title: String, sub: String, v0: String, max: Int, multi: Boolean, set: (String) -> Unit, close: () -> Unit) {
     var v by remember { mutableStateOf(TextFieldValue(v0, TextRange(v0.length))) }
-    val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+    val focus = remember { FocusRequester() }
     val kb = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current; var open by rememberSheetOpen(close)
     val done = { set((if (multi) v.text.replace(Regex("[ \\t]+"), " ").replace(Regex("\\n{3,}"), "\n\n") else v.text.replace(Regex("\\s+"), " ")).trim().cut(max)); kb?.hide(); open = false }
     Sheet(open, done, bottom = 20.dp) {
         LaunchedEffect(Unit) { kotlinx.coroutines.delay(80); try { focus.requestFocus() } catch (e: IllegalStateException) { } }
         PickHead(title, sub)
-        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFF121D2E)).border(1.dp, Color(0x5528D3FF), RoundedCornerShape(14.dp)).padding(horizontal = 12.dp), verticalAlignment = if (multi) Alignment.Top else Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFF121D2E)).border(1.dp, Color(0x5528D3FF), RoundedCornerShape(14.dp)).typeTap(focus).padding(horizontal = 12.dp), verticalAlignment = if (multi) Alignment.Top else Alignment.CenterVertically) {
             Ic(ic, 17.dp, Color(0xFF6D8299), Modifier.padding(top = if (multi) 16.dp else 0.dp)); Spacer(Modifier.width(8.dp))
             BasicTextField(v, { v = fitted(it, v, max) }, Modifier.weight(1f).focusRequester(focus).padding(vertical = 14.dp).then(if (multi) Modifier.heightIn(min = 96.dp) else Modifier), singleLine = !multi,
                 textStyle = Ui.sans(16.sp, 400, Ui.text), cursorBrush = SolidColor(CYAN),
