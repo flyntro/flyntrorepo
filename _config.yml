@@ -1,0 +1,18 @@
+# GitHub Pages: what must not be put on flyntro.com (notes, tests and the source of the other parts are only in the repository)
+exclude:
+  - CLAUDE.md
+  - README.md
+  - AUDIT.md
+  - SECURITY-AUDIT.md
+  - appcheck-check.md
+  - bump-version.sh
+  - firebase.json
+  - firestore.rules
+  - firestore.indexes.json
+  - android
+  - tests
+  - photos-worker
+  - play-store
+  - i18n/PLAN.md
+  - i18n/build.mjs
+  - i18n/strings.jsonl

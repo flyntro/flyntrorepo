@@ -1,30 +1,40 @@
 # Flyntro
 
-**Meet people worldwide.** Spin a 3D globe, choose who you want to meet, tap **FLY**: a private jet flies to a random person, lands on their dot, and a chat opens.
+**Meet people worldwide.** Spin a 3D globe, choose who you want to meet and tap **FLY**: your jet takes off, lands in the city of a real person who is searching at the same moment, and a chat opens.
 
-Live site (GitHub Pages, served from `main`): https://flyntro.com/ (also https://flyntro.github.io/flyntrorepo/)
+* Website and web app: https://flyntro.com
+* Android app: https://play.google.com/store/apps/details?id=com.flyntro.app
 
-> Accounts, profiles and chats are **real** (Firebase). FLY only finds real people (there are no demo profiles).
-> Install it as an app from Chrome: menu → **Install app** (or Account → *Install the Flyntro app*).
+Accounts, profiles and chats are real (Firebase). There are no demo profiles.
 
 ## Start here
 
 | I want to… | Go to |
 |---|---|
 | Understand the project and its rules | [`CLAUDE.md`](CLAUDE.md) (architecture, decisions, status, checklist) |
-| Run it | open `index.html` through a local server (see below) |
-| Change the app | `index.html` (everything is in this one file) |
+| Change the web app | `index.html` (everything is in this one file) |
+| Change the Android app | `android/` (Kotlin, Jetpack Compose, OpenGL), notes in [`android/PROGRESS.md`](android/PROGRESS.md) |
+| Change a text people read | `i18n/strings.jsonl`, then `node i18n/build.mjs` (24 languages) |
 | Change the legal texts | `terms.html`, `privacy.html` (**always update together with the app**, see `CLAUDE.md`) |
-| Publish | push to `main` (GitHub Pages deploys it in 1-2 minutes) |
+| Publish | `./bump-version.sh`, commit, push to `main` (GitHub Pages puts the website online in 1 to 2 minutes; a change in `android/` goes to closed testing on Google Play by itself) |
 
 ## Files
 
 ```
-index.html     the whole app: HTML + CSS + JavaScript (Three.js globe, flight, chat, accounts)
-terms.html     Terms of Service
-privacy.html   Privacy Policy
-CLAUDE.md      project memory for Claude Code and for humans
-README.md      this file
+index.html       the web app: HTML + CSS + JavaScript (globe, flight, chat, accounts)
+sw.js            offline copy and notifications of the web app
+download.html    the page computers see (Google Play badge, QR code)
+auth.html        new password, email confirmation
+terms.html, privacy.html, child-safety.html, delete-account.html
+lib/, fonts/     the 3D library, the map data and the fonts (own copies, licenses inside)
+icons/, jet/     pictures, the 3D jet
+i18n/            the languages
+android/         the native Android app
+photos-worker/   the photos, notifications and emails server (Cloudflare Worker)
+firestore.rules  who may read and write what in the database
+tests/           tests with the Firebase emulators and real browsers (tests/README.md)
+play-store/      texts and pictures for Google Play
+_config.yml      what is not put on the website
 ```
 
 ## Run locally
@@ -35,34 +45,12 @@ Accounts use the browser's crypto API, so use `http://localhost` (not `file://`)
 python3 -m http.server 8000      # then open http://localhost:8000
 ```
 
-An internet connection is needed: Three.js and the map data come from a CDN.
-
-## How it works
-
-1. **Account.** Log in or create an account. Creating one requires the **18+** box and the **Terms + Privacy** box. Once signed in, the globe opens by itself; everything you need (who to meet, age and countries, FLY) is in the bottom panel. The account button (top right) has Log out, Delete account and the legal links.
-2. **Globe.** Drag to spin, pinch or wheel to zoom. Black land, blue oceans, sharp borders, non-overlapping country and city names.
-3. **Day and night.** The sun position comes from the exact UTC time (fetched from a time service), so the lit side of the globe is real.
-4. **Fly.** Pick Women / Men / Everyone and tap FLY. The jet takes off, cruises and lands on the person. The camera changes automatically (side view at takeoff and landing, pulled back in cruise, city overview at the end).
-5. **Chat.** Opens full screen on phones. You can add a friend, report and block (one button), or fly to someone new.
-6. **Data.** Chats, friends, blocked people and visited countries are saved on the device, per account.
-
 ## Accounts
 
 * **Firebase project `flyntro`** (Spark free plan): Authentication (email/password + Google) and Cloud Firestore in Europe (eur3).
-* After signing in, everyone fills in a profile (first name, age, gender, city, a few words). Only the city is stored, never GPS.
+* After signing in, everyone fills in a profile (first name, age, gender, city, a few words). Only the city is stored, never the exact position.
 * Security rules are in [`firestore.rules`](firestore.rules). Keep the file and the Firebase console identical.
-* Google sign-in works only on authorized domains (Firebase console → Authentication → Settings → Authorized domains): `localhost`, `flyntro.github.io`.
 
-## Roadmap
+## Credits
 
-- [x] Firebase project + real accounts (`FIREBASE_CONFIG`)
-- [x] Firestore for profiles and real-time chat (with security rules)
-- [x] Send reports to the server (review them in the Firebase console)
-- [x] Installable web app (PWA)
-- [ ] Fill in the contact email in `terms.html` and `privacy.html` (`[YOUR CONTACT EMAIL]`)
-- [ ] Package for Android (Capacitor or TWA) and publish on Google Play
-- [ ] Play Store extras: data-safety form, content rating, privacy-policy URL
-
-## License / credits
-
-Map data and libraries are loaded from public CDNs (jsDelivr, unpkg); flags from flagcdn.com. Add a license here when you decide on one.
+3D library: Three.js (MIT). Map: world-atlas / Natural Earth, topojson-client (ISC). Fonts: DM Sans, Manrope, Space Grotesk (SIL Open Font License). See `lib/LICENSES.txt` and `fonts/OFL.txt`. Flags from flagcdn.com.

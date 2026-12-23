@@ -7,8 +7,17 @@
 <title>Flyntro: Meet People Worldwide</title>
 <meta name="description" content="Flyntro: meet people worldwide. A phone app: fly a jet across a real 3D globe and meet people from other countries for friendship, language and culture exchange. Get it on Google Play.">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="canonical" href="https://flyntro.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Flyntro">
+<meta property="og:title" content="Flyntro: Meet People Worldwide">
+<meta property="og:description" content="Meet people worldwide: spin the globe, tap FLY, land in another country and chat. Make friends, practice languages and share cultures.">
+<meta property="og:url" content="https://flyntro.com/">
+<meta property="og:image" content="https://flyntro.com/icons/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link href="fonts/fonts.css" rel="stylesheet">
 <script>
 /* phones and tablets use the app at flyntro.com; this page is only for computers */
 (function () { try { var t = navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches; if (t || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) location.replace('/'); } catch (e) {} })();
@@ -65,7 +74,7 @@ footer a{color:#9fd8ff;text-decoration:none}footer a:hover{text-decoration:under
 </main>
 <footer><span>© 2026 Flyntro</span><a href="terms">Terms of Service</a><a href="privacy">Privacy Policy</a><a href="delete-account">Delete account</a><a href="mailto:mendurb@gmail.com">Contact</a></footer>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
+<script src="lib/topojson-client-3.1.0.min.js"></script>
 <script type="module">
 /* a real 3D Earth (same look as the login screen: dark ocean, country lines, gold city lights) lit by the sun from the upper left,
    so the left side is in daylight and the back is in the night; it turns slowly and starts over the visitor's country
@@ -76,14 +85,14 @@ const at = cc => { const m = GEO_CENTERS.match(new RegExp('(?:^|;)' + cc + '(-?[
 let lon0 = 15, lat0 = 45, cc = ''; try { cc = localStorage.getItem('flyntro_cc') || ''; } catch (e) {}
 const set = c => { const p = at(c); if (p) { lat0 = p[0]; lon0 = p[1]; } }; set(cc);
 const trace = Promise.race([fetch('https://cloudflare.com/cdn-cgi/trace', { cache: 'no-store' }).then(r => r.text()).then(t => { const m = t.match(/loc=([A-Z]{2})/); if (m && at(m[1])) { if (!cc) set(m[1]); try { localStorage.setItem('flyntro_cc', m[1]); } catch (e) {} } }).catch(() => {}), new Promise(r => setTimeout(r, 2500))]);
-let THREE; try { THREE = await import('https://unpkg.com/three@0.160.0/build/three.module.js'); } catch (e) { THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'); }
+const THREE = await import('./lib/three-0.160.0.min.js');   // (our own copy, see lib/LICENSES.txt)
 
 // the Earth's picture (equirectangular): R = land, G = country lines, B = city lights
 const TW = 4096, TH = 2048, tc = document.createElement('canvas'); tc.width = TW; tc.height = TH;
 const g = tc.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, TW, TH);
 const X = lo => (lo + 180) / 360 * TW, Y = la => (90 - la) / 180 * TH;
 const [land, lines] = await Promise.all([
-  fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/land-110m.json').then(r => r.json()).catch(() => null),
+  fetch('lib/land-110m-2.0.2.json').then(r => r.json()).catch(() => null),
   fetch('icons/earth-lines.bin').then(r => r.arrayBuffer()).catch(() => null), trace]);
 if (land && window.topojson) {
   // rings that cross the 180° line are unwrapped (and closed over the pole when they go all the way round, Antarctica),

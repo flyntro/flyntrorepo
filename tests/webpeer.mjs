@@ -1,12 +1,12 @@
 // One web app client (the real FLY + chat code from index.html) for the cross test with the Android code (FlyEmulatorTest).
-// Usage: node webpeer.mjs <name> <gender f|m> <startDelayMs>
+// Usage: node webpeer.mjs <name> <gender f|m> <startDelayMs> [deafMs: for that long it does not see the asks of others]
 // Prints: UID <uid>, PAIRED <uid>, GOT <text>, SENT, and finally DONE (or FAIL <reason>).
 import { initializeApp } from 'firebase/app';
 import * as A from 'firebase/auth';
 import * as F from 'firebase/firestore';
 import fs from 'node:fs';
 
-const [name = 'Wera', gender = 'f', delayMs = '0'] = process.argv.slice(2);
+const [name = 'Wera', gender = 'f', delayMs = '0', deafMs = '0'] = process.argv.slice(2);
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const main = html.match(/<script type="module">([\s\S]*?)<\/script>/g).pop().replace(/^<script type="module">/, '').replace(/<\/script>$/, '');
 const cut = (a, b) => { const i = main.indexOf(a); const j = main.indexOf(b, i); if (i < 0 || j < 0) throw Error('marker ' + a); return main.slice(i, j); };
@@ -67,7 +67,7 @@ const src = `
   return { fly, setMe: d => { me = Object.assign({ uid: SESSION.uid }, d); flightsN = 0; }, listenChats, realChats, sendReal };`;   // (flightsN: FLY waits until the flight count is known, like flytest.mjs)
 const c = new Function('env', src)(env);
 c.setMe({ name, age: 31, gender, city: 'London', country: 'United Kingdom', lat: 51.51, lng: -0.13, bio: 'web peer', photo: '' });
-c.listenChats(true);
+if (+deafMs) setTimeout(() => c.listenChats(true), +deafMs); else c.listenChats(true);
 out('UID ' + uid);
 await sleep(+delayMs);
 c.fly(false);

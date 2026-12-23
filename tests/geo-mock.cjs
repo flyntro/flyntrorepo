@@ -32,13 +32,15 @@ module.exports = async function geoMock(ctx) {
 };
 // after a sign-up with email + password: the "1 hour to confirm" sheet shows (GOT IT opens after 10 s); the email is confirmed through the Auth emulator
 module.exports.confirmMail = async function confirmMail(p) {
-  await p.waitForSelector('#graceSheet.open', { timeout: 90000 });
+  // (a phone that already has an account shows the device gate instead of the sheet: no need to wait for the sheet then)
+  const gate = () => p.evaluate(() => !document.getElementById('devGate').hidden).then(g => { if (g) throw Error('device gate'); });
+  await p.waitForFunction(() => document.getElementById('graceSheet').classList.contains('open') || !document.getElementById('devGate').hidden, null, { timeout: 90000 }); await gate();
   const lockedAtFirst = await p.evaluate(() => document.getElementById('gOk').disabled);
   const uid = await p.evaluate(() => window.__fb.auth.currentUser.uid);
   const r = await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:update?key=fake-key', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ localId: uid, emailVerified: true }) });
   if (!r.ok) throw Error('verify email ' + r.status);
   const t0 = Date.now();
-  await p.waitForFunction(() => !document.getElementById('gOk').disabled, null, { timeout: 20000 });
+  await p.waitForFunction(() => !document.getElementById('gOk').disabled || !document.getElementById('devGate').hidden, null, { timeout: 20000 }); await gate();
   const waited = Date.now() - t0;
   await p.click('#gOk');
   await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));   // (the app checks the email again when it comes back to the screen)

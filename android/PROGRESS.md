@@ -285,6 +285,7 @@ Workflow `.github/workflows/play-release.yml` builds the signed bundle (`bundleP
   The one place to change it: `versionName` fallback in `app/build.gradle.kts`; `./bump-version.sh` copies it to the web
   (`window.APP_RELEASE`, shown in Settings). versionCode keeps growing by itself (1000 + workflow run number), so Play and
   the in-app update are not affected by the reset.
+- 1.0.4 (2026-12-23, owner: accepted for production, "check both apps and send it"): **FLY looks again** when there is a reason (`Fly.lookAgain`: 25 s after an ask without an answer, at most 3 tries per person; after a page that could not be read; when my sign of life reached the server too late; `Session.no` = said no in this search; my queue document gone = join again), before, two people who fit but missed each other both waited for ever (test `FlyEmulatorTest.androidAsksAgain`); after Report and block in a chat opened from the Chats page the list is built again without that person.
 - 1.0.3 (2026-12-23, owner): the App Check token also goes along with photo downloads (`Photos.appCheck` with a 4 s limit, `warmCheck` for the image loader), so the photos server's database reads count as the real app. Same on the web.
 - 1.0.2 (2026-12-23, owner: "check the Android app 100 %, bugs, security, performance; the same bugs in the web phone app"): every line of the app was read; the fixes, by area:
   - **Security**: ids, texts, numbers and places that the other person's app writes are checked before use (`ChatDoc.msgId/snapId/text`, `ChatDoc.validCard`,

@@ -571,7 +571,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         reportOpen = false; chatOpen = false; act.hideKeyboard(); active = null
         if (world.mode != "flying" && world.mode != "searching") showDock()
         toast("flag", T("{name} was reported and blocked", "name" to p.name))
-        showUnread()
+        showUnread(); if (chatsOpen) buildChatRows()   // (opened from the Chats page: the person is gone from the list too, 2026-12-23)
     }
 
     fun showUnread() { var n = 0; val mu = store?.munread ?: emptyList<String>(); realChats.values.forEach { if (it.unread || mu.contains("u_" + it.other)) n++ }; unreadCount = n }

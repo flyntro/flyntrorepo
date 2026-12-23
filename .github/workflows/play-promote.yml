@@ -1,0 +1,86 @@
+name: Play promote
+
+# Run by hand (Actions -> Play promote -> Run workflow). Puts the newest finished release of one track (closed testing = alpha) on another
+# track (production) without building it again: exactly the version that was tested. The notes come from play-store/whatsnew/.
+# "check only" asks Google whether the release would be accepted, prints the answer and changes nothing.
+on:
+  workflow_dispatch:
+    inputs:
+      from:
+        description: Track that has the tested version
+        type: choice
+        options: [internal, alpha, beta]
+        default: alpha
+      to:
+        description: Track that gets it
+        type: choice
+        options: [alpha, beta, production]
+        default: production
+      mode:
+        description: check only = nothing is changed
+        type: choice
+        options: [check only, publish]
+        default: check only
+
+concurrency:
+  group: play-release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Promote
+        env:
+          SA: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          FROM: ${{ inputs.from }}
+          TO: ${{ inputs.to }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          python3 -m pip install --quiet --user google-auth requests
+          python3 - <<'EOF'
+          import json, os, requests
+          from google.oauth2 import service_account
+          from google.auth.transport.requests import Request
+          frm, to, dry = os.environ['FROM'], os.environ['TO'], os.environ['MODE'] != 'publish'
+          cr = service_account.Credentials.from_service_account_info(json.loads(os.environ['SA']), scopes=['https://www.googleapis.com/auth/androidpublisher'])
+          cr.refresh(Request())
+          h = {'Authorization': 'Bearer ' + cr.token}
+          base = 'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.flyntro.app/edits'
+          def ask(what, r):
+              print(what + ':', r.status_code)
+              if not r.ok: print(r.text[:4000]); raise SystemExit(1)
+              return r.json() if r.text.strip() else {}
+          e = base + '/' + ask('edit', requests.post(base, headers=h, json={}))['id']
+          kept = False
+          try:
+              rel = [x for x in ask('track ' + frm, requests.get(e + '/tracks/' + frm, headers=h)).get('releases', []) if x.get('status') == 'completed' and x.get('versionCodes')]
+              if not rel: print('no finished release on', frm); raise SystemExit(1)
+              best = max(rel, key=lambda x: max(map(int, x['versionCodes'])))
+              notes = []
+              for f in sorted(os.listdir('play-store/whatsnew')):
+                  if f.startswith('whatsnew-'):
+                      t = open('play-store/whatsnew/' + f, encoding='utf-8').read().strip()
+                      if len(t) > 500: print(f, 'has more than 500 characters'); raise SystemExit(1)
+                      notes.append({'language': f[9:], 'text': t})
+              print('version', best.get('name'), best['versionCodes'], '| notes', [(n['language'], len(n['text'])) for n in notes])
+              r = requests.get(e + '/countryAvailability/' + to, headers=h)
+              c = r.json() if r.ok and r.text.strip() else {}
+              print('countries of', to + ':', len(c.get('countries', [])), '| rest of world', c.get('restOfWorld'), '| answer', r.status_code)
+              new = {'versionCodes': best['versionCodes'], 'status': 'completed', 'releaseNotes': notes}
+              if best.get('name'): new['name'] = best['name']
+              ask('track ' + to, requests.put(e + '/tracks/' + to, headers=h, json={'track': to, 'releases': [new]}))
+              ask('Google checks it', requests.post(e + ':validate', headers=h))
+              if dry: print('CHECK OK, nothing was changed')
+              else:
+                  ask('publish', requests.post(e + ':commit', headers=h)); kept = True
+                  print('SENT TO GOOGLE:', best.get('name'), best['versionCodes'], 'on', to)
+          finally:
+              if not kept: requests.delete(e, headers=h)
+          EOF

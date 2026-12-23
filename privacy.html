@@ -1,11 +1,11 @@
-<!doctype html><html lang="en"><head><script>/* clean address: no .html at the end */try{if(/\.html$/.test(location.pathname))history.replaceState(null,'',location.pathname.slice(0,-5)+location.search+location.hash)}catch(e){}</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Privacy Policy · Flyntro</title><meta name="robots" content="index"><style>
+<!doctype html><html lang="en"><head><script>/* clean address: no .html at the end */try{if(/\.html$/.test(location.pathname))history.replaceState(null,'',location.pathname.slice(0,-5)+location.search+location.hash)}catch(e){}</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Privacy Policy · Flyntro</title><meta name="robots" content="index"><link rel="stylesheet" href="fonts/fonts.css"><style>
 :root{color-scheme:dark}
 body{margin:0;background:#030810;color:#dbe9f6;font:16px/1.65 "DM Sans",system-ui,sans-serif}
 main{max-width:720px;margin:0 auto;padding:24px 18px 60px}
 a{color:#7fd6ff}h1{font-size:28px;margin:.2em 0}h2{font-size:18px;margin:1.6em 0 .3em;color:#fff}
 p,li{color:#c3d6e8}.muted{color:#8fa7bc;font-size:14px}.back{display:inline-block;margin-bottom:10px;text-decoration:none}
 .note{background:#0c2036;border:1px solid #2c4a66;border-radius:12px;padding:12px 14px;font-size:14px}
-</style></head><body><main><a class="back" href="./">← Back to Flyntro</a>
+</style></head><body><main><a class="back" href="./">‹ Back to Flyntro</a>
 <h1>Privacy Policy</h1>
 <p class="muted">Last updated: December 23, 2026</p>
 
@@ -41,7 +41,7 @@ p,li{color:#c3d6e8}.muted{color:#8fa7bc;font-size:14px}.back{display:inline-bloc
 <li><b>Notifications.</b> Flyntro can tell you about new messages while the app is closed (on by default; you can turn them off in Settings > Notifications, or in your phone's or browser's settings). For this we store a <b>push token</b> for each phone or browser where you are signed in (in the Android app a Firebase Cloud Messaging token; on the website a Web Push address and its encryption keys), together with your user ID, on <b>Cloudflare</b> (Cloudflare Workers and D1, photos.flyntro.com). We also store your choice for "Show message text", your first name (so it can be shown in the notification) and, for 2 days, a short record of which messages were already announced, so nobody gets the same notification twice. When you send a message, our server checks that it really is your newest message in that chat and then sends a notification to the other person's devices. <b>By default a notification only says "<i>Name</i> sent you a message", never what you wrote.</b> The message text (up to 100 characters) is included only when <b>both</b> of you turned on "Show message text"; then it passes through <b>Google Firebase Cloud Messaging</b> (Android) or the push service of the receiver's browser (for example Google, Mozilla, Apple or Microsoft; on the website the content is encrypted so that only the receiver's browser can read it). Logging out removes the push token of that device, and deleting your account removes all of them.</li>
 </ul>
 
-<p><b>Your settings in your account.</b> So your choices come back when you sign in again or use another device, a private copy of your settings is kept in Cloud Firestore under your account: who you want to meet (gender, age range, countries), your friends, blocked people, pinned and muted chats (as user IDs), and switches such as online status, read receipts, alerts, vibration, units, clock and text size. Only you can read or change it; it is deleted when you delete your account.</p>
+<p><b>Your settings in your account.</b> So your choices come back when you sign in again or use another device, a private copy of your settings is kept in Cloud Firestore under your account: who you want to meet (gender, age range, countries), your friends, blocked people, pinned and muted chats (as user IDs), and switches such as online status, read receipts, alerts, vibration, units, clock and city names on the map. Only you can read or change it; it is deleted when you delete your account.</p>
 <h2>5. What is stored on your device</h2>
 <ul>
 <li>your choices of who to meet: gender, age range, and the countries you include or exclude;</li>
@@ -65,8 +65,6 @@ p,li{color:#c3d6e8}.muted{color:#8fa7bc;font-size:14px}.back{display:inline-bloc
 <li><b>Google</b> – sign-in with Google and profile photos (googleusercontent.com);</li>
 <li><b>Cloudflare Workers and D1</b> (photos.flyntro.com) – sends the account emails (see Resend below) and keeps, for 2 days, a short record of when one was sent to an address, a user ID or an internet address (IP), so nobody can send too many; it also stores and serves the profile photos you add, only to signed-in Flyntro users, holds photos sent in chats until they are opened (at most 7 days), keeps the push tokens used to send you notifications (see "Notifications" above), and holds the verification selfie for the blue tick until it is reviewed. To check that you are signed in, it receives your Flyntro sign-in token (user id and email confirmation status);</li>
 <li><b>Firebase Cloud Messaging</b> (Google, Android app) and <b>browser push services</b> (website: the service of your browser maker, such as Google, Mozilla, Apple or Microsoft) – deliver new-message notifications to your device. They receive the push token and the notification (the sender's first name and, only when both people turned on "Show message text", the start of the message);</li>
-<li><b>jsDelivr and unpkg</b> – 3D library and map data;</li>
-<li><b>Google Fonts</b> – fonts;</li>
 <li><b>flagcdn.com</b> – country flag images;</li>
 <li><b>Open-Meteo Geocoding</b> (geocoding-api.open-meteo.com) – the name of your city is sent to find the coordinates of the city centre;</li>
 <li><b>Open-Meteo Forecast</b> (api.open-meteo.com) – when you land in a city, the rounded coordinates of that city are sent once to find its time zone, so the app can show the exact local time there (the answer is kept on your device);</li>
@@ -74,7 +72,7 @@ p,li{color:#c3d6e8}.muted{color:#8fa7bc;font-size:14px}.back{display:inline-bloc
 <li><b>Resend</b> (resend.com, sending from the EU region) – delivers our <b>account emails</b>: the link to confirm your email address and the link to choose a new password, in the language of your app. Resend receives your email address and the content of that email (which includes a one-time link made by Firebase Authentication); we do not use it for newsletters or advertising, and we turned off open and click tracking. If Resend cannot send an email, Firebase Authentication sends its own plain email instead. The links open flyntro.com/auth, where your browser talks directly to Firebase Authentication to confirm the address or save the new password;</li>
 <li><b>time.now and Cloudflare</b> – the exact UTC time, used for the day and night on the globe. On the login screen, the same Cloudflare answer also says which country your internet connection is in (worked out by Cloudflare from your IP address); we only use it to turn the Earth in the background to your part of the world. The country code stays on your device and is never sent to us;</li>
 <li><b>Cloudflare</b> – our domain flyntro.com runs through Cloudflare, which passes your requests to our hosting and protects the site against attacks. Cloudflare therefore sees technical data of your visit, such as your IP address, the page you ask for and your browser type, and may keep short-lived security logs. It does not see your password or chat contents, which go to Firebase over their own encrypted connection;</li>
-<li><b>GitHub Pages</b> – hosting of the website;</li>
+<li><b>GitHub Pages</b> – hosting of the website, with the 3D library, the map data and the fonts it uses;</li>
 <li><b>Google Play</b> (Android app) – the Android app is installed and updated only through Google Play; Google Play services provide device location and "Continue with Google" (Credential Manager).</li>
 </ul>
 <p>We do not use advertising or analytics tools in this version.</p>

@@ -1,5 +1,6 @@
 package com.flyntro.app
 
+import android.os.SystemClock
 import com.flyntro.app.ui.cut
 import com.flyntro.app.data.Geo
 import com.flyntro.app.gl.Clock
@@ -89,7 +90,9 @@ object ChatDoc {
    which both apps already listen to, so waiting costs no reads. Ask, yes and cancel are transactions on that one document, so two
    people are always paired with each other, never one-sided. Someone who asks me while I wait for my own answer is answered first
    (I close my own ask, or find that it was already accepted), so every ask gets an answer within seconds. People who start searching
-   later read the queue and find me, so a waiting searcher only refreshes its document once a minute.
+   later read the queue and find me, so a waiting searcher only refreshes its document once a minute. The queue is read again only when there is
+   a reason (every look costs reads): 25 s after an ask that nobody answered, after a page that could not be read, and when my own sign of life
+   reached the server too late, because nobody could see me meanwhile. Before, two people who fit but missed each other both waited for ever (2026-12-23).
    Everything here runs on the main thread, except the bodies of the transactions (they only touch the thread-safe sets yes and asked). */
 class Fly(
     private val db: FirebaseFirestore,
@@ -108,10 +111,13 @@ class Fly(
     private val onFailed: (String) -> Unit,
     /** the search is still waiting for a connection (it starts by itself when there is one) */
     private val onSlow: () -> Unit = {},
+    /** the wait before someone who did not answer is asked again (shorter in the tests) */
+    private val retryMs: Long = RETRY_MS,
 ) {
     companion object {
         const val QUEUE_FRESH_MS = 130000L; const val QUEUE_BEAT_MS = 60000L; const val ASK_WAIT_MS = 9000L; const val ASK_FRESH_MS = 45000L
         const val SCAN_PAGE = 12L; const val SCAN_PAGES = 6
+        const val RETRY_MS = 25000L; const val ASK_TRIES = 3
         private val rnd = SecureRandom()
         fun rid(): String { val a = ByteArray(9); rnd.nextBytes(a); return a.joinToString("") { "%02x".format(it) } }
         private fun num(x: Any?): Double = (x as? Number)?.toDouble() ?: Double.NaN
@@ -137,6 +143,10 @@ class Fly(
         val sid = rid(); var alive = true; var ended = false; var pair: String? = null; var out: Out? = null
         val inbox = LinkedHashMap<String, Ask>(); val done = HashSet<String>()
         val yes: MutableSet<String> = ConcurrentHashMap.newKeySet(); val asked: MutableSet<String> = ConcurrentHashMap.newKeySet()
+        /** people who said no in this search (uid|sid), and how often someone gave no answer */
+        val no = HashSet<String>(); val miss = HashMap<String, Int>()
+        /** true: read the queue (again) now; see lookAgain */
+        var look = true; var lookAt = 0L; var lookJob: Job? = null
         var wake: CompletableDeferred<Unit>? = null; var hb: Job? = null
     }
 
@@ -198,6 +208,7 @@ class Fly(
                     val s2: Map<*, *>? = c.d["s2"] as? Map<*, *>
                     val sid: String = c.d["sid"] as? String ?: ""
                     sid.isNotEmpty() && s2 != null && ChatDoc.validCard(c.d) && c.uid !in seen && ref - c.at < QUEUE_FRESH_MS && !blocked(c.uid) &&
+                        "${c.uid}|$sid" !in s.no && (s.miss[c.uid] ?: 0) < ASK_TRIES &&   // (they said no in this search, or never answer)
                         okFor(mine, c.uid, c.d) && okFor(s2, uid, me)
                 }.sortedBy { ChatDoc.tms(it.d["t0"]) }.forEach { seen.add(it.uid); list.add(it) }
                 if (snap.size() < SCAN_PAGE) pages = SCAN_PAGES else after = snap.documents.last()
@@ -284,14 +295,21 @@ class Fly(
     }
     private suspend fun askOne(s: Session, c: Cand) {
         val (r, aid) = sendAsk(s, c)
+        fun missed() { s.miss[c.uid] = (s.miss[c.uid] ?: 0) + 1; lookAgain(s, retryMs) }   // (no answer: asked again a little later)
         if (r == "ok") { paired(s, c.uid, c.d); return }
-        if (r != "asked") return
+        if (r != "asked") { missed(); return }
         val res = CompletableDeferred<String>(); s.out = Out(aid, res)   // the answer comes through the chats listener (onFly)
         val w = if (!s.alive) "end" else if (s.inbox.isNotEmpty()) "preempt" else withTimeoutOrNull(ASK_WAIT_MS) { res.await() } ?: "timeout"
         s.out = null
         if (w == "ok") { paired(s, c.uid, c.d); return }
-        if (w == "no") return
-        if (withContext(NonCancellable) { cancelAsk(c.uid, aid) } == "ok") paired(s, c.uid, c.d)   // they said yes just before I closed my ask
+        if (w == "no") { s.no.add("${c.uid}|${c.d["sid"]}"); return }
+        if (withContext(NonCancellable) { cancelAsk(c.uid, aid) } == "ok") { paired(s, c.uid, c.d); return }   // they said yes just before I closed my ask
+        if (w == "timeout") missed() else lookAgain(s, retryMs)
+    }
+    /** read the queue again in ms (the sooner of two wins) */
+    private fun lookAgain(s: Session, ms: Long) {
+        val t = SystemClock.elapsedRealtime() + ms; if (s.lookJob?.isActive == true && s.lookAt <= t) return
+        s.lookJob?.cancel(); s.lookAt = t; s.lookJob = scope.launch { delay(ms); if (s.alive) { s.look = true; s.wake?.complete(Unit) } }
     }
     private suspend fun runSearch(s: Session) {
         val slow = scope.launch { delay(10_000); if (s.alive) onSlow() }   // (without a connection the button said SEARCHING for ever and nothing else, 2026-12-22)
@@ -306,29 +324,39 @@ class Fly(
             return
         } finally { slow.cancel() }
         if (!s.alive) return   // stopped while joining (endSession removes the document; removing it here again could hit the document of the next search)
-        s.hb = scope.launch { while (true) { delay(QUEUE_BEAT_MS); if (s.alive && s.pair == null) queueRef().update("at", FieldValue.serverTimestamp()) } }   // one small write a minute while waiting
-        var next = Scanner(s); var more = true; var errs = 0
+        var beat = SystemClock.elapsedRealtime(); var next: Scanner? = null; var errs = 0   // beat = when my last sign of life reached the server
+        s.hb = scope.launch {   // one small write a minute while waiting
+            while (true) {
+                delay(QUEUE_BEAT_MS)
+                if (s.alive && s.pair == null) queueRef().update("at", FieldValue.serverTimestamp())
+                    .addOnSuccessListener { val t = SystemClock.elapsedRealtime(); if (t - beat > QUEUE_FRESH_MS) lookAgain(s, 0); beat = t }
+                    .addOnFailureListener { e ->   // refused: when my document is gone (FLY stopped on my other device), join again, or nobody finds me
+                        val c = (e as? FirebaseFirestoreException)?.code
+                        if (c == FirebaseFirestoreException.Code.PERMISSION_DENIED || c == FirebaseFirestoreException.Code.NOT_FOUND)
+                            queueRef().get(Source.SERVER).addOnSuccessListener { if (!it.exists() && s.alive && cur === s) restart(true) }
+                    }
+            }
+        }
         while (s.alive && s.pair == null) {
             val a = takeAsk(s)   // someone asked me: answer first, they are waiting
             if (a != null) { if (acceptAsk(s, a)) paired(s, a.uid, a.p); continue }
             var c: Cand? = null
-            if (more) {
-                try { c = next.next(); if (c == null) more = false }
+            if (s.look) { s.look = false; next = Scanner(s) }
+            val n = next
+            if (n != null) {
+                try { c = n.next(); errs = 0; if (c == null) next = null }
                 catch (e: CancellationException) { throw e }
-                catch (e: Exception) {
-                    more = false
-                    if (errs++ < 3) { val k = errs; scope.launch { delay(5000L * k); if (s.alive) { next = Scanner(s); more = true; s.wake?.complete(Unit) } } }
-                }
+                catch (e: Exception) { next = null; lookAgain(s, minOf(5000L * ++errs, 60000L)) }
             }
             if (!s.alive || s.pair != null) break
             if (c != null) { askOne(s, c); continue }
-            if (s.inbox.isNotEmpty()) continue
-            val wk = CompletableDeferred<Unit>(); s.wake = wk; wk.await(); s.wake = null   // nobody left to ask: wait until someone asks me
+            if (s.inbox.isNotEmpty() || s.look) continue
+            val wk = CompletableDeferred<Unit>(); s.wake = wk; wk.await(); s.wake = null   // nobody left to ask: wait until someone asks me, or until there is a reason to look again
         }
     }
     /** leave the queue, close everything that is still open */
     private fun endSession(s: Session) {
-        if (s.ended) return; s.ended = true; s.alive = false; s.hb?.cancel()
+        if (s.ended) return; s.ended = true; s.alive = false; s.hb?.cancel(); s.lookJob?.cancel()
         s.wake?.complete(Unit); s.out?.res?.complete("end")
         leaveQueue()
         s.inbox.values.forEach { if (it.uid != s.pair) declineAsk(it.uid, it.aid) }; s.inbox.clear()

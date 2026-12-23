@@ -11,6 +11,17 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Flyntro">
 <title>Flyntro: Meet People Worldwide</title>
+<meta name="description" content="Meet people worldwide: spin the globe, tap FLY, land in another country and chat. Make friends, practice languages and share cultures.">
+<link rel="canonical" href="https://flyntro.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Flyntro">
+<meta property="og:title" content="Flyntro: Meet People Worldwide">
+<meta property="og:description" content="Meet people worldwide: spin the globe, tap FLY, land in another country and chat. Make friends, practice languages and share cultures.">
+<meta property="og:url" content="https://flyntro.com/">
+<meta property="og:image" content="https://flyntro.com/icons/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <script>
 /* computers get a page with the Google Play link instead of the app (owner, 2026-12-05); phones and tablets get the app.
    localhost / 127.0.0.1 always get the app (development and tests) */
@@ -24,8 +35,8 @@
 </script>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261223171156';
-window.APP_RELEASE='1.0.3';   /* the version people see (Settings); bump-version.sh copies it from android/app/build.gradle.kts */
+window.APP_VERSION='20261223180626';
+window.APP_RELEASE='1.0.4';   /* the version people see (Settings); bump-version.sh copies it from android/app/build.gradle.kts */
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -82,10 +93,14 @@ window.APP_RELEASE='1.0.3';   /* the version people see (Settings); bump-version
 })();
 </script>
 <style>html.i18nwait{background:#030810}html.i18nwait body{visibility:hidden}</style>
-<link rel="preconnect" href="https://unpkg.com" crossorigin>
-<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="modulepreload" href="https://unpkg.com/three@0.160.0/build/three.module.js" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&family=Manrope:wght@800&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/dmsans-17-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link href="fonts/fonts.css" rel="stylesheet">
+<script>
+/* signed in: the 3D library and the map start downloading at once; the login page does not need them */
+try { if (localStorage.getItem('flyntro_session')) [['modulepreload', 'lib/three-0.160.0.min.js'], ['modulepreload', 'lib/topojson-client-3.1.0.min.js'], ['preload', 'lib/countries-50m-2.0.2.json', 'fetch']].forEach(function (x) { var l = document.createElement('link'); l.rel = x[0]; l.href = x[1]; if (x[2]) l.as = x[2]; l.crossOrigin = 'anonymous'; document.head.appendChild(l); }); } catch (e) {}
+/* the browser can offer "Install app" before the big script runs */
+addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__bip = e; });
+</script>
 <style>
 :root{--line:#2c4a66aa;--muted:#94abc0;--acc:#54e1ff;--acc2:#4389ff;--glass:#081726b3;--pink:#ff6fa8;--gold:#ffd34d}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -96,12 +111,12 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .glass{background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px}
 .hud-top{position:fixed;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none;z-index:5}
 .hud-top>*{pointer-events:auto}
-.brand{display:flex;align-items:center;gap:8px;padding:7px 10px;font:700 13px "Space Grotesk";letter-spacing:1.4px}
+.brand{display:flex;align-items:center;gap:8px;padding:7px 10px;font:700 13px "Space Grotesk",Manrope,sans-serif;letter-spacing:1.4px}
 .mark{display:grid;place-items:center;width:26px;height:26px;border-radius:8px;background:linear-gradient(140deg,var(--acc),var(--acc2));color:#03111c}
 .mark .ic{width:16px;height:16px}
 .stats{display:flex;gap:10px;font-size:11px;color:#cfe3f3;margin-top:6px;padding:6px 10px;align-items:center}
 .stats span{display:flex;align-items:center;gap:4px}.stats .ic{color:var(--acc)}
-.stats b{font-family:"Space Grotesk";color:#fff}
+.stats b{font-family:"Space Grotesk",Manrope,sans-serif;color:#fff}
 /* the logo chip and the stats sit straight on the globe: no box, no border, no blur */
 .stats.glass{display:none!important}
 .brand.glass,.stats.glass{background:none;border:0;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;padding-left:2px;text-shadow:0 1px 6px #000c,0 0 14px #000a}
@@ -111,14 +126,14 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .tool .ic{width:20px;height:20px}
 .tool .dot{position:absolute;top:-4px;right:-4px;min-width:17px;height:17px;border-radius:9px;background:var(--pink);font-size:10px;font-weight:800;display:none;place-items:center;padding:0 4px;color:#fff}
 .status{transition:opacity .35s;position:fixed;top:calc(98px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:4;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;width:min(94vw,420px)}
-.chip{display:flex;align-items:center;gap:6px;padding:6px 13px;font:700 13px "Space Grotesk";white-space:nowrap;max-width:100%;overflow:hidden}
+.chip{display:flex;align-items:center;gap:6px;padding:6px 13px;font:700 13px "Space Grotesk",Manrope,sans-serif;white-space:nowrap;max-width:100%;overflow:hidden}
 .sign{display:flex;align-items:center;gap:6px;max-width:100%;padding:7px 14px;border-radius:99px;background:#0b1626cc;border:1px solid #ffffff1f;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font:600 13px "DM Sans",sans-serif;color:#e8f1fb;white-space:nowrap;overflow:hidden}.sign svg{width:14px;height:14px;flex:none;color:#5fe3ff}.sign span{overflow:hidden;text-overflow:ellipsis}   /* the place at the top = idea 2 "Small pin pill" (owner, 2026-12-09): pin + "Gjilan, Kosovo" */
 .chip span{overflow:hidden;text-overflow:ellipsis}
 .chip .ic{color:var(--acc)}
-.chip.small{font:500 11.5px "DM Sans";color:#d6e8f6}
+.chip.small{font:500 11.5px "DM Sans",sans-serif;color:#d6e8f6}
 .citylabel{position:fixed;z-index:3;transform:translate(-50%,-50%);text-align:center;pointer-events:none;display:none;text-shadow:0 0 5px #000,0 2px 10px #000,0 0 22px #000,0 0 40px #000c}
-.citylabel b{display:block;font:700 26px "Space Grotesk";letter-spacing:5px;text-transform:uppercase}
-.citylabel small{display:block;font:600 11px "DM Sans";letter-spacing:2.5px;text-transform:uppercase;color:#d6ecff}
+.citylabel b{display:block;font:700 26px "Space Grotesk",Manrope,sans-serif;letter-spacing:5px;text-transform:uppercase}
+.citylabel small{display:block;font:600 11px "DM Sans",sans-serif;letter-spacing:2.5px;text-transform:uppercase;color:#d6ecff}
 #tlabel{position:fixed;z-index:3;transform:translate(-50%,-125%);display:none;align-items:center;gap:6px;padding:4px 9px 4px 4px;border-radius:20px;background:#ffd34dee;color:#1b1400;font-size:11px;font-weight:800;white-space:nowrap;pointer-events:none}
 #tlabel .av{width:22px;height:22px;flex-basis:22px}
 #tlabel:after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-5px;border:5px solid transparent;border-bottom:0;border-top-color:#ffd34dee}
@@ -176,8 +191,8 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .filt{display:flex;align-items:center;gap:8px;width:100%;padding:11px 12px;border-radius:12px;background:#ffffff0c;border:1px solid var(--line);font-weight:700;font-size:13px;color:#d8edff;text-align:left}
 .filt span{flex:1;min-width:0}.filt small{display:block;font-weight:500;font-size:11.5px;color:var(--muted);margin-top:1px}
 .fbox{max-height:92vh;overflow-y:auto}
-.fbox h4{margin:8px 0 0;font:700 11px "DM Sans";letter-spacing:1.6px;text-transform:uppercase;color:var(--muted)}
-.agetxt{text-align:center;font:700 22px "Space Grotesk";color:#fff}
+.fbox h4{margin:8px 0 0;font:700 11px "DM Sans",sans-serif;letter-spacing:1.6px;text-transform:uppercase;color:var(--muted)}
+.agetxt{text-align:center;font:700 22px "Space Grotesk",Manrope,sans-serif;color:#fff}
 .dual{position:relative;height:34px;margin:2px 6px 6px}
 .dual .trk{position:absolute;left:0;right:0;top:15px;height:4px;border-radius:4px;background:#ffffff1c}
 .dual .fill{position:absolute;top:0;bottom:0;border-radius:4px;background:linear-gradient(90deg,var(--acc),var(--acc2))}
@@ -234,7 +249,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .lsheet .ok{margin-top:12px;width:100%;height:46px;border-radius:23px;border:0;background:linear-gradient(90deg,#28d3ff,#3a6df0);color:#04121f;font:700 14px "DM Sans",sans-serif;letter-spacing:1px}
 
 .rbox{width:100%;max-width:380px;background:#0a1a2c;border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:10px}
-.rbox h3{margin:0;font:700 17px "Space Grotesk"}.rbox p{margin:0;font-size:12.5px;color:#bcd2e4;line-height:1.5}
+.rbox h3{margin:0;font:700 17px "Space Grotesk",Manrope,sans-serif}.rbox p{margin:0;font-size:12.5px;color:#bcd2e4;line-height:1.5}
 .rbox label{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;font-size:14px;cursor:pointer}
 .rbox label:has(input:checked){border-color:#ff8a8a;background:#ff8a8a18}
 .rbox input[type=radio]{accent-color:#ff6b6b}
@@ -244,7 +259,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .flag{height:.8em;width:auto;border-radius:3px;margin-left:6px;vertical-align:-.04em;box-shadow:0 0 0 1px #ffffff33}
 .grab{width:40px;height:4px;border-radius:2px;background:#ffffff30;margin:0 auto -2px}
 .person{display:flex;align-items:center;gap:10px;margin:-2px -2px 0}
-.person strong{display:block;font:700 17px "Space Grotesk";white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.person small{display:flex;align-items:center;gap:5px;color:var(--muted);font-size:12px}
+.person strong{display:block;font:700 17px "Space Grotesk",Manrope,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.person small{display:flex;align-items:center;gap:5px;color:var(--muted);font-size:12px}
 .person .pnm{min-width:0;flex:1;cursor:pointer}.person .pnm small i{width:8px;height:8px;border-radius:50%;background:#5c6f84;flex:none}.person .pnm small.on{color:#7ee8a6}.person .pnm small.on i{background:#3ddc84;box-shadow:0 0 6px #3ddc84aa}.person .pnm small.rec{color:#ffb566}.person .pnm small.rec i{background:#ffa63d}
 .person .x{margin:0;width:40px;height:40px;flex:0 0 40px;background:#142134}.person .x.rep{color:#ff8a8a}
 .lstrip{display:flex;align-items:center;justify-content:center;gap:6px;margin:0 -14px;padding:7px 10px;font-size:12px;color:#9fe6ff;background:#28d3ff12;border-top:1px solid #ffffff0d;border-bottom:1px solid #ffffff0d;white-space:nowrap;overflow:hidden}.lstrip svg{width:13px;height:13px;flex:none}.lstrip span{opacity:.4}.lstrip b{font-weight:500;overflow:hidden;text-overflow:ellipsis}
@@ -274,7 +289,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .rbt span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#c9d8e6}
 #rbX{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#ffffff10;color:#c9d8e6}
 #rbX .ic{width:16px;height:16px}
-.bubble{max-width:82%;padding:9px 13px;border-radius:18px;background:#ffffff10;border:1px solid #ffffff22;font-size:14px;line-height:1.35;overflow-wrap:anywhere;animation:pop .25s}   /* idea 10 "Frosted glass" (owner, 2026-12-09); no backdrop blur: over the smooth background it looked the same (max 5/255 difference) and made long chats scroll slowly on phones */
+.bubble{align-self:flex-start;max-width:82%;padding:9px 13px;border-radius:18px;background:#ffffff10;border:1px solid #ffffff22;font-size:14px;line-height:1.35;overflow-wrap:anywhere;animation:pop .25s}   /* idea 10 "Frosted glass" (owner, 2026-12-09); as wide as its text, like in the Android app (theirs was always 82 % wide before 2026-12-23); no backdrop blur: over the smooth background it looked the same (max 5/255 difference) and made long chats scroll slowly on phones */
 .mine{align-self:flex-end;background:#28d3ff22;border-color:#5fe3ff88;color:#e6fbff}
 .sys{align-self:center;background:none;border:0;backdrop-filter:none;color:var(--muted);font-size:11px;text-align:center}
 @keyframes tyj{0%,60%,100%{transform:none;opacity:.4}30%{transform:translateY(-5px);opacity:1}}   /* "is typing": idea 2 (owner, 2026-12-09) = her small photo + three jumping dots in a glass bubble at the end of the chat */
@@ -292,12 +307,12 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .sview img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;-webkit-user-drag:none}
 .sview.hid img{visibility:hidden}.sview .shid{display:none;position:absolute;inset:0;place-items:center;color:#9fb3c8;font-size:14px;text-align:center;padding:30px}.sview.hid .shid{display:grid}
 .sview .sbar{position:absolute;top:0;left:0;right:0;height:3px;background:#ffffff30;z-index:2}.sview .sbar i{display:block;height:100%;background:#fff;width:100%}
-.sview .swm{position:absolute;inset:0;pointer-events:none;display:flex;flex-wrap:wrap;align-content:space-around;justify-content:space-around;opacity:.16;font:700 13px "DM Sans";color:#fff;transform:rotate(-24deg) scale(1.4);overflow:hidden}
+.sview .swm{position:absolute;inset:0;pointer-events:none;display:flex;flex-wrap:wrap;align-content:space-around;justify-content:space-around;opacity:.16;font:700 13px "DM Sans",sans-serif;color:#fff;transform:rotate(-24deg) scale(1.4);overflow:hidden}
 .sview .stop{position:absolute;top:14px;left:14px;right:14px;display:flex;align-items:center;justify-content:space-between;z-index:3;font-size:13px;color:#dcefff}
 .panel{position:fixed;z-index:9;inset:auto 0 0 0;margin:0 auto;width:min(100%,460px);max-height:70vh;overflow:auto;padding:16px 16px calc(16px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;background:#091727f6;border:1px solid var(--line);transform:translateY(110%);transition:transform .35s}
 .panel.open{transform:none}
 #chats{inset:0;width:100%;max-height:none;height:100%;border-radius:0;border:0;background:#081321;padding-top:calc(16px + env(safe-area-inset-top));z-index:12}
-.panel h3{margin:0 0 10px;font:700 16px "Space Grotesk";display:flex;justify-content:space-between;align-items:center}
+.panel h3{margin:0 0 10px;font:700 16px "Space Grotesk",Manrope,sans-serif;display:flex;justify-content:space-between;align-items:center}
 #chats h3{justify-content:flex-start;gap:14px;font:700 24px Manrope,"Space Grotesk",sans-serif;margin-bottom:14px}#chats .hint{display:block;color:var(--muted);font-size:11.5px;text-align:center;margin:18px 0 6px}
 #chats{background:#06101d;transform:none;visibility:hidden;clip-path:circle(0 at var(--ox,15%) var(--oy,calc(100% - 44px)));transition:clip-path .45s cubic-bezier(.4,0,.2,1),visibility 0s .45s,transform .36s cubic-bezier(.3,.8,.25,1),filter .36s}#chats.open{visibility:visible;clip-path:circle(150vmax at var(--ox,15%) var(--oy,calc(100% - 44px)));transition:clip-path .5s cubic-bezier(.4,0,.2,1),transform .36s cubic-bezier(.3,.8,.25,1),filter .36s}#chats.under{transform:translateX(-25%);filter:brightness(.5)}#chats.noanim{transition:none}#chats h3 .x{margin-left:0;width:42px;height:42px;flex-basis:42px;background:#142134}
 .csearch{display:flex;align-items:center;gap:10px;height:44px;border-radius:22px;background:#111d2e;padding:0 16px;color:#6f86a0;margin-bottom:10px}
@@ -332,7 +347,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 #cConf{margin-top:14px}
 .copts{margin:2px 0 0}.copt{display:flex;align-items:center;gap:13px;width:100%;padding:14px 4px;border:0;border-bottom:1px solid #ffffff0a;background:none;color:#e8f1fb;font:500 15px "DM Sans",sans-serif;text-align:left}.copt:last-child{border-bottom:0}.copt svg{width:19px;height:19px;color:#28d3ff;flex:none}.copt.danger,.copt.danger svg{color:#ff8a8a}
 .crow .pinI,.crow .muI{width:13px;height:13px;color:#6f86a0;flex:none}.cbadge.dot{min-width:10px;width:10px;height:10px;padding:0}
-.gunf{margin-top:14px;align-self:flex-start;background:transparent;border:1px solid #ff7a7a66;color:#ffbcbc;border-radius:12px;padding:9px 14px;font:600 13px "DM Sans";display:flex;align-items:center;gap:8px}.gunf svg{width:16px;height:16px}
+.gunf{margin-top:14px;align-self:flex-start;background:transparent;border:1px solid #ff7a7a66;color:#ffbcbc;border-radius:12px;padding:9px 14px;font:600 13px "DM Sans",sans-serif;display:flex;align-items:center;gap:8px}.gunf svg{width:16px;height:16px}
 .item{display:flex;align-items:center;gap:10px;padding:9px;border-radius:12px;background:#ffffff08;margin-bottom:6px;width:100%;text-align:left}
 .item .av{width:40px;height:40px;flex-basis:40px}
 .item strong{display:flex;align-items:center;gap:5px;font-size:13px}.item small{display:block;color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -530,7 +545,7 @@ html.thp *{pointer-events:auto!important}
 .intro .mark{width:60px;height:60px;border-radius:18px;margin:0 auto}.intro .mark .ic{width:32px;height:32px}
 .wm{display:flex;align-items:center;justify-content:center;margin:0 auto!important}.wm svg{display:block;width:240px;height:51px;flex:0 0 auto}
 .wm-s{height:42px;box-sizing:border-box;padding:0 4px;margin:0!important}.wm-s svg{width:118px;height:25px;overflow:visible;filter:drop-shadow(0 0 3px #000d) drop-shadow(0 1px 8px #000b)}
-.intro h1{font:700 30px "Space Grotesk";letter-spacing:2px;margin:0}@media (max-width:359px){.intro h1{font-size:24px;letter-spacing:1px}}   /* (ru МЕСТОПОЛОЖЕНИЕ fits a 320 px phone) */
+.intro h1{font:700 30px "Space Grotesk",Manrope,sans-serif;letter-spacing:2px;margin:0}@media (max-width:359px){.intro h1{font-size:24px;letter-spacing:1px}}   /* (ru МЕСТОПОЛОЖЕНИЕ fits a 320 px phone) */
 .intro p{color:#bcd2e4;font-size:14px;line-height:1.55;margin:0}
 .devban{color:#ff8a8a!important;background:#ff4d5a1a;border:1px solid #ff4d5a55;border-radius:12px;padding:10px 12px}
 #devOut{position:relative}#devOut.hasav{padding-left:54px;padding-right:54px}
@@ -539,9 +554,9 @@ html.thp *{pointer-events:auto!important}
 .devwho .devav{position:static;margin:0;border-color:#ff8a8a88;background:#ff4d5a22;color:#ffd0d0}
 #devOut.ban{background:linear-gradient(100deg,#ff6b6b,#e0344a);box-shadow:0 9px 35px #ff4d5a55;color:#fff}
 #loadmsg{font-size:11px;color:var(--muted);min-height:14px}
-.clabel.city{font:600 11px "DM Sans";letter-spacing:.2px;text-transform:none;color:#fff;text-shadow:0 1px 4px #000,0 0 10px #000a;display:none}
+.clabel.city{font:600 11px "DM Sans",sans-serif;letter-spacing:.2px;text-transform:none;color:#fff;text-shadow:0 1px 4px #000,0 0 10px #000a;display:none}
 .clabel.city:before{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:#fff;box-shadow:0 0 6px #000;margin-right:5px;vertical-align:1px}
-.clabel{position:fixed;left:0;top:0;z-index:2;will-change:transform,opacity;font:600 10px "DM Sans";letter-spacing:1.8px;text-transform:uppercase;color:#dceaf8;text-shadow:0 1px 3px #000c;white-space:nowrap;pointer-events:none;display:none}
+.clabel{position:fixed;left:0;top:0;z-index:2;will-change:transform,opacity;font:600 10px "DM Sans",sans-serif;letter-spacing:1.8px;text-transform:uppercase;color:#dceaf8;text-shadow:0 1px 3px #000c;white-space:nowrap;pointer-events:none;display:none}
 .toast{position:fixed;z-index:11;bottom:calc(26px + env(safe-area-inset-bottom));left:50%;transform:translate(-50%,8px);display:flex;align-items:center;gap:7px;padding:10px 15px;font-size:12.5px;opacity:0;transition:.25s;pointer-events:none;white-space:normal;text-align:left;width:max-content;max-width:min(92vw,400px);border-color:#54d9ff66}
 .toast .ic{color:var(--gold)}
 .toast.show{opacity:1;transform:translate(-50%,0)}
@@ -785,6 +800,14 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active{tran
 <script>
 /* ask for location right away (before the big scripts load) so the prompt or the lock screen shows up early */
 /* GPS first (high accuracy, up to 10 s); when it gives nothing, the network location (Wi-Fi / mobile cells) */
+window.__ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+window.__inApp = function () { return matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone === true; };   /* opened from the Home Screen */
+/* what to press when the location is blocked, for this device */
+window.__locDenied = function () {
+  return window.__ios ? window.Tr('Location is blocked for Flyntro. On iPhone, open Settings > Privacy & Security > Location Services > Safari Websites (or the browser you use) and allow your location. Then come back here and tap the button.')
+    : window.__inApp() ? window.Tr('Location is blocked. The installed app uses Chrome\'s permissions: open Chrome > ⋮ > Settings > Site settings > Location and allow {host}. Also make sure Location is allowed for Chrome in your phone\'s Settings > Apps > Chrome > Permissions. Then come back here.', { host: location.hostname })
+    : window.Tr('Location is blocked for Flyntro. Tap the lock icon next to the address > Permissions > Location > Allow, then come back here.');
+};
 window.__geo2 = function (res, rej, maxAge) {
   var g = navigator.geolocation;
   g.getCurrentPosition(res, function (e) { if (e && e.code === 1) return rej(e); g.getCurrentPosition(res, rej, { enableHighAccuracy: false, timeout: 15000, maximumAge: maxAge }); },
@@ -795,7 +818,7 @@ window.__geo2 = function (res, rej, maxAge) {
     if (!localStorage.getItem('flyntro_session') || !navigator.geolocation) return;
     window.__geoEarly = new Promise(function (res, rej) {
       window.__geo2(res, function (e) {
-        var g = document.getElementById('locGate'); if (g && e && e.code === 1) { g.hidden = false; var m = document.getElementById('locMsg'); if (m) m.textContent = e && e.code === 1 ? 'Location is blocked for Flyntro. Allow Location for this site in Chrome > ⋮ > Settings > Site settings, then tap the button.' : 'We could not find your location. Turn on your phone\'s location (GPS) and try again.'; }
+        var g = document.getElementById('locGate'); if (g && e && e.code === 1) { g.hidden = false; var m = document.getElementById('locMsg'); if (m) m.textContent = window.__locDenied(); }
         rej(e);
       }, 60000);
     });
@@ -803,7 +826,6 @@ window.__geo2 = function (res, rej, maxAge) {
   } catch (e) {}
 })();
 </script>
-<script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
 <script type="module">
 const $ = id => document.getElementById(id);
 /* ---------- language (owner, 2026-12-16): T(text in English, {name}) gives the words in the app language (head script: window.LANG, window.I18N).
@@ -965,16 +987,8 @@ function toast(ic, m, ms = 2400) { setIT(toastEl, ic, m); toastEl.classList.add(
 setIT($('country'), 'pin', 'Finding your location…');
 $('statusTxt').style.display = 'none';   // (no hint at the start: the top shows only the city)
 
-// start downloading the map right away, in parallel with the 3D library
-const mapFetch = fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json').then(r => { if (!r.ok) throw Error('map'); return r.json(); }).catch(() => fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json').then(r => r.json()));
-mapFetch.catch(() => {});
-let THREE;
-try { THREE = await import('https://unpkg.com/three@0.160.0/build/three.module.js'); }
-catch (e) {
-  try { THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'); }
-  catch (e2) { $('loadmsg').textContent = T('The 3D Earth could not load. Check your internet connection and open the page in Chrome.'); throw e2; }
-}
-
+// the 3D library (three.js), the map reader (topojson) and the country borders (world-atlas): fixed versions in our own lib folder, the version is part of the name
+const LIB_3D = './lib/three-0.160.0.min.js', LIB_TOPO = './lib/topojson-client-3.1.0.min.js', MAP_50 = 'lib/countries-50m-2.0.2.json';
 /* ---------- storage ---------- */
 /* ---------- accounts: log in / create account (18+ and Terms + Privacy required) ---------- */
 // To use real accounts, paste your Firebase web config here (Firebase console -> Project settings -> Your apps).
@@ -1001,14 +1015,67 @@ async function hashPw(pw, saltHex) {
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
   return toHex(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: 150000, hash: 'SHA-256' }, key, 256));
 }
-let fb = null;   // lazy Firebase handle
+/* ---------- small things every page of the app needs, the login page too (they stand in front of it since 2026-12-23: the login page no longer waits for the 3D library) ---------- */
+// Text size (owner, 2026-12-17): no setting any more. The web text is always the "Small" size (the size of the Android app), but only the
+// letters get smaller: every font size in the page's own styles is multiplied by TEXT_K once at start; boxes, buttons, icons and gaps keep their size.
+const TEXT_K = .88;
+function smallText() {
+  const walk = rules => { for (const r of rules) {
+    if (r.cssRules && !r.selectorText) { walk(r.cssRules); continue; }
+    const st = r.style, m = st && /^([\d.]+)px$/.exec(st.fontSize || ''); if (!m) continue;
+    if (+m[1] >= 16 && /input|textarea|select/.test(r.selectorText)) continue;   // (iPhone zooms the page into a box whose text is under 16 px)
+    const fs = +m[1], lh = st.lineHeight;   // the line keeps its old height, so boxes sized by their text keep their size
+    if (/^[\d.]+$/.test(lh)) st.setProperty('line-height', (fs * +lh).toFixed(2) + 'px', st.getPropertyPriority('line-height'));
+    else if (!lh || lh === 'normal') st.setProperty('line-height', (fs * 1.3).toFixed(2) + 'px');
+    st.setProperty('font-size', (fs * TEXT_K).toFixed(2) + 'px', st.getPropertyPriority('font-size'));
+  } };
+  for (const sh of document.styleSheets) { let rs = null; try { rs = sh.cssRules; } catch (e) {} if (rs && !sh.href) walk(rs); }   // (the page's own styles only: fonts.css has no sizes)
+  document.querySelectorAll('[style*="font-size"]').forEach(el => { const m = /^([\d.]+)px$/.exec(el.style.fontSize); if (m) el.style.fontSize = (+m[1] * TEXT_K).toFixed(2) + 'px'; });
+  try { LS.del('flyntro_small'); } catch (e) {}   // (the old setting)
+}
+smallText();
+const PREF = {   // settings kept on this device
+  online: () => !LS.get('flyntro_hideonline', false), receipts: () => !LS.get('flyntro_noreceipts', false),
+  alerts: () => !LS.get('flyntro_noalerts', false), vibrate: () => !LS.get('flyntro_novibrate', false),
+  push: () => !LS.get('flyntro_nopush', false), pushText: () => LS.get('flyntro_pushtext', false),
+  km: () => LS.get('flyntro_km', false), cities: () => !LS.get('flyntro_nocities', false), clock24: () => LS.get('flyntro_clock24', false),
+};
+// a light vibration when a button is tapped, when Settings → Vibrate is on (owner, 2026-12-12; Android phones, browsers without it do nothing)
+document.addEventListener('click', e => {
+  if (!PREF.vibrate() || !navigator.vibrate || !e.target.closest || !e.target.closest('button,a,label,[data-act],[data-a],.crow,.copt,.prow,.chip,.dbtn')) return;
+  try { navigator.vibrate(8); } catch (er) {}
+}, true);
+/* ---------- full screen: hides the system bars (status bar + navigation bar) of the phone ---------- */
+// the installed web app is always full screen, no button or setting (owner, 2026-12-12, web only): the manifest asks for it,
+// and a tap switches it back on whenever the browser left it (it only allows that after a tap)
+{
+  const fsOn = () => !!(document.fullscreenElement || document.webkitFullscreenElement) || matchMedia('(display-mode: fullscreen)').matches;
+  document.addEventListener('pointerup', () => {
+    if (!window.__inApp() || fsOn()) return; const el = document.documentElement;
+    try { const p = el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : el.webkitRequestFullscreen && el.webkitRequestFullscreen(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+  }, true);
+}
+/* ---------- installable web app (Chrome: Install app) ---------- */
+if ('serviceWorker' in navigator && location.protocol === 'https:') { const go = () => navigator.serviceWorker.register('sw.js').catch(e => console.warn('sw', e)); if (document.readyState === 'complete') go(); else addEventListener('load', go); }
+let installEvt = null;   // (the browser can offer it before this script runs: an early script in the page keeps it in window.__bip)
+const installOffer = e => { installEvt = e; $('aInstall').hidden = false; if ($('settingsPanel').classList.contains('open')) renderSettings(); };
+if (window.__bip) installOffer(window.__bip);
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installOffer(e); });
+$('aInstall').onclick = async () => { if (!installEvt) return; installEvt.prompt(); try { await installEvt.userChoice; } catch (e) {} installEvt = null; $('aInstall').hidden = true; };
+addEventListener('appinstalled', () => { $('aInstall').hidden = true; toast('check', T('Flyntro is installed'), 2600); });
+let fb = null, fbApp = null, fbP = null, acP = null;   // lazy Firebase handle; started once, a start that failed can be tried again
 let acDiag = null;   // App Check handle: the photos server requests (acToken) and the admin's diagnostic line
-async function fbInit() {
-  if (fb || !FIREBASE_CONFIG) return fb;
-  const V = '10.12.2', base = 'https://www.gstatic.com/firebasejs/' + V + '/';
-  const [{ initializeApp }, A, F] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')]);
-  const app = initializeApp(FIREBASE_CONFIG);
-  if (APP_CHECK_KEY) { try { const AC = await import(base + 'firebase-app-check.js'); acDiag = { ac: AC.initializeAppCheck(app, { provider: new AC.ReCaptchaEnterpriseProvider(APP_CHECK_KEY), isTokenAutoRefreshEnabled: true }), get: AC.getToken }; } catch (e) { console.warn('app check', e); } }
+const FB_LIB = 'https://www.gstatic.com/firebasejs/10.12.2/';
+// warm = only get the libraries ready (the login page is open and nobody tapped anything yet): App Check with reCAPTCHA starts with the first tap
+const fbInit = warm => !FIREBASE_CONFIG ? Promise.resolve(null) : (fbP || (fbP = fbStart(warm).catch(e => { fbP = null; throw e; }))).then(async f => { if (!warm) await acStart(); return f; });
+const acStart = () => acP || (acP = (async () => {
+  if (!APP_CHECK_KEY) return;
+  try { const AC = await import(FB_LIB + 'firebase-app-check.js'); acDiag = { ac: AC.initializeAppCheck(fbApp, { provider: new AC.ReCaptchaEnterpriseProvider(APP_CHECK_KEY), isTokenAutoRefreshEnabled: true }), get: AC.getToken }; } catch (e) { acP = null; console.warn('app check', e); }
+})());
+async function fbStart(warm) {
+  const [{ initializeApp }, A, F] = await Promise.all(['app', 'auth', 'firestore'].map(n => import(FB_LIB + 'firebase-' + n + '.js')));
+  const app = fbApp = initializeApp(FIREBASE_CONFIG);
+  if (!warm) await acStart();   // (before the first request, so every request carries its token)
   let db; try { db = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) }); } catch (e) { db = F.getFirestore(app); }   // on-device cache: reopening the app only reads what changed
   fb = Object.assign({ auth: A.getAuth(app), db }, A, F); return fb;
 }
@@ -1029,7 +1096,7 @@ async function dbForget(f) {
   try { await inTime(f.terminate(f.db).then(() => f.clearIndexedDbPersistence(f.db)), 2500); } catch (e) { console.warn('device copy', e); }
 }
 // (never the raw English text of the library: its code is enough to find the reason; our own messages have no code)
-const authErr = e => AUTH_ERR[e && e.code] || (e && !e.code && e.message) || T('Something went wrong. Try again.') + (e && e.code ? ' (' + String(e.code).replace('auth/', '') + ')' : '');
+const authErr = e => AUTH_ERR[e && e.code] || (e instanceof TypeError && /import|fetch|load/i.test(e.message) ? T('No internet connection.') : '') || (e && !e.code && e.message) || T('Something went wrong. Try again.') + (e && e.code ? ' (' + String(e.code).replace('auth/', '') + ')' : '');
 // account emails (owner, 2026-12-16): the photos Worker sends our own designed email (in the app language, link to flyntro.com/auth) through Resend;
 // when the Worker cannot (no answer, daily limit, error), Firebase sends its plain email as before. 429 = too many tries for this address.
 async function accountMail(f, k, email) {
@@ -1064,7 +1131,7 @@ const Auth = {
     return { uid: a.uid, name: a.name, email: a.email };
   },
   async google() {
-    const f = await fbInit(); const p = new f.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
+    const f = await fbInit(true), p = new f.GoogleAuthProvider(); acStart(); p.setCustomParameters({ prompt: 'select_account' });   // (nothing to wait for between the tap and the window: Safari would block it)
     const c = await f.signInWithPopup(f.auth, p);
     return { uid: c.user.uid, name: (c.user.displayName || '').split(' ')[0] || 'Traveler', email: c.user.email || '' };
   },
@@ -1083,19 +1150,18 @@ const Auth = {
   async remove() {
     let f = null;
     if (FIREBASE_CONFIG) {
-      f = await fbInit(); const u = f.auth.currentUser;
+      f = await fbInit(); await inTime(f.auth.authStateReady(), 8000); const u = f.auth.currentUser;
+      if (!u) throw { code: 'auth/requires-recent-login' };   // (the sign-in is not there, or not yet: before, only this device was emptied and it looked as if the account was deleted, 2026-12-23)
       // Firebase deletes an account only within 5 minutes of signing in: check that first, so nothing is removed when the account itself cannot be
-      if (u && nowMs() - (Date.parse(u.metadata && u.metadata.lastSignInTime || '') || 0) > 270000) throw { code: 'auth/requires-recent-login' };
-      if (u) {
-        try { stopSearch(); stopFlyWait(); } catch (e) {} prefsOn = false;
-        // the photos server first: without an answer nothing else is removed, so a second try can start again from the beginning (2026-12-22)
-        try { await deleteAllPics(); } catch (e) { throw { code: 'auth/network-request-failed' }; }
-        const del = async c => { if (!(await inTime(f.deleteDoc(f.doc(f.db, c, u.uid))))) throw { code: 'auth/network-request-failed' }; };
-        try { await del('queue'); } catch (e) {}
-        await del('users');   // what other people see: it must be gone before the account is
-        for (const c of ['flights', 'priv', 'grace', 'prefs']) { try { await del(c); } catch (e) {} }
-        await f.deleteUser(u);
-      }
+      if (nowMs() - (Date.parse(u.metadata && u.metadata.lastSignInTime || '') || 0) > 270000) throw { code: 'auth/requires-recent-login' };
+      try { stopSearch(); stopFlyWait(); } catch (e) {} prefsOn = false;
+      // the photos server first: without an answer nothing else is removed, so a second try can start again from the beginning (2026-12-22)
+      try { await deleteAllPics(); } catch (e) { throw { code: 'auth/network-request-failed' }; }
+      const del = async c => { if (!(await inTime(f.deleteDoc(f.doc(f.db, c, u.uid))))) throw { code: 'auth/network-request-failed' }; };
+      try { await del('queue'); } catch (e) {}
+      await del('users');   // what other people see: it must be gone before the account is
+      for (const c of ['flights', 'priv', 'grace', 'prefs']) { try { await del(c); } catch (e) {} }
+      await f.deleteUser(u);
     }
     else { const db = LS.get('flyntro_accounts', {}); delete db[SESSION.email.toLowerCase()]; LS.set('flyntro_accounts', db); }
     // nothing of a deleted account stays on this device: every saved value with its id (chats read, friends, settings, friend requests…) and the database's own copy
@@ -1255,6 +1321,23 @@ function loginEarth() {
   $('aForgot').onclick = async () => { const email = $('aEmail').value.trim(); if (!/^\S+@\S+\.\S+$/.test(email)) { $('aErr').textContent = T('Type your email first.'); return; } try { await Auth.reset(email); $('aErr').style.color = '#9fe8b0'; $('aErr').textContent = T('Check your email for the reset link.'); } catch (e) { $('aErr').style.color = ''; $('aErr').textContent = authErr(e); } };
   setMode('login');
 })();
+// signed out: only the login page is needed; the globe, the chats and the settings start after signing in (the page loads again then).
+// Meanwhile the browser already gets what comes next: the account library, so that "Continue with Google" can open its window right inside the tap
+// (Safari and Firefox block a window that opens after a download), then the 3D library and the map.
+if (!SESSION) {
+  fbInit(true).catch(() => {}); for (const ev of ['pointerdown', 'focusin']) $('authBox').addEventListener(ev, () => { fbInit(true).then(acStart, () => {}); }, { once: true });
+  if (!(navigator.connection && navigator.connection.saveData)) setTimeout(() => { for (const u of [LIB_3D, LIB_TOPO, MAP_50]) fetch(u).catch(() => {}); }, 4000);
+  await new Promise(() => {});
+}
+// the map is downloaded in parallel with the 3D library (both from our own address since 2026-12-23, before from public CDNs)
+const again = (f, n = 2) => f().catch(e => { if (n < 1) throw e; return new Promise(r => setTimeout(r, 1200)).then(() => again(f, n - 1)); });
+const getMap = u => fetch(u).then(r => { if (!r.ok) throw Error('map'); return r.json(); });
+const mapFetch = Promise.all([again(() => getMap(MAP_50), 1).catch(() => getMap('lib/countries-110m-2.0.2.json')), again(() => import(LIB_TOPO))]).then(r => r[0]);
+mapFetch.catch(() => {});
+let THREE;
+const no3D = e => { $('loadmsg').textContent = T('The 3D Earth could not load. Check your internet connection and open the page in Chrome.'); $('loaderBox').hidden = true; throw e; };
+try { THREE = await again(() => import(LIB_3D)); } catch (e) { no3D(e); }
+
 const SKEY = 'worldfly_v05' + (SESSION ? '_' + SESSION.uid : '');   // every account has its own saved data
 let save = { pref: 'all', countries: [], friends: [], flights: 0, blocked: [], reports: [] };
 try { const s = JSON.parse(localStorage.getItem(SKEY) || 'null'); if (s) save = Object.assign(save, s); } catch (e) {}
@@ -1476,7 +1559,7 @@ const angDist = (a, b) => Math.acos(clamp(a.dot(b), -1, 1));
 
 /* ---------- scene ---------- */
 const canvas = $('c');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, logarithmicDepthBuffer: true });
+let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, logarithmicDepthBuffer: true }); } catch (e) { no3D(e); }   // (a browser without WebGL: say so, before the loading screen stayed for ever)
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 const scene = new THREE.Scene();
@@ -1979,7 +2062,9 @@ async function startLocalClock(p) {
    which both apps already listen to, so waiting costs no reads. Ask, yes and cancel are transactions on that one document, so two
    people are always paired with each other, never one-sided. Someone who asks me while I wait for my own answer is answered first
    (I close my own ask, or find that it was already accepted), so every ask gets an answer within seconds. People who start searching
-   later read the queue and find me, so a waiting searcher only refreshes its document once a minute. */
+   later read the queue and find me, so a waiting searcher only refreshes its document once a minute. The queue is read again only when there is
+   a reason (every look costs reads): 25 s after an ask that nobody answered, after a page that could not be read, and when my own sign of life
+   reached the server too late, because nobody could see me meanwhile. Before, two people who fit but missed each other both waited for ever (2026-12-23). */
 let finding = null;   // the search the person started; finding.fs = the live session (null while the app is in the background)
 const RECENT_MS = 60 * 60 * 1000, nowMs = () => Date.now() + clockOffset;
 const recentKey = () => 'flyntro_recent_' + SESSION.uid;
@@ -2020,7 +2105,7 @@ const myCard = () => ({ name: me.name, age: me.age, gender: me.gender, city: me.
 // person's app, so the numbers are checked too: a made-up place must never reach the globe (same in the Android app, ChatDoc.validCard)
 const within = (v, lo, hi) => typeof v === 'number' && v >= lo && v <= hi;
 const validCard = d => !!d && typeof d.name === 'string' && !!d.name.trim() && d.name.length <= 80 && (d.gender === 'f' || d.gender === 'm') && within(d.age, 18, 99) && within(d.lat, -90, 90) && within(d.lng, -180, 180);
-const QUEUE_FRESH_MS = 130000, QUEUE_BEAT_MS = 60000, ASK_WAIT_MS = 9000, ASK_FRESH_MS = 45000, SCAN_PAGE = 12, SCAN_PAGES = 6;
+const QUEUE_FRESH_MS = 130000, QUEUE_BEAT_MS = 60000, ASK_WAIT_MS = 9000, ASK_FRESH_MS = 45000, SCAN_PAGE = 12, SCAN_PAGES = 6, RETRY_MS = 25000, ASK_TRIES = 3;
 const queueRef = () => fb.doc(fb.db, 'queue', SESSION.uid);
 const chatIdOf = uid => [SESSION.uid, uid].sort().join('_');
 const chatRef = uid => fb.doc(fb.db, 'chats', chatIdOf(uid));
@@ -2058,6 +2143,7 @@ function queueScanner(fs) {   // the people who fit, longest waiting first; the 
       if (!ref) rows.forEach(r => { ref = Math.max(ref, r.at); });   // the server's "now" (my own document is normally the newest one)
       const s = mySearch(), meP = asPerson(SESSION.uid, me);
       rows.filter(c => c.d.sid && c.d.s2 && validCard(c.d) && !seen.has(c.uid) && ref - c.at < QUEUE_FRESH_MS && !save.blocked.includes('u_' + c.uid)
+          && !fs.no.has(c.uid + '|' + c.d.sid) && (fs.miss.get(c.uid) || 0) < ASK_TRIES   // (they said no in this search, or never answer)
           && okFor(s, asPerson(c.uid, c.d)) && okFor(c.d.s2, meP))
         .sort((a, b) => tms(a.d.t0) - tms(b.d.t0)).forEach(c => { seen.add(c.uid); list.push(c); });
       if (snap.size < SCAN_PAGE) pages = SCAN_PAGES; else after = snap.docs[snap.docs.length - 1];
@@ -2125,17 +2211,23 @@ function takeAsk(fs) {   // the first ask I can say yes to; the others get a "no
   return null;
 }
 async function askOne(fs, c) {
-  const { r, aid } = await sendAsk(fs, c);
+  const { r, aid } = await sendAsk(fs, c), missed = () => { fs.miss.set(c.uid, (fs.miss.get(c.uid) || 0) + 1); lookAgain(fs, RETRY_MS); };   // (no answer: asked again a little later)
   if (r === 'ok') { paired(fs, c.uid, c.d); return; }
-  if (r !== 'asked') return;
+  if (r !== 'asked') { missed(); return; }
   const w = await new Promise(res => {   // the answer comes through the chats listener (onFly)
     fs.out = { uid: c.uid, aid, res };
     if (!fs.alive) res('end'); else if (fs.inbox.size) res('preempt'); else setTimeout(() => res('timeout'), ASK_WAIT_MS);
   });
   fs.out = null;
   if (w === 'ok') { paired(fs, c.uid, c.d); return; }
-  if (w === 'no') return;
-  if (await cancelAsk(c.uid, aid) === 'ok') paired(fs, c.uid, c.d);   // they said yes just before I closed my ask
+  if (w === 'no') { fs.no.add(c.uid + '|' + c.d.sid); return; }
+  if (await cancelAsk(c.uid, aid) === 'ok') { paired(fs, c.uid, c.d); return; }   // they said yes just before I closed my ask
+  if (w === 'timeout') missed(); else lookAgain(fs, RETRY_MS);
+}
+// read the queue again in ms (the sooner of two wins)
+function lookAgain(fs, ms) {
+  const t = performance.now() + ms; if (fs.lookT && fs.lookAt <= t) return;
+  clearTimeout(fs.lookT); fs.lookAt = t; fs.lookT = setTimeout(() => { fs.lookT = 0; if (!fs.alive) return; fs.look = true; if (fs.wake) fs.wake(); }, ms);
 }
 async function runSearch(fs) {
   const slow = setTimeout(() => { if (fs.alive) toast('x', T('No internet connection.'), 3500); }, 10000);   // (without a connection the button said SEARCHING for ever and nothing else, 2026-12-22)
@@ -2146,24 +2238,32 @@ async function runSearch(fs) {
     return;
   } finally { clearTimeout(slow); }
   if (!fs.alive) return;   // stopped while joining (endSession removes the document; removing it here again could hit the document of the next search)
-  fs.hb = setInterval(() => { if (fs.alive && !fs.pair) fb.updateDoc(queueRef(), { at: fb.serverTimestamp() }).catch(() => {}); }, QUEUE_BEAT_MS);   // one small write a minute while waiting
-  let next = queueScanner(fs), more = true, errs = 0;
+  let beat = performance.now(), next = null, errs = 0;   // beat = when my last sign of life reached the server
+  fs.hb = setInterval(() => {   // one small write a minute while waiting
+    if (!fs.alive || fs.pair) return;
+    fb.updateDoc(queueRef(), { at: fb.serverTimestamp() }).then(() => { const t = performance.now(); if (t - beat > QUEUE_FRESH_MS) lookAgain(fs, 0); beat = t; })
+      .catch(async e => {   // refused: when my document is gone (FLY stopped on my other device), join again, or nobody finds me
+        try { if (e && (e.code === 'permission-denied' || e.code === 'not-found') && !(await fb.getDocFromServer(queueRef())).exists() && fs.alive && finding && finding.fs === fs) restartSearch(); } catch (x) {}
+      });
+  }, QUEUE_BEAT_MS);
   while (fs.alive && !fs.pair) {
     const a = takeAsk(fs);   // someone asked me: answer first, they are waiting
     if (a) { if (await acceptAsk(fs, a)) paired(fs, a.uid, a.p); continue; }
     let c = null;
-    if (more) {
-      try { c = await next(); if (!c) more = false; }
-      catch (e) { console.warn('scan', e); more = false; if (errs++ < 3) setTimeout(() => { if (fs.alive) { next = queueScanner(fs); more = true; if (fs.wake) fs.wake(); } }, 5000 * errs); }
+    if (fs.look) { fs.look = false; next = queueScanner(fs); }
+    if (next) {
+      try { c = await next(); errs = 0; if (!c) next = null; }
+      catch (e) { console.warn('scan', e); next = null; lookAgain(fs, Math.min(5000 * ++errs, 60000)); }
     }
     if (!fs.alive || fs.pair) break;
     if (c) { await askOne(fs, c); continue; }
     if (fs.inbox.size) continue;
-    await new Promise(res => { fs.wake = res; }); fs.wake = null;   // nobody left to ask: wait until someone asks me
+    if (fs.look) continue;
+    await new Promise(res => { fs.wake = res; }); fs.wake = null;   // nobody left to ask: wait until someone asks me, or until there is a reason to look again
   }
 }
 function endSession(fs) {   // leave the queue, close everything that is still open
-  if (fs.ended) return; fs.ended = true; fs.alive = false; clearInterval(fs.hb);
+  if (fs.ended) return; fs.ended = true; fs.alive = false; clearInterval(fs.hb); clearTimeout(fs.lookT);
   if (fs.wake) fs.wake(); if (fs.out) fs.out.res('end');
   leaveQueue();
   fs.inbox.forEach(a => { if (a.uid !== fs.pair) declineAsk(a.uid, a.aid); }); fs.inbox.clear();
@@ -2197,7 +2297,7 @@ function onFly(d, fromCache) {
   } else if (!(fs && fs.pair === f.from)) declineAsk(f.from, f.aid);   // not searching (any more), or an ask for an earlier search: say no at once, so they can go on
 }
 function startSession() {   // a fresh session id every time, so asks meant for an earlier session are never taken by mistake
-  const fs = { sid: rid(), alive: true, ended: false, pair: null, out: null, inbox: new Map(), done: new Set(), yes: new Set(), asked: new Set(), wake: null, hb: 0 };
+  const fs = { sid: rid(), alive: true, ended: false, pair: null, out: null, inbox: new Map(), done: new Set(), yes: new Set(), asked: new Set(), no: new Set(), miss: new Map(), look: true, lookAt: 0, lookT: 0, wake: null, hb: 0 };
   finding.fs = fs; runSearch(fs); return fs;
 }
 function stopSearch() { const f = finding; if (!f) return; finding = null; clearInterval(f.iv); resetFlyBtn(); if (f.fs) endSession(f.fs); }
@@ -2484,11 +2584,11 @@ $('rDo').onclick = () => {
   S.hideDest = false;
   const reason = (document.querySelector('input[name=rr]:checked') || {}).value; if (!active || !reason) return;
   const p = active; save.blocked.push(p.id); save.reports.push({ id: p.id, reason, at: new Date().toISOString() });
-  if (p.real) { reportReal(p, reason); stopRealChat(); }
+  if (p.real) reportReal(p, reason);
   save.friends = save.friends.filter(id => id !== p.id); persist(); refreshStats();
-  draftDrop(p.id); if ($('smodal').classList.contains('open')) snapClose();
-  $('rmodal').classList.remove('open'); $('sheet').classList.remove('open'); $('msg').blur(); active = null;
-  if (S.mode !== 'flying' && S.mode !== 'searching') showDock();
+  if ($('smodal').classList.contains('open')) snapClose();
+  $('rmodal').classList.remove('open'); closeChatSheet(); draftDrop(p.id); active = null;
+  if ($('chats').classList.contains('open')) renderChats();   // (reported from the Chats page: it comes back in front, without this person; before it stayed dark and moved to the left, 2026-12-23)
   toast('flag', T('{name} was reported and blocked', { name: p.name }));
 };
 // drag a sheet down by its handle to close it (owner, 2026-12-08): follows the finger, closes past 110 px or on a quick flick, else springs back
@@ -2591,7 +2691,7 @@ function holdMenu(el, open) {
   let t = 0, x0 = 0, y0 = 0, fired = false;
   const stop = () => { clearTimeout(t); t = 0; el.classList.remove('held'); };
   el.addEventListener('pointerdown', e => { fired = false; x0 = e.clientX; y0 = e.clientY; el.classList.add('held');
-    t = setTimeout(() => { fired = true; stop(); try { navigator.vibrate && navigator.vibrate(15); } catch (x) {} open(); }, 480); });
+    t = setTimeout(() => { fired = true; stop(); if (PREF.vibrate()) try { navigator.vibrate && navigator.vibrate(15); } catch (x) {} open(); }, 480); });
   el.addEventListener('pointermove', e => { if (t && Math.hypot(e.clientX - x0, e.clientY - y0) > 10) stop(); });
   for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(ev, stop);
   el.addEventListener('click', e => { if (fired) { e.stopImmediatePropagation(); e.preventDefault(); fired = false; } }, true);
@@ -3140,35 +3240,6 @@ function themeSync() {
   if (themeMeta && c !== thLast) { thLast = c; themeMeta.content = c; }
 }
 setInterval(() => { if (!document.hidden) themeSync(); }, 150);   // follows fades and moving pages; no work while hidden
-// a light vibration when a button is tapped, when Settings → Vibrate is on (owner, 2026-12-12; Android phones, browsers without it do nothing)
-document.addEventListener('click', e => {
-  if (!PREF.vibrate() || !navigator.vibrate || !e.target.closest || !e.target.closest('button,a,label,[data-act],[data-a],.crow,.copt,.prow,.chip,.dbtn')) return;
-  try { navigator.vibrate(8); } catch (er) {}
-}, true);
-// Text size (owner, 2026-12-17): no setting any more. The web text is always the "Small" size (the size of the Android app), but only the
-// letters get smaller: every font size in the page's own styles is multiplied by TEXT_K once at start; boxes, buttons, icons and gaps keep their size.
-const TEXT_K = .88;
-function smallText() {
-  const walk = rules => { for (const r of rules) {
-    if (r.cssRules && !r.selectorText) { walk(r.cssRules); continue; }
-    const st = r.style, m = st && /^([\d.]+)px$/.exec(st.fontSize || ''); if (!m) continue;
-    if (+m[1] >= 16 && /input|textarea|select/.test(r.selectorText)) continue;   // (iPhone zooms the page into a box whose text is under 16 px)
-    const fs = +m[1], lh = st.lineHeight;   // the line keeps its old height, so boxes sized by their text keep their size
-    if (/^[\d.]+$/.test(lh)) st.setProperty('line-height', (fs * +lh).toFixed(2) + 'px', st.getPropertyPriority('line-height'));
-    else if (!lh || lh === 'normal') st.setProperty('line-height', (fs * 1.3).toFixed(2) + 'px');
-    st.setProperty('font-size', (fs * TEXT_K).toFixed(2) + 'px', st.getPropertyPriority('font-size'));
-  } };
-  for (const sh of document.styleSheets) { let rs = null; try { rs = sh.cssRules; } catch (e) {} if (rs && !sh.href) walk(rs); }   // (inline styles only; Google Fonts is not ours)
-  document.querySelectorAll('[style*="font-size"]').forEach(el => { const m = /^([\d.]+)px$/.exec(el.style.fontSize); if (m) el.style.fontSize = (+m[1] * TEXT_K).toFixed(2) + 'px'; });
-  try { LS.del('flyntro_small'); } catch (e) {}   // (the old setting)
-}
-smallText();
-const PREF = {   // settings kept on this device
-  online: () => !LS.get('flyntro_hideonline', false), receipts: () => !LS.get('flyntro_noreceipts', false),
-  alerts: () => !LS.get('flyntro_noalerts', false), vibrate: () => !LS.get('flyntro_novibrate', false),
-  push: () => !LS.get('flyntro_nopush', false), pushText: () => LS.get('flyntro_pushtext', false),
-  km: () => LS.get('flyntro_km', false), cities: () => !LS.get('flyntro_nocities', false), clock24: () => LS.get('flyntro_clock24', false),
-};
 const stFlip = (k, on) => { if (on) LS.del(k); else LS.set(k, true); };
 const distTxt = km => PREF.km() ? T('{n} km', { n: num(Math.round(km)) }) : T('{n} mi', { n: num(Math.round(km * 0.621371)) });   // (ru км, el χλμ., zh 公里)
 const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.flyntro.app', CONTACT = 'mendurb@gmail.com';
@@ -3214,18 +3285,17 @@ async function pushOff() {
 // asked once, on a tap (FLY or Send): browsers only show the question after the person did something
 // FLY asks for notifications when they are off (owner, 2026-12-15): a sheet with ALLOW NOTIFICATIONS; "Not now" = not again for a day
 function notifState() {
-  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const inst = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone === true;
-  if (!pushCan()) return ios && !inst ? 'ios' : 'none';
+  if (!pushCan()) return window.__ios && !window.__inApp() ? 'ios' : 'none';
   const pp = Notification.permission;
   if (pp === 'denied') return 'blocked';
   if (pp !== 'granted') return 'ask';
   return PREF.push() ? 'on' : 'off';
 }
+const iosPush = () => T('On iPhone, notifications work once Flyntro is on your Home Screen: tap Share > Add to Home Screen, then open Flyntro from there.');
 function notifGate() {
   if (!me || !SESSION || !FIREBASE_CONFIG) return false;
   const st = notifState(); if (st === 'on' || st === 'none' || LS.get('flyntro_nfsnooze', 0) > Date.now()) return false;
-  $('nfText').textContent = st === 'ios' ? T('On iPhone, notifications work once Flyntro is on your Home Screen: tap Share > Add to Home Screen, then open Flyntro from there.')
+  $('nfText').textContent = st === 'ios' ? iosPush()
     : st === 'blocked' ? T('Notifications are blocked for Flyntro. Tap the lock or ⋮ next to the address > Site settings > Notifications > Allow.')
     : T('So you know when someone writes to you, even when Flyntro is closed.');
   $('nfOk').textContent = st === 'ios' || st === 'blocked' ? T('GOT IT') : T('ALLOW NOTIFICATIONS');
@@ -3291,7 +3361,7 @@ function stSet(what, on) {
   else if (what === 'alerts') stFlip('flyntro_noalerts', on);
   else if (what === 'push') {
     if (on && pushPerm() === 'denied') { toast('bell', T('Notifications are blocked for Flyntro in your browser settings. Allow them there first.'), 4600); return; }
-    if (on && pushPerm() === 'unsupported') { toast('bell', T('This browser cannot show notifications. Get the Flyntro app from Google Play.'), 4200); return; }
+    if (on && pushPerm() === 'unsupported') { const i = notifState() === 'ios'; toast('bell', i ? iosPush() : T('This browser cannot show notifications. Get the Flyntro app from Google Play.'), i ? 7000 : 4200); return; }
     stFlip('flyntro_nopush', on); LS.set('flyntro_pushasked', true);
     if (on && pushPerm() === 'default') pushAskNow(); else pushSync(on);
   }
@@ -3329,7 +3399,7 @@ function renderSettings() {
     PREF.pushText() ? T('Message text is shown only between two people who both turned it on. Otherwise: “Name sent you a message”.') : T('Notifications only say who wrote to you, never what they wrote.'));
   h += group(T('Display'), [row('clock', T('Clock'), seg('clock', [['12', T('{n}h##clock', { n: 12 })], ['24', T('{n}h##clock', { n: 24 })]], PREF.clock24() ? '24' : '12')), row('ruler', T('Distance'), seg('km', [['mi', T('mi##unit')], ['km', T('km##unit')]], PREF.km() ? 'km' : 'mi')),
     row('globe', T('Language'), nav((LANG_NAMES.find(x => x[0] === LANG) || LANG_NAMES[0])[1]), 'lang'), row('map', T('City names on the map'), sw('cities', PREF.cities()))]);
-  h += group(T('Help and info'), (installEvt ? [row('plane', T('Install the Flyntro app'), nav(), 'install')] : []).concat([row('help', T('Help and contact'), nav(), 'help'), row('flag', T('Community rules'), nav(), 'rules'), row('star', T('Rate Flyntro on Google Play'), nav(), 'rate'),
+  h += group(T('Help and info'), (installEvt ? [row('plane', T('Install the Flyntro app'), nav(), 'install')] : []).concat([row('help', T('Help and contact'), nav(), 'help'), row('flag', T('Community rules'), nav(), 'rules')], window.__ios ? [] : [row('star', T('Rate Flyntro on Google Play'), nav(), 'rate')], [   // (an iPhone has no Google Play)
     row('share', T('Invite friends'), nav(), 'share'), row('bug', T('Report a problem or send feedback'), nav(), 'feedback'), row('doc', T('Terms of Service'), nav(), 'terms'), row('shield', T('Privacy Policy'), nav(), 'privacy')]));
   h += '<div class="stg">' + row('trash', T('Delete account'), '', 'delete', '', 'danger') + '</div><div class="stmade">' + T('Made with {heart} in Kosovo', { heart: '<svg viewBox="0 0 24 24" fill="currentColor" aria-label="' + esc(T('heart##aria')) + '" role="img"><path d="M12 21s-7.5-4.6-9.6-9.4C.9 8 3.1 4 6.9 4c2.2 0 3.9 1.2 5.1 3 1.2-1.8 2.9-3 5.1-3 3.8 0 6 4 4.5 7.6C19.5 16.4 12 21 12 21z"/></svg>' }) + '</div><div class="stver">Flyntro web · ' + esc(String(window.APP_RELEASE || '')) + '</div>';
   B.innerHTML = h;
@@ -3393,17 +3463,6 @@ async function openBlocked() {
 }
 $('bClose').onclick = () => $('bmodal').classList.remove('open');
 $('bmodal').addEventListener('click', e => { if (e.target === $('bmodal')) $('bmodal').classList.remove('open'); });
-/* ---------- full screen: hides the system bars (status bar + navigation bar) of the phone ---------- */
-// the installed web app is always full screen, no button or setting (owner, 2026-12-12, web only): the manifest asks for it,
-// and a tap switches it back on whenever the browser left it (it only allows that after a tap)
-{
-  const inApp = () => matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone;
-  const fsOn = () => !!(document.fullscreenElement || document.webkitFullscreenElement) || matchMedia('(display-mode: fullscreen)').matches;
-  document.addEventListener('pointerup', () => {
-    if (!inApp() || fsOn()) return; const el = document.documentElement;
-    try { const p = el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : el.webkitRequestFullscreen && el.webkitRequestFullscreen(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
-  }, true);
-}
 // open the globe only when everything is in place: land texture, borders, the exact time (so day and night are right) and two drawn frames
 const clockWait = Promise.race([clockReady.catch(() => {}), new Promise(res => setTimeout(res, 2000))]);
 const locWait = Promise.race([Promise.resolve().then(() => locEarly).catch(() => {}), new Promise(res => setTimeout(res, 6000))]);   // (locEarly is defined further down, so it is read a moment later)
@@ -4384,7 +4443,7 @@ async function admTab() {
       if (!done()) return;
       const rows = s.docs.map(d => [d.id, d.data()]).filter(([, d]) => tab === 'warned' || banActive(d));
       for (const [uid, d] of rows) {
-        const tag = tab === 'closed' ? (d.until ? '<span class="adtag ylw">' + esc(T('Paused until {d}', { d: fmtWhen(tsMs(d.until)) })) + '</span>' : '<span class="adtag red">' + T('Closed##account') + '</span>') + (d.why ? '<small class="w">' + esc(d.why) + '</small>' : '')
+        const tag = tab === 'closed' ? (d.until ? '<span class="adtag ylw">' + esc(T('Paused until {d}', { d: fmtWhen(tsMs(d.until)) })) + '</span>' : '<span class="adtag red">' + T('Closed##account') + '</span>') + (d.why ? '<small class="w">' + esc(T(d.why)) + '</small>' : '')
           : '<span class="adtag ylw">' + ((d.warn.n || 1) > 1 ? T('{n} warnings', { n: d.warn.n }) : T('1 warning')) + '</span>' + (tsMs(d.ack) >= tsMs(d.warn.at) ? '<span class="adtag grn">' + T('Read##warning') + '</span>' : '<span class="adtag">' + T('Not read yet') + '</span>') + '<small class="w">' + esc(T(d.warn.t)) + '</small>';
         g.appendChild(admRow(uid, '<div>' + tag + '</div>', '<span class="tm">' + esc(chatWhen(tsMs(tab === 'closed' ? d.bat : d.warn.at))) + '</span>'));
       }
@@ -4909,7 +4968,7 @@ if (window.ResizeObserver) new ResizeObserver(fitMain).observe($('pfPics'));
   box.addEventListener('pointerdown', e => {
     const el = e.target.closest('.pic.has'); if (!el || e.target.closest('.rm') || pfBusy.size || el.classList.contains('busy') || pfPics.filter(Boolean).length < 2) return;
     x0 = e.clientX; y0 = e.clientY; stop();
-    t = setTimeout(() => { t = 0; pfDrag = { el, from: +el.dataset.i, to: +el.dataset.i, id: e.pointerId }; el.classList.add('drag'); try { navigator.vibrate && navigator.vibrate(15); } catch (x) {} try { box.setPointerCapture(e.pointerId); } catch (x) {} }, 380);
+    t = setTimeout(() => { t = 0; pfDrag = { el, from: +el.dataset.i, to: +el.dataset.i, id: e.pointerId }; el.classList.add('drag'); if (PREF.vibrate()) try { navigator.vibrate && navigator.vibrate(15); } catch (x) {} try { box.setPointerCapture(e.pointerId); } catch (x) {} }, 380);
   });
   box.addEventListener('pointermove', e => {
     if (t && Math.hypot(e.clientX - x0, e.clientY - y0) > 10) stop();
@@ -5023,9 +5082,7 @@ function showGate(err) {
   const denied = err && err.code === 1;
   $('locMsg').textContent = err && err.code === 'wait' ? T('Finding your location… If your browser asks for your location, tap Allow. Make sure your phone\'s Location is on.')
     : denied
-    ? (matchMedia('(display-mode: standalone)').matches
-      ? T('Location is blocked. The installed app uses Chrome\'s permissions: open Chrome > ⋮ > Settings > Site settings > Location and allow {host}. Also make sure Location is allowed for Chrome in your phone\'s Settings > Apps > Chrome > Permissions. Then come back here.', { host: location.hostname })
-      : T('Location is blocked for Flyntro. Tap the lock icon next to the address > Permissions > Location > Allow, then come back here.'))
+    ? window.__locDenied()   // (the right words for an iPhone, the installed app or a browser: in the small script in front of this one)
     : T('We could not find your location. Turn on your phone\'s location (GPS) and check your internet connection, then try again.');
   $('locBtn').innerHTML = icon('pin') + (denied ? T('TRY AGAIN') : T('ALLOW LOCATION'));
   $('locGate').hidden = false; gateOpen = true;
@@ -5101,12 +5158,6 @@ async function pfSaveNow() {
 $('pfSave2').onclick = () => $('pfSave').onclick();
 realtimeInit();
 
-/* ---------- installable web app (Chrome: Install app) ---------- */
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(e => console.warn('sw', e));
-let installEvt = null;
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; $('aInstall').hidden = false; });
-$('aInstall').onclick = async () => { if (!installEvt) return; installEvt.prompt(); try { await installEvt.userChoice; } catch (e) {} installEvt = null; $('aInstall').hidden = true; };
-addEventListener('appinstalled', () => { $('aInstall').hidden = true; toast('check', T('Flyntro is installed'), 2600); });
 
 </script>
 </body>

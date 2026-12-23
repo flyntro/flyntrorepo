@@ -16,7 +16,7 @@ function page() {
   return s.replace('\nrealtimeInit();\n', '\nrealtimeInit();\nwindow.__T = { S, get me() { return me; }, realChats, get chatView() { return chatView; }, get finding() { return finding; }, save };\nwindow.mySearchAvoid = () => mySearch().avoid;\n');
 }
 const HTML = page();
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.bin': 'application/octet-stream', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.json': 'application/json', '.bin': 'application/octet-stream', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
 const srv = http.createServer((q, r) => {
   const u = decodeURIComponent(q.url.split('?')[0]);
   if (u === '/' || u === '/index.html') { r.writeHead(200, { 'content-type': 'text/html', 'cache-control': 'no-store' }); r.end(HTML); return; }
@@ -66,6 +66,8 @@ const bubbles = p => p.evaluate(() => [...document.querySelectorAll('#messages .
     check(true, 'paired and landed');
     await a.fill('#msg', 'one'); await a.press('#msg', 'Enter');
     await b.waitForFunction(() => document.getElementById('messages').innerText.includes('one'), null, { timeout: 20000 });
+    const bw = await b.evaluate(() => { const e = [...document.querySelectorAll('#messages .bubble:not(.sys):not(.mine)')].pop(), r = e.getBoundingClientRect(), m = document.getElementById('messages').getBoundingClientRect(); return { w: Math.round(r.width), left: Math.round(r.left - m.left) }; });
+    check(bw.w < 90 && bw.left < 20, 'a short message from the other person: a small bubble on the left ' + JSON.stringify(bw));
     await b.fill('#msg', 'two'); await b.press('#msg', 'Enter');
     await a.waitForFunction(() => document.getElementById('messages').innerText.includes('two'), null, { timeout: 20000 });
     // A: Chats list, back button on the left of the title
@@ -112,6 +114,13 @@ const bubbles = p => p.evaluate(() => [...document.querySelectorAll('#messages .
     await b.click('#closeSheet'); await sleep(300); if (!(await b.evaluate(() => document.getElementById('chats').classList.contains('open')))) await b.click('#btnChats'); await sleep(700);
     check(/Arta left the chat/.test(await listText(b)), 'B: list says "Arta left the chat"');
     await shot(b, 'list-left');
+    // B opens the chat from the list and reports Arta: the Chats page comes back in front (bright, in its place) without her; then unblocked again for the next steps
+    await b.click('#chatList .crow'); await b.waitForSelector('#sheet.open'); await sleep(600);
+    await b.click('#reportBtn'); await b.waitForSelector('#rmodal.open'); await b.click('#rmodal input[name=rr]'); await b.click('#rDo'); await sleep(700);
+    const aft = await b.evaluate(() => { const c = document.getElementById('chats'), r = c.getBoundingClientRect(); return { open: c.classList.contains('open'), under: c.classList.contains('under'), left: Math.round(r.left), sheet: document.getElementById('sheet').classList.contains('open'), list: document.getElementById('chatList').innerText, blocked: window.__T.save.blocked.length }; });
+    check(aft.open && !aft.under && aft.left === 0 && !aft.sheet && !/Arta/.test(aft.list) && aft.blocked === 1, 'B reports from a chat of the list: back on the Chats page, Arta is gone from it ' + JSON.stringify(aft));
+    await shot(b, 'list-after-report');
+    await b.click('#closeChats'); await b.evaluate(id => { window.__T.save.blocked.length = 0; window.__T.save.friends.push('u_' + id); }, uidA); await sleep(500); await b.click('#btnChats'); await sleep(700);
     // B deletes it too: gone for B, no Unfriend (B never added Arta)
     await hold(b, '#chatList .crow'); await b.waitForSelector('#cmodal.open', { timeout: 3000 });
     check(await b.isVisible('#cPick [data-a=unf]'), 'B: Unfriend too (B accepted the request)');

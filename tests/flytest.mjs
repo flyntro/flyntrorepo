@@ -7,7 +7,8 @@ import fs from 'node:fs';
 const html = fs.readFileSync(process.argv[2] || new URL('../index.html', import.meta.url), 'utf8');
 const main = html.match(/<script type="module">([\s\S]*?)<\/script>/g).pop().replace(/^<script type="module">/, '').replace(/<\/script>$/, '');
 const cut = (a, b) => { const i = main.indexOf(a); const j = main.indexOf(b, i); if (i < 0 || j < 0) throw Error('marker ' + a); return main.slice(i, j); };
-const flyBlock = cut('/* ---------- FLY: pair with people who are searching at the same moment', 'function flyTo(t) {');
+let flyBlock = cut('/* ---------- FLY: pair with people who are searching at the same moment', 'function flyTo(t) {');
+for (const [a, b] of [['QUEUE_FRESH_MS = 130000', 'QUEUE_FRESH_MS = env.fresh || 130000'], ['QUEUE_BEAT_MS = 60000', 'QUEUE_BEAT_MS = env.beat || 60000'], ['RETRY_MS = 25000', 'RETRY_MS = env.retry || 25000']]) { if (!flyBlock.includes(a)) throw Error(a); flyBlock = flyBlock.replace(a, b); }   // (shorter waits for the tests)
 const rtBlock = cut('function toPerson(uid, d) {', 'function presence() {');
 const okPhotoSrc = (main.match(/^const okPhoto = .*$/m) || [''])[0]; if (!okPhotoSrc) throw Error('okPhoto not found');   // (a profile photo = only a Google account picture)
 
@@ -16,7 +17,7 @@ const PROJECT = 'demo-flyntro';
 async function wipe() { await fetch(`http://127.0.0.1:8080/emulator/v1/projects/${PROJECT}/databases/(default)/documents`, { method: 'DELETE' }); }
 
 const verifyEmail = async uid => { const r = await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:update?key=fake-key', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ localId: uid, emailVerified: true }) }); if (!r.ok) throw Error('verify email ' + r.status); };   // the rules only let confirmed emails write
-let nClient = 0;
+let nClient = 0; const clients = [];   // (everyone of the running scenario: stopped at its end, a searcher now looks at the queue again by itself)
 const flights = [];   // {from, to, t}
 const claimDev = async (db, uid, id = 'w-' + [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, '0')).join('')) => { const b = F.writeBatch(db); b.set(F.doc(db, 'devices', id), { uid, at: F.serverTimestamp() }); b.set(F.doc(db, 'priv', uid), { dev: id }); await b.commit(); return id; };   // one account per device (the rules require it to search)
 const dummyEl = () => {   // a stand-in for any page element: every unknown method does nothing and returns another stand-in
@@ -32,6 +33,7 @@ async function makeClient(name, opts = {}) {
   const uid = cred.user.uid; await verifyEmail(uid); await cred.user.getIdToken(true); await claimDev(db, uid);
   const store = new Map(), docL = [], winL = [];
   const env = {
+    fresh: opts.fresh, beat: opts.beat, retry: opts.retry,
     fb: Object.assign({ auth, db }, A, F),
     SESSION: { uid, name },
     LS: { get(k, d) { return store.has(k) ? JSON.parse(store.get(k)) : d; }, set(k, v) { store.set(k, JSON.stringify(v)); }, del(k) { store.delete(k); } },
@@ -61,7 +63,7 @@ async function makeClient(name, opts = {}) {
     ${flyBlock}
     function flyTo(t) { env.flew(t); S.mode = 'flying'; }
     ${rtBlock}
-    return { fly, stopSearch, restartSearch, get finding() { return finding; }, setMe: d => { me = Object.assign({ uid: SESSION.uid }, d); flightsN = 0; },
+    return { fly, stopSearch, restartSearch, look: () => { if (finding && finding.fs) lookAgain(finding.fs, 0); }, get finding() { return finding; }, setMe: d => { me = Object.assign({ uid: SESSION.uid }, d); flightsN = 0; },
       listenChats, realChats, stopChats: () => { if (unsubChats) unsubChats(); unsubChats = null; } };`;
   const c = new Function('env', src)(env);
   c.name = name; c.uid = uid; c.env = env; c.db = db; c.app = app;
@@ -71,7 +73,7 @@ async function makeClient(name, opts = {}) {
   c.show = () => { env.document.hidden = false; docL.filter(x => x[0] === 'visibilitychange').forEach(x => x[1]()); };
   // a "crash": the app is gone without cleaning up (its queue document stays, nobody answers its asks)
   c.crash = () => { const f = c.finding; if (f && f.fs) { clearInterval(f.fs.hb); f.fs.alive = false; f.fs.ended = true; if (f.fs.wake) f.fs.wake(); } c.stopChats(); };
-  return c;
+  clients.push(c); return c;
 }
 
 async function queueDocs(db) { const s = await F.getDocs(F.collection(db, 'queue')); return s.docs.map(d => d.id); }
@@ -87,11 +89,14 @@ function checkPairs(clients, label) {
 }
 
 const results = [];
+const ONLY = process.env.ONLY ? new RegExp(process.env.ONLY, 'i') : null;   // ONLY='no connection|filters' runs just those
 async function scenario(name, fn) {
+  if (ONLY && !ONLY.test(name)) return;
   flights.length = 0; await wipe();
   const t0 = Date.now();
   try { const r = await fn(); results.push([name, r !== false]); console.log(`${r !== false ? 'PASS' : 'FAIL'} ${name} (${((Date.now() - t0) / 1000).toFixed(1)} s)`); }
   catch (e) { results.push([name, false]); console.log(`FAIL ${name}: ${e && e.stack || e}`); }
+  clients.splice(0).forEach(c => { c.stopSearch(); c.stopChats(); });
 }
 
 await scenario('two people search at the same time', async () => {
@@ -200,6 +205,47 @@ await scenario('a crashed searcher (queue doc left behind) does not block others
   const ok = await until(() => flights.length >= 2, 30000);
   const r = checkPairs([a, b], 'crash');
   return ok && r.ok && r.out.get(a.uid) === b.uid && !flights.some(f => f.toUid === dead.uid);
+});
+
+await scenario('no answer in time: asked again a little later, then they pair', async () => {
+  const a = await makeClient('Una', { gender: 'f' }); a.fly(false); await sleep(1200);
+  a.stopChats();   // her phone has no connection for a moment: she does not see the ask (her queue document stays fresh)
+  const b = await makeClient('Vito', { retry: 2500 }); b.fly(false);
+  await sleep(10500);   // he waited 9 s and closed his ask
+  if (flights.length) { console.log('  paired without an answer', flights); return false; }
+  a.listenChats(true);
+  const ok = await until(() => flights.length >= 2, 15000);
+  return ok && checkPairs([a, b], 'again').ok;
+});
+
+await scenario('nobody could see me for a while (no connection): I look at the queue again when I am back', async () => {
+  const at = (uid, ms) => fetch(`http://127.0.0.1:8080/v1/projects/${PROJECT}/databases/(default)/documents/queue/${uid}?updateMask.fieldPaths=at`, { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ fields: { at: { timestampValue: new Date(ms).toISOString() } } }) });
+  const a = await makeClient('Wim', { gender: 'm', beat: 6000, fresh: 5000 }); a.fly(false); await sleep(2500);   // (his signs of life every 6 s; "too late" after 5 s)
+  await at(a.uid, Date.now() - 200000);   // the server has not heard from him for more than three minutes
+  const b = await makeClient('Yara', { gender: 'f' }); b.fly(false);
+  await sleep(1500);
+  if (flights.length) { console.log('  paired with an old document', flights); return false; }
+  const ok = await until(() => flights.length >= 2, 15000);   // his next sign of life goes through: he looks again and asks her
+  return ok && checkPairs([a, b], 'back').ok;
+});
+
+await scenario('my queue document is gone (stopped on my other device): I join again by myself', async () => {
+  const a = await makeClient('Kaja', { gender: 'f', beat: 2500 }); a.fly(false); await sleep(1000);
+  await F.deleteDoc(F.doc(a.db, 'queue', a.uid)); await sleep(2600);
+  const b = await makeClient('Luan', { gender: 'm' }); b.fly(false);
+  const ok = await until(() => flights.length >= 2, 15000);
+  return ok && checkPairs([a, b], 'rejoin').ok;
+});
+
+await scenario('a no counts for the whole search: not asked again and again', async () => {
+  const a = await makeClient('Zoe', { gender: 'f' }), b = await makeClient('Abel');
+  a.env.save.blocked.push('u_' + b.uid);
+  a.fly(false); await sleep(1200); b.fly(false); await sleep(2500);
+  const ref = F.doc(a.db, 'chats', [a.uid, b.uid].sort().join('_')), aid = (await F.getDoc(ref)).data().fly.aid;
+  b.look(); await sleep(1500); b.look(); await sleep(1500);
+  const f = (await F.getDoc(ref)).data().fly;
+  if (f.aid !== aid || f.st !== 'no') console.log('  asked again', aid, f.aid, f.st);
+  return !flights.length && f.aid === aid && f.st === 'no';
 });
 
 await scenario('app in the background pauses the search, coming back resumes it', async () => {

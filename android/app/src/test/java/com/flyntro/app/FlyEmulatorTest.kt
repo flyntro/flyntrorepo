@@ -80,10 +80,10 @@ class FlyEmulatorTest {
         await(b.commit())
     }
 
-    private fun run(webDelay: Long, androidDelay: Long) {
+    private fun run(webDelay: Long, androidDelay: Long, webDeaf: Long = 0, retryMs: Long = Fly.RETRY_MS) {
         assumeTrue("emulators are not running", up(8080) && up(9099) && File(peerScript).exists())
         (URL("http://127.0.0.1:8080/emulator/v1/projects/demo-flyntro/databases/(default)/documents").openConnection() as HttpURLConnection).run { requestMethod = "DELETE"; responseCode }
-        val peer = Peer(peerScript, listOf("Wera", "f", webDelay.toString()))
+        val peer = Peer(peerScript, listOf("Wera", "f", webDelay.toString(), webDeaf.toString()))
         val ctx = RuntimeEnvironment.getApplication()
         val app = FirebaseApp.initializeApp(ctx, FirebaseOptions.Builder().setProjectId("demo-flyntro").setApplicationId("1:1:android:1").setApiKey("fake-key").build(), "a" + System.nanoTime())
         val auth = FirebaseAuth.getInstance(app); auth.useEmulator("127.0.0.1", 9099)
@@ -97,7 +97,7 @@ class FlyEmulatorTest {
         val webUid = peer.next("UID ", this)
         val scope = MainScope()
         var pairedWith: String? = null; var pairedCard: Map<*, *>? = null; var failed: String? = null
-        val fly = Fly(db, uid, scope, card = { card }, search = { search }, blocked = { false }, onPaired = { o, c -> pairedWith = o; pairedCard = c }, onStopped = {}, onFailed = { failed = it })
+        val fly = Fly(db, uid, scope, card = { card }, search = { search }, blocked = { false }, onPaired = { o, c -> pairedWith = o; pairedCard = c }, onStopped = {}, onFailed = { failed = it }, retryMs = retryMs)
         // the chats listener, the same way AppModel.onChats calls onFly
         val chats = HashMap<String, Map<String, Any?>>()
         val reg = db.collection("chats").whereArrayContains("members", uid).addSnapshotListener(MetadataChanges.INCLUDE) { snap, e ->
@@ -177,4 +177,6 @@ class FlyEmulatorTest {
     @Test fun webAsksAndroid() = run(webDelay = 2500, androidDelay = 0)
     /** the web person waits, android comes 2.5 s later (android asks, the web says yes) */
     @Test fun androidAsksWeb() = run(webDelay = 0, androidDelay = 2500)
+    /** the web person does not see the first ask (no connection for a moment): android asks again a little later */
+    @Test fun androidAsksAgain() = run(webDelay = 0, androidDelay = 1500, webDeaf = 12000, retryMs = 2500)
 }

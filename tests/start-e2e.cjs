@@ -16,7 +16,7 @@ function page() {
   return s.replace('\nrealtimeInit();\n', '\nrealtimeInit();\nwindow.__T = { get me() { return me; }, get myLoc() { return myLoc; }, get finding() { return finding; } };\n');
 }
 const HTML = page();
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.bin': 'application/octet-stream', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.json': 'application/json', '.bin': 'application/octet-stream', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
 const srv = http.createServer((q, r) => {
   const u = decodeURIComponent(q.url.split('?')[0]);
   if (u === '/' || u === '/index.html') { r.writeHead(200, { 'content-type': 'text/html', 'cache-control': 'no-store' }); r.end(HTML); return; }
@@ -44,6 +44,15 @@ const GEO = `(() => { const g = navigator.geolocation; if (!g) return; const ori
   p.on('pageerror', e => p.errs.push(e.message));
   p.on('console', m => { if (m.type() === 'error' && !/favicon|404|net::ERR|Failed to load resource|429/.test(m.text())) p.errs.push('console: ' + m.text().slice(0, 200)); });
   try {
+    // the login page needs neither the 3D library nor the map (2026-12-23): it opens and works without them, and "Continue with Google" opens its window at once
+    await ctx.route('**/lib/**', r => r.abort());
+    await p.goto(`http://127.0.0.1:${PORT}/`);
+    await p.waitForSelector('#aSubmit', { state: 'visible', timeout: 5000 }); await p.waitForFunction(() => window.__fb, null, { timeout: 20000 }); await sleep(1500);
+    const [pop] = await Promise.all([p.waitForEvent('popup', { timeout: 10000 }).catch(() => null), p.click('#aGoogle')]);
+    check(!!pop, 'login page without the 3D library: Continue with Google opens its window');
+    if (pop) await pop.close();
+    check(p.errs.length === 0, 'login page: no page errors' + (p.errs.length ? ': ' + p.errs.join(' | ') : ''));
+    await ctx.unroute('**/lib/**');
     // a normal sign-up first (email confirmed through the Auth emulator, profile saved)
     await p.goto(`http://127.0.0.1:${PORT}/`);
     // Forgot password: the app asks our photos Worker for the designed email first (/v1/mail, faked in geo-mock), in the app language
@@ -132,6 +141,14 @@ const GEO = `(() => { const g = navigator.geolocation; if (!g) return; const ori
     await p.evaluate(() => document.getElementById('aDel').click()); await sleep(1500);
     check(dialogs.some(d => /^alert: For safety, log out, log in again/.test(d)), 'old sign-in: "log in again" message' + ' ' + JSON.stringify(dialogs));
     check(await userDoc(), 'old sign-in: the profile was NOT deleted');
+    // the browser holds a session, but Firebase has no signed-in person (its storage was emptied): it must not look as if the account was deleted
+    const nd = dialogs.length, signedOut = await p.evaluate(async () => {
+      const a = window.__fb.auth, u = a.currentUser; a.currentUser = null;
+      document.getElementById('aDel').click(); await new Promise(r => setTimeout(r, 2500)); a.currentUser = u;
+      return { back: !!u && a.currentUser === u, session: !!localStorage.getItem('flyntro_session') };
+    });
+    check(signedOut.back && signedOut.session && dialogs.slice(nd).some(d => /^alert: For safety, log out, log in again/.test(d)), 'not signed in to Firebase: "log in again", and this device keeps its session ' + JSON.stringify([signedOut, dialogs.slice(nd)]));
+    check(await userDoc(), 'not signed in to Firebase: the profile was NOT deleted');
     await p.evaluate(() => { location.reload(); });   // (Date.now back to normal)
     await p.waitForFunction(() => window.__T && window.__T.me, null, { timeout: 30000 });
     const uid2 = await p.evaluate(() => window.__fb.auth.currentUser.uid);
