@@ -49,7 +49,7 @@ object Tz {
             val j = JSONObject(Net.get("https://api.open-meteo.com/v1/forecast?forecast_days=1&timezone=auto&latitude=%.2f&longitude=%.2f".format(java.util.Locale.US, lat, lng)))
             val z = j.optString("timezone", ""); java.time.ZoneId.of(z)   // (throws when it is not a real zone)
             cache.put(k, z); sp.edit().putString("flyntro_tz", cache.toString()).apply(); z
-        } catch (e: Exception) { "" }
+        } catch (e: CancellationException) { throw e } catch (e: Exception) { "" }   // (another chat was opened meanwhile: its time must not be emptied by this one)
     }
     /** "Thu 3:42 PM" (or "Thu 15:42") in that zone, from the synced real time: summer / winter time is always right */
     fun localTime(zone: String, nowMs: Long, h24: Boolean): String {
@@ -156,10 +156,11 @@ object Places {
     suspend fun placeFromCoords(ctx: Context, la: Double, lo: Double): Place? {
         val here = ll2v(la, lo); var place: Place? = null
         val sp = ctx.getSharedPreferences("flyntro", Context.MODE_PRIVATE); val cell = "${blur(la)},${blur(lo)}"
-        try {
-            val c = JSONObject(sp.getString(CELL_KEY, null) ?: "{}")
-            if (c.optString("c") == cell && c.optString("city").isNotEmpty()) return Place(c.getString("city"), c.optString("country"), c.getDouble("lat"), c.getDouble("lng"))
-        } catch (e: Exception) { }
+        fun last(near: Double): Place? = try {   // the city of the last time: the same cell, or not farther than [near] from it
+            val c = JSONObject(sp.getString(CELL_KEY, null) ?: "{}"); val (a, b) = c.getString("c").split(',').map { it.toDouble() }
+            if (c.getString("city").isNotEmpty() && (c.getString("c") == cell || angDist(here, ll2v(a, b)) < near)) Place(c.getString("city"), c.optString("country"), c.getDouble("lat"), c.getDouble("lng")) else null
+        } catch (e: Exception) { null }
+        last(0.0)?.let { return it }
         try {
             val url = "https://api.bigdatacloud.net/data/reverse-geocode-client?localityLanguage=en&latitude=${blur(la)}&longitude=${blur(lo)}"
             val j = JSONObject(try { Net.get(url) } catch (e: Net.HttpError) {
@@ -176,6 +177,8 @@ object Places {
                 sp.edit().putString(CELL_KEY, JSONObject().put("c", cell).put("city", pl.city).put("country", pl.country).put("lat", pl.lat).put("lng", pl.lng).toString()).apply()
             }
         } catch (e: CancellationException) { throw e } catch (e: Exception) { }
+        // the service does not answer: still my city when I am near it (about 25 km). The nearest listed city can even be in another country, and the profile followed it (2026-12-23)
+        if (place == null) last(0.004)?.let { return it }
         if (place == null) {
             var best: City? = null; var bd = 0.2
             Geo.cities.forEach { c -> val d = angDist(here, ll2v(c.lat, c.lng)); if (d < bd) { bd = d; best = c } }

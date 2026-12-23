@@ -293,7 +293,8 @@ Workflow `.github/workflows/play-release.yml` builds the signed bundle (`bundleP
     (before, photos could stay). The search document no longer lists who I met lately (`joinQueue`: `s2` without `avoid`). No plain http (`usesCleartextTraffic=false`).
     Stricter `firestore.rules` for chats (see CLAUDE.md, needs the new rules live before this version).
   - **Bugs**: a connection that never answers (dead Wi-Fi) left the start at "Finding your location…" for ever, without TRY AGAIN (`Net.get`: no answer in time is an ordinary error
-    now); a chat photo counts as opened only after the server answered (a weak connection lost it); the tap on a quoted message scrolls again; opening, closing and searching
+    now); when the city service does not answer, the city of the last time stays while the person is near it (about 25 km; before, the nearest city of the app's own list was
+    taken, sometimes in another country, and written into the profile); a chat photo counts as opened only after the server answered (a weak connection lost it); the tap on a quoted message scrolls again; opening, closing and searching
     fast after each other no longer makes me invisible to others (`joinQueue`/`endSession`); pull to refresh can no longer leave the database offline; saving the profile and
     Settings without a connection says so instead of waiting for ever; settings are synced also when the start was offline (`prefsStart`); DevGate only locks a phone that really has
     another account; a phone language changed while the app runs is followed (`I18n.refresh`); emoji are never cut in half (`String.cut`); admin page: a slow answer about someone

@@ -24,8 +24,8 @@
 </script>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261222191509';
-window.APP_RELEASE='1.0.1';   /* the version people see (Settings); bump-version.sh copies it from android/app/build.gradle.kts */
+window.APP_VERSION='20261223010449';
+window.APP_RELEASE='1.0.2';   /* the version people see (Settings); bump-version.sh copies it from android/app/build.gradle.kts */
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -4989,6 +4989,8 @@ async function placeFromCoords(la, lo) {   // city, country and the city's centr
       geoCell = { c: cell, p: place }; LS.set('flyntro_geocell', geoCell);
     }
   } catch (e) { /* fall back to the nearest listed city */ }
+  // the service does not answer: still my city when I am near it (about 25 km). The nearest listed city can even be in another country, and the profile followed it (2026-12-23)
+  if (!place && geoCell && geoCell.p && geoCell.p.city) { const [a, b] = String(geoCell.c).split(',').map(Number); if (angDist(here, ll2v(a, b)) < .004) return geoCell.p; }
   if (!place) {
     let best = null, bd = 0.2; cityList.forEach(c => { const d = angDist(here, ll2v(c.lat, c.lng)); if (d < bd) { bd = d; best = c; } });
     if (best) place = { city: best.name, country: canon(countries.length ? countryAt(best.lat, best.lng) || '' : ''), lat: best.lat, lng: best.lng };

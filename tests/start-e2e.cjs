@@ -104,14 +104,27 @@ const GEO = `(() => { const g = navigator.geolocation; if (!g) return; const ori
     check(p.errs.length === 0, 'no page errors' + (p.errs.length ? ': ' + p.errs.join(' | ') : ''));
 
     // 2b) the phone gives no position at all, but the internet connection tells the city: the app opens without the lock screen
-    await ctx.route('https://api.bigdatacloud.net/**', route => new URL(route.request().url()).searchParams.get('latitude') ? route.fallback()
-      : route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ latitude: 41.33, longitude: 19.82, city: 'Tirana', locality: 'Tirana', countryCode: 'AL' }) }));
+    const byIp = route => new URL(route.request().url()).searchParams.get('latitude') ? route.fallback()
+      : route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ latitude: 41.33, longitude: 19.82, city: 'Tirana', locality: 'Tirana', countryCode: 'AL' }) });
+    await ctx.route('https://api.bigdatacloud.net/**', byIp);
     await p.evaluate(() => { localStorage.setItem('test_geo', 'never'); localStorage.removeItem('flyntro_geocell'); });
     await p.reload();
     await p.waitForFunction(() => window.__T && window.__T.myLoc, null, { timeout: 30000 });
     const ipl = await p.evaluate(() => ({ l: window.__T.myLoc, gate: !document.getElementById('locGate').hidden, sign: document.getElementById('country').textContent }));
     check(ipl.l.ip && ipl.l.city === 'Tirana' && !ipl.gate && /Tirana/.test(ipl.sign), 'no position from the phone: the city comes from the internet connection ' + JSON.stringify(ipl));
-    await p.evaluate(() => localStorage.removeItem('test_geo')); await ctx.unroute('https://api.bigdatacloud.net/**');
+    await p.evaluate(() => localStorage.removeItem('test_geo')); await ctx.unroute('https://api.bigdatacloud.net/**', byIp);   // (only this one: the fixed answers of geo-mock stay)
+    // 2c) the city service is busy: still the city of the last time when the person is near it, not the nearest city of the app's own list (it can be in another country)
+    const busy = route => route.fulfill({ status: 429, headers: { 'access-control-allow-origin': '*' }, body: '' });
+    await ctx.route('https://api.bigdatacloud.net/**', busy);
+    const last = async (dLat, name) => {
+      await p.evaluate(([la, n]) => localStorage.setItem('flyntro_geocell', JSON.stringify({ c: la + ',19.82', p: { city: n, country: 'Albania', lat: la, lng: 19.82 } })), [41.34 + dLat, name]);   // (the test phone is at 41.33, 19.82)
+      await p.reload(); await p.waitForFunction(() => window.__T && window.__T.myLoc, null, { timeout: 30000 });
+      return p.evaluate(() => window.__T.myLoc.city);
+    };
+    const nearBy = await last(.1, 'Lasttown'), farOff = await last(2, 'Farville');   // 12 km and 220 km away
+    check(nearBy === 'Lasttown' && farOff !== 'Farville', 'no answer about the city: the city of the last time counts while I am near it ' + JSON.stringify([nearBy, farOff]));
+    await ctx.unroute('https://api.bigdatacloud.net/**', busy); await p.evaluate(() => localStorage.removeItem('flyntro_geocell'));
+    await p.waitForFunction(() => window.__fb && window.__T.me, null, { timeout: 30000 });   // (signed in again after the reload, before Delete account is tapped)
     // 3) Delete account long after signing in: Firebase would refuse it, so nothing may be removed before; right after a sign-in it works
     const dialogs = []; p.on('dialog', d => { dialogs.push(d.type() + ': ' + d.message()); d.accept(); });
     const userDoc = () => p.evaluate(async () => { const f = window.__fb; return (await f.getDoc(f.doc(f.db, 'users', f.auth.currentUser.uid))).exists(); });
