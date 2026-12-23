@@ -40,12 +40,12 @@ jobs:
                       print('   ', x.get('status'), '| name', x.get('name'), '| versionCodes', x.get('versionCodes'), '| share', x.get('userFraction'), '| countries', json.dumps(x.get('countryTargeting')))
               for name in dict.fromkeys(['production'] + [t.get('track') for t in tracks]):
                   r = requests.get(e + '/countryAvailability/' + name, headers=h)
-                  if not r.ok: print('countries', name, r.status_code, r.text[:300].replace('\n', ' ')); continue
+                  if not r.ok or not r.text.strip(): print('countries', name, '| answer', r.status_code, '|', r.text[:300].replace('\n', ' ') or 'empty (nothing chosen yet)'); continue
                   c = r.json(); l = [x.get('countryCode') for x in c.get('countries', [])]
                   print('countries', name, '| number', len(l), '| rest of world', c.get('restOfWorld'), '| like production', c.get('syncWithProduction'), '|', ' '.join(l))
               r = requests.get(e + '/listings', headers=h); print('listings:', r.status_code)
               for x in (r.json().get('listings', []) if r.ok else []): print('   ', x.get('language'), '|', x.get('title'), '|', x.get('shortDescription'))
-              r = requests.get(e + '/details', headers=h); print('details:', r.status_code, json.dumps({k: bool(v) for k, v in r.json().items()}) if r.ok else r.text[:300])
+              r = requests.get(e + '/details', headers=h); print('details:', r.status_code, r.text[:300].replace('\n', ' ') if not r.ok else json.dumps({k: bool(v) for k, v in r.json().items()}))
           finally:
               requests.delete(e, headers=h)
           EOF
