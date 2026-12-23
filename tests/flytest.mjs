@@ -49,7 +49,7 @@ async function makeClient(name, opts = {}) {
     const { fb, SESSION, LS, save, $, sheetEl, toast, setStatus, S, document, addEventListener } = env;
     const picsOf = d => { const a = Array.isArray(d && d.pics) ? d.pics : []; return [0, 1, 2, 3].map(i => (typeof a[i] === 'number' && a[i] > 0) ? a[i] : 0); };
     const tms0 = v => v && v.toMillis ? v.toMillis() : 0, hidAt = d => tms0(d && d.h && d.h[SESSION.uid]), flyAt = d => d && d.fly && d.fly.st === 'ok' ? tms0(d.fly.u || d.fly.at) : 0;
-    const chatEnded = d => !!(d && d.un && !(flyAt(d) > tms0(d.un.at))), closeChatSheet = () => {};   // (Delete chat / Unfriend helpers that live outside the extracted blocks)
+    const chatEnded = d => !!(d && d.un && !(flyAt(d) > tms0(d.un.at))), closeChatSheet = () => {}, chatRowsNow = () => {}, chatShown = () => true;   // (Delete chat / Unfriend helpers that live outside the extracted blocks)
     const FIREBASE_CONFIG = {}; let myLoc = { city: 'Test' }, rtGo = null, gateOpen = false; const chatsLiveUpdate = () => {}, PREF = { online: () => true, receipts: () => true, alerts: () => true, vibrate: () => true };   // (start-flow state that FLY waits for: signed in, location found)
     const frEvent = () => {}; const window = {}; const requestAnimationFrame = f => setTimeout(f, 16); const navigator = { vibrate() {} };
     const icon = () => ''; const canon = n => n; const lName = () => ''; const T = (s, a) => s.split('##')[0]; const LOC = 'en-US'; const pickPerson = () => null; const persist = () => {}; const showUnread = () => {};

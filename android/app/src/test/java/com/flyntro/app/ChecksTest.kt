@@ -2,10 +2,15 @@ package com.flyntro.app
 
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
+import com.flyntro.app.data.Net
 import com.flyntro.app.ui.cut
 import com.flyntro.app.ui.fitted
+import kotlinx.coroutines.async
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
+import java.io.IOException
+import java.net.ServerSocket
 
 /** what another person's app writes is checked before it is used (audit of 2026-12-22) */
 class ChecksTest {
@@ -24,6 +29,16 @@ class ChecksTest {
     }
     @Test fun emojiAreNeverCutInHalf() {
         assertEquals("ab", "ab😀".cut(3)); assertEquals("ab😀", "ab😀".cut(4)); assertEquals("abc", "abcdef".cut(3)); assertEquals("", "😀".cut(1)); assertEquals("", "abc".cut(0))
+    }
+    /** a server that takes the connection and never answers (a dead Wi-Fi): an ordinary error in time. As a "cancellation" it went past every catch and the start stood still (2026-12-23) */
+    @Test fun noAnswerIsAnOrdinaryError() {
+        ServerSocket(0).use { s ->
+            runBlocking {
+                val t0 = System.nanoTime()
+                val r = async { try { Net.get("http://127.0.0.1:${s.localPort}/", 300); "answer" } catch (e: IOException) { "error" } }.await()
+                assertEquals("error", r); assertTrue((System.nanoTime() - t0) / 1_000_000 < 3000)
+            }
+        }
     }
     @Test fun pasteIsCutToWhatFits() {
         fun tv(t: String, at: Int = t.length) = TextFieldValue(t, TextRange(at))

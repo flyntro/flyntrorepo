@@ -285,6 +285,31 @@ Workflow `.github/workflows/play-release.yml` builds the signed bundle (`bundleP
   The one place to change it: `versionName` fallback in `app/build.gradle.kts`; `./bump-version.sh` copies it to the web
   (`window.APP_RELEASE`, shown in Settings). versionCode keeps growing by itself (1000 + workflow run number), so Play and
   the in-app update are not affected by the reset.
+- 1.0.2 (2026-12-23, owner: "check the Android app 100 %, bugs, security, performance; the same bugs in the web phone app"): every line of the app was read; the fixes, by area:
+  - **Security**: ids, texts, numbers and places that the other person's app writes are checked before use (`ChatDoc.msgId/snapId/text`, `ChatDoc.validCard`,
+    `AppModel.toPerson`): a made-up message id could close the app every time the chat was opened. Text typed for one chat and a photo picked in it can only go to that
+    chat (`drafts`, `SnapDraft.p`). Log out and Delete account leave nothing of the account on the phone (`forgetAccount`, `MainActivity.restart(wipe)`: Firestore's
+    copy, photos, settings, notifications, the push token); Delete account asks the photos server first (3 tries) and says when something could not be deleted
+    (before, photos could stay). The search document no longer lists who I met lately (`joinQueue`: `s2` without `avoid`). No plain http (`usesCleartextTraffic=false`).
+    Stricter `firestore.rules` for chats (see CLAUDE.md, needs the new rules live before this version).
+  - **Bugs**: a connection that never answers (dead Wi-Fi) left the start at "Finding your location…" for ever, without TRY AGAIN (`Net.get`: no answer in time is an ordinary error
+    now); a chat photo counts as opened only after the server answered (a weak connection lost it); the tap on a quoted message scrolls again; opening, closing and searching
+    fast after each other no longer makes me invisible to others (`joinQueue`/`endSession`); pull to refresh can no longer leave the database offline; saving the profile and
+    Settings without a connection says so instead of waiting for ever; settings are synced also when the start was offline (`prefsStart`); DevGate only locks a phone that really has
+    another account; a phone language changed while the app runs is followed (`I18n.refresh`); emoji are never cut in half (`String.cut`); admin page: a slow answer about someone
+    else never takes the place of the open person; the contrail ends at the jet's tail also on slow phones.
+  - **Screens**: one shared bottom sheet (`Sheet` + `SwipeDown`: stays between the system bars, scrolls when it is higher than the screen, only its top part drags it closed),
+    one shared window (`Modal`: Back closes it, above the keyboard), one shared lock page (`GatePage` + `GateTitle`: scrolls on small phones), labels of buttons on one line
+    (`OneLine`), big titles with even letters (`Ui.title`), the whole row of a text field can be tapped (`typeTap`), the field you type in keeps room above the keyboard
+    (`rememberRoom`), pages at most 520 dp wide on tablets (`pageSides`), logo and icons sharp on Android 8 (`Icons.sized`: paths are scaled as paths, never with a canvas scale),
+    screen readers get names, roles and states (`named`, `picked`), texts people wrote keep their own direction (`own()`; the app itself is left to right).
+  - **Performance**: the globe wakes the phone only while something moves (before, a callback every frame for ever), OpenGL draws outside the lock the touch needs, smaller label
+    textures and caches, the 8 MB land file is read straight into place, chat documents are read off the main thread, long lists are lazy (`CollapseList`, countries, chats),
+    animations (FLY pill, loader, LED light, keyboard, headers) are drawn without rebuilding the screen, profile photos show at once (`Photos.warmToken`), the Chats page opens
+    with what the phone knows (`preloadProfiles`, `freshRows`), the app's code is compiled at install (`baseline-prof.txt`), the app is smaller (R8 without the blanket Firebase
+    keep: 6.74 to 6.38 MB).
+  - **Tests**: picture tests share `Frames.kt` (a whole run takes about 35 s), new `SheetProbe`, `ChecksTest`; build type `emu` (`src/emu`, never shipped) runs the R8 app on an Android
+    emulator against the Firebase emulators through `tests/android-proxy.mjs` (checked on Android 8.0; see `tests/README.md`).
 - 1.0.1 (2026-12-22, owner): the Language sheet (24 languages) ran under the status bar and its list did not scroll. Now it stops
   under the status bar, the list scrolls (opens at the chosen language) and only the top part drags it closed; the tick sits at the right
   edge. Pick sheets (languages, interests, country) keep DONE in view on small phones / with the keyboard. Same fix on the web. Test `LangSheetProbe`.

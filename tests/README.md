@@ -30,11 +30,25 @@ They use `firestore.rules` from the repo (settings in `firebase.json` → `emula
 | `node tests/verify-e2e.cjs` | Blue tick: a user asks for a pose, sends a selfie (the photos Worker is faked), the admin sees selfie + pose + profile photos in the Verify tab, approves (the tick shows, the selfie is gone) or refuses with a reason; also the 1-hour email grace sheet (GOT IT locked 10 s). `SHOTS=<folder>` |
 | `cd android && FLYNTRO_PEER=$PWD/../tests/webpeer.mjs ./gradlew testDebugUnitTest --tests '*FlyEmulatorTest*'` | The Android code (`Fly.kt`, `ChatDoc`) together with the web code (`webpeer.mjs`, run by node): Android asks the web, the web asks Android, both at once, pause/resume/stop; messages arrive both ways |
 
+## Screens and sheets of the Android app (no emulator, about 35 s)
+`cd android && ./gradlew testDebugUnitTest --continue` draws the real screens with Robolectric. `Frames.kt` opens a page, lets time pass frame by frame (`run`),
+touches it (`tap`, `drag`) and writes pictures to `android/app/build/*.png`. Never wait for "idle" in these tests: a page with an endless animation is never idle.
+`SheetProbe` checks what a finger does (scroll, drag to close, Back, reply, jump to a quoted message), `LangShot` shows the tight places in all 23 languages.
+
+## The real Android app on an emulator (build type `emu`, never shipped)
+The release code (R8 on) talks to the Firebase emulators and to `tests/android-proxy.mjs`, which answers for BigDataCloud, Open-Meteo, time.now and the photos Worker.
+1. `node tests/android-proxy.mjs --ca` (once: a test certificate, not in git), then `cd android && ./gradlew assembleEmu -x lintVitalEmu -x lintVitalReportEmu -x lintVitalAnalyzeEmu`.
+2. Start the Firebase emulators (above) and `node tests/android-proxy.mjs` (port 8899).
+3. Start an Android emulator. Without `/dev/kvm` (cloud sandbox): `emulator -avd <name> -accel off -no-window -gpu swiftshader_indirect`, an x86 image of Android 8.0
+   (`system-images;android-26;google_apis;x86`) takes about 10 minutes to start and is slow, but everything works.
+4. `adb shell settings put global http_proxy 10.0.2.2:8899`, `adb install -r android/app/build/outputs/apk/emu/app-emu.apk`; touch and look with `adb shell input tap …` and
+   `adb exec-out screencap -p`. A second person can be the web app in a browser on the same Firebase emulators.
+
 `FlyEmulatorTest` is skipped unless `FLYNTRO_PEER` is set. It uses Robolectric; without internet access to Maven Central set
 `ROBOLECTRIC_DEPS` to a folder with `android-all-instrumented-14-robolectric-10818077-i7.jar`.
 
 `flytest.mjs` and `webpeer.mjs` run blocks cut out of `index.html` (FLY, chats, sending) with small stand-ins for what those
-blocks use from the rest of the page: the language helpers (`T`, `lName`, `LOC`), `okPhoto`, the flight count (`flightsN = 0`
+blocks use from the rest of the page: the language helpers (`T`, `lName`, `LOC`), `okPhoto`, `cutTxt`, the flight count (`flightsN = 0`
 in `setMe`), `pushNotify` and page elements (`dummyEl`). When those blocks start to use another name from outside, give both files a
 stand-in for it, or the cross test silently stops pairing (2026-12-22: `webpeer.mjs` had no `flightsN`, so its FLY waited
 for ever and `FlyEmulatorTest` timed out).

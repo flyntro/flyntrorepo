@@ -162,7 +162,7 @@ fun BoxScope.VerifySheet(m: AppModel) {
                 Spacer(Modifier.height(10.dp))
                 Text(Poses.list.getOrNull(v.pose)?.text?.let { T(it) } ?: "", style = Ui.title(18.sp, color = Color.White, textAlign = TextAlign.Center))
                 val s = maxOf(0L, left / 1000)
-                Text(T("Time left: {t}", "t" to "${s / 60}:" + "%02d".format(s % 60)), style = Ui.sans(13.sp, 600, Color(0xFF5FE3FF)), modifier = Modifier.padding(top = 4.dp, bottom = 12.dp))
+                Text(T("Time left: {t}", "t" to "${s / 60}:" + (s % 60).toString().padStart(2, '0')), style = Ui.sans(13.sp, 600, Color(0xFF5FE3FF)), modifier = Modifier.padding(top = 4.dp, bottom = 12.dp))
                 Text(Th("Take a selfie doing exactly this. Your <b>whole face</b> in good light, no sunglasses, mask or filter, and only you in the photo.", bold = VB), style = Ui.sans(13.sp, 400, grey).copy(lineHeight = 18.sp))
                 Spacer(Modifier.height(14.dp))
                 SheetBtn(if (m.verifBusy) T("Sending…") else T("TAKE THE SELFIE"), !m.verifBusy, "camera") { m.verifShot() }

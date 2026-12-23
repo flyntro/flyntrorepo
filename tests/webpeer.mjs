@@ -13,7 +13,8 @@ const cut = (a, b) => { const i = main.indexOf(a); const j = main.indexOf(b, i);
 const flyBlock = cut('/* ---------- FLY: pair with people who are searching at the same moment', 'function flyTo(t) {');
 const rtBlock = cut('function toPerson(uid, d) {', 'function presence() {');
 const okPhotoSrc = (main.match(/^const okPhoto = .*$/m) || [''])[0]; if (!okPhotoSrc) throw Error('okPhoto not found');   // (a profile photo = only a Google account picture)
-const ensureBlock = cut('async function ensureChat(p) {', 'async function openRealChat(p, isNew) {');
+const cutSrc = (main.match(/^const cutTxt = .*$/m) || [''])[0]; if (!cutSrc) throw Error('cutTxt not found');   // (the first n letters, never half an emoji)
+const endBlock = cut('const hidAt = d =>', 'async function openRealChat(p, isNew) {');   // (hidAt, flyAt, chatEnded, docOnly)
 const sendBlock = cut('async function sendReal(p, text, extra) {', '/* ----- chat photos: view once');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const out = s => console.log(s);
@@ -45,7 +46,7 @@ const src = `
   let me = null; const realById = new Map(), realChats = new Map(); let clockOffset = 0; let chatView = null; let active = null;
   const { fb, SESSION, LS, save, $, sheetEl, toast, setStatus, S, document, addEventListener } = env;
   const picsOf = d => { const a = Array.isArray(d && d.pics) ? d.pics : []; return [0, 1, 2, 3].map(i => (typeof a[i] === 'number' && a[i] > 0) ? a[i] : 0); };
-  const closeChatSheet = () => {};   // (hidAt, flyAt and chatEnded come with ensureBlock)
+  const closeChatSheet = () => {}, chatRowsNow = () => {};   // (hidAt, flyAt and chatEnded come with endBlock)
   const FIREBASE_CONFIG = {}; let myLoc = { city: 'Test' }, rtGo = null, gateOpen = false; const chatsLiveUpdate = () => {}, PREF = { online: () => true, receipts: () => true, alerts: () => true, vibrate: () => true };   // (start-flow state that FLY waits for: signed in, location found)
   const icon = () => ''; const canon = n => n; const pickPerson = () => null; const persist = () => {}; const showUnread = () => {};
   const frEvent = () => {}; const window = {}; const requestAnimationFrame = f => setTimeout(f, 16); const navigator = { vibrate() {} };
@@ -60,7 +61,8 @@ const src = `
   ${flyBlock}
   function flyTo(t) { env.flew(t); S.mode = 'flying'; }
   ${rtBlock}
-  ${ensureBlock}
+  ${cutSrc}
+  ${endBlock}
   ${sendBlock}
   return { fly, setMe: d => { me = Object.assign({ uid: SESSION.uid }, d); flightsN = 0; }, listenChats, realChats, sendReal };`;   // (flightsN: FLY waits until the flight count is known, like flytest.mjs)
 const c = new Function('env', src)(env);

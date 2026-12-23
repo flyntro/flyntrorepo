@@ -27,3 +27,18 @@ When everything is checked: disable that scheduled task and tell the owner in Al
 - **Android** checked: no WebView, backup off, only the start screen is exported (a chat id from outside only opens an existing chat), R8 on, no logs of tokens, names never go into tagged text. Fixed: the outside photo (see above). Compiles.
 - **Repo**: no secrets in the whole git history (the only "PRIVATE KEY" is a key the Worker test makes for itself); the 3 workflows only read the repo and never run on pull requests.
 - **Published**: `firestore.rules` deployed 2026-12-17 (Firebase MCP; the live rules were the previous file before, checked after), Android 1.20.54 + web.
+
+# Second check 2026-12-23 (version 1.0.2, owner: the Android app 100 %, then the same in the web app)
+
+- **Crash from outside (fixed)**: the ids of messages, photos and quotes in a chat document are written by the other person's app. The Android list used them as keys, so two equal
+  or made-up ids closed the app every time that chat was opened. Now every id, text, number and place from outside is checked and shortened (`ChatDoc`, `toPerson`; the web the same).
+- **Rules, chats (stricter)**: words can only be written when FLY paired the two people and nobody left; each person changes only their own entries; all times are server times; only
+  known fields; nobody can find out whether two other people have a chat. FLY cards and search choices are checked for type and size. 1.0.1 apps keep working with these rules.
+- **Who I met lately** was in the search document that everyone who searches can read; it stays on the device now.
+- **Wrong chat (fixed)**: a typed text or a picked photo could go to another person when another chat was opened meanwhile (for example from a notification).
+- **Log out / Delete account**: the database copy, photos, settings, notifications and the push token of the account leave the device. Delete account stops with a message when the
+  photos server does not answer (before, the account was gone and the photos stayed).
+- **Administrator page**: a slow answer about one person can no longer take the place of the person that is open (an action could have hit the wrong account).
+- **Android**: no plain http, no other app can read the app's data (no backup, only the start screen is exported), R8 on, FLAG_SECURE for photos as before; the release has no test code
+  (the test build type `emu` is separate and never uploaded).
+- Tests: `tests/chat-rules.mjs`, `flights.mjs`, `fakes.mjs`, `admin.mjs`, `xss-e2e.cjs`, Android `ChecksTest` (made-up ids, cards and numbers).

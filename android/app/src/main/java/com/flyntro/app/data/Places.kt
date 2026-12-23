@@ -14,7 +14,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.tasks.await
-import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -27,14 +26,15 @@ class Place(val city: String, val country: String, val lat: Double, val lng: Dou
 object Net {
     class HttpError(val code: Int) : Exception("http $code")
     private val io = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
-    /** a small JSON request that never takes longer than [totalMs] (a slow name lookup or a stalled connection cannot hold the app up) */
+    /** a small JSON request that never takes longer than [totalMs] (a slow name lookup or a stalled connection cannot hold the app up). No answer in time is an ordinary
+     *  error: withTimeout's own error counts as "cancelled", went past every catch, and the start stood still at "Finding your location…" without TRY AGAIN (2026-12-23) */
     suspend fun get(url: String, totalMs: Long = 12000): String {
         val job = io.async {
             val c = URL(url).openConnection() as HttpURLConnection
             c.connectTimeout = 8000; c.readTimeout = 8000; c.setRequestProperty("Accept", "application/json")
             try { if (c.responseCode !in 200..299) throw HttpError(c.responseCode); c.inputStream.bufferedReader().use { it.readText() } } finally { c.disconnect() }
         }
-        return try { withTimeout(totalMs) { job.await() } } finally { job.cancel() }
+        return try { withTimeoutOrNull(totalMs) { job.await() } } finally { job.cancel() } ?: throw java.io.IOException("no answer in time")
     }
 }
 
@@ -93,7 +93,7 @@ object Places {
         for ((req, ms) in asks) {
             try {
                 val cts = CancellationTokenSource()
-                val loc = try { withTimeout(ms) { fused.getCurrentLocation(req, cts.token).await() } } finally { cts.cancel() }
+                val loc = try { withTimeoutOrNull(ms) { fused.getCurrentLocation(req, cts.token).await() } } finally { cts.cancel() }
                 if (loc != null) return loc
             } catch (e: SecurityException) { throw LocError(1) } catch (e: Exception) { }
         }
@@ -105,7 +105,7 @@ object Places {
         if (android.os.Build.VERSION.SDK_INT >= 30) for (p in providers.filter { it != LocationManager.PASSIVE_PROVIDER }) {
             val left = lmEnd - System.currentTimeMillis(); if (left < 500) break
             try {
-                val loc = withTimeout(left) {
+                val loc = withTimeoutOrNull(left) {
                     kotlinx.coroutines.suspendCancellableCoroutine<Location?> { c ->
                         val sig = android.os.CancellationSignal(); c.invokeOnCancellation { sig.cancel() }
                         lm.getCurrentLocation(p, sig, ctx.mainExecutor) { l -> if (c.isActive) c.resumeWith(Result.success(l)) }

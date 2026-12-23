@@ -47,7 +47,7 @@ data class ChatRow(val p: Person, val text: String, val t: Long, val n: Int, val
 /** Everything the web app's script does outside the 3D scene: accounts, profile, location, FLY pairing, chats. */
 class AppModel(val act: MainActivity) : WorldUi {
     companion object {
-        const val LEGAL_VERSION = "2026-12-22"
+        const val LEGAL_VERSION = "2026-12-23"
         const val SITE = "https://flyntro.com/"
         /** "Online" = active in the last 25 minutes (the profile's lastSeen is written at most every 20 minutes while the app is open) */
         const val ONLINE_MS = 25 * 60 * 1000L; const val RECENT_MS = 24 * 3600 * 1000L; const val PRESENCE_EVERY = 20 * 60 * 1000L
@@ -628,7 +628,13 @@ class AppModel(val act: MainActivity) : WorldUi {
     }
 
     /** opens at once with what this phone knows (it waited for every profile before, one after another, 2026-12-22) */
-    fun openChatsList() { buildChatRows(); showUnread(); chatsOpen = true }
+    fun openChatsList() { buildChatRows(); showUnread(); chatsOpen = true; freshRows() }
+    /** the people in the list are read again, so new photos and names show there too and not only after opening the chat (like the web, 2026-12-23): the 12 on the screen at most
+     *  every 10 minutes, the ones further down every 6 hours (every profile is one read of the day's quota) */
+    private fun freshRows() {
+        if (me == null) return
+        realChats.values.filter { shown(it) }.sortedByDescending { it.t }.forEachIndexed { i, c -> (realById[c.other] ?: profiles[c.other])?.let { freshProfile(it, if (i < 12) 600_000L else 21_600_000L) } }
+    }
     var chatSearch by mutableStateOf(""); var chatFilter by mutableStateOf("all")
     private var chatRowsJob: Job? = null
     /** the open Chats page follows new messages */
@@ -826,7 +832,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         try { val s = ref.get(Source.CACHE).await(); if (s.exists()) data = s.data } catch (e: CancellationException) { throw e } catch (e: Exception) { }
         if (data == null) data = ChatDoc.cardIn(chatDoc, u)?.let { c -> c.entries.associate { it.key.toString() to it.value } + ("vf" to false) }   // (the tick never comes from a card: freshProfile reads it)
         if (data == null && !server) return null
-        if (data == null) { try { val s = ref.get().await(); if (s.exists()) data = s.data } catch (e: CancellationException) { throw e } catch (e: Exception) { return null } }
+        if (data == null) { try { val s = ref.get().await(); if (s.exists()) { data = s.data; freshAt[u] = System.currentTimeMillis() } } catch (e: CancellationException) { throw e } catch (e: Exception) { return null } }
         val dd = data?.entries?.associate { it.key.toString() to it.value } ?: return null
         realById[u]?.let { return it }; profiles[u]?.let { return it }   // (read twice at the same moment: everyone gets the same Person)
         val p = toPerson(u, dd); if (dd["lastSeen"] == null) p.seen = 0L
@@ -834,8 +840,8 @@ class AppModel(val act: MainActivity) : WorldUi {
     }
     private val freshAt = HashMap<String, Long>()
     /** the chat header (name, city, Online): the person's profile is read again at most every 10 minutes */
-    private fun freshProfile(p: Person) {
-        if (!p.real || System.currentTimeMillis() - (freshAt[p.uid] ?: 0L) < 600_000) return
+    private fun freshProfile(p: Person, every: Long = 600_000L) {
+        if (!p.real || System.currentTimeMillis() - (freshAt[p.uid] ?: 0L) < every) return
         freshAt[p.uid] = System.currentTimeMillis()
         db.collection("users").document(p.uid).get().addOnSuccessListener { s ->
             val d = s.data ?: return@addOnSuccessListener; val n = toPerson(p.uid, d); if (d["lastSeen"] == null) n.seen = 0L
@@ -1171,7 +1177,9 @@ class AppModel(val act: MainActivity) : WorldUi {
         val a = (((d?.get("op") as? Map<*, *>)?.get(me0) as? List<*>)?.mapNotNull { it as? String } ?: emptyList()).filter { it != id } + id
         db.collection("chats").document(cid).update("op.$me0", a.takeLast(30)).addOnFailureListener { }
     }
-    fun closeSnap() { snapShow?.bmp?.recycle(); snapShow = null }
+    /** (the picture is only let go, never recycled by hand: the viewer can be drawn once more before it is gone, for example when the time ran out while the app was in the
+     *  background, and drawing a recycled picture crashed the app, 2026-12-23) */
+    fun closeSnap() { snapShow = null }
 
     private fun reportReal(p: Person, reason: String) {
         if (me == null || !p.real) return

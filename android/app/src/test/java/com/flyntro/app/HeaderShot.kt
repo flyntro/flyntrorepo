@@ -21,6 +21,8 @@ import org.robolectric.annotation.GraphicsMode
 class HeaderShot {
     @Test fun top() = shot(0, "header-top")
     @Test fun scrolled() = shot(500, "header-scrolled")
+    /** a tablet: the page stays 520 dp wide in the middle, the back button stands over its left edge */
+    @Test @Config(qualifiers = "w900dp-h600dp-mdpi") fun tablet() = shot(0, "header-tablet")
     private fun shot(at: Int, name: String) {
         val a = Frames.activity()
         val sc = ScrollState(at)

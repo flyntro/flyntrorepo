@@ -989,7 +989,7 @@ const FIREBASE_CONFIG = {
 };
 // Firebase App Check (blocks bots and copies of the app from using your quota): reCAPTCHA Enterprise (Fraud Defense) site key, registered in Firebase console -> App Check -> Flyntro Web. Not enforced yet.
 const APP_CHECK_KEY = '6LdCqD8uAAAAAFA8dBlt1eydkOmPnFguIDNkuKg2';
-const LEGAL_VERSION = '2026-12-22';   // change this date every time terms.html or privacy.html change
+const LEGAL_VERSION = '2026-12-23';   // change this date every time terms.html or privacy.html change
 // throwaway email services are not allowed (the same list is in firestore.rules and android Accounts.kt)
 const TEMP_MAIL = /@([a-z0-9-]+\.)*(mailinator\.com|guerrillamail\.com|guerrillamail\.net|guerrillamail\.org|guerrillamailblock\.com|sharklasers\.com|grr\.la|10minutemail\.com|10minutemail\.net|temp-mail\.org|temp-mail\.io|tempmail\.com|tempmail\.net|tempmail\.dev|tempmailo\.com|tmpmail\.org|tmpmail\.net|throwawaymail\.com|yopmail\.com|yopmail\.net|yopmail\.fr|getnada\.com|nada\.email|trashmail\.com|trashmail\.de|dispostable\.com|maildrop\.cc|mailnesia\.com|mohmal\.com|emailondeck\.com|fakeinbox\.com|tempail\.com|mintemail\.com|mailcatch\.com|spamgourmet\.com|1secmail\.com|1secmail\.org|1secmail\.net|minuteinbox\.com|burnermail\.io|moakt\.com|tempr\.email|discard\.email|mail\.tm|inboxkitten\.com|emailfake\.com|crazymailing\.com|mytemp\.email|dropmail\.me|tempinbox\.com|spambox\.us|getairmail\.com|mailpoof\.com|tempmailaddress\.com|fakemail\.net|emailtemporanea\.com|luxusmail\.org|internxt\.com|byom\.de|mail7\.io|33mail\.com|anonaddy\.me|mailsac\.com)$/i;
 const LS = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
@@ -2502,11 +2502,11 @@ function closeChatSheet() { setReply(null); S.hideDest = false; stopRealChat(); 
 // back arrow in the chat: always goes back to the Chats page (it slides back in from the left), never straight to the globe
 function backToChats() {
   const c = $('chats');
-  if (!c.classList.contains('open')) { c.classList.add('noanim', 'under', 'open'); renderChats(); void c.offsetWidth; c.classList.remove('noanim'); }
+  if (!c.classList.contains('open')) { c.classList.add('noanim', 'under', 'open'); renderChats(); freshRows(); void c.offsetWidth; c.classList.remove('noanim'); }
   closeChatSheet();
 }
 $('closeSheet').onclick = backToChats;
-$('btnChats').onclick = () => { const r = $('btnChats').getBoundingClientRect(), c = $('chats').style; const z = parseFloat(getComputedStyle($('chats')).zoom) || 1; c.setProperty('--ox', (r.left + r.width / 2) / z + 'px'); c.setProperty('--oy', (r.top + r.height / 2) / z + 'px'); renderChats(); showUnread(); $('chats').classList.add('open'); };   // opens as a circle growing out of the Chats button
+$('btnChats').onclick = () => { const r = $('btnChats').getBoundingClientRect(), c = $('chats').style; const z = parseFloat(getComputedStyle($('chats')).zoom) || 1; c.setProperty('--ox', (r.left + r.width / 2) / z + 'px'); c.setProperty('--oy', (r.top + r.height / 2) / z + 'px'); renderChats(); showUnread(); $('chats').classList.add('open'); freshRows(); };   // opens as a circle growing out of the Chats button
 // Chats page: search, filter chips (All / Unread / Friends / Online), one row per chat (flag, online dot, time, ticks, unread count)
 let chatRows = [], chatFilter = 'all';
 function chatWhen(ms) {
@@ -3676,23 +3676,35 @@ function upsertReal(uid, d) {   // a person met through FLY (their place is wher
 }
 const profiles = new Map();   // profiles of people we chat with
 const cardIn = (d, uid) => { const f = d && d.fly; return f ? (f.from === uid && validCard(f.p) ? f.p : f.to === uid && validCard(f.q) ? f.q : null) : null; };
-async function loadProfile(uid, chatDoc) {   // from this device first (no read), then from the copy in the chat document, then from the database
+async function loadProfile(uid, chatDoc, server = true) {   // from this device first (no read), then from the copy in the chat document, then from the database (server = false: no reads at all)
   if (realById.has(uid) || profiles.has(uid)) return realById.get(uid) || profiles.get(uid);
   if (!uid || uid.includes('/')) return null;   // (not a user id)
   const ref = fb.doc(fb.db, 'users', uid); let data = null;
   try { const s = await fb.getDocFromCache(ref); if (s.exists()) data = s.data(); } catch (e) {}
   if (!data) { data = cardIn(chatDoc, uid); if (data) data = Object.assign({}, data, { vf: false }); }   // (the tick never comes from a card: freshProfile reads it)
-  let live = false;
+  let live = false; if (!data && !server) return null;
   if (!data) { try { const s = await fb.getDoc(ref); if (s.exists()) { data = s.data(); live = true; } } catch (e) { return null; } }
   if (!data) return null;
   if (realById.has(uid) || profiles.has(uid)) return realById.get(uid) || profiles.get(uid);   // (read twice at the same moment: everyone gets the same person)
   const p = toPerson(uid, data); if (!data.lastSeen) p.seen = 0; p.v = ll2v(p.lat, p.lng); profiles.set(uid, p);
-  if (live) freshAt.set(uid, Date.now()); else freshProfile(p);   // (a copy on the device or the card from the FLY can be old: new photos did not show on the web, owner 2026-12-16)
+  if (live) freshAt.set(uid, Date.now()); else if (server) freshProfile(p);   // (a copy on the device or the card from the FLY can be old: new photos did not show on the web, owner 2026-12-16)
   return p;
 }
+/** names and photos of my chats from this device's own copy (no database reads), so the Chats page and the alerts know them right away (the rows said "Traveler" for a moment, 2026-12-23) */
+const preAsked = new Set();
+function preloadProfiles() {
+  const l = [...realChats.values()].filter(c => !realById.has(c.other) && !profiles.has(c.other) && !preAsked.has(c.other)); if (!l.length) return;
+  l.forEach(c => preAsked.add(c.other));
+  Promise.all(l.map(c => loadProfile(c.other, c.d, false).catch(() => null))).then(() => { if ($('chats').classList.contains('open')) chatRowsNow(); });
+}
+/** the Chats page was opened: the people in it are read again, so new photos and names show there too (the 12 on the screen at most every 10 minutes, the ones further down every 6 hours: every profile is one read of the day's quota) */
+function freshRows() {
+  if (!fb || !me) return;
+  [...realChats.values()].filter(chatShown).sort((a, b) => b.t - a.t).forEach((c, i) => { const p = realById.get(c.other) || profiles.get(c.other); if (p) freshProfile(p, i < 12 ? 600000 : 216e5); });
+}
 const freshAt = new Map();
-async function freshProfile(p) {   // the chat header (name, city, "Online"): the person's profile is read again at most every 10 minutes
-  if (!p.real || !fb || Date.now() - (freshAt.get(p.uid) || 0) < 600000) return; freshAt.set(p.uid, Date.now());
+async function freshProfile(p, every = 600000) {   // the chat header (name, city, "Online"): the person's profile is read again at most every 10 minutes
+  if (!p.real || !fb || Date.now() - (freshAt.get(p.uid) || 0) < every) return; freshAt.set(p.uid, Date.now());
   try {
     const s = await fb.getDoc(fb.doc(fb.db, 'users', p.uid)); if (!s.exists()) return;
     const n = toPerson(p.uid, s.data()); if (!s.data().lastSeen) n.seen = 0;   // (they hide it: not "Online")
@@ -3807,7 +3819,7 @@ function onChats(snap) {
     if (chatView && chatView.id === id) chatFromDoc(chatView);
   });
   if (live) chatsLive = true;
-  chatsLiveUpdate();
+  preloadProfiles(); chatsLiveUpdate();
   if (changed) persist();
   showUnread();
 }

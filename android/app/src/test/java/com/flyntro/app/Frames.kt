@@ -8,6 +8,7 @@ import android.os.SystemClock
 import android.view.Choreographer
 import android.view.MotionEvent
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.snapshots.Snapshot
 import com.flyntro.app.ui.Fonts
 import org.robolectric.Robolectric
 import org.robolectric.shadows.ShadowChoreographer
@@ -38,10 +39,11 @@ object Frames {
         val g = Class.forName("androidx.compose.ui.platform.GlobalSnapshotManager")
         for (f in listOf("started", "sent")) (g.getDeclaredField(f).apply { isAccessible = true }.get(null) as AtomicBoolean).set(false)
     }
-    /** lets [ms] pass, frame by frame; [wait] = real milliseconds before it, for work on other threads (assets, fonts) */
+    /** lets [ms] pass, frame by frame; [wait] = real milliseconds before it, for work on other threads (assets, fonts). Changed states are announced here before every
+     *  frame: the announcer of a test that ran before in the same process could swallow the change, and then nothing moved (seen once in the full run, 2026-12-23) */
     fun run(ms: Int = 480, wait: Long = 0) {
         if (wait > 0) { ShadowLooper.idleMainLooper(); Thread.sleep(wait) }
-        repeat(ms / 16) { ShadowLooper.idleMainLooper(16, TimeUnit.MILLISECONDS) }
+        repeat(ms / 16) { Snapshot.sendApplyNotifications(); ShadowLooper.idleMainLooper(16, TimeUnit.MILLISECONDS) }
     }
     /** build/[name].png */
     fun save(a: ComponentActivity, name: String): Bitmap {
