@@ -15,6 +15,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
@@ -46,6 +47,7 @@ object Photos {
                     try { u.reload().await(); val v = FirebaseAuth.getInstance().currentUser; if (v != null && v.isEmailVerified) r = v.getIdToken(true).await() } catch (e: Exception) { }
                 }
             }
+            if (r.claims["email_verified"] != true) appCheck()   // (first hour: the server reads grace/{uid} for every photo, so the photo requests need warmCheck)
             r.token?.also { warm = Triple(u.uid, it, android.os.SystemClock.elapsedRealtime()) }
         }
     } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
@@ -84,7 +86,7 @@ object Photos {
         val c = URL(BASE + path).openConnection() as HttpURLConnection
         c.requestMethod = method; c.connectTimeout = 10000; c.readTimeout = 20000
         c.setRequestProperty("Authorization", "Bearer $t")
-        appCheck()?.let { c.setRequestProperty("X-Firebase-AppCheck", it) }   // the photo server passes it on to the database (needed once App Check is enforced)
+        appCheck()?.let { c.setRequestProperty(AC, it) }   // the photo server passes it on to the database (needed once App Check is enforced)
         if (body != null) { c.doOutput = true; c.setRequestProperty("Content-Type", type ?: "application/octet-stream"); c.setFixedLengthStreamingMode(body.size); c.outputStream.use { it.write(body) } }
         try { val code = c.responseCode; code to ((if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.use { it.readText() } ?: "") } finally { c.disconnect() }
     }
@@ -171,13 +173,13 @@ object Photos {
     suspend fun bitmap(uid: String, slot: Int, ver: Long): Bitmap? = withContext(Dispatchers.IO) {
         val t = token() ?: return@withContext null
         val c = URL(url(uid, slot, ver)).openConnection() as HttpURLConnection
-        c.connectTimeout = 8000; c.readTimeout = 10000; c.setRequestProperty("Authorization", "Bearer $t")
+        c.connectTimeout = 8000; c.readTimeout = 10000; c.setRequestProperty("Authorization", "Bearer $t"); appCheck()?.let { c.setRequestProperty(AC, it) }
         try { if (c.responseCode != 200) null else c.inputStream.use { it.readBytes() }.let { BitmapFactory.decodeByteArray(it, 0, it.size) } } catch (e: Exception) { null } finally { c.disconnect() }
     }
     suspend fun vadmSelfie(uid: String): Bitmap? = withContext(Dispatchers.IO) {
         val t = token() ?: return@withContext null
         val c = URL("$BASE/vadm/${Uri.encode(uid)}").openConnection() as HttpURLConnection
-        c.connectTimeout = 10000; c.readTimeout = 20000; c.setRequestProperty("Authorization", "Bearer $t")
+        c.connectTimeout = 10000; c.readTimeout = 20000; c.setRequestProperty("Authorization", "Bearer $t"); appCheck()?.let { c.setRequestProperty(AC, it) }
         try { if (c.responseCode != 200) null else c.inputStream.use { it.readBytes() }.let { BitmapFactory.decodeByteArray(it, 0, it.size) } } catch (e: Exception) { null } finally { c.disconnect() }
     }
     /** ok | no (with the reason they see); the selfie is deleted on the server */
@@ -185,7 +187,17 @@ object Photos {
         val (code, _) = call("PUT", "/vadm/${Uri.encode(uid)}/" + (if (ok) "ok" else "no"), JSONObject().put("why", why).toString().toByteArray(), "application/json")
         if (code !in 200..299) throw Exception("photos $code")
     }
-    private suspend fun appCheck(): String? = try { com.google.firebase.appcheck.FirebaseAppCheck.getInstance().getAppCheckToken(false).await().token.takeIf { it.isNotEmpty() } } catch (e: Exception) { null }
+    const val AC = "X-Firebase-AppCheck"
+    @Volatile private var acLast: Pair<String, Long>? = null; @Volatile private var acSkip = 0L
+    /** the proof that this is the real app; the server passes it on to the database. At most 4 s; when there is none, not asked again for a minute */
+    private suspend fun appCheck(): String? {
+        if (android.os.SystemClock.elapsedRealtime() < acSkip) return null
+        val a = try { withTimeoutOrNull(4000) { com.google.firebase.appcheck.FirebaseAppCheck.getInstance().getAppCheckToken(false).await() } } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
+        if (a == null || a.token.isEmpty()) { acSkip = android.os.SystemClock.elapsedRealtime() + 60_000; return null }
+        acLast = a.token to a.expireTimeMillis; return a.token
+    }
+    /** the one of a moment ago, for the image loader */
+    fun warmCheck(): String? = acLast?.takeIf { it.second > System.currentTimeMillis() + 60_000 }?.first
 
     /* ----- chat photos: view once, shown for a few seconds, then gone from the server. Unlock after 5 messages from each person. ----- */
     const val SNAP_NEED = 5
@@ -202,7 +214,7 @@ object Photos {
     suspend fun snapOpen(id: String): Pair<Bitmap, Int>? = withContext(Dispatchers.IO) {
         val t = token() ?: throw java.io.IOException("no token")
         val c = URL("$BASE/s/$id").openConnection() as HttpURLConnection
-        c.connectTimeout = 10000; c.readTimeout = 20000; c.setRequestProperty("Authorization", "Bearer $t")
+        c.connectTimeout = 10000; c.readTimeout = 20000; c.setRequestProperty("Authorization", "Bearer $t"); appCheck()?.let { c.setRequestProperty(AC, it) }
         try {
             val code = c.responseCode
             if (code == 404 || code == 410) return@withContext null

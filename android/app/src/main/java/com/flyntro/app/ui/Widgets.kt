@@ -243,7 +243,7 @@ fun String.cut(n: Int): String = if (length <= n) this else substring(0, if (n >
 /** loads a profile photo into the cache before it is shown (the next one of the gallery) */
 fun picAhead(ctx: android.content.Context, uid: String, slot: Int, ver: Long) {
     val t = com.flyntro.app.data.Photos.warmToken() ?: return; val key = "pic/$uid/$slot/$ver"
-    coil.Coil.imageLoader(ctx).enqueue(coil.request.ImageRequest.Builder(ctx).data(com.flyntro.app.data.Photos.url(uid, slot, ver)).addHeader("Authorization", "Bearer $t").memoryCacheKey(key).diskCacheKey(key).build())
+    coil.Coil.imageLoader(ctx).enqueue(coil.request.ImageRequest.Builder(ctx).data(com.flyntro.app.data.Photos.url(uid, slot, ver)).addHeader("Authorization", "Bearer $t").apply { com.flyntro.app.data.Photos.warmCheck()?.let { addHeader(com.flyntro.app.data.Photos.AC, it) } }.memoryCacheKey(key).diskCacheKey(key).build())
 }
 
 /** one profile photo from photos.flyntro.com (sent with my sign-in token; kept in Coil's memory and disk cache by its version) */
@@ -265,7 +265,7 @@ fun PicImage(uid: String, slot: Int, ver: Long, modifier: Modifier, scale: Conte
     val t = token ?: return
     key(key, shown) {
         val req = remember(t) {
-            coil.request.ImageRequest.Builder(ctx).data(com.flyntro.app.data.Photos.url(uid, slot, ver)).addHeader("Authorization", "Bearer $t")
+            coil.request.ImageRequest.Builder(ctx).data(com.flyntro.app.data.Photos.url(uid, slot, ver)).addHeader("Authorization", "Bearer $t").apply { com.flyntro.app.data.Photos.warmCheck()?.let { addHeader(com.flyntro.app.data.Photos.AC, it) } }
                 .memoryCacheKey(key).diskCacheKey(key).crossfade(true).build()
         }
         AsyncImage(req, null, modifier, contentScale = scale, onError = { e ->

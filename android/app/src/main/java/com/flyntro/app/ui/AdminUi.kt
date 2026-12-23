@@ -187,7 +187,7 @@ fun BoxScope.AdmUserPanel(m: AppModel) {
             u.pics.forEach { ph ->
                 Box(Modifier.size(78.dp, 104.dp).clip(RoundedCornerShape(12.dp)).background(Color(0x08FFFFFF)).border(1.dp, Color(0x14FFFFFF), RoundedCornerShape(12.dp))) {
                     token?.let { t ->
-                        val req = remember(u.uid, ph.slot, ph.ver, t) { coil.request.ImageRequest.Builder(ctx).data(Photos.adminUrl(u.uid, ph.slot, ph.ver)).addHeader("Authorization", "Bearer $t").memoryCacheKey("apic/${u.uid}/${ph.slot}/${ph.ver}").diskCachePolicy(coil.request.CachePolicy.DISABLED).build() }
+                        val req = remember(u.uid, ph.slot, ph.ver, t) { coil.request.ImageRequest.Builder(ctx).data(Photos.adminUrl(u.uid, ph.slot, ph.ver)).addHeader("Authorization", "Bearer $t").apply { Photos.warmCheck()?.let { addHeader(Photos.AC, it) } }.memoryCacheKey("apic/${u.uid}/${ph.slot}/${ph.ver}").diskCachePolicy(coil.request.CachePolicy.DISABLED).build() }
                         AsyncImage(req, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
                     }
                     if (ph.hidden) Text(T("HIDDEN"), style = Ui.sans(9.sp, 700, Color.White, 1.sp), textAlign = TextAlign.Center, modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color(0xCCFF4D6D)).padding(vertical = 3.dp))
@@ -342,7 +342,7 @@ private fun AdmPics(u: Admin.AUser) {
         u.pics.forEach { ph ->
             Box(Modifier.weight(1f).aspectRatio(0.75f).clip(RoundedCornerShape(10.dp)).background(Color(0x08FFFFFF)).border(1.dp, Color(0x14FFFFFF), RoundedCornerShape(10.dp))) {
                 token?.let { t ->
-                    val req = remember(u.uid, ph.slot, ph.ver, t) { coil.request.ImageRequest.Builder(ctx).data(Photos.adminUrl(u.uid, ph.slot, ph.ver)).addHeader("Authorization", "Bearer $t").memoryCacheKey("apic/${u.uid}/${ph.slot}/${ph.ver}").diskCachePolicy(coil.request.CachePolicy.DISABLED).build() }
+                    val req = remember(u.uid, ph.slot, ph.ver, t) { coil.request.ImageRequest.Builder(ctx).data(Photos.adminUrl(u.uid, ph.slot, ph.ver)).addHeader("Authorization", "Bearer $t").apply { Photos.warmCheck()?.let { addHeader(Photos.AC, it) } }.memoryCacheKey("apic/${u.uid}/${ph.slot}/${ph.ver}").diskCachePolicy(coil.request.CachePolicy.DISABLED).build() }
                     AsyncImage(req, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
                 }
             }

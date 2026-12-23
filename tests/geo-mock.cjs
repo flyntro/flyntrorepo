@@ -15,14 +15,14 @@ module.exports = async function geoMock(ctx) {
   });
   // notifications (photos Worker /v1/push, /v1/n): recorded in ctx.pushCalls, never sent to the real Worker
   ctx.pushCalls = [];
-  const pushRoute = route => { const r = route.request(); if (r.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, PUT, POST, DELETE', 'access-control-allow-headers': 'authorization, content-type' } });
+  const pushRoute = route => { const r = route.request(); if (r.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, PUT, POST, DELETE', 'access-control-allow-headers': 'authorization, content-type, x-firebase-appcheck' } });
     let b = null; try { b = r.postDataJSON(); } catch (e) {} ctx.pushCalls.push({ url: r.url(), method: r.method(), body: b });
     return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: JSON.stringify(r.url().endsWith('/push/key') ? { key: 'BAAA' } : { ok: true, n: 0 }) }); };
   await ctx.route('https://photos.flyntro.com/v1/push**', pushRoute);
   await ctx.route('https://photos.flyntro.com/v1/n/**', pushRoute);
   // account emails (photos Worker /v1/mail): recorded in ctx.mailCalls; answers "fallback" so the app lets the Auth emulator send them as before
   ctx.mailCalls = [];
-  await ctx.route('https://photos.flyntro.com/v1/mail', route => { const r = route.request(); if (r.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'POST', 'access-control-allow-headers': 'authorization, content-type' } });
+  await ctx.route('https://photos.flyntro.com/v1/mail', route => { const r = route.request(); if (r.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'POST', 'access-control-allow-headers': 'authorization, content-type, x-firebase-appcheck' } });
     let b = null; try { b = r.postDataJSON(); } catch (e) {} ctx.mailCalls.push({ body: b, auth: !!r.headers().authorization });
     return route.fulfill({ status: 503, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: JSON.stringify({ fallback: true }) }); });
   await ctx.route('https://api.open-meteo.com/**', route => {   // time zone of a city (zoneOf)

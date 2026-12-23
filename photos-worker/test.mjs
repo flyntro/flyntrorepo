@@ -16,6 +16,7 @@ const saPem = '-----BEGIN PRIVATE KEY-----\n' + Buffer.from(await C.subtle.expor
 const sent = [];   // what reached the fake push services
 const mails = [], oobs = [];   // what reached the fake Resend / Identity Toolkit
 const chatX = {};  // extra fields of the fake alice_bob chat document
+const acSeen = [];
 const mf = new Miniflare({ modules: true, script: fs.readFileSync(new URL('./worker.js', import.meta.url), 'utf8'), d1Databases: ['DB'], compatibilityDate: '2024-09-01',
   bindings: { RESEND_KEY: 're_test', FCM_SA: JSON.stringify({ client_email: 'push@flyntro.iam.gserviceaccount.com', private_key: saPem }) },
   outboundService: async req => {
@@ -25,6 +26,7 @@ const mf = new Miniflare({ modules: true, script: fs.readFileSync(new URL('./wor
     if (req.url.startsWith('https://fcm.googleapis.com/v1/')) { const j = await req.json(); sent.push({ fcm: j.message, auth: req.headers.get('authorization') }); return j.message.token === 'gone-token-000000000000000' ? new Response('{"error":{"status":"NOT_FOUND","details":[{"errorCode":"UNREGISTERED"}]}}', { status: 404 }) : new Response('{}'); }
     if (req.url.startsWith('https://fcm.googleapis.com/fcm/send/')) { sent.push({ web: req.url, body: new Uint8Array(await req.arrayBuffer()), auth: req.headers.get('authorization'), ce: req.headers.get('content-encoding') }); return new Response(null, { status: req.url.endsWith('/gone') ? 410 : 201 }); }
     if (req.url.includes('/documents/users/')) return new Response(JSON.stringify({ fields: { name: { stringValue: req.url.includes('/users/alice') ? 'Alice' : 'Bob' } } }));
+    if (req.url.includes('firestore.googleapis.com')) acSeen.push(req.url.split('/documents/')[1].split('/')[0] + ':' + (req.headers.get('x-firebase-appcheck') || '-'));
     if (req.url.includes('/documents/grace/')) {   // fake first hours: gina started 10 minutes ago, olly 2 hours ago
       const who = req.url.split('/documents/grace/')[1].split('?')[0], ago = { gina: 600000, olly: 7200000 }[who];
       return ago ? new Response(JSON.stringify({ fields: { t: { timestampValue: new Date(Date.now() - ago).toISOString() } } })) : new Response('{}', { status: 404 });
@@ -174,7 +176,7 @@ ok(!(await db.prepare("SELECT 1 FROM pushsub WHERE uid = 'bob'").first()) && !(a
 r = await mf.dispatchFetch(U + '/v1/n/bob', { method: 'OPTIONS', headers: { origin: 'https://flyntro.com', 'access-control-request-method': 'POST' } }); ok(/POST/.test(r.headers.get('access-control-allow-methods')), 'push: POST allowed by CORS');
 // the first hour of a new account (email not confirmed yet)
 await db.prepare("INSERT INTO photos (uid, slot, ver, type, size, hidden, data) VALUES ('carol', 0, 1, 'image/jpeg', 3, 0, x'ffd8ff')").run();
-r = await mf.dispatchFetch(U + '/v1/p/carol/0', { headers: { authorization: 'Bearer ' + await tok('gina', { email_verified: false }) } }); ok(r.status === 200, 'grace: inside the first hour an unconfirmed email works');
+r = await mf.dispatchFetch(U + '/v1/p/carol/0', { headers: { authorization: 'Bearer ' + await tok('gina', { email_verified: false }), 'x-firebase-appcheck': 'ac-gina' } }); ok(acSeen.includes('grace:ac-gina'), 'the App Check token goes along to the database'); ok(r.status === 200, 'grace: inside the first hour an unconfirmed email works');
 r = await mf.dispatchFetch(U + '/v1/p/carol/0', { headers: { authorization: 'Bearer ' + await tok('olly', { email_verified: false }) } }); ok(r.status === 401, 'grace: after the hour it is refused');
 // profile verification (blue tick)
 const C1 = await tok('carol'), V = (who, method, body) => mf.dispatchFetch(U + '/v1/v', { method, body, headers: { authorization: 'Bearer ' + who } });

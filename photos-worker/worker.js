@@ -65,15 +65,17 @@ async function user(req) {
   const x = await idClaims(req); if (!x) return null; const { c, t } = x;
   if (TEMP.test(String(c.email || '').toLowerCase())) return null;   // same rule as the database: a real email,
   if (c.email_verified === true) return { uid: c.sub, verified: true };
-  try { return await inGrace(c.sub, t) ? { uid: c.sub, verified: false } : null; } catch (e) { return null; }   // confirmed, or still inside the first hour (grace/{uid} in Firestore)
+  try { return await inGrace(req, c.sub, t) ? { uid: c.sub, verified: false } : null; } catch (e) { return null; }   // confirmed, or still inside the first hour (grace/{uid} in Firestore)
 }
+/** headers for reading the database as this person: their token, and their App Check token when the app sent one */
+function fsHead(req, token) { const h = { authorization: 'Bearer ' + token }, ac = req.headers.get('x-firebase-appcheck'); if (ac) h['x-firebase-appcheck'] = ac; return h; }
 const GRACE_MS = 3600000, graceEnd = new Map();
 /** true while a new account whose email is not confirmed yet is inside its first hour (grace/{uid}.t, read with the person's own token) */
-async function inGrace(uid, token) {
+async function inGrace(req, uid, token) {
   let end = graceEnd.get(uid);
   if (end === undefined) {
     try {
-      const r = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/grace/${uid}`, { headers: { authorization: 'Bearer ' + token } });
+      const r = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/grace/${uid}`, { headers: fsHead(req, token) });
       const f = r.ok ? ((await r.json()).fields || {}) : {};
       end = f.t && f.t.timestampValue ? Date.parse(f.t.timestampValue) + GRACE_MS : 0;
     } catch (e) { return false; }
@@ -90,7 +92,7 @@ function imageType(b) {
 /** how many messages each of the two people wrote in their chat (null = no such chat, or I am not in it). Read with MY token, so the database rules decide. */
 async function chatCounts(req, token, me, other) {
   const id = [me, other].sort().join('_');
-  const h = { authorization: 'Bearer ' + token }; const ac = req.headers.get('x-firebase-appcheck'); if (ac) h['x-firebase-appcheck'] = ac;
+  const h = fsHead(req, token);
   const r = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/chats/${id}?mask.fieldPaths=members&mask.fieldPaths=r`, { headers: h });
   if (!r.ok) return null;
   const f = (await r.json()).fields || {};
@@ -102,7 +104,7 @@ async function chatCounts(req, token, me, other) {
 }
 /** true when the administrator closed or paused this account (mod/{uid} in Firestore, read with the person's own token) */
 async function banned(req, token, me) {
-  const h = { authorization: 'Bearer ' + token }; const ac = req.headers.get('x-firebase-appcheck'); if (ac) h['x-firebase-appcheck'] = ac;
+  const h = fsHead(req, token);
   try {
     const r = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/mod/${me}?mask.fieldPaths=ban&mask.fieldPaths=until`, { headers: h });
     if (r.status === 404 || !r.ok) return false;
@@ -196,7 +198,7 @@ async function sendFcm(env, token, data) {
 }
 /** Firestore document fields, read with the person's own token (so the database rules decide what they may read) */
 async function fsGet(req, token, path, fields) {
-  const h = { authorization: 'Bearer ' + token }; const ac = req.headers.get('x-firebase-appcheck'); if (ac) h['x-firebase-appcheck'] = ac;
+  const h = fsHead(req, token);
   const r = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/${path}?` + fields.map(f => 'mask.fieldPaths=' + encodeURIComponent(f)).join('&'), { headers: h });
   return r.ok ? ((await r.json()).fields || {}) : null;
 }

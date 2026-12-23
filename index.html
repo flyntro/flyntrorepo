@@ -24,8 +24,8 @@
 </script>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261223010449';
-window.APP_RELEASE='1.0.2';   /* the version people see (Settings); bump-version.sh copies it from android/app/build.gradle.kts */
+window.APP_VERSION='20261223171156';
+window.APP_RELEASE='1.0.3';   /* the version people see (Settings); bump-version.sh copies it from android/app/build.gradle.kts */
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -1002,7 +1002,7 @@ async function hashPw(pw, saltHex) {
   return toHex(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: 150000, hash: 'SHA-256' }, key, 256));
 }
 let fb = null;   // lazy Firebase handle
-let acDiag = null;   // App Check handle, only for the admin's diagnostic line
+let acDiag = null;   // App Check handle: the photos server requests (acToken) and the admin's diagnostic line
 async function fbInit() {
   if (fb || !FIREBASE_CONFIG) return fb;
   const V = '10.12.2', base = 'https://www.gstatic.com/firebasejs/' + V + '/';
@@ -1294,6 +1294,15 @@ const setAv = (el, p) => {
 };
 /* ---------- profile photos: up to 4 per person, on photos.flyntro.com (Cloudflare), only for signed-in users ---------- */
 const PHOTOS = 'https://photos.flyntro.com/v1', PIC_SLOTS = 4;
+// The photos server reads the database for me: my App Check token goes along, so Firebase counts (and, once enforced, accepts) those reads as the real app.
+// No token within 2.5 s (reCAPTCHA blocked) = the request goes without it, and it is not asked again for a minute.
+let acSkip = 0;
+async function acToken() {
+  if (!acDiag || Date.now() < acSkip) return '';
+  let t; const r = await Promise.race([acDiag.get(acDiag.ac, false).then(x => (x && !x.error && x.token) || '', () => ''), new Promise(ok => { t = setTimeout(ok, 2500, ''); })]);
+  clearTimeout(t); if (!r) acSkip = Date.now() + 60000; return r;
+}
+async function pFetch(url, o = {}) { const c = await acToken(); return fetch(url, c ? { ...o, headers: { ...o.headers, 'x-firebase-appcheck': c } } : o); }
 const picsOf = d => { const a = Array.isArray(d && d.pics) ? d.pics : []; return [0, 1, 2, 3].map(i => (typeof a[i] === 'number' && a[i] > 0) ? a[i] : 0); };
 const mainPic = p => { if (!p || !p.uid) return null; const a = picsOf(p); for (let i = 0; i < PIC_SLOTS; i++) if (a[i]) return { slot: i, ver: a[i] }; return null; };
 const picMem = new Map(), picDone = new Map(), PIC_KEEP = 150;   // uid/slot/ver -> Promise<object URL | null>; picDone: the loaded ones (newest used last)
@@ -1325,7 +1334,7 @@ function picURL(uid, slot, ver) {
   const pr = (async () => {
     try {
       const t = await picToken(); if (!t) return null;
-      const r = await fetch(`${PHOTOS}/p/${encodeURIComponent(uid)}/${slot}?v=${ver}`, { headers: { authorization: 'Bearer ' + t } });
+      const r = await pFetch(`${PHOTOS}/p/${encodeURIComponent(uid)}/${slot}?v=${ver}`, { headers: { authorization: 'Bearer ' + t } });
       if (!r.ok) return null;
       const xv = r.headers.get('x-photo-ver'); if (xv && xv !== String(ver)) return null;   // (an older or newer photo in that place: never kept under this version)
       return URL.createObjectURL(await r.blob());
@@ -1354,14 +1363,14 @@ async function shrinkPhoto(file) {
 }
 async function uploadPic(slot, blob) {
   const t = await picToken(); if (!t) throw new Error('signed out');
-  const r = await fetch(`${PHOTOS}/p/${slot}`, { method: 'PUT', headers: { authorization: 'Bearer ' + t, 'content-type': blob.type }, body: blob });
+  const r = await pFetch(`${PHOTOS}/p/${slot}`, { method: 'PUT', headers: { authorization: 'Bearer ' + t, 'content-type': blob.type }, body: blob });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || 'upload failed');
   return j.ver;
 }
 async function deletePic(slot) {   // (no good answer = an error: before, a photo could stay on the server while the profile said it was removed)
   const t = await picToken(); if (!t) throw new Error('signed out');
-  const r = await fetch(`${PHOTOS}/p/${slot}`, { method: 'DELETE', headers: { authorization: 'Bearer ' + t } });
+  const r = await pFetch(`${PHOTOS}/p/${slot}`, { method: 'DELETE', headers: { authorization: 'Bearer ' + t } });
   if (!r.ok && r.status !== 404) throw new Error('delete ' + r.status);
 }
 /** every photo of mine leaves the server (delete account): tried 3 times, no answer = an error, so the account is not deleted while its photos stay (2026-12-22) */
@@ -1369,7 +1378,7 @@ async function deleteAllPics() {
   let why = null;
   for (let k = 0; k < 3; k++) {
     if (k) await new Promise(r => setTimeout(r, 1200 * k));
-    try { const t = await picToken(); if (!t) throw new Error('no token'); const r = await fetch(`${PHOTOS}/me`, { method: 'DELETE', headers: { authorization: 'Bearer ' + t } }); if (r.ok || r.status === 401 || r.status === 403) return; why = new Error('photos ' + r.status); }
+    try { const t = await picToken(); if (!t) throw new Error('no token'); const r = await pFetch(`${PHOTOS}/me`, { method: 'DELETE', headers: { authorization: 'Bearer ' + t } }); if (r.ok || r.status === 401 || r.status === 403) return; why = new Error('photos ' + r.status); }
     catch (e) { why = e; }
   }
   throw why;
@@ -3169,7 +3178,7 @@ const pushCan = () => 'serviceWorker' in navigator && 'PushManager' in window &&
 const pushPerm = () => pushCan() ? Notification.permission : 'unsupported';
 async function pushApi(path, method, body) {
   const t = await picToken(); if (!t) throw new Error('signed out');
-  const r = await fetch(PHOTOS + path, { method, headers: { authorization: 'Bearer ' + t, 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  const r = await pFetch(PHOTOS + path, { method, headers: { authorization: 'Bearer ' + t, 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
   if (!r.ok) throw new Error('push ' + r.status); return r.json();
 }
 let pushBusy = null;
@@ -4128,10 +4137,10 @@ $('sSend').onclick = async () => {
   $('sSend').disabled = true; $('sErr').textContent = '';
   try {
     const t = await picToken(); if (!t) throw new Error(T('Sign in again to send photos'));
-    const r = await fetch(`${PHOTOS}/s/${encodeURIComponent(p.uid)}?secs=${secs}`, { method: 'PUT', headers: { authorization: 'Bearer ' + t, 'content-type': blob.type }, body: blob });
+    const r = await pFetch(`${PHOTOS}/s/${encodeURIComponent(p.uid)}?secs=${secs}`, { method: 'PUT', headers: { authorization: 'Bearer ' + t, 'content-type': blob.type }, body: blob });
     const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error ? T(j.error) : T('Photo not sent. Check your connection.'));
     const ok = await sendReal(p, '📷 Photo', { s: j.id, d: secs });
-    if (!ok) { fetch(`${PHOTOS}/s/${j.id}`, { method: 'DELETE', headers: { authorization: 'Bearer ' + t } }).catch(() => {}); throw new Error(T('Photo not sent. Check your connection.')); }
+    if (!ok) { pFetch(`${PHOTOS}/s/${j.id}`, { method: 'DELETE', headers: { authorization: 'Bearer ' + t } }).catch(() => {}); throw new Error(T('Photo not sent. Check your connection.')); }
     if (snapBlob === blob) snapClose();
   } catch (e) { $('sErr').textContent = e instanceof TypeError ? T('Photo not sent. Check your connection.') : e.message || T('Photo not sent.'); $('sSend').disabled = false; }   // (TypeError = no connection)
 };
@@ -4146,7 +4155,7 @@ async function openSnap(m, p, repaint) {
   let blob = null, secs = 5;
   try {
     const t = await picToken(); if (!t) throw new Error('signed out');
-    const r = await fetch(`${PHOTOS}/s/${m.snap}`, { headers: { authorization: 'Bearer ' + t } });
+    const r = await pFetch(`${PHOTOS}/s/${m.snap}`, { headers: { authorization: 'Bearer ' + t } });
     if (r.ok) { blob = await r.blob(); secs = +r.headers.get('x-snap-secs') || m.secs || 5; }
     else if (r.status !== 404 && r.status !== 410) throw new Error('snap ' + r.status);
   } catch (e) { console.warn('open photo', e); snapLoading = ''; repaint(); toast('x', T('No connection. Try again.'), 3000); return; }
@@ -4343,7 +4352,7 @@ async function admTab() {
       L.appendChild(list.length ? g : Object.assign(document.createElement('div'), { innerHTML: admEmpty(adm.showDone ? T('No reports yet.') : T('No open reports. All good!')) }));
       if (adm.repMore) { const m = document.createElement('button'); m.className = 'admore'; m.textContent = T('Load older reports'); m.onclick = async () => { m.textContent = T('Loading…'); await admLoadReports(); admTab(); }; L.appendChild(m); }
     } else if (tab === 'verify') {   // selfies waiting for the blue tick (on the photos server)
-      const t = await picToken(); const r = await fetch(`${PHOTOS}/vadm`, { headers: { authorization: 'Bearer ' + t } });
+      const t = await picToken(); const r = await pFetch(`${PHOTOS}/vadm`, { headers: { authorization: 'Bearer ' + t } });
       if (!r.ok) throw new Error('photos server ' + r.status);
       const list = (await r.json()).list || [];
       if (!done()) return;
@@ -4441,7 +4450,7 @@ async function admLog(uid, act, note) {
 }
 async function admPhotos(uid, what) {   // hide | show | delete, on the photos server
   const t = await picToken(); if (!t) throw new Error('signed out');
-  const r = await fetch(`${PHOTOS}/admin/${encodeURIComponent(uid)}` + (what === 'delete' ? '' : '/' + what), { method: what === 'delete' ? 'DELETE' : 'PUT', headers: { authorization: 'Bearer ' + t } });
+  const r = await pFetch(`${PHOTOS}/admin/${encodeURIComponent(uid)}` + (what === 'delete' ? '' : '/' + what), { method: what === 'delete' ? 'DELETE' : 'PUT', headers: { authorization: 'Bearer ' + t } });
   if (!r.ok) throw new Error('photos ' + r.status);
 }
 async function admDevice(uid, ban, pauseEnd) {   // ban or unban the phone or browser of this account (one account per device); a pause end is kept there too, for the gate on that phone
@@ -4460,8 +4469,8 @@ async function openAdmUser(uid) {
       f.getDocs(f.query(f.collection(f.db, 'reports'), f.where('about', '==', uid), f.limit(100))),
       f.getCountFromServer(f.query(f.collection(f.db, 'reports'), f.where('from', '==', uid))).then(s => s.data().count).catch(() => '–'),
       f.getDoc(f.doc(f.db, 'queue', uid)).catch(() => null),
-      picToken().then(t => fetch(`${PHOTOS}/admin/${encodeURIComponent(uid)}`, { headers: { authorization: 'Bearer ' + t } })).then(r => r.ok ? r.json() : { photos: [] }).catch(() => ({ photos: [] })),
-      picToken().then(t => fetch(`${PHOTOS}/vadm`, { headers: { authorization: 'Bearer ' + t } })).then(r => r.ok ? r.json() : { list: [] }).then(j => (j.list || []).find(x => x.uid === uid) || null).catch(() => null)]);
+      picToken().then(t => pFetch(`${PHOTOS}/admin/${encodeURIComponent(uid)}`, { headers: { authorization: 'Bearer ' + t } })).then(r => r.ok ? r.json() : { photos: [] }).catch(() => ({ photos: [] })),
+      picToken().then(t => pFetch(`${PHOTOS}/vadm`, { headers: { authorization: 'Bearer ' + t } })).then(r => r.ok ? r.json() : { list: [] }).then(j => (j.list || []).find(x => x.uid === uid) || null).catch(() => null)]);
     if (adm.run !== run) return;
     const { d, p } = pr, m = ms.exists() ? ms.data() : {}, banned = banActive(m), rl = reps.docs.map(x => Object.assign({ id: x.id }, x.data())).sort((a, b) => tsMs(b.at) - tsMs(a.at));
     const open = rl.filter(r => !r.done), hidden = (pics.photos || []).some(x => x.hidden), searching = qs && qs.exists() && tsMs(qs.data().at) > nowMs() - 130000;
@@ -4511,12 +4520,12 @@ async function openAdmUser(uid) {
     if (p.country && ISO[p.country]) B.querySelector('.adhead b').insertAdjacentHTML('beforeend', flagImg(p.country));
     $('auSub').textContent = d ? [p.city, cName(p.country)].filter(Boolean).join(', ') : T('No profile (deleted or never made)');
     if (d && d.bio) B.querySelector('.adbio').textContent = '“' + d.bio + '”';
-    if (vreq && vreq.status !== 're' && $('auSelf')) picToken().then(t => fetch(`${PHOTOS}/vadm/${encodeURIComponent(uid)}`, { headers: { authorization: 'Bearer ' + t } })).then(async r => {
+    if (vreq && vreq.status !== 're' && $('auSelf')) picToken().then(t => pFetch(`${PHOTOS}/vadm/${encodeURIComponent(uid)}`, { headers: { authorization: 'Bearer ' + t } })).then(async r => {
       if (!r.ok) return; const u = URL.createObjectURL(await r.blob()); $('auSelf').style.backgroundImage = 'url("' + u + '")'; $('auSelf').onclick = () => window.open(u, '_blank');
     }).catch(() => {});
     B.querySelectorAll('.adpics button, .advf .pics button').forEach(async b => {
       const slot = +b.dataset.s, t = await picToken();
-      try { const r = await fetch(`${PHOTOS}/p/${encodeURIComponent(uid)}/${slot}?all=1`, { headers: { authorization: 'Bearer ' + t } }); if (r.ok) { const u = URL.createObjectURL(await r.blob()); b.style.backgroundImage = 'url("' + u + '")'; b.onclick = () => window.open(u, '_blank'); } } catch (e) {}
+      try { const r = await pFetch(`${PHOTOS}/p/${encodeURIComponent(uid)}/${slot}?all=1`, { headers: { authorization: 'Bearer ' + t } }); if (r.ok) { const u = URL.createObjectURL(await r.blob()); b.style.backgroundImage = 'url("' + u + '")'; b.onclick = () => window.open(u, '_blank'); } } catch (e) {}
     });
     const RB = $('auReps');
     if (RB) for (const r of rl) {
@@ -4569,12 +4578,12 @@ async function admAct(a, open) {
     if (a === 'vok') {
       if (!await admAsk({ title: cap(T('Give {name} the blue tick?', { name: nm })), text: T('Only if the selfie shows the pose and the same person as all the profile photos. The selfie is deleted now.'), ok: T('APPROVE') })) return;
       await f.updateDoc(f.doc(f.db, 'users', uid), { vf: true, vr: f.deleteField() });
-      await fetch(`${PHOTOS}/vadm/${encodeURIComponent(uid)}/ok`, { method: 'PUT', headers: { authorization: 'Bearer ' + t, 'content-type': 'application/json' }, body: '{}' });
+      await pFetch(`${PHOTOS}/vadm/${encodeURIComponent(uid)}/ok`, { method: 'PUT', headers: { authorization: 'Bearer ' + t, 'content-type': 'application/json' }, body: '{}' });
       await admLog(uid, 'verify', ''); msg = cap(T('{name} is verified', { name: nm }));
     } else {
       if (!(r = await admAsk({ title: cap(T('Refuse the selfie of {name}?', { name: nm })), text: T('They see the reason and can try again. The selfie is deleted now.'), choices: VREASONS.map(x => [x, T(x), T(x)]), input: T('Reason they will see'), need: true, ok: T('REFUSE'), red: true }))) return;
       if (r.pick != null && r.text === T(r.pick)) r.text = r.pick;   // a preset reason is stored in English and shown in the person's language
-      const pr = await fetch(`${PHOTOS}/vadm/${encodeURIComponent(uid)}/no`, { method: 'PUT', headers: { authorization: 'Bearer ' + t, 'content-type': 'application/json' }, body: JSON.stringify({ why: r.text }) });
+      const pr = await pFetch(`${PHOTOS}/vadm/${encodeURIComponent(uid)}/no`, { method: 'PUT', headers: { authorization: 'Bearer ' + t, 'content-type': 'application/json' }, body: JSON.stringify({ why: r.text }) });
       if (!pr.ok) throw new Error('photos ' + pr.status);
       if (d && (d.vf || d.vr)) await f.updateDoc(f.doc(f.db, 'users', uid), { vf: f.deleteField(), vr: f.deleteField() });   // (new photos refused: no tick until a new selfie)
       await admLog(uid, 'vno', r.text); msg = T('Refused');
@@ -4645,7 +4654,7 @@ const SERVER_MSGS = [TK('Photo is too big'), TK('Your account is closed'), TK('O
   TK('The 15 minutes for this pose are over. Ask for a new pose.'), TK('Confirm your email first'), TK('Ask for a pose first'), TK('Add a profile photo first')];
 async function vApi(method, body) {
   const t = await picToken(); if (!t) throw new Error('signed out');
-  const r = await fetch(`${PHOTOS}/v`, { method, headers: { authorization: 'Bearer ' + t }, body });
+  const r = await pFetch(`${PHOTOS}/v`, { method, headers: { authorization: 'Bearer ' + t }, body });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) { const e = new Error(j.error ? T(j.error) : T('Something went wrong. Try again.')); e.info = j; throw e; }
   return j;
@@ -4923,7 +4932,7 @@ async function movePfPic(from, to) {
   const old = pfPics.slice(), tiles = [...$('pfPics').children]; tiles.forEach(e => e.classList.add('busy'));   // (painted again only when the Worker has moved them)
   try {
     const t = await picToken(); if (!t) throw Error('signed out');
-    const r = await fetch(`${PHOTOS}/p/order`, { method: 'POST', headers: { authorization: 'Bearer ' + t, 'content-type': 'application/json' }, body: JSON.stringify({ order }) });
+    const r = await pFetch(`${PHOTOS}/p/order`, { method: 'POST', headers: { authorization: 'Bearer ' + t, 'content-type': 'application/json' }, body: JSON.stringify({ order }) });
     const j = await r.json().catch(() => ({})); if (!r.ok || !Array.isArray(j.pics)) throw Error(j.error || 'move failed');
     pfPics = picsOf(j); paintPfPics(); await savePics();
   } catch (e) { console.warn('move photo', e); pfPics = old; paintPfPics(); toast('x', T('Could not move the photo. Try again.'), 3000); }

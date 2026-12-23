@@ -59,7 +59,7 @@ async function photoRoute(ctx) {
   await ctx.route('https://photos.flyntro.com/**', async route => {
     const q = route.request(), u = new URL(q.url()), seg = u.pathname.split('/').filter(Boolean), me = subOf(q.headers()['authorization']);
     if (seg[1] === 'push' || seg[1] === 'n') return route.fallback();   // (notifications: the fake in geo-mock.cjs)
-    const cors = { 'access-control-allow-origin': 'http://127.0.0.1:' + PORT, 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, PUT, POST, DELETE, OPTIONS' };
+    const cors = { 'access-control-allow-origin': 'http://127.0.0.1:' + PORT, 'access-control-allow-headers': 'authorization, content-type, x-firebase-appcheck', 'access-control-allow-methods': 'GET, PUT, POST, DELETE, OPTIONS' };
     if (q.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
     if (!me) { calls.noAuth++; return route.fulfill({ status: 401, headers: cors, body: '{}' }); }
     if (seg[1] === 's') {   // chat photos: view once (the real Worker also checks the 5 + 5 messages; see photos-worker/test.mjs)
