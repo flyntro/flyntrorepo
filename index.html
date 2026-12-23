@@ -1889,7 +1889,7 @@ trail.frustumCulled = false; trail.renderOrder = 3; scene.add(trail);
 let trailShed = 0, trailN0 = 0, trailLastN = -1;
 const tHead = new V3(), tTan = new V3(), tToCam = new V3(), tSide = new V3();
 function updateTrail(dt, headPos, phase) {   // phase: 'air' | 'roll' (landing run) | '' (parked)
-  const head = tHead.copy(headPos).addScaledVector(S.f, -0.004), attached = phase === 'air' || phase === 'roll';
+  const head = tHead.copy(headPos).addScaledVector(S.f, -0.004), attached = phase === 'air' || phase === 'roll' || (trailPts.length > 0 && trailPts[trailPts.length - 1].distanceTo(head) < 0.05);   // (a slow phone can stop the jet before the line is gone: the rest stays at its tail while it disappears)
   if (phase === 'air') { trailShed = 0; trailN0 = trailPts.length; if (!trailPts.length || trailPts[trailPts.length - 1].distanceTo(head) > TRAIL_STEP) { trailPts.push(head.clone()); if (trailPts.length > TRAIL) trailPts.shift(); trailN0 = trailPts.length; } }
   else if (phase === 'roll') {   // from touchdown until the jet stops at the destination the line gets shorter and shorter, and is gone exactly when it arrives
     const frac = clamp((S.total - S.s) / Math.max(1e-6, S.total - S.sTD), 0, 1), keep = Math.floor(trailN0 * frac);
@@ -2306,7 +2306,8 @@ try {
 } catch (e) {}
 // ----- reply: swipe a message to the right (owner, 2026-12-15); the answer carries q = {i, t, w} (id, first 80 letters, who wrote it) -----
 let replyTo = null;
-const quoteOf = m => ({ i: m.id, t: (m.snap ? '📷 Photo' : m.text).slice(0, 80), w: m.from });
+const cutTxt = (s, n) => s.length <= n ? s : s.slice(0, s.charCodeAt(n - 1) >= 0xD800 && s.charCodeAt(n - 1) < 0xDC00 ? n - 1 : n);   // the first n letters, never half an emoji (the chat list and the notification showed "?" for it, 2026-12-23)
+const quoteOf = m => ({ i: m.id, t: cutTxt(m.snap ? '📷 Photo' : m.text, 80), w: m.from });
 const qName = w => w === SESSION.uid ? T('You') : (chatView && chatView.p ? chatView.p.name : '');
 function setReply(q, keepFocus) {
   replyTo = q || null; const b = $('replyBar'); b.hidden = !replyTo;
@@ -3494,7 +3495,12 @@ async function claimDevice(f) {
     });
     try { localStorage.setItem(mk, id); } catch (e) {}
     return 'ok';
-  } catch (e) { console.warn('device', e); return e && e.code === 'permission-denied' ? 'taken' : 'later'; }
+  } catch (e) {
+    console.warn('device', e); if (!e || e.code !== 'permission-denied') return 'later';
+    // refused: the lock screen comes only when this device really has another account; any other refusal is tried again at the next start (2026-12-23)
+    let o = null; try { await inTime(f.getDocFromServer(ref).then(s => { o = s.exists() ? s.data().uid : null; }), 8000); } catch (x) {}
+    return o && o !== uid ? 'taken' : 'later';
+  }
 }
 // a brand-new account on a phone that already has one is not kept (owner, 2026-12-12): no profile yet and made in the last 30 minutes →
 // its few documents and the sign-in account itself are deleted, so it never shows up anywhere; the gate then says so
@@ -3993,14 +3999,14 @@ function flushSeen(force) {   // (also right away when the chat closes or the ap
 }
 async function sendReal(p, text, extra) {
   if (!me) { toast('user', T('Finish your profile first'), 2600); return false; }
-  text = text.slice(0, 500);
+  text = cutTxt(text, 500);
   const id = chatIdOf(p.uid), ref = fb.doc(fb.db, 'chats', id), c = realChats.get(id);
   const d = c ? c.d : (chatView && chatView.id === id ? chatView.d0 : null);
   if (chatEnded(d)) { toast('userx', T('{name} left the chat.', { name: p.name }), 3000); return false; }
   try {
     const mref = fb.doc(fb.collection(fb.db, 'chats', id, 'messages')), ST = fb.serverTimestamp();
     const mineArr = d && d.r && Array.isArray(d.r[SESSION.uid]) ? d.r[SESSION.uid] : [], item = Object.assign({ i: mref.id, t: text, a: Math.round(nowMs()) }, extra || {});
-    const upd = { lastText: text.slice(0, 100), lastFrom: SESSION.uid, lastId: mref.id, lastAt: ST, updatedAt: ST };
+    const upd = { lastText: cutTxt(text, 100), lastFrom: SESSION.uid, lastId: mref.id, lastAt: ST, updatedAt: ST };
     if (PREF.receipts()) upd['seen.' + SESSION.uid] = ST;
     // add my message to my list in the chat document; now and then the list is cut back to the newest 100
     upd['r.' + SESSION.uid] = mineArr.length >= R_TRIM ? mineArr.slice(-(R_KEEP - 1)).concat([item]) : fb.arrayUnion(item);
@@ -4067,7 +4073,7 @@ const fbClose = () => { $('fbSheet').classList.remove('open'); try { document.ac
 $('fbKind').onclick = e => { const b = e.target.closest('button'); if (!b) return; fbKind = b.dataset.k; fbPaint(); $('fbText').focus(); };
 $('fbText').oninput = fbPaint;
 $('fbSend').onclick = async () => {
-  const text = $('fbText').value.trim().slice(0, 1000);
+  const text = cutTxt($('fbText').value.trim(), 1000);
   if (!fbKind || text.length < 3 || !fb || !SESSION) return;
   $('fbSend').disabled = true; $('fbSend').textContent = T('SENDING…');
   try {
@@ -4341,7 +4347,7 @@ async function admTab() {
         else {
           if (/^[A-Za-z0-9]{20,40}$/.test(q)) { const s = await f.getDoc(f.doc(f.db, 'users', q)); if (s.exists()) out.set(s.id, s.data()); else out.set(q, null); }
           for (const v of new Set([q, q[0].toUpperCase() + q.slice(1)])) {
-            const s = await f.getDocs(f.query(f.collection(f.db, 'users'), f.where('name', '>=', v), f.where('name', '<=', v + ''), f.limit(20)));
+            const s = await f.getDocs(f.query(f.collection(f.db, 'users'), f.where('name', '>=', v), f.where('name', '<=', v + '\uf8ff'), f.limit(20)));
             s.forEach(d => out.set(d.id, d.data()));
           }
         }
@@ -5047,15 +5053,15 @@ if (navigator.permissions && navigator.permissions.query) navigator.permissions.
 $('pfSave').onclick = async () => { await pfSaveNow(); if ($('pfErr').textContent && $('pfErr').textContent !== T('Saving…')) $('pfErr').scrollIntoView({ block: 'center', behavior: 'smooth' }); };
 async function pfSaveNow() {
   $('pfErr').style.color = '';
-  const name = $('pfName').value.trim().slice(0, 40), age = parseInt($('pfAge').value, 10), c = myLoc;
+  const name = cutTxt($('pfName').value.trim(), 40), age = parseInt($('pfAge').value, 10), c = myLoc;
   if (!name) { $('pfErr').textContent = T('Please type your first name.'); return; }
   if (!(age >= 18 && age <= 99)) { $('pfErr').textContent = T('You must be between 18 and 99 years old.'); return; }
   if (!pfGender) { $('pfErr').textContent = T('Please choose Woman or Man.'); return; }
   if (!c) { $('pfErr').textContent = T('Your location is needed. Allow location and try again.'); syncLocation(); return; }
   if (pfFirst && !$('pfAge18').checked) { $('pfErr').textContent = T('Please confirm that you are 18 or older.'); return; }
   if (pfFirst && !$('pfTerms').checked) { $('pfErr').textContent = T('Please accept the Terms of Service and Privacy Policy.'); return; }
-  const data = { name, age, gender: pfGender, bio: $('pfBio').value.trim().slice(0, 160), city: c.city.slice(0, 60),
-    from: pfx.from === c.country ? '' : pfx.from.slice(0, 60), work: $('pfWork').value.trim().slice(0, 60), next: '', talk: $('pfTalk').value.trim().slice(0, 80),
+  const data = { name, age, gender: pfGender, bio: cutTxt($('pfBio').value.trim(), 160), city: c.city.slice(0, 60),
+    from: pfx.from === c.country ? '' : pfx.from.slice(0, 60), work: cutTxt($('pfWork').value.trim(), 60), next: '', talk: cutTxt($('pfTalk').value.trim(), 80),
     langs: pfx.langs.slice(0, MAX_LANGS), ints: pfx.ints.slice(0, MAX_INTS), here: pfx.here.slice(0, MAX_HERE),
     country: c.country || '', lat: Math.round(c.lat * 100) / 100, lng: Math.round(c.lng * 100) / 100,
     photo: okPhoto(fb.auth.currentUser && fb.auth.currentUser.photoURL), pics: pfPics.slice(), lastSeen: fb.serverTimestamp(), updatedAt: fb.serverTimestamp() };

@@ -72,6 +72,9 @@ object Ui {
     val okc = Color(0xFF9FE8B0)
     val accGrad = Brush.linearGradient(listOf(acc, acc2), start = Offset(0f, 0f), end = Offset(Float.POSITIVE_INFINITY, 0f))
     fun sans(size: TextUnit, w: Int = 400, color: Color = text, ls: TextUnit = TextUnit.Unspecified) = TextStyle(fontFamily = Fonts.dmSans, fontWeight = FontWeight(w), fontSize = size, color = color, letterSpacing = ls)
+    /** big titles (Manrope 800) with even spaces between the letters: without TextMotion.Animated a screen with few pixels moved every letter to a whole pixel ("Sett i ngs", 2026-12-23) */
+    fun title(size: TextUnit, color: Color = text, letterSpacing: TextUnit = TextUnit.Unspecified, lineHeight: TextUnit = TextUnit.Unspecified, textAlign: androidx.compose.ui.text.style.TextAlign = androidx.compose.ui.text.style.TextAlign.Unspecified, shadow: Shadow? = null) =
+        TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = size, color = color, letterSpacing = letterSpacing, lineHeight = lineHeight, textAlign = textAlign, shadow = shadow, textMotion = androidx.compose.ui.text.style.TextMotion.Animated)
     fun grotesk(size: TextUnit, w: Int = 700, color: Color = text, ls: TextUnit = TextUnit.Unspecified) = TextStyle(fontFamily = Fonts.grotesk, fontWeight = FontWeight(w), fontSize = size, color = color, letterSpacing = ls)
 }
 

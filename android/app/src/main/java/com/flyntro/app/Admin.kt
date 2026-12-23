@@ -216,7 +216,7 @@ class Admin(val m: AppModel) {
                         else {
                             if (Regex("^[A-Za-z0-9]{20,40}$").matches(q)) { val s = db.collection("users").document(q).get(Source.SERVER).await(); found[q] = s.data }
                             for (v in linkedSetOf(q, q.replaceFirstChar { it.uppercase() }))
-                                db.collection("users").whereGreaterThanOrEqualTo("name", v).whereLessThanOrEqualTo("name", v + "").limit(20).get(Source.SERVER).await().documents.forEach { found[it.id] = it.data }
+                                db.collection("users").whereGreaterThanOrEqualTo("name", v).whereLessThanOrEqualTo("name", v + "\uf8ff").limit(20).get(Source.SERVER).await().documents.forEach { found[it.id] = it.data }
                         }
                         for ((u, d) in found) {
                             if (d != null && d["gender"] != null) profs[u] = Prof(d, m.toPerson(u, d))

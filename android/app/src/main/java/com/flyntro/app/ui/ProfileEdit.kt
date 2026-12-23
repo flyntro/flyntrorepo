@@ -112,7 +112,7 @@ fun BoxScope.ProfilePanel(m: AppModel) {
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(name.trim().ifEmpty { T("Your name") } + if (age.isNotEmpty()) ", $age" else "", style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 18.sp, color = Ui.text), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false))
+                                    Text(name.trim().ifEmpty { T("Your name") } + if (age.isNotEmpty()) ", $age" else "", style = Ui.title(18.sp, color = Ui.text), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false))
                                     NameTick({ m.tickInfo = it }, m.uid, d["vf"] == true, name, 18.dp)
                                 }
                                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -401,7 +401,7 @@ internal fun Modifier.fitWidth() = layout { m, c ->
     }
 }
 @Composable private fun PickHead(h: String, p: String) {
-    Text(h, style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 18.sp, color = Ui.text), textAlign = TextAlign.Center)
+    Text(h, style = Ui.title(18.sp, color = Ui.text), textAlign = TextAlign.Center)
     Text(p, style = Ui.sans(13.sp, 400, GREY), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp, bottom = 14.dp))
 }
 

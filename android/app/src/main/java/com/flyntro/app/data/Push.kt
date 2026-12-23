@@ -1,5 +1,6 @@
 package com.flyntro.app.data
 
+import com.flyntro.app.ui.cut
 import com.flyntro.app.T
 import com.flyntro.app.msgText
 
@@ -83,7 +84,7 @@ object Push {
             for (k in listOf("muted", "blocked")) o.optJSONArray(k)?.let { a -> for (i in 0 until a.length()) if (a.optString(i) == "u_$from") return }
         } catch (e: Exception) { }
         channel(ctx)
-        val n = name.take(40).ifBlank { T("Someone") }; val t = msgText(text.take(200))
+        val n = name.take(40).ifBlank { T("Someone") }; val t = msgText(text.cut(200))
         val open = Intent(ctx, MainActivity::class.java).putExtra(EXTRA_CHAT, from).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         val pi = PendingIntent.getActivity(ctx, from.hashCode(), open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val b = NotificationCompat.Builder(ctx, CHANNEL).setSmallIcon(R.drawable.ic_stat_flyntro).setColor(0xFF28D3FF.toInt())

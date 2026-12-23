@@ -1,5 +1,6 @@
 package com.flyntro.app
 
+import com.flyntro.app.ui.cut
 import com.flyntro.app.data.Geo
 import com.flyntro.app.gl.Clock
 import com.google.firebase.Timestamp
@@ -64,7 +65,8 @@ object ChatDoc {
     fun sendUpdate(d: Map<String, Any?>?, mine: String, msgId: String, text: String, now: Long, st: Any, extra: Map<String, Any> = emptyMap(), receipts: Boolean = true): Pair<HashMap<String, Any>, Boolean> {
         val mineArr = ((d?.get("r") as? Map<*, *>)?.get(mine) as? List<*>)?.filterNotNull() ?: emptyList()
         val item = mapOf("i" to msgId, "t" to text, "a" to now) + extra   // extra: a chat photo (s = its id, d = seconds)
-        val upd = HashMap<String, Any>(); upd["lastText"] = text.take(100); upd["lastFrom"] = mine; upd["lastId"] = msgId; upd["lastAt"] = st; upd["updatedAt"] = st; if (receipts) upd["seen.$mine"] = st   // (read receipts off in Settings: no "seen" time)
+        val upd = HashMap<String, Any>(); upd["lastText"] = text.cut(100)   // (never half an emoji)
+        upd["lastFrom"] = mine; upd["lastId"] = msgId; upd["lastAt"] = st; upd["updatedAt"] = st; if (receipts) upd["seen.$mine"] = st   // (read receipts off in Settings: no "seen" time)
         // add my message to my list in the chat document; now and then the list is cut back to the newest 100
         upd["r.$mine"] = if (mineArr.size >= R_TRIM) mineArr.takeLast(R_KEEP - 1) + item else FieldValue.arrayUnion(item)
         var only = docOnly(d)

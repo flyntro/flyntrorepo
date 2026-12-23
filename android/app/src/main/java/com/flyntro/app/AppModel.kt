@@ -1,5 +1,6 @@
 package com.flyntro.app
 
+import com.flyntro.app.ui.cut
 import android.os.Handler
 import android.os.Looper
 import androidx.compose.runtime.*
@@ -100,7 +101,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     // reply (owner, 2026-12-15): swipe a message to the right; the answer carries q = {i, t, w}; a tap on the quote jumps to the message
     var replyTo by mutableStateOf<Quote?>(null); var jumpTo by mutableStateOf<String?>(null); var flashId by mutableStateOf<String?>(null)
     fun replyOf(it: ChatItem) { val p = active ?: return; if (!p.real || chatLeft.isNotEmpty() || it.who == "sys") return
-        replyTo = Quote(it.id, (if (it.snap != null) "📷 Photo" else it.text).take(80), if (it.who == "me") uid ?: "" else p.uid) }
+        replyTo = Quote(it.id, (if (it.snap != null) "📷 Photo" else it.text).cut(80), if (it.who == "me") uid ?: "" else p.uid) }
     fun qName(w: String) = if (w == uid) T("You") else active?.name ?: ""
 
     // panels and modals
@@ -367,7 +368,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     var fbOpen by mutableStateOf(false); var fbKind by mutableStateOf(""); var fbText by mutableStateOf(""); var fbBusy by mutableStateOf(false)
     fun openFeedback() { fbKind = ""; fbText = ""; fbBusy = false; fbOpen = true }
     fun sendFeedback() {
-        val t = fbText.trim().take(1000)
+        val t = fbText.trim().cut(1000)
         val u = uid ?: return
         if (fbKind.isEmpty() || t.length < 3 || fbBusy) return
         fbBusy = true
@@ -1092,7 +1093,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     }
     private suspend fun sendReal(p: Person, text0: String, extra: Map<String, Any> = emptyMap()): Boolean {
         if (me == null) { toast("user", T("Finish your profile first"), 2600); return false }
-        val text = text0.take(500); val mine = uid!!
+        val text = text0.cut(500); val mine = uid!!
         val id = chatIdOf(p.uid); val ref = db.collection("chats").document(id)
         val d = realChats[id]?.d ?: chatView?.takeIf { it.id == id }?.d0
         if (ChatDoc.ended(d)) { toast("userx", T("{name} left the chat.", "name" to p.name), 3000); return false }
@@ -1284,7 +1285,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         if (c == null) { scope.launch { syncLocation() }; return T("Your location is needed. Allow location and try again.") }
         if (profileFirst && !age18) return T("Please confirm that you are 18 or older.")
         if (profileFirst && !terms) return T("Please accept the Terms of Service and Privacy Policy.")
-        val data = hashMapOf<String, Any>("name" to name.take(40), "age" to age, "gender" to gender, "bio" to bio.trim().take(160), "city" to c.city.take(60),
+        val data = hashMapOf<String, Any>("name" to name.cut(40), "age" to age, "gender" to gender, "bio" to bio.trim().cut(160), "city" to c.city.take(60),
             "country" to c.country, "lat" to Math.round(c.lat * 100) / 100.0, "lng" to Math.round(c.lng * 100) / 100.0,
             "photo" to okPhoto(auth.currentUser?.photoUrl?.toString() ?: ""), "pics" to myPics.toList(), "lastSeen" to FieldValue.serverTimestamp(), "updatedAt" to FieldValue.serverTimestamp())
         data.putAll(About.data(about, c.country))
@@ -1360,7 +1361,15 @@ class AppModel(val act: MainActivity) : WorldUi {
             }.await()
             prefs.edit().putString("devok_$u", id).apply(); "ok"
         } catch (e: CancellationException) { throw e }
-        catch (e: Exception) { if ((e as? FirebaseFirestoreException)?.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) "taken" else "later" }
+        catch (e: Exception) {
+            // refused: the lock screen comes only when this phone really has another account. A refusal for another reason (the service itself said no) opened
+            // "One account per device" for the owner of the phone (2026-12-23); now it is tried again at the next start, and the rules keep FLY closed until then
+            if ((e as? FirebaseFirestoreException)?.code != FirebaseFirestoreException.Code.PERMISSION_DENIED) "later"
+            else {
+                val o = withTimeoutOrNull(8000) { try { ref.get(Source.SERVER).await().getString("uid") } catch (x: CancellationException) { throw x } catch (x: Exception) { null } }
+                if (o != null && o != u) "taken" else "later"
+            }
+        }
     }
 
     // ---------- email verification gate (Google accounts are verified already) ----------

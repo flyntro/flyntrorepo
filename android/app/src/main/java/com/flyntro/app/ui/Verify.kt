@@ -128,7 +128,7 @@ fun BoxScope.VerifySheet(m: AppModel) {
     Sheet(m.verifyOpen, { m.verifyOpen = false }) {
         val grey = Color(0xFF8AA0B8)
         val v = m.verif; val vf = m.meState.value?.get("vf") == true
-        val h4 = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 17.sp, color = Ui.text, textAlign = TextAlign.Center)
+        val h4 = Ui.title(17.sp, color = Ui.text, textAlign = TextAlign.Center)
         val p = Ui.sans(13.sp, 400, grey).copy(lineHeight = 18.sp, textAlign = TextAlign.Center)
         when {
             vf -> {
@@ -160,7 +160,7 @@ fun BoxScope.VerifySheet(m: AppModel) {
                 Text(T("Your pose"), style = h4); Spacer(Modifier.height(6.dp))
                 PoseArt(v.pose, m.meState.value?.get("gender") as? String, 220.dp, Modifier.clip(RoundedCornerShape(22.dp)).border(1.dp, Color(0x4428D3FF), RoundedCornerShape(22.dp)))
                 Spacer(Modifier.height(10.dp))
-                Text(Poses.list.getOrNull(v.pose)?.text?.let { T(it) } ?: "", style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 18.sp, color = Color.White, textAlign = TextAlign.Center))
+                Text(Poses.list.getOrNull(v.pose)?.text?.let { T(it) } ?: "", style = Ui.title(18.sp, color = Color.White, textAlign = TextAlign.Center))
                 val s = maxOf(0L, left / 1000)
                 Text(T("Time left: {t}", "t" to "${s / 60}:" + "%02d".format(s % 60)), style = Ui.sans(13.sp, 600, Color(0xFF5FE3FF)), modifier = Modifier.padding(top = 4.dp, bottom = 12.dp))
                 Text(Th("Take a selfie doing exactly this. Your <b>whole face</b> in good light, no sunglasses, mask or filter, and only you in the photo.", bold = VB), style = Ui.sans(13.sp, 400, grey).copy(lineHeight = 18.sp))

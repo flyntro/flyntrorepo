@@ -221,12 +221,12 @@ fun FlyPill(busy: Boolean, modifier: Modifier = Modifier, verify: Boolean = fals
     Box(modifier.height(50.dp).then(if (busy) Modifier.breathe() else Modifier.shadow(8.dp, shape, ambientColor = Color(0xFF259BFF), spotColor = Color(0xFF259BFF)))) {
         Box(Modifier.fillMaxSize().clip(shape).background(Brush.horizontalGradient(if (verify && !busy) listOf(Color(0xFF3AB4FF), Color(0xFF1D6BF0)) else listOf(Color(0xFF5FF0FF), Color(0xFF3A6DFF)))).then(if (busy) Modifier.breatheLight() else Modifier).tap(onClick = onClick), contentAlignment = Alignment.Center) {
             if (busy) Column(Modifier.padding(horizontal = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                OneLine(T("SEARCHING"), style = androidx.compose.ui.text.TextStyle(fontFamily = Fonts.manrope, fontWeight = androidx.compose.ui.text.font.FontWeight(800), fontSize = 14.sp, color = ink, letterSpacing = 2.5.sp), modifier = Modifier.padding(start = 3.dp))
+                OneLine(T("SEARCHING"), style = Ui.title(14.sp, color = ink, letterSpacing = 2.5.sp), modifier = Modifier.padding(start = 3.dp))
                 OneLine(T("tap to stop"), style = Ui.sans(10.5.sp, 600, ink.copy(alpha = .75f), .4.sp), modifier = Modifier.padding(top = 1.dp))
             } else if (verify) Column(Modifier.padding(horizontal = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                OneLine(T("VERIFY TO FLY"), style = androidx.compose.ui.text.TextStyle(fontFamily = Fonts.manrope, fontWeight = androidx.compose.ui.text.font.FontWeight(800), fontSize = 14.sp, color = Color.White, letterSpacing = 1.5.sp))
+                OneLine(T("VERIFY TO FLY"), style = Ui.title(14.sp, color = Color.White, letterSpacing = 1.5.sp))
                 OneLine(T("one quick selfie"), style = Ui.sans(10.5.sp, 600, Color.White.copy(alpha = .85f), .4.sp), modifier = Modifier.padding(top = 1.dp))
-            } else Text(T("FLY"), style = androidx.compose.ui.text.TextStyle(fontFamily = Fonts.manrope, fontWeight = androidx.compose.ui.text.font.FontWeight(800), fontSize = 16.sp, color = ink, letterSpacing = 3.sp), modifier = Modifier.padding(start = 3.dp))
+            } else Text(T("FLY"), style = Ui.title(16.sp, color = ink, letterSpacing = 3.sp), modifier = Modifier.padding(start = 3.dp))
         }
     }
 }
@@ -345,7 +345,7 @@ fun LineField(icon: String, value: String, onChange: (String) -> Unit, placehold
     Row(Modifier.fillMaxWidth().drawBehind { drawRect(c, Offset(0f, size.height - density), androidx.compose.ui.geometry.Size(size.width, density)) }.typeTap(fr), verticalAlignment = Alignment.CenterVertically) {
         Ic(icon, 18.dp, if (focused) Ui.acc else Color(0xFF5D7590)); Spacer(Modifier.width(11.dp))
         // fill: the phone's password manager may fill the field in and offer to save it (Android Autofill)
-        BasicTextField(value, { onChange(it.take(maxLen)) }, Modifier.weight(1f).then(if (fill != null) Modifier.semantics { contentType = fill } else Modifier).focusRequester(fr).onFocusChanged { focused = it.isFocused; onFocus(it.isFocused) }.padding(vertical = 13.dp),
+        BasicTextField(value, { onChange(it.cut(maxLen)) }, Modifier.weight(1f).then(if (fill != null) Modifier.semantics { contentType = fill } else Modifier).focusRequester(fr).onFocusChanged { focused = it.isFocused; onFocus(it.isFocused) }.padding(vertical = 13.dp),
             textStyle = Ui.sans(16.sp, 400, Color.White), singleLine = true,
             visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,
             keyboardOptions = KeyboardOptions(keyboardType = if (password) KeyboardType.Password else keyboard, imeAction = if (onDone != null) ImeAction.Send else ImeAction.Next),

@@ -148,7 +148,7 @@ fun BoxScope.Sheet(open: Boolean, close: () -> Unit, bottom: Dp = 22.dp, align: 
 @Composable
 internal fun SheetIcon(icon: String) = Box(Modifier.size(52.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0x3328D3FF), Color(0x333A6DF0)))), contentAlignment = Alignment.Center) { Ic(icon, 26.dp, Color(0xFF28D3FF)) }
 @Composable
-internal fun SheetTitle(text: String) = Text(text, style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 17.sp, color = Ui.text), textAlign = TextAlign.Center)
+internal fun SheetTitle(text: String) = Text(text, style = Ui.title(17.sp, color = Ui.text), textAlign = TextAlign.Center)
 /** the wide blue button at the bottom of a sheet (a long translation gets a little smaller instead of being cut off) */
 @Composable
 internal fun SheetBtn(text: String, enabled: Boolean = true, icon: String? = null, onClick: () -> Unit) =
@@ -558,7 +558,7 @@ private fun SettingsBody(m: AppModel) {
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val name = (me?.get("name") as? String) ?: m.sessionName; val age = (me?.get("age") as? Number)?.toInt()
-                    Text(name + if (age != null) ", $age" else "", style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 20.sp, color = Ui.text), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false))
+                    Text(name + if (age != null) ", $age" else "", style = Ui.title(20.sp, color = Ui.text), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false))
                     if (!isFounder(m.uid)) NameTick({ m.tickInfo = it }, m.uid, me?.get("vf") == true, name, 18.dp)
                     if (p != null && p.country.isNotEmpty()) { Spacer(Modifier.width(6.dp)); Flag(p.country, 14.dp) }
                     if (isFounder(m.uid)) NameTick({ m.tickInfo = it }, m.uid, me?.get("vf") == true, name, 18.dp)
@@ -819,13 +819,13 @@ fun Gallery(m: AppModel) {
             }
             val n = p.name.trim(); val fs = (330f / (n.length.coerceAtLeast(1) * 0.66f)).coerceIn(38f, 76f)
             Text(I18n.upName(n, p.country), modifier = Modifier.padding(horizontal = 18.dp),
-                style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = fs.sp, lineHeight = (fs * 0.92f).sp, letterSpacing = (-2).sp, color = Color(0xFFF4F8FC)))
+                style = Ui.title(fs.sp, lineHeight = (fs * 0.92f).sp, letterSpacing = (-2).sp, color = Color(0xFFF4F8FC)))
             // under the name: small labels over the values, so "30" reads as the age (owner chose idea 6, 2026-12-12; no online status here)
             Row(Modifier.padding(start = 18.dp, end = 18.dp, top = 14.dp), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
                 listOf(T("AGE") to (if (p.age > 0) p.age.toString() else ""), T("LOCATED IN") to I18n.cName(p.country)).filter { it.second.isNotEmpty() }.forEach { (l, v) ->
                     Column {
                         Text(l, style = Ui.sans(10.sp, 600, Color(0xFF8AA3BF)).copy(letterSpacing = 2.sp))
-                        Text(v, maxLines = 1, modifier = Modifier.padding(top = 3.dp), style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 22.sp, lineHeight = 25.sp, color = Color(0xFFF4F8FC),
+                        Text(v, maxLines = 1, modifier = Modifier.padding(top = 3.dp), style = Ui.title(22.sp, lineHeight = 25.sp, color = Color(0xFFF4F8FC),
                             shadow = androidx.compose.ui.graphics.Shadow(Color(0xAA000000), Offset(0f, 1f), 10f)))
                     }
                 }
@@ -910,7 +910,7 @@ fun BoxScope.ChatMenuModal(m: AppModel) {
             key(p.pics, p.photo, p.g) { Avatar(p, 46.dp) }; Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(when (cm.step) { "" -> p.name; "del" -> if (p.real) T("Leave this chat?") else T("Delete this chat?"); else -> T("Unfriend {name}?", "name" to p.name) },
-                    style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 16.sp, color = Ui.text), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    style = Ui.title(16.sp, color = Ui.text), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 val sub = when {
                     cm.step.isEmpty() -> if (p.city.isNotEmpty()) p.city + (if (p.country.isNotEmpty()) ", " + I18n.cName(p.country) else "") else ""
                     !p.real -> T("The chat with {name} will be deleted.", "name" to p.name)

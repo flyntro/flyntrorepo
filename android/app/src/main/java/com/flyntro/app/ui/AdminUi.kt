@@ -114,7 +114,7 @@ internal fun AdmTop(stats: List<String>, tab: String, appCheck: Pair<Boolean, St
         listOf(T("People"), T("Searching##now"), T("Open reports"), T("Closed##accounts")).forEachIndexed { i, l ->
             Column(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(14.dp)).background(Color(0x08FFFFFF)).border(1.dp, Color(0x10FFFFFF), RoundedCornerShape(14.dp)).padding(vertical = 10.dp, horizontal = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(stats[i], style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 19.sp, color = Ui.text))
+                Text(stats[i], style = Ui.title(19.sp, color = Ui.text))
                 Text(l, style = Ui.sans(10.5.sp, 400, soft), textAlign = TextAlign.Center, maxLines = 2)   // (a longer word in another language goes on a second line)
             }
         }
@@ -164,7 +164,7 @@ fun BoxScope.AdmUserPanel(m: AppModel) {
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val age = (d?.get("age") as? Number)?.toInt()
-                    Text(u.p.name + if (age != null) ", $age" else "", style = TextStyle(fontFamily = Fonts.manrope, fontWeight = FontWeight(800), fontSize = 20.sp, color = Ui.text), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false))
+                    Text(u.p.name + if (age != null) ", $age" else "", style = Ui.title(20.sp, color = Ui.text), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false))
                     if (u.p.country.isNotEmpty()) { Spacer(Modifier.width(6.dp)); Flag(u.p.country, 14.dp) }
                 }
                 Text(if (d != null) listOf(u.p.city, I18n.cName(u.p.country)).filter { it.isNotEmpty() }.joinToString(", ") else T("No profile (deleted or never made)"), style = Ui.sans(13.sp, 400, soft), modifier = Modifier.padding(top = 2.dp))

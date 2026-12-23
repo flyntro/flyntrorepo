@@ -1,5 +1,7 @@
 package com.flyntro.app.data
 
+import com.flyntro.app.ui.cut
+
 /**
  * More about me (owner, 2026-12-12; profile page idea 5): where I am from, work, languages, interests, why I am here,
  * and what I like to talk about. All optional, stored in users/{uid}.
@@ -31,7 +33,7 @@ object About {
 
     /** what is saved in users/{uid} (the rules check the sizes) */
     fun data(a: Me, myCountry: String): Map<String, Any> = mapOf(
-        "from" to (if (a.from == myCountry) "" else a.from.take(60)), "work" to a.work.trim().take(60), "next" to "",   // "Next place I want to see" was removed (owner, 2026-12-12): saving clears an old value
-        "talk" to a.talk.trim().take(80),
+        "from" to (if (a.from == myCountry) "" else a.from.take(60)), "work" to a.work.trim().cut(60), "next" to "",   // "Next place I want to see" was removed (owner, 2026-12-12): saving clears an old value
+        "talk" to a.talk.trim().cut(80),
         "langs" to a.langs.take(MAX_LANGS), "ints" to a.ints.take(MAX_INTS), "here" to a.here.take(MAX_HERE))
 }

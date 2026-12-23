@@ -196,7 +196,8 @@ class World(val ui: WorldUi) {
 
     // ---------- contrail ----------
     private fun updateTrail(dt: Double, headPos: V3, ph: String) {
-        val head = headPos.clone().addScaled(f, -0.004); val attached = ph == "air" || ph == "roll"
+        val head = headPos.clone().addScaled(f, -0.004)   // (a slow phone can stop the jet before the line is gone: the rest stays at its tail while it disappears, no gap)
+        val attached = ph == "air" || ph == "roll" || (trailPts.isNotEmpty() && trailPts.last().distanceTo(head) < 0.05)
         if (ph == "air") {
             trailShed = 0.0; trailN0 = trailPts.size
             if (trailPts.isEmpty() || trailPts.last().distanceTo(head) > TRAIL_STEP) { trailPts.add(head); if (trailPts.size > TRAIL) trailPts.removeAt(0); trailN0 = trailPts.size }
