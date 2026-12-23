@@ -1,0 +1,51 @@
+name: Play tracks and countries
+
+# Run by hand (Actions -> Play tracks and countries -> Run workflow). Read only: it opens a temporary edit, prints what is on every
+# track (internal, closed, open, production), in which countries each track is available and the store listing languages, then throws the edit away.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tracks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Tracks and countries
+        env:
+          SA: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          python3 -m pip install --quiet --user google-auth requests
+          python3 - <<'EOF'
+          import json, os, requests
+          from google.oauth2 import service_account
+          from google.auth.transport.requests import Request
+          cr = service_account.Credentials.from_service_account_info(json.loads(os.environ['SA']), scopes=['https://www.googleapis.com/auth/androidpublisher'])
+          cr.refresh(Request())
+          h = {'Authorization': 'Bearer ' + cr.token}
+          base = 'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.flyntro.app/edits'
+          r = requests.post(base, headers=h, json={})
+          print('edit:', r.status_code)
+          if not r.ok: print(r.text[:1500]); raise SystemExit(1)
+          e = base + '/' + r.json()['id']
+          try:
+              r = requests.get(e + '/tracks', headers=h); print('tracks:', r.status_code)
+              tracks = r.json().get('tracks', []) if r.ok else []
+              if not r.ok: print(r.text[:1500])
+              for t in tracks:
+                  print('*', t.get('track'))
+                  for x in t.get('releases', []):
+                      print('   ', x.get('status'), '| name', x.get('name'), '| versionCodes', x.get('versionCodes'), '| share', x.get('userFraction'), '| countries', json.dumps(x.get('countryTargeting')))
+              for name in dict.fromkeys(['production'] + [t.get('track') for t in tracks]):
+                  r = requests.get(e + '/countryAvailability/' + name, headers=h)
+                  if not r.ok: print('countries', name, r.status_code, r.text[:300].replace('\n', ' ')); continue
+                  c = r.json(); l = [x.get('countryCode') for x in c.get('countries', [])]
+                  print('countries', name, '| number', len(l), '| rest of world', c.get('restOfWorld'), '| like production', c.get('syncWithProduction'), '|', ' '.join(l))
+              r = requests.get(e + '/listings', headers=h); print('listings:', r.status_code)
+              for x in (r.json().get('listings', []) if r.ok else []): print('   ', x.get('language'), '|', x.get('title'), '|', x.get('shortDescription'))
+              r = requests.get(e + '/details', headers=h); print('details:', r.status_code, json.dumps({k: bool(v) for k, v in r.json().items()}) if r.ok else r.text[:300])
+          finally:
+              requests.delete(e, headers=h)
+          EOF
