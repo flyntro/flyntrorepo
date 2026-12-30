@@ -1,17 +1,8 @@
 name: Google Play release
 
-# Push a tag like v1.13.8 (or run this workflow by hand) to build the signed
-# Android App Bundle and upload it to Google Play with the notes in play-store/whatsnew/.
+# ONLY by hand, and only after the owner said to send the version (owner, 2026-12-30): a push or a tag never sends anything to
+# Google Play. Builds the signed Android App Bundle from main and uploads it with the notes in play-store/whatsnew/.
 on:
-  push:
-    tags: ['v*']
-    # Every change to the Android app that lands on main goes straight to PRODUCTION (owner, 2026-12-30; the test
-    # tracks are paused): push only finished, tested work with a new versionName and new notes in play-store/whatsnew/
-    # (web-only changes and docs do not trigger it).
-    branches: [main]
-    paths:
-      - 'android/**'
-      - '!android/**/*.md'
   workflow_dispatch:
     inputs:
       track:
