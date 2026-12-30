@@ -34,7 +34,7 @@ jobs:
         run: |
           python3 -m pip install --quiet --user google-auth requests
           python3 -u - <<'EOF'
-          import glob, json, os, requests
+          import glob, json, os, requests, time
           from google.oauth2 import service_account
           from google.auth.transport.requests import Request
           cr = service_account.Credentials.from_service_account_info(json.loads(os.environ['SA']), scopes=['https://www.googleapis.com/auth/androidpublisher'])
@@ -42,7 +42,10 @@ jobs:
           h = {'Authorization': 'Bearer ' + cr.token}
           base = 'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.flyntro.app/edits'
           def call(m, u, **k):
-              r = requests.request(m, u, headers=h, timeout=60, **k)
+              for n in range(6):   # Google is sometimes busy (5xx, 429): try again, but never repeat a commit blindly
+                  r = requests.request(m, u, headers=h, timeout=60, **k)
+                  if r.status_code not in (429, 500, 502, 503, 504) or u.endswith(':commit'): break
+                  print('busy', r.status_code); time.sleep(2 ** n)
               if not r.ok: raise SystemExit('REFUSED %s %s %s' % (m, r.status_code, r.text[:800]))
               return r.json() if r.text else {}
           e = base + '/' + call('POST', base, json={})['id']
