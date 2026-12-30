@@ -87,11 +87,21 @@ async function photoRoute(ctx) {
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const img = path.join(os.tmpdir(), 'flyntro-photo-test.png');
   try {
-    { const pg = await browser.newPage({ viewport: { width: 1600, height: 1200 } }); await pg.setContent('<body style="margin:0;background:linear-gradient(135deg,#ff7a59,#3b82f6)"></body>'); await pg.screenshot({ path: img }); await pg.close(); }
+    { const pg = await browser.newPage({ viewport: { width: 1600, height: 1200 } }); const pose = n => 'data:image/webp;base64,' + fs.readFileSync(path.join(__dirname, '..', 'icons', 'poses', n + '.webp')).toString('base64');
+      const pic = async (file, body) => { await pg.setContent('<body style="margin:0;background:linear-gradient(#5a96e6,#fabe78 65%,#286e3c 65%);display:flex;height:100vh">' + body + '</body>'); await sleep(300); await pg.screenshot({ path: file }); };
+      await pic(img, `<img src="${pose('f01')}" style="height:100%;margin:auto">`); await pic(img + '.none.png', '');
+      await pic(img + '.two.png', `<img src="${pose('f02')}" style="width:50%;height:100%;object-fit:cover"><img src="${pose('m03')}" style="width:50%;height:100%;object-fit:cover">`); await pg.close(); }
     const a = await user(browser, 'Arta', 'f', 42.6629, 21.1655);
     const b = await user(browser, 'Blerim', 'm', 51.5072, -0.1276);
     // A adds two photos in her profile
     await a.evaluate(() => window.openProfile(false));
+    // a photo without a face and a photo of two people are not taken (checked on the device, nothing is uploaded)
+    for (const [f, re] of [['.none.png', /can't see your face/], ['.two.png', /other people/]]) {
+      const [fc] = await Promise.all([a.waitForEvent('filechooser'), a.click('#pfPics .pic[data-i="0"]')]); await fc.setFiles(img + f);
+      await a.waitForFunction(() => !document.getElementById('pfPhErr').hidden, null, { timeout: 30000 });
+      const m = await a.textContent('#pfPhErr'); check(re.test(m) && calls.put === 0, 'refused ' + f + ': ' + m);
+      if (f === '.none.png') { await sleep(300); await a.screenshot({ path: path.join(os.tmpdir(), 'pf-refused.png') }); }
+    }
     for (const i of [0, 2]) {
       const [fc] = await Promise.all([a.waitForEvent('filechooser'), a.click(`#pfPics .pic[data-i="${i}"]`)]);
       await fc.setFiles(img);

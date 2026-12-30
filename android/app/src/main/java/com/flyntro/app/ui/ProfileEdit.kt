@@ -188,8 +188,7 @@ fun BoxScope.ProfilePanel(m: AppModel) {
                         Spacer(Modifier.height(10.dp))
                         CheckRow(terms, { terms = it }) { LegalText({ m.act.openUrl(AppModel.SITE + "terms") }, { m.act.openUrl(AppModel.SITE + "privacy") }) }
                     }
-                    val e2 = listOf(err, m.picErr).filter { it.isNotEmpty() }.joinToString("\n")
-                    Text(e2, style = Ui.sans(12.5.sp, 400, Ui.err), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp).defaultMinSize(minHeight = 16.dp))
+                    Text(err, style = Ui.sans(12.5.sp, 400, Ui.err), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp).defaultMinSize(minHeight = 16.dp))
                     if (m.profileFirst) FlyButton(T("CREATE MY PROFILE"), "check", Modifier.fillMaxWidth(), enabled = !busy) { save() }
                     Text(T("Other people who use Flyntro see your first name, age, city, photos and what you write here. Only signed-in Flyntro users can see your photos. Your city is found from your device location and updates by itself when you move. Only your city is shown, never your exact position."),
                         style = Ui.sans(11.5.sp, 400, Color(0xFF6D8299)).copy(lineHeight = 16.sp), modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 16.dp))
@@ -327,9 +326,11 @@ internal fun Modifier.fitWidth() = layout { m, c ->
     }
     Text(if (n > 1) T("The first photo is your main photo. Press and hold a photo to move it.") else T("The first photo is your main photo. Tap a box to add a photo."),
         style = Ui.sans(12.sp, 400, GREY).copy(lineHeight = 17.sp), modifier = Modifier.padding(top = 10.dp, bottom = 8.dp))
+    if (m.picErr.isNotEmpty()) Text(m.picErr, style = Ui.sans(13.sp, 400, Color(0xFFFFB3B8)).copy(lineHeight = 19.sp), modifier = Modifier.padding(bottom = 10.dp).fillMaxWidth()
+        .clip(RoundedCornerShape(12.dp)).background(Color(0x1FFF4D5A)).border(1.dp, Color(0x55FF4D5A), RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 10.dp))
     Row(verticalAlignment = Alignment.Top) {
         Ic("shield", 16.dp, Color(0xFFFFD47A)); Spacer(Modifier.width(7.dp))
-        Text(Th("<b>Only photos of you.</b> Nobody else may be in them: no friends, no children, no famous people.", bold = androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold, color = Color(0xFFFFE7A3))),
+        Text(androidx.compose.ui.text.buildAnnotatedString { append(Th("<b>Only photos of you.</b> Nobody else may be in them: no friends, no children, no famous people.", bold = androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold, color = Color(0xFFFFE7A3)))); append(" "); append(T("Your face must be clearly visible in every photo.")) },
             style = Ui.sans(12.sp, 400, Color(0xFFFFD47A)).copy(lineHeight = 17.sp))
     }
 }

@@ -782,6 +782,13 @@ fun ReportModal(m: AppModel) {
     }
 }
 
+/** dark only behind the details at the bottom of a profile (owner, 2026-12-30), as high as they are; the rest of the photo stays clear */
+fun Modifier.galShade() = drawBehind {
+    val up = 64.dp.toPx(); val h = size.height + up; val c = Color(0xFF020710)
+    drawRect(Brush.verticalGradient(0f to c.copy(alpha = 0f), (84.dp.toPx() / h).coerceAtMost(0.5f) to c.copy(alpha = 0.72f), 0.6f to c.copy(alpha = 0.85f), 1f to c.copy(alpha = 0.95f), startY = -up, endY = size.height),
+        Offset(0f, -up), androidx.compose.ui.geometry.Size(size.width, h))
+}
+
 /** full-screen photos of a person (tap the photo or the name in the chat header): tap left/right or swipe */
 @Composable
 fun Gallery(m: AppModel) {
@@ -810,28 +817,27 @@ fun Gallery(m: AppModel) {
             if (list.isEmpty()) Box(Modifier.align(Alignment.Center).padding(bottom = 160.dp).size(220.dp)) { Avatar(p, 220.dp) }
             else { val (slot, ver) = list[idx.coerceIn(0, list.size - 1)]; PicImage(p.uid, slot, ver, Modifier.fillMaxSize(), ContentScale.Crop) }
         }
-        val longInfo = p.about.let { a -> listOf(a.from.isNotEmpty() && a.from != p.country, a.work.isNotEmpty(), a.langs.isNotEmpty(), a.here.isNotEmpty(), a.ints.isNotEmpty(), a.talk.isNotEmpty()).count { it } >= 2 }
-        Box(Modifier.fillMaxSize().background(if (longInfo) Brush.verticalGradient(0f to Color(0xB0020710), 0.26f to Color(0x00020710), 0.34f to Color(0x00020710), 0.56f to Color(0xD9020710), 0.78f to Color(0xFF020710))
-            else Brush.verticalGradient(0f to Color(0xB0020710), 0.30f to Color(0x00020710), 0.46f to Color(0x00020710), 0.72f to Color(0xE6020710), 0.88f to Color(0xFF020710))))
         Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars)) {
             Row(Modifier.fillMaxWidth().height(58.dp).padding(start = 14.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Spacer(Modifier.weight(1f)); RoundX("x") { m.gallery = null }
             }
             val n = p.name.trim(); val fs = (330f / (n.length.coerceAtLeast(1) * 0.66f)).coerceIn(38f, 76f)
             Text(I18n.upName(n, p.country), modifier = Modifier.padding(horizontal = 18.dp),
-                style = Ui.title(fs.sp, lineHeight = (fs * 0.92f).sp, letterSpacing = (-2).sp, color = Color(0xFFF4F8FC)))
+                style = Ui.title(fs.sp, lineHeight = (fs * 0.92f).sp, letterSpacing = (-2).sp, color = Color(0xFFF4F8FC), shadow = androidx.compose.ui.graphics.Shadow(Color(0x99000000), Offset(0f, 4f), 40f)))
             // under the name: small labels over the values, so "30" reads as the age (owner chose idea 6, 2026-12-12; no online status here)
             Row(Modifier.padding(start = 18.dp, end = 18.dp, top = 14.dp), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
                 listOf(T("AGE") to (if (p.age > 0) p.age.toString() else ""), T("LOCATED IN") to I18n.cName(p.country)).filter { it.second.isNotEmpty() }.forEach { (l, v) ->
                     Column {
-                        Text(l, style = Ui.sans(10.sp, 600, Color(0xFF8AA3BF)).copy(letterSpacing = 2.sp))
+                        Text(l, style = Ui.sans(10.sp, 600, Color(0xFFE2ECF6)).copy(letterSpacing = 2.sp, shadow = androidx.compose.ui.graphics.Shadow(Color(0xAA000000), Offset(0f, 1f), 10f)))
                         Text(v, maxLines = 1, modifier = Modifier.padding(top = 3.dp), style = Ui.title(22.sp, lineHeight = 25.sp, color = Color(0xFFF4F8FC),
                             shadow = androidx.compose.ui.graphics.Shadow(Color(0xAA000000), Offset(0f, 1f), 10f)))
                     }
                 }
             }
         }
-        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(0.46f).wrapContentHeight(Alignment.Bottom, unbounded = false).verticalScroll(rememberScrollState(), reverseScrolling = false).navigationBarsPadding().padding(start = 18.dp, end = 18.dp, bottom = 20.dp)) {
+        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(0.46f).wrapContentHeight(Alignment.Bottom, unbounded = false)
+            .galShade()
+            .verticalScroll(rememberScrollState(), reverseScrolling = false).navigationBarsPadding().padding(start = 18.dp, end = 18.dp, bottom = 20.dp)) {
             // bottom left: the blue tick + "Verified" (owner, 2026-12-11); bottom right: "1 of 4"
             val fo = isFounder(p.uid)
             if (p.vf || fo || list.size > 1) Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {

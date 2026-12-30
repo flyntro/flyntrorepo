@@ -35,8 +35,8 @@
 </script>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261230100431';
-window.APP_RELEASE='1.0.5';   /* the version people see (Settings); bump-version.sh copies it from android/app/build.gradle.kts */
+window.APP_VERSION='20261230124059';
+window.APP_RELEASE='1.1.0';   /* the version people see (Settings); bump-version.sh copies it from android/app/build.gradle.kts */
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -368,21 +368,20 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 @keyframes galIn{from{opacity:0}to{opacity:1}}
 .gal .gimg{position:absolute;inset:0;overflow:hidden;touch-action:pan-y;cursor:zoom-in}
 .gal .gimg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:saturate(.85);pointer-events:none;-webkit-user-drag:none;user-select:none}
-.gal .gshade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(#020710b0,#02071000 30%,#02071000 46%,#020710e6 72%,#020710 88%)}
+.gal .gshade{position:absolute;left:0;right:0;bottom:0;height:calc(var(--gb,40%) + 64px);pointer-events:none;background:linear-gradient(#02071000,#020710b8 84px,#020710d9 60%,#020710f2)}   /* dark only behind the details at the bottom (owner, 2026-12-30); --gb = their height */
 .gal .gx{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;z-index:3}
 .gal .gnav{position:absolute;top:0;bottom:0;width:16%;z-index:1;background:none;border:0}
 .gal .gnav.l{left:0}.gal .gnav.r{right:0}
-.gal .gname{position:absolute;left:18px;right:18px;top:calc(56px + env(safe-area-inset-top));z-index:2;pointer-events:none;font:800 76px/.92 Manrope,sans-serif;letter-spacing:-2px;text-transform:uppercase;color:#f4f8fc;overflow-wrap:anywhere;text-shadow:0 2px 24px #0006}
-.gal .gstats{display:flex;gap:22px;margin-top:14px;text-transform:none;letter-spacing:0;text-shadow:0 1px 10px #000a}.gal .gstats i{display:block;font:600 10px "DM Sans",sans-serif;letter-spacing:2px;color:#8aa3bf;font-style:normal}.gal .gstats b{display:flex;align-items:center;gap:6px;font:800 22px/1.15 Manrope,sans-serif;color:#f4f8fc;margin-top:3px;white-space:nowrap}.gal .gstats .on b:before{content:"";width:8px;height:8px;border-radius:50%;background:#35d07f;box-shadow:0 0 8px #35d07f}
+.gal .gname{position:absolute;left:18px;right:18px;top:calc(56px + env(safe-area-inset-top));z-index:2;pointer-events:none;font:800 76px/.92 Manrope,sans-serif;letter-spacing:-2px;text-transform:uppercase;color:#f4f8fc;overflow-wrap:anywhere;text-shadow:0 2px 20px #0009,0 0 3px #0005}
+.gal .gstats{display:flex;gap:22px;margin-top:14px;text-transform:none;letter-spacing:0;text-shadow:0 1px 10px #000a}.gal .gstats i{display:block;font:600 10px "DM Sans",sans-serif;letter-spacing:2px;color:#e2ecf6;font-style:normal}.gal .gstats b{display:flex;align-items:center;gap:6px;font:800 22px/1.15 Manrope,sans-serif;color:#f4f8fc;margin-top:3px;white-space:nowrap}.gal .gstats .on b:before{content:"";width:8px;height:8px;border-radius:50%;background:#35d07f;box-shadow:0 0 8px #35d07f}
 .gal .gname small{display:block;font:600 13px "DM Sans",sans-serif;letter-spacing:4px;margin-top:12px;color:#5fe3ff;text-shadow:none}
 .gal .gtop{display:flex;align-items:center;gap:10px;margin-bottom:12px}.gal .gtop:has(> :not([hidden])){min-height:30px}.gal .gtop:not(:has(> :not([hidden]))){display:none}
 .gal .gvf{display:flex;align-items:center;gap:6px;height:28px;box-sizing:border-box;padding:0 11px 0 6px;border-radius:99px;background:#0b1626cc;border:1px solid #1d9bf055;font:600 12px/1 "DM Sans",sans-serif;color:#e8f1fb;cursor:pointer}.gal .gvf .vtick{width:16px;height:16px;margin:0;flex:none}
 .gal .gcnt{margin-left:auto;display:flex;align-items:center;gap:6px;height:28px;box-sizing:border-box;padding:0 11px;border-radius:99px;background:#0b1626cc;border:1px solid #ffffff22;font:600 12px/1 "DM Sans",sans-serif;color:#e8f1fb;pointer-events:none}
 .gal .gcnt svg{width:14px;height:14px;color:#5fe3ff}
 .gal .gbot{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:0 18px calc(20px + env(safe-area-inset-bottom));max-height:46%;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:none}.gal .gbot::-webkit-scrollbar{display:none}
-.gal.long .gshade{background:linear-gradient(#020710b0,#02071000 26%,#02071000 34%,#020710d9 56%,#020710 78%)}
 .gal .gints{align-items:flex-start}.gal .gints div{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end}.gal .gints i{font-style:normal;font-size:12.5px;padding:4px 9px;border-radius:99px;background:#ffffff14;border:1px solid #ffffff22}
-.gal .gtalk{flex-direction:column;align-items:flex-start;gap:4px}.gal .gtalk b{text-align:left;font-weight:500;color:#dceaf8}
+.gal .gln.gtalk{flex-direction:column;align-items:flex-start;gap:4px}.gal .gtalk b{text-align:left;font-weight:500;color:#dceaf8}
 .gal .gbio{margin:0 0 10px;color:#dceaf8;font-size:14px;line-height:1.45}
 .gal .gln{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid #ffffff2e;padding:10px 0;font-size:14px;color:#eef4fb}
 .gal .gln span{color:#8aa3bf;letter-spacing:2px;font-size:11px;font-weight:600;flex:none}
@@ -427,6 +426,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .pfpct{display:flex;justify-content:space-between;font-size:13px;margin:14px 0 6px;color:#e8f1fb}.pfpct span+span{color:#8aa0b8}
 .pfbar{height:6px;border-radius:3px;background:#1a2a40;overflow:hidden}.pfbar i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#5ff0ff,#3a8bff);transition:width .4s}
 .phint{font-size:12px;color:#8aa0b8;margin:10px 0 8px;line-height:1.4}
+.pherr{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:#ff4d5a1f;border:1px solid #ff4d5a55;color:#ffb3b8;font-size:13px;line-height:1.45}.pherr[hidden]{display:none}
 .prule{font-size:12px;color:#ffd47a;display:flex;gap:7px;align-items:flex-start;line-height:1.4}.prule b{color:#ffe7a3}.prule svg{width:16px;height:16px;flex:none;margin-top:1px}
 .prow{display:flex;align-items:center;gap:12px;padding:11px 14px;border:0;border-bottom:1px solid #ffffff0b;width:100%;background:none;color:#e8f1fb;text-align:left;min-height:54px;font:inherit;cursor:pointer}
 .pcard>.prow:last-child,.pcard>.pchips:last-child,.pcard>.pblk:last-child{border-bottom:0}
@@ -652,7 +652,8 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active{tran
       <div class="pfpct"><span id="pfPctT"></span><span id="pfLeft"></span></div><div class="pfbar"><i id="pfBar"></i></div></div>
     <div class="plbl" id="pfPhL">Photos</div>
     <div class="pcard pad"><div class="pics" id="pfPics"></div><p class="phint" id="pfPhHint">The first photo is your main photo. Press and hold a photo to move it.</p>
-      <div class="prule"><i data-i="shield"></i><span data-i18n><b>Only photos of you.</b> Nobody else may be in them: no friends, no children, no famous people.</span></div></div>
+      <p class="pherr" id="pfPhErr" role="alert" hidden></p>
+      <div class="prule"><i data-i="shield"></i><span><span data-i18n><b>Only photos of you.</b> Nobody else may be in them: no friends, no children, no famous people.</span> <span>Your face must be clearly visible in every photo.</span></span></div></div>
     <input type="file" id="snapFile" accept="image/*" hidden><input type="file" id="pfFile" accept="image/*" hidden>
     <div class="plbl">Basics</div>
     <div class="pcard">
@@ -1444,6 +1445,12 @@ async function shrinkPhoto(file) {
   }
   done(); throw new Error('too big');
 }
+/** profile photos show one person: exactly one clear face (owner, 2026-12-30). Checked on this device (lib/face-1.js), the photo is not sent anywhere for it */
+const FACE_MSG = { none: TK("We can't see your face in this photo. Choose a photo that shows your face clearly."), many: TK('There are other people in this photo. Choose a photo that shows only you.') };
+async function faceCheck(blob) {
+  const m = await import('./lib/face-1.js'), img = await createImageBitmap(blob), c = document.createElement('canvas'), w = c.width = img.width, h = c.height = img.height, g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(img, 0, 0); img.close(); const v = m.verdict(await m.faces(g.getImageData(0, 0, w, h).data, w, h), w, h); if (v) { const e = new Error('face ' + v); e.face = v; throw e; }
+}
 async function uploadPic(slot, blob) {
   const t = await picToken(); if (!t) throw new Error('signed out');
   const r = await pFetch(`${PHOTOS}/p/${slot}`, { method: 'PUT', headers: { authorization: 'Bearer ' + t, 'content-type': blob.type }, body: blob });
@@ -1499,7 +1506,7 @@ function galLines() {
   h += ln(T('HERE TO'), esc(byKey(HERE, p.here).map(x => x.n).join(' · ')));
   const ints = byKey(INTS, p.ints); if (ints.length) h += '<div class="gln gints"><span>' + T('INTERESTS') + '</span><div>' + ints.map(x => '<i>' + esc(x.e) + ' ' + esc(x.n) + '</i>').join('') + '</div></div>';
   if (p.talk) h += '<div class="gln gtalk"><span>' + T('LIKES TO TALK ABOUT') + '</span><b>' + esc(p.talk) + '</b></div>';
-  $('galLines').innerHTML = h; $('gal').classList.toggle('long', $('galLines').children.length > 4);   // (more lines: the photo gets darker lower down, so they stay easy to read)
+  $('galLines').innerHTML = h;
 }
 function galPaintActs() {
   const p = galP, on = galInChat(p), fr = on && save.friends.includes(p.id);
@@ -2605,6 +2612,7 @@ function swipeDown(grip, sheet, close, ok, sink) {   // sink: the sheet sinks in
   grip.addEventListener('pointerup', end); grip.addEventListener('pointercancel', end);
 }
 // a sheet that is taller than the screen (small phones, long languages) scrolls instead (class "long"; before, its lower buttons could not be reached, 2026-12-22)
+new ResizeObserver(() => $('gal').style.setProperty('--gb', $('gal').querySelector('.gbot').offsetHeight + 'px')).observe($('gal').querySelector('.gbot'));   // (the dark shade of a profile is as high as its details)
 { const ro = new ResizeObserver(es => new Set(es.map(e => e.target.closest('.sh'))).forEach(s => s && s.classList.toggle('long', s.scrollHeight > s.clientHeight + 1)));
   document.querySelectorAll('.lsheet .sh').forEach(s => { ro.observe(s); for (const c of s.children) ro.observe(c); }); }
 function closeChatSheet() { setReply(null); S.hideDest = false; stopRealChat(); $('sheet').classList.remove('open'); $('chats').classList.remove('under'); $('msg').blur(); if (S.mode !== 'flying' && S.mode !== 'searching') showDock(); }
@@ -4810,7 +4818,7 @@ function openProfile(first) {
   $('pfAge').value = d.age || '';
   pfGender = d.gender || ''; document.querySelectorAll('#pfGender button').forEach(x => x.classList.toggle('on', x.dataset.v === pfGender));
   pfx = aboutOf(d); $('pfWork').value = pfx.work; $('pfTalk').value = pfx.talk;
-  $('pfBio').value = d.bio || ''; $('pfErr').textContent = '';
+  $('pfBio').value = d.bio || ''; $('pfErr').textContent = ''; $('pfPhErr').hidden = true;
   pfPics = picsOf(d); paintPfPics();
   for (const id of ['pfAgeRow', 'pfTermsRow']) $(id).hidden = !first;
   $('pfAge18').checked = false; $('pfTerms').checked = false;
@@ -5031,11 +5039,11 @@ async function removePfPic(i) {
 }
 $('pfFile').onchange = async () => {
   const f = $('pfFile').files[0], i = pfSlot; if (!f || i < 0 || pfBusy.has(i)) return;
-  const el = $('pfPics').children[i]; el && el.classList.add('busy'); pfBusy.add(i); $('pfErr').style.color = ''; $('pfErr').textContent = '';
+  const el = $('pfPics').children[i]; el && el.classList.add('busy'); pfBusy.add(i); $('pfPhErr').hidden = true;
   try {
-    const blob = await shrinkPhoto(f), ver = await uploadPic(i, blob);
+    const blob = await shrinkPhoto(f); await faceCheck(blob); const ver = await uploadPic(i, blob);
     pfPics[i] = ver; await savePics();   // (pfPics is a new list when the form was opened again meanwhile)
-  } catch (e) { console.warn('photo', e); $('pfErr').textContent = SERVER_MSGS.includes(e.message) ? T(e.message) : T('This photo could not be added. Try another photo (JPEG, PNG or WebP).'); }
+  } catch (e) { console.warn('photo', e); $('pfPhErr').hidden = false; $('pfPhErr').textContent = e.face ? T(FACE_MSG[e.face]) : SERVER_MSGS.includes(e.message) ? T(e.message) : T('This photo could not be added. Try another photo (JPEG, PNG or WebP).'); }
   pfBusy.delete(i); paintPfPics();
 };
 /* city picker: type any city in the world (Open-Meteo search), or use the device location */

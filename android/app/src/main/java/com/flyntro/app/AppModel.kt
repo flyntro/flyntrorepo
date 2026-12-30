@@ -1248,7 +1248,13 @@ class AppModel(val act: MainActivity) : WorldUi {
         if (picBusy[slot]) return
         picBusy[slot] = true; picErr = ""
         scope.launch {
-            try { val (b, t) = Photos.shrink(act, uri); myPics[slot] = Photos.upload(slot, b, t); savePics() }
+            try { 
+                val (b, t) = Photos.shrink(act, uri)
+                // one person in a profile photo: exactly one clear face, checked on the phone (owner, 2026-12-30)
+                val v = withContext(Dispatchers.Default) { com.flyntro.app.data.FaceCheck.check(act, android.graphics.BitmapFactory.decodeByteArray(b, 0, b.size)) }
+                if (v.isNotEmpty()) { picErr = if (v == "many") T("There are other people in this photo. Choose a photo that shows only you.") else T("We can't see your face in this photo. Choose a photo that shows your face clearly."); return@launch }
+                myPics[slot] = Photos.upload(slot, b, t); savePics()
+            }
             catch (e: CancellationException) { throw e }
             catch (e: Throwable) { picErr = Photos.serverMsg(e.message) ?: T("This photo could not be added. Try another photo.") }
             finally { picBusy[slot] = false }

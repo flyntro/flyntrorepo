@@ -12,6 +12,7 @@ exclude:
   - android
   - tests
   - photos-worker
+  - auth-worker
   - play-store
   - i18n/PLAN.md
   - i18n/build.mjs

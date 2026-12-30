@@ -1,7 +1,7 @@
 // Flyntro service worker: makes the app installable from Chrome and opens it quickly.
 // Pages and files from this site: network first (always the newest version), cached copy only when offline. The libraries, the map and the fonts
 // (lib/, fonts/) carry their version in the file name, so a copy never gets old: cache first. Other sites (Firebase, flags) are not touched here.
-const CACHE = 'flyntro-20261230100431';
+const CACHE = 'flyntro-20261230124059';
 const SHELL = ['./', './index.html', './terms', './privacy', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/favicon-32.png', './fonts/fonts.css', './fonts/dmsans-17-latin.woff2', './fonts/manrope-23-latin.woff2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
@@ -9,7 +9,7 @@ self.addEventListener('activate', e => {
 });
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
-  if (req.method !== 'GET' || url.origin !== self.location.origin || url.pathname.endsWith('/version.json')) return;   // (the version check goes straight to the network: no cache entry for every check)
+  if (req.method !== 'GET' || url.origin !== self.location.origin || url.pathname.endsWith('/version.json') || url.pathname.startsWith('/__/')) return;   // (the version check goes straight to the network: no cache entry for every check)
   const get = o => fetch(req, o).then(res => { if (res.status === 200) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {}); } return res; });
   if (/\/(lib|fonts)\//.test(url.pathname)) { e.respondWith(caches.match(req).then(r => r || get())); return; }
   e.respondWith(get({ cache: 'no-cache' }).catch(() =>   // always ask the server, so a new version shows up at once
