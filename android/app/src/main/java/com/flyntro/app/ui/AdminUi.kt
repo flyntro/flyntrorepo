@@ -107,11 +107,11 @@ internal fun AdmRowView(p: com.flyntro.app.data.Person?, title: String, sub: Str
         if (!last) Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x0AFFFFFF)))
     }
 }
-/** the four numbers and the tabs on top of the Admin page */
+/** the three numbers and the tabs on top of the Admin page */
 @Composable
 internal fun AdmTop(stats: List<String>, tab: String, appCheck: Pair<Boolean, String>?, onTab: (String) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(bottom = 14.dp).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf(T("People"), T("Searching##now"), T("Open reports"), T("Closed##accounts")).forEachIndexed { i, l ->
+        listOf(T("People"), T("Open reports"), T("Closed##accounts")).forEachIndexed { i, l ->
             Column(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(14.dp)).background(Color(0x08FFFFFF)).border(1.dp, Color(0x10FFFFFF), RoundedCornerShape(14.dp)).padding(vertical = 10.dp, horizontal = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(stats[i], style = Ui.title(19.sp, color = Ui.text))
@@ -214,6 +214,7 @@ fun BoxScope.AdmUserPanel(m: AppModel) {
         }
         SGroup(T("Details"), note = warn?.let { colon(T("Last warning:")) + T(it["t"]?.toString() ?: "") }) {
             SRow("key", T("User ID"), value = u.uid.take(10) + "…", chevron = false) { a.act("copy") }
+            SRow("mail", T("Email"), sub = a.mailText, chevron = false) { a.act("mail") }
             if (d != null) SRow("user", T("Gender"), value = if (d["gender"] == "f") T("Woman") else T("Man"), chevron = false)
             val since = ((d?.get("accepted") as? Map<*, *>)?.get("at") as? String)?.let { runCatching { java.time.Instant.parse(it).atZone(java.time.ZoneId.systemDefault()).let { z -> I18n.day(z, true) } }.getOrNull() }
             if (since != null) SRow("doc", T("Profile since"), value = since, chevron = false)

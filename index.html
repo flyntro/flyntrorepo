@@ -35,8 +35,8 @@
 </script>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261223180626';
-window.APP_RELEASE='1.0.4';   /* the version people see (Settings); bump-version.sh copies it from android/app/build.gradle.kts */
+window.APP_VERSION='20261230100431';
+window.APP_RELEASE='1.0.5';   /* the version people see (Settings); bump-version.sh copies it from android/app/build.gradle.kts */
 (function () {
   var V = window.APP_VERSION;
   function check(fromBack) {
@@ -497,7 +497,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 #adminPanel h3,#admUser h3{justify-content:flex-start;gap:12px;font:700 24px Manrope,"Space Grotesk",sans-serif;margin-bottom:16px}#adminPanel h3 .x,#admUser h3 .x{margin-left:0;width:42px;height:42px;flex-basis:42px;background:#142134}
 .adac{margin:2px 0 10px;padding:8px 12px;border-radius:12px;font:600 12px/1.4 'DM Sans',sans-serif;color:#7ff0b0;background:#7ff0b014;border:1px solid #7ff0b033;word-break:break-word}.adac.bad{color:#ff9a9a;background:#ff5a5a14;border-color:#ff5a5a44}
 .adbadge{font:700 10px "DM Sans",sans-serif;letter-spacing:1.5px;padding:4px 9px;border-radius:99px;background:#ff4d6d22;color:#ff8aa0;border:1px solid #ff4d6d55}
-.adstats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.adstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
 .adstats div{border-radius:14px;background:#ffffff08;border:1px solid #ffffff10;padding:10px 4px;text-align:center;min-width:0}.adstats b{display:block;font:800 19px Manrope,sans-serif}.adstats small{font-size:10.5px;color:#8aa0b8}
 .adtabs{display:flex;gap:6px;overflow-x:auto;margin:0 -2px 12px;padding:0 2px;scrollbar-width:none}.adtabs::-webkit-scrollbar{display:none}
 .adtabs button{flex:none;padding:8px 13px;border-radius:99px;border:1px solid #ffffff14;background:#ffffff08;color:#b5c6d8;font:600 13px "DM Sans",sans-serif}.adtabs button.on{background:#e8f1fb;color:#06101d;border-color:#e8f1fb}
@@ -1003,7 +1003,7 @@ const FIREBASE_CONFIG = {
 };
 // Firebase App Check (blocks bots and copies of the app from using your quota): reCAPTCHA Enterprise (Fraud Defense) site key, registered in Firebase console -> App Check -> Flyntro Web. Not enforced yet.
 const APP_CHECK_KEY = '6LdCqD8uAAAAAFA8dBlt1eydkOmPnFguIDNkuKg2';
-const LEGAL_VERSION = '2026-12-23';   // change this date every time terms.html or privacy.html change
+const LEGAL_VERSION = '2026-12-30';   // change this date every time terms.html or privacy.html change
 // throwaway email services are not allowed (the same list is in firestore.rules and android Accounts.kt)
 const TEMP_MAIL = /@([a-z0-9-]+\.)*(mailinator\.com|guerrillamail\.com|guerrillamail\.net|guerrillamail\.org|guerrillamailblock\.com|sharklasers\.com|grr\.la|10minutemail\.com|10minutemail\.net|temp-mail\.org|temp-mail\.io|tempmail\.com|tempmail\.net|tempmail\.dev|tempmailo\.com|tmpmail\.org|tmpmail\.net|throwawaymail\.com|yopmail\.com|yopmail\.net|yopmail\.fr|getnada\.com|nada\.email|trashmail\.com|trashmail\.de|dispostable\.com|maildrop\.cc|mailnesia\.com|mohmal\.com|emailondeck\.com|fakeinbox\.com|tempail\.com|mintemail\.com|mailcatch\.com|spamgourmet\.com|1secmail\.com|1secmail\.org|1secmail\.net|minuteinbox\.com|burnermail\.io|moakt\.com|tempr\.email|discard\.email|mail\.tm|inboxkitten\.com|emailfake\.com|crazymailing\.com|mytemp\.email|dropmail\.me|tempinbox\.com|spambox\.us|getairmail\.com|mailpoof\.com|tempmailaddress\.com|fakemail\.net|emailtemporanea\.com|luxusmail\.org|internxt\.com|byom\.de|mail7\.io|33mail\.com|anonaddy\.me|mailsac\.com)$/i;
 const LS = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
@@ -4359,7 +4359,7 @@ async function openAdmin() {
   if (!isAdminMe() || !fb) return;
   $('adminPanel').classList.add('open');
   const B = $('adBody');
-  B.innerHTML = '<div class="adstats"><div><b id="asU">…</b><small>' + T('People') + '</small></div><div><b id="asQ">…</b><small>' + T('Searching##now') + '</small></div><div><b id="asR">…</b><small>' + T('Open reports') + '</small></div><div><b id="asB">…</b><small>' + T('Closed##accounts') + '</small></div></div>'
+  B.innerHTML = '<div class="adstats"><div><b id="asU">…</b><small>' + T('People') + '</small></div><div><b id="asR">…</b><small>' + T('Open reports') + '</small></div><div><b id="asB">…</b><small>' + T('Closed##accounts') + '</small></div></div>'
     + '<div class="adac" id="adAC">App Check: ' + T('checking…') + '</div>'
     + '<div class="adtabs" id="adTabs">' + [['reports', T('Reports')], ['verify', T('Verify##tab')], ['people', T('People')], ['warned', T('Warned')], ['closed', T('Closed##accounts')], ['feedback', T('Feedback')], ['log', T('History##log')]].map(([k, l]) => '<button type="button" data-t="' + k + '"' + (k === adm.tab ? ' class="on"' : '') + '>' + esc(l) + '</button>').join('') + '</div><div id="adList"></div>';
   B.querySelectorAll('#adTabs button').forEach(b => b.onclick = () => { adm.tab = b.dataset.t; B.querySelectorAll('#adTabs button').forEach(x => x.classList.toggle('on', x === b)); admTab(); });
@@ -4375,8 +4375,8 @@ async function admAppCheck() {
 }
 async function admStats() {
   const f = fb, cnt = q => f.getCountFromServer(q).then(s => s.data().count).catch(e => { console.warn('count', e); return '–'; });
-  const [u, q, b] = await Promise.all([cnt(f.collection(f.db, 'users')), cnt(f.query(f.collection(f.db, 'queue'), f.where('at', '>=', f.Timestamp.fromMillis(nowMs() - 130000)))), cnt(f.query(f.collection(f.db, 'mod'), f.where('ban', '==', true)))]);
-  if ($('asU')) { $('asU').textContent = u; $('asQ').textContent = q; $('asB').textContent = b; }
+  const [u, b] = await Promise.all([cnt(f.collection(f.db, 'users')), cnt(f.query(f.collection(f.db, 'mod'), f.where('ban', '==', true)))]);
+  if ($('asU')) { $('asU').textContent = u; $('asB').textContent = b; }
 }
 async function admLoadReports() {
   const f = fb, base = [f.collection(f.db, 'reports'), f.orderBy('at', 'desc')];
@@ -4563,7 +4563,7 @@ async function openAdmUser(uid) {
       + (open.length ? row('check', T('Mark reports as handled'), T('{n} open##reports', { n: open.length }), 'done') : '')
       + (d ? row('trash', T('Delete profile'), T('They must make a new profile to use Flyntro'), 'delprof', 'danger') : '')
       + row('out', T('Disable sign-in in Firebase'), T('Opens the Firebase console (copies the user ID)'), 'fbcon') + '</div>';
-    h += '<div class="stgt">' + T('Details') + '</div><div class="stg">' + kv('key', T('User ID'), uid.slice(0, 10) + '…', 'copy')
+    h += '<div class="stgt">' + T('Details') + '</div><div class="stg">' + kv('key', T('User ID'), uid.slice(0, 10) + '…', 'copy') + row('mail', T('Email'), '<span id="auMail" style="overflow-wrap:anywhere">…</span>', 'mail')
       + (d ? kv('user', T('Gender'), d.gender === 'f' ? T('Woman') : T('Man')) : '')
       + (d && d.accepted && d.accepted.at ? kv('doc', T('Profile since'), dfmt(new Date(d.accepted.at), { month: 'short', day: 'numeric', year: 'numeric' })) : '')
       + (d && d.lastSeen ? kv('eye', T('Last seen'), chatWhen(tsMs(d.lastSeen))) : '')
@@ -4574,6 +4574,7 @@ async function openAdmUser(uid) {
       h += '<div class="stgt">' + T('Reports about them') + '</div><div class="stg" id="auReps"></div>';
     }
     B.innerHTML = h;
+    admMail(uid);
     setAv($('auAv'), p);
     B.querySelector('.adhead b span').textContent = p.name + (d && d.age ? ', ' + d.age : '');
     if (p.country && ISO[p.country]) B.querySelector('.adhead b').insertAdjacentHTML('beforeend', flagImg(p.country));
@@ -4594,11 +4595,23 @@ async function openAdmUser(uid) {
     B.querySelectorAll('[data-a]').forEach(b => b.onclick = () => admAct(b.dataset.a, open).catch(e => { console.warn('admin act', e); toast('x', T('Could not do it: {e}', { e: e.code || e.message }), 3500); }));
   } catch (e) { console.warn('admin user', e); if (adm.run === run) B.innerHTML = admEmpty(T('Could not load: {e}', { e: e.code || e.message })); }
 }
+/** the email of this account: the photos server reads it from Firebase Authentication when the page opens (administrator only), it is stored nowhere */
+async function admMail(uid) {
+  let t = '', mail = '';
+  try {
+    const r = await pFetch(`${PHOTOS}/admin/${encodeURIComponent(uid)}/mail`, { headers: { authorization: 'Bearer ' + await picToken() } });
+    if (!r.ok) throw Error(r.status);
+    const j = await r.json(); mail = j.email || ''; t = mail ? mail + (j.ok ? '' : ' · ' + T('Not confirmed')) : '–';
+  } catch (e) { t = T('Could not load: {e}', { e: e.message }); }
+  if (adm.uid !== uid || !adm.u || !$('auMail')) return;
+  adm.u.mail = mail; $('auMail').textContent = t;
+}
 async function admAct(a, open) {
   if (!adm.u) return;
   const { uid, d, p, m } = adm.u, f = fb, nm = p.name || T('this person'); let r, msg = '';
   const cap = t => p.name ? t : t.charAt(0).toLocaleUpperCase(LOC) + t.slice(1);   // "this person is paused" starts a sentence: capital first letter
   if (a === 'copy') { try { await navigator.clipboard.writeText(uid); toast('check', T('User ID copied'), 1800); } catch (e) { prompt(T('User ID'), uid); } return; }
+  if (a === 'mail') { const x = adm.u.mail; if (!x) return; try { await navigator.clipboard.writeText(x); toast('check', T('Email copied'), 1800); } catch (e) { prompt(T('Email'), x); } return; }
   if (a === 'fbcon') { try { await navigator.clipboard.writeText(uid); } catch (e) {} window.open('https://console.firebase.google.com/project/flyntro/authentication/users', '_blank', 'noopener'); toast('key', T('User ID copied. Search it there, then ⋮ > Disable account.'), 4200); return; }
   if (a === 'warn') {
     if (!(r = await admAsk({ title: cap(T('Warn {name}', { name: nm })), text: T('Pick a reason or write your own. They see it the next time they open Flyntro and must tap "I understand".'), choices: WARN_PRESETS.map(([l, t], i) => [i, T(l), T(t)]), input: T('The warning they will read'), need: true, ok: T('SEND') }))) return;

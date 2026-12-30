@@ -115,12 +115,18 @@ const shot = (p, n) => SHOT ? p.screenshot({ path: path.join(SHOT, n + '.png') }
     check(true, 'the administrator sees "Admin panel" in Settings'); await shot(adm, 'a1-settings');
     await adm.click('[data-act="admin"]');
     await adm.waitForSelector('#adminPanel.open .adrow', { timeout: 15000 });
+    await adm.ctx.route('https://photos.flyntro.com/v1/admin/*/mail', r => r.fulfill(r.request().method() === 'OPTIONS' ? { status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' } }
+      : { status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: '{"email":"arta@test.dev","ok":false,"off":false}' }));
     await adm.waitForFunction(() => /Arta/.test(document.getElementById('adList').innerText), null, { timeout: 10000 });
     check(/Harassment/.test(await adm.innerText('#adList')), 'the report about Arta is listed with its reason');
     await sleep(800); await shot(adm, 'a2-reports');
     await adm.click('#adList .adrow');
     await adm.waitForSelector('#admUser.open [data-a="warn"]', { timeout: 15000 });
     check(/Arta, 30/.test(await adm.innerText('#auBody')), 'the person page shows Arta');
+    await adm.waitForFunction(() => /arta@test\.dev/.test((document.getElementById('auMail') || {}).textContent || ''), null, { timeout: 10000 }).catch(() => {});
+    check(/arta@test\.dev · Not confirmed/.test(await adm.innerText('#auMail').catch(() => '')), 'the person page shows the email of the account');
+    check(await adm.evaluate(() => document.querySelectorAll('.adstats div').length === 3 && !document.getElementById('asQ')), 'three numbers on top, no Searching');
+    await shot(adm, 'admin-person'); await adm.evaluate(() => document.querySelector('#auMail').scrollIntoView({ block: 'center' })); await shot(adm, 'admin-email');
     await sleep(600); await shot(adm, 'a3-person');
     await adm.click('[data-a="warn"]'); await adm.waitForSelector('#admAsk.open');
     await adm.click('#aaC button:first-child'); await sleep(300); await shot(adm, 'a4-warn');

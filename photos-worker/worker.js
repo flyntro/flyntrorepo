@@ -15,6 +15,7 @@
 // Moderation: the administrator (ADMIN, the same uid as in firestore.rules) uses the Admin page of the app:
 //   GET    /v1/admin/{uid}              that person's photos, also hidden ones -> {photos: [{slot, ver, hidden, size}]}
 //   GET    /v1/p/{uid}/{slot}?all=1     a photo even when it is hidden (administrator only)
+//   GET    /v1/admin/{uid}/mail         the email of that account, read live from Firebase Authentication, stored nowhere -> {email, ok, off}
 //   PUT    /v1/admin/{uid}/hide|show    hide or show again all photos of that person
 //   DELETE /v1/admin/{uid}              delete all photos and chat photos of that person
 // Profile verification (blue tick): GET|POST|PUT|DELETE /v1/v (my status / a new random pose / the selfie / cancel);
@@ -524,6 +525,14 @@ export default {
     if (seg[1] === 'admin' && (seg.length === 3 || seg.length === 4)) {
       if (me !== ADMIN) return json(req, 403, { error: 'administrator only' });
       const uid = seg[2]; if (!uid || uid.length > 128) return json(req, 400, { error: 'bad user' });
+      if (req.method === 'GET' && seg[3] === 'mail') {
+        if (!env.FCM_SA) return json(req, 503, { error: 'no service account' });
+        const l = await fetch(`https://identitytoolkit.googleapis.com/v1/projects/${PROJECT}/accounts:lookup`, { method: 'POST',
+          headers: { authorization: 'Bearer ' + await fcmAccess(env, 'https://www.googleapis.com/auth/identitytoolkit'), 'content-type': 'application/json' }, body: JSON.stringify({ localId: [uid] }) });
+        if (!l.ok) return json(req, 502, { error: 'accounts ' + l.status });
+        const a = ((await l.json()).users || [])[0];
+        return json(req, 200, { email: (a && a.email) || '', ok: !!(a && a.emailVerified), off: !!(a && a.disabled) });
+      }
       const rows = (await env.DB.prepare('SELECT slot, ver, hidden, size FROM photos WHERE uid = ?1 ORDER BY slot').bind(uid).all()).results;
       const purge = () => ctx.waitUntil(Promise.all(rows.map(r => caches.default.delete(cacheKey(uid, r.slot, r.ver)))));
       if (req.method === 'GET' && seg.length === 3) return json(req, 200, { photos: rows });

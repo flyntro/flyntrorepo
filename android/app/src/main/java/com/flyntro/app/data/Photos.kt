@@ -148,6 +148,12 @@ object Photos {
         val (code, txt) = call("GET", "/admin/${Uri.encode(uid)}")
         if (code !in 200..299) emptyList() else JSONObject(txt).optJSONArray("photos")?.let { a -> List(a.length()) { i -> a.getJSONObject(i).let { AdminPic(it.optInt("slot"), it.optLong("ver"), it.optInt("hidden") == 1) } } } ?: emptyList()
     } catch (e: Exception) { emptyList() }
+    /** the email of an account and whether it is confirmed; "" = no such account */
+    suspend fun adminMail(uid: String): Pair<String, Boolean> {
+        val (code, txt) = call("GET", "/admin/${Uri.encode(uid)}/mail")
+        if (code !in 200..299) throw Exception(code.toString())
+        return JSONObject(txt).let { it.optString("email") to it.optBoolean("ok") }
+    }
     /** what = hide | show | delete */
     suspend fun admin(uid: String, what: String) {
         val (code, _) = if (what == "delete") call("DELETE", "/admin/${Uri.encode(uid)}") else call("PUT", "/admin/${Uri.encode(uid)}/$what")

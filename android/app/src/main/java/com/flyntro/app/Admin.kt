@@ -121,7 +121,7 @@ class Admin(val m: AppModel) {
 
     var open by mutableStateOf(false)
     var tab by mutableStateOf("reports")
-    var stats by mutableStateOf(listOf("…", "…", "…", "…"))
+    var stats by mutableStateOf(listOf("…", "…", "…"))   // people, open reports, closed
     var appCheck by mutableStateOf<Pair<Boolean, String>?>(null)   // diagnostic line: (ok, text)
     val rows = mutableStateListOf<ARow>()
     var listMsg by mutableStateOf("")
@@ -169,9 +169,8 @@ class Admin(val m: AppModel) {
     private fun loadStats() = m.scope.launch {
         suspend fun cnt(q: Query): String = try { q.count().get(AggregateSource.SERVER).await().count.toString() } catch (e: CancellationException) { throw e } catch (e: Exception) { "–" }
         val u = async { cnt(db.collection("users")) }
-        val q = async { cnt(db.collection("queue").whereGreaterThanOrEqualTo("at", Timestamp(java.util.Date(Clock.now() - 130_000)))) }
         val b = async { cnt(db.collection("mod").whereEqualTo("ban", true)) }
-        stats = listOf(u.await(), q.await(), stats[2], b.await())
+        stats = listOf(u.await(), stats[1], b.await())
     }
     private suspend fun loadReports() {
         var q = db.collection("reports").orderBy("at", Query.Direction.DESCENDING)
@@ -197,7 +196,7 @@ class Admin(val m: AppModel) {
                         for (r in reps) { if (r.about.isEmpty()) continue; val g = by.getOrPut(r.about) { G(r.about) }; g.all++; if (!r.done) { g.open++; g.why[r.reason] = (g.why[r.reason] ?: 0) + 1; g.from.add(r.from) }; g.last = maxOf(g.last, r.at) }
                         // only people reported by 2 different people (the first report only warned them by itself); "underage" always (owner, 2026-12-11)
                         for (g in by.values) if (g.open > 0 && g.from.size < 2 && !g.why.containsKey("underage")) { g.open = 0; g.why.clear(); g.one = true }
-                        stats = stats.toMutableList().also { it[2] = by.values.sumOf { g -> g.open }.toString() + if (repMore) "+" else "" }
+                        stats = stats.toMutableList().also { it[1] = by.values.sumOf { g -> g.open }.toString() + if (repMore) "+" else "" }
                         by.values.filter { showDone || it.open > 0 }.sortedWith(compareByDescending<G> { it.open }.thenByDescending { it.last }).forEach { g ->
                             val tags = if (g.why.isEmpty()) listOf(if (g.one) T("1 person, warned by itself") to "ylw" else T("Handled") to "grn") else g.why.map { (k, n) -> ((REASONS[k]?.let { T(it) } ?: k) + if (n > 1) " ×$n" else "") to "red" }
                             out.add(ARow(g.uid, tags, time = m.chatWhen(g.last), count = if (g.open > 0) g.open else g.all, countRed = g.open > 0))
@@ -271,10 +270,17 @@ class Admin(val m: AppModel) {
 
     // ---------- one person ----------
     private var userJob: Job? = null
+    var mail = ""; var mailText by mutableStateOf("…")
     fun openUser(uid: String) {
         userJob?.cancel()   // (a slow answer about the person before must not show up on this page)
-        userOpen = true; user = null; userMsg = T("Loading…")
+        userOpen = true; user = null; userMsg = T("Loading…"); mail = ""; mailText = "…"
         userJob = m.scope.launch {
+            launch {   // the email of the account: the photos server reads it from Firebase Authentication (administrator only), it is stored nowhere
+                try {
+                    val (e, ok) = Photos.adminMail(uid)
+                    mail = e; mailText = if (e.isEmpty()) "–" else if (ok) e else e + " · " + T("Not confirmed")
+                } catch (e: CancellationException) { throw e } catch (e: Exception) { mailText = T("Could not load: {e}", "e" to (e.message ?: "")) }
+            }
             try {
                 val pr = async { loadProf(uid) }
                 val md = async { db.collection("mod").document(uid).get(Source.SERVER).await().data ?: emptyMap() }
@@ -318,6 +324,7 @@ class Admin(val m: AppModel) {
         fun cap(t: String) = if (u.p.name.isNotEmpty()) t else t.replaceFirstChar { it.titlecase(I18n.locale) }
         when (a) {
             "copy" -> { copy(uid); m.toast("check", T("User ID copied"), 1800); return false }
+            "mail" -> { if (mail.isNotEmpty()) { copy(mail); m.toast("check", T("Email copied"), 1800) }; return false }
             "fbcon" -> { copy(uid); m.act.openUrl("https://console.firebase.google.com/project/flyntro/authentication/users"); m.toast("key", T("User ID copied. Search it there, then ⋮ > Disable account."), 4200); return false }
             "warn" -> {
                 val r0 = ask(cap(T("Warn {name}", "name" to nm)), T("Pick a reason or write your own. They see it the next time they open Flyntro and must tap \"I understand\"."),
