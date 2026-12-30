@@ -1,9 +1,16 @@
 name: Play store listing
 
-# Run by hand. Reads the store listing texts of Google Play and tests, in a temporary edit that is thrown away, whether the
-# service account may add a listing in each language. Changes nothing.
+# Run by hand. Sends the store texts of play-store/listings/<language>.json (title, short and full description) and the release
+# notes play-store/whatsnew/whatsnew-<language> of the version that is on production. "test" throws the edit away and changes nothing.
+# The English listing and the pictures are never touched. Google reviews the texts before they show.
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: test changes nothing, send sends the texts to Google
+        type: choice
+        options: [test, send]
+        default: test
 
 concurrency:
   group: play-release
@@ -17,28 +24,46 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Read and test
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check the texts
+        run: node play-store/check-listings.mjs
+      - name: Listings
         env:
           SA: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          MODE: ${{ inputs.mode }}
         run: |
           python3 -m pip install --quiet --user google-auth requests
           python3 -u - <<'EOF'
-          import json, os, requests
+          import glob, json, os, requests
           from google.oauth2 import service_account
           from google.auth.transport.requests import Request
           cr = service_account.Credentials.from_service_account_info(json.loads(os.environ['SA']), scopes=['https://www.googleapis.com/auth/androidpublisher'])
           cr.refresh(Request())
           h = {'Authorization': 'Bearer ' + cr.token}
           base = 'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.flyntro.app/edits'
-          r = requests.post(base, headers=h, json={}, timeout=60); print('edit', r.status_code); r.raise_for_status()
-          e = base + '/' + r.json()['id']
+          def call(m, u, **k):
+              r = requests.request(m, u, headers=h, timeout=60, **k)
+              if not r.ok: raise SystemExit('REFUSED %s %s %s' % (m, r.status_code, r.text[:800]))
+              return r.json() if r.text else {}
+          e = base + '/' + call('POST', base, json={})['id']
+          done = False
           try:
-              en = [x for x in requests.get(e + '/listings', headers=h, timeout=60).json()['listings'] if x['language'] == 'en-US'][0]
-              print('LISTING', json.dumps(en, ensure_ascii=False))
-              for l in 'sq de-DE es-ES es-419 fr-FR it-IT tr-TR sr sr-Latn ru-RU pl-PL el-GR fi-FI ja-JP zh-CN zh-TW pt-BR pt-PT id nl-NL da-DK sv-SE no-NO'.split():
-                  r = requests.put(e + '/listings/' + l, headers=h, timeout=60, json={'language': l, 'title': en['title'], 'shortDescription': en['shortDescription'], 'fullDescription': en['fullDescription']})
-                  print('LANG', l, r.status_code, '' if r.ok else r.text[:300].replace('\n', ' '))
-              r = requests.post(e + ':validate', headers=h, timeout=60); print('VALIDATE', r.status_code, '' if r.ok else r.text[:800])
+              langs = sorted(os.path.basename(f)[:-5] for f in glob.glob('play-store/listings/*.json'))
+              for l in langs:
+                  o = json.load(open('play-store/listings/%s.json' % l, encoding='utf-8'))
+                  call('PUT', e + '/listings/' + l, json={'language': l, 'title': o['title'], 'shortDescription': o['short'], 'fullDescription': o['full']})
+              t = call('GET', e + '/tracks/production')
+              live = [r for r in t['releases'] if r['status'] == 'completed']
+              if len(t['releases']) != 1 or len(live) != 1: raise SystemExit('REFUSED production has more than one release: %s' % [(r.get('name'), r['status']) for r in t['releases']])
+              before = {k: v for k, v in live[0].items() if k != 'releaseNotes'}
+              live[0]['releaseNotes'] = [{'language': l, 'text': open('play-store/whatsnew/whatsnew-' + l, encoding='utf-8').read().strip()} for l in ['en-US'] + langs]
+              a = call('PUT', e + '/tracks/production', json=t)
+              if {k: v for k, v in a['releases'][0].items() if k != 'releaseNotes'} != before: raise SystemExit('REFUSED the release itself would change: %s' % before)
+              print('RELEASE', json.dumps(before), 'notes in', len(a['releases'][0]['releaseNotes']))
+              call('POST', e + ':validate')
+              print('VALID', len(langs), 'languages')
+              if os.environ['MODE'] == 'send':
+                  call('POST', e + ':commit'); done = True; print('SENT')
           finally:
-              print('thrown away', requests.delete(e, headers=h, timeout=60).status_code)
+              if not done: print('thrown away', requests.delete(e, headers=h, timeout=60).status_code)
           EOF
