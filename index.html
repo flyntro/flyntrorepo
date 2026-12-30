@@ -35,7 +35,7 @@
 </script>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261230124059';
+window.APP_VERSION='20261230124907';
 window.APP_RELEASE='1.1.0';   /* the version people see (Settings); bump-version.sh copies it from android/app/build.gradle.kts */
 (function () {
   var V = window.APP_VERSION;
@@ -382,7 +382,12 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .gal .gbot{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:0 18px calc(20px + env(safe-area-inset-bottom));max-height:46%;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:none}.gal .gbot::-webkit-scrollbar{display:none}
 .gal .gints{align-items:flex-start}.gal .gints div{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end}.gal .gints i{font-style:normal;font-size:12.5px;padding:4px 9px;border-radius:99px;background:#ffffff14;border:1px solid #ffffff22}
 .gal .gln.gtalk{flex-direction:column;align-items:flex-start;gap:4px}.gal .gtalk b{text-align:left;font-weight:500;color:#dceaf8}
-.gal .gbio{margin:0 0 10px;color:#dceaf8;font-size:14px;line-height:1.45}
+.gal .gmore{display:flex;align-items:center;gap:8px;width:100%;min-height:48px;padding:6px 0;border:0;border-top:1px solid #ffffff2e;background:none;color:#eef4fb;font:600 15px "DM Sans",sans-serif;text-align:left;cursor:pointer}
+.gal .gmore>svg{width:17px;height:17px;flex:none;color:#5fe3ff}.gal .gmore .flag{width:22px;height:15px;flex:none}.gal .gmore .gmc{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gal .gmore .gmt{margin-left:auto;flex:none;font-weight:500;font-size:13px;color:#c4d3e2;transition:opacity .2s}.gal .gmore .gmv{width:30px;height:30px;flex:none;border-radius:50%;background:#ffffff1f;display:grid;place-items:center;transition:transform .28s;transform:rotate(-90deg)}.gal .gmore .gmv svg{width:16px;height:16px}
+.gal.more .gmore .gmv{transform:rotate(90deg)}.gal.more .gmore .gmt{opacity:0}
+.gal .ginfo{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .28s ease,visibility .28s}.gal.more .ginfo{grid-template-rows:1fr;visibility:visible}.gal .ginfo>div{min-height:0;overflow:hidden}
+.gal .gbio{margin:2px 0 10px;color:#dceaf8;font-size:14px;line-height:1.45}
 .gal .gln{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid #ffffff2e;padding:10px 0;font-size:14px;color:#eef4fb}
 .gal .gln span{color:#8aa3bf;letter-spacing:2px;font-size:11px;font-weight:600;flex:none}
 .gal .gln b{font-weight:600;text-align:right;display:flex;align-items:center;gap:6px;min-width:0}
@@ -731,7 +736,7 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active{tran
   <div class="err" id="fErr" style="color:#ff9d9d;font-size:12.5px;min-height:16px;text-align:center"></div>
   <div class="row"><button class="btn" id="fReset" type="button">Reset</button><button class="btn primary" id="fSave" type="button">Save</button></div>
 </div></div>
-<div class="gal" id="gal"><div class="gimg" id="galImg"><button class="gnav l" id="galPrev" aria-label="Previous photo"></button><button class="gnav r" id="galNext" aria-label="Next photo"></button></div><div class="gshade"></div><button class="x gx" id="galClose" title="Close"><i data-i="x"></i></button><div class="gname" id="galName"></div><div class="gbot"><div class="gtop"><div class="gvf" id="galVf" hidden></div><div class="gcnt" id="galCnt" hidden></div></div><p class="gbio" id="galBio"></p><div id="galLines"></div><div class="gacts" id="galActs" hidden><button class="gadd" id="galAdd" type="button"></button><button class="grep" id="galRep" type="button" title="Report and block"><i data-i="flag"></i></button></div><button class="gunf" id="galUnf" hidden>Unfriend</button></div></div>
+<div class="gal" id="gal"><div class="gimg" id="galImg"><button class="gnav l" id="galPrev" aria-label="Previous photo"></button><button class="gnav r" id="galNext" aria-label="Next photo"></button></div><div class="gshade"></div><button class="x gx" id="galClose" title="Close"><i data-i="x"></i></button><div class="gname" id="galName"></div><div class="gbot"><div class="gtop"><div class="gvf" id="galVf" hidden></div><div class="gcnt" id="galCnt" hidden></div></div><button class="gmore" id="galMore" type="button" aria-expanded="false" aria-controls="galInfo"></button><div class="ginfo" id="galInfo"><div><p class="gbio" id="galBio"></p><div id="galLines"></div></div></div><div class="gacts" id="galActs" hidden><button class="gadd" id="galAdd" type="button"></button><button class="grep" id="galRep" type="button" title="Report and block"><i data-i="flag"></i></button></div><button class="gunf" id="galUnf" hidden>Unfriend</button></div></div>
 <div class="gview" id="gview"><div class="gvimg" id="gvImg"></div><div class="gvtop"><span class="gvcnt" id="gvCnt"></span></div><button class="x" id="gvClose" title="Close"><i data-i="x"></i></button><div class="gvdots" id="gvDots"></div></div>
 <div class="lsheet" id="tkSheet"><div class="sh"><div class="grab"></div><div class="fltk" id="tkIco"></div><h4 id="tkH"></h4><p id="tkP"></p><button class="ok" id="tkOk" type="button">GOT IT</button></div></div>
 <div class="lsheet" id="fbSheet"><div class="sh"><div class="grab"></div><div class="ico"><i data-i="bug"></i></div><h4>Report a problem or send feedback</h4><p>Only the Flyntro team reads it. Thank you for helping!</p><div class="fbk" id="fbKind"><button type="button" data-k="bug"><i data-i="bug"></i>Problem</button><button type="button" data-k="idea"><i data-i="star"></i>Feedback</button><button type="button" data-k="other"><i data-i="chat"></i>Other</button></div><textarea id="fbText" maxlength="1000" rows="5"></textarea><div class="fbn" id="fbN">0 / 1000</div><button class="ok" id="fbSend" type="button" disabled>SEND</button></div></div>
@@ -1490,13 +1495,17 @@ function openGallery(p) {
   galPaintActs(); galLines();
   if (hasPlace(p)) zoneOf(p.lat, p.lng).then(z => { if (galP === p && z) { galZone = z; galLines(); } });
   clearInterval(galT); galT = setInterval(() => { if (galP) galLines(); else clearInterval(galT); }, 15000);
-  $('gal').classList.add('open'); galShow();
+  galMoreSet(false); $('gal').classList.add('open'); galShow();
 }
+function galMoreSet(on) { $('gal').classList.toggle('more', on); $('galMore').setAttribute('aria-expanded', on); if (!on) $('gal').querySelector('.gbot').scrollTop = 0; }
+$('galMore').onclick = () => galMoreSet(!$('gal').classList.contains('more'));
 function galLines() {
   const p = galP; if (!p) return;
   const here = myLoc || (me && me.lat != null ? me : null);
-  let h = p.city ? '<div class="gln"><span>' + T('CITY') + '</span><b>' + esc(p.city) + flagImg(p.country) + '</b></div>' : '';
-  if (galZone) { try { h += '<div class="gln"><span>' + T('LOCAL TIME') + '</span><b>' + esc(localTime(galZone, true)) + '</b></div>'; } catch (e) {} }
+  let h = '', now = ''; if (galZone) { try { now = localTime(galZone, true); } catch (e) {} }
+  // closed: only this row (city, their time), so the photo is seen; a tap opens the rest (owner, 2026-12-30)
+  $('galMore').innerHTML = icon('pin') + '<span class="gmc">' + esc(p.city || T('Details')) + '</span>' + (p.city ? flagImg(p.country) : '') + '<span class="gmt">' + esc(now) + '</span><span class="gmv">' + icon('chev') + '</span>';
+  if (now) h += '<div class="gln"><span>' + T('LOCAL TIME') + '</span><b>' + esc(now) + '</b></div>';
   if (!galMine(p) && here && hasPlace(p)) h += '<div class="gln"><span>' + T('DISTANCE') + '</span><b>' + esc(distTxt(angDist(ll2v(here.lat, here.lng), ll2v(p.lat, p.lng)) * 6371)) + '</b></div>';
   // more about them (owner, 2026-12-12)
   const ln = (k, v) => v ? '<div class="gln"><span>' + k + '</span><b>' + v + '</b></div>' : '';

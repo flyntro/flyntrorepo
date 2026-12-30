@@ -159,7 +159,10 @@ async function photoRoute(ctx) {
     check(true, 'gallery opens with 2 photos');
     await b.waitForFunction(() => /Albanian · English · German/.test(document.getElementById('galLines').textContent) && !/WANTS TO SEE/.test(document.getElementById('galLines').textContent) && document.querySelectorAll('#galLines .gints i').length === 3, null, { timeout: 15000 }).then(() => check(true, 'B sees what A speaks, her interests and where she wants to go'), () => check(false, 'B sees the new profile lines: ' + b.evaluate(() => document.getElementById('galLines').textContent)));
     await sleep(600); await b.screenshot({ path: process.argv[3] || path.join(os.tmpdir(), 'gal.png') });
-    await b.screenshot({ path: path.join(os.tmpdir(), 'gal-more.png') });
+    check(!await b.isVisible('#galLines') && /Pristina/.test(await b.textContent('#galMore')) && await b.evaluate(() => document.querySelector('.gal .gbot').offsetHeight < innerHeight * .3), 'the details are closed: the photo is seen');
+    await b.click('#galMore'); await sleep(500); await b.screenshot({ path: path.join(os.tmpdir(), 'gal-more.png') });
+    check(await b.isVisible('#galLines'), 'a tap opens the details');
+    await b.click('#galMore'); await sleep(500); check(!await b.isVisible('#galLines'), 'another tap closes them');
     await b.click('#galNext'); await sleep(500);
     check(await b.evaluate(() => document.getElementById('galCnt').textContent.trim() === '2 of 2'), 'next photo');
     check(await b.isVisible('#galAdd') && await b.isVisible('#galRep'), 'Add friend + Report in the profile of the open chat');

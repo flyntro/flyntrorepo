@@ -799,6 +799,7 @@ fun Gallery(m: AppModel) {
     val list = remember(p, p.pics) { p.pics.mapIndexedNotNull { i, v -> if (v > 0) i to v else null } }
     var idx by remember(p) { mutableStateOf(0) }
     var big by remember(p) { mutableStateOf(false) }
+    var more by remember(p) { mutableStateOf(false) }   // the details at the bottom are open
     val mine = p.uid == m.uid
     val inChat = p.real && !mine && m.active?.id == p.id && m.chatOpen
     val zone by produceState("", p.id, p.lat, p.lng) { value = if (p.lat != 0.0 || p.lng != 0.0) Tz.zoneOf(ctx, p.lat, p.lng) else "" }
@@ -850,11 +851,14 @@ fun Gallery(m: AppModel) {
                     Ic("camera", 14.dp, Color(0xFF5FE3FF)); Spacer(Modifier.width(6.dp)); Text(T("{i} of {n}", "i" to idx + 1, "n" to list.size), style = Ui.sans(12.sp, 600, Color(0xFFE8F1FB)))
                 }
             }
-            if (p.bio.isNotEmpty()) Text(p.bio, style = Ui.sans(14.sp, 400, Color(0xFFDCEAF8)).copy(lineHeight = 20.sp).own(), modifier = Modifier.padding(bottom = 10.dp))
+            // closed: only this row (city, their time), so the photo is seen; a tap opens the rest (owner, 2026-12-30; the web #galMore)
+            val time = if (zone.isEmpty()) "" else runCatching { Tz.localTime(zone, now, m.clock24).substringAfter(' ') }.getOrNull() ?: ""
+            GalHead(p.city, p.country, time, more) { more = !more }
+            AnimatedVisibility(more, enter = expandVertically(tween(280)) + fadeIn(tween(280)), exit = shrinkVertically(tween(240)) + fadeOut(tween(200))) { Column(Modifier.fillMaxWidth()) {
+            if (p.bio.isNotEmpty()) Text(p.bio, style = Ui.sans(14.sp, 400, Color(0xFFDCEAF8)).copy(lineHeight = 20.sp).own(), modifier = Modifier.padding(top = 2.dp, bottom = 10.dp))
             val line = @Composable { label: String, value: @Composable RowScope.() -> Unit -> GalLine(label, value) }
             val vs = Ui.sans(14.sp, 600, Color(0xFFEEF4FB))
-            if (p.city.isNotEmpty()) line(T("CITY")) { Text(p.city, style = vs, maxLines = 1, overflow = TextOverflow.Ellipsis); if (Geo.flagUrl(p.country) != null) { Spacer(Modifier.width(8.dp)); Flag(p.country, 15.dp) } }
-            if (zone.isNotEmpty()) runCatching { Tz.localTime(zone, now, m.clock24).substringAfter(' ') }.getOrNull()?.let { t -> line(T("LOCAL TIME")) { Text(t, style = vs) } }
+            if (time.isNotEmpty()) line(T("LOCAL TIME")) { Text(time, style = vs) }
             if (!mine && (p.lat != 0.0 || p.lng != 0.0)) m.myPlace?.let { me ->
                 val km = com.flyntro.app.gl.ll2v(me.lat, me.lng, 1.0).let { a -> val b = com.flyntro.app.gl.ll2v(p.lat, p.lng, 1.0); kotlin.math.acos((a.x * b.x + a.y * b.y + a.z * b.z).coerceIn(-1.0, 1.0)) * 6371.0 }
                 line(T("DISTANCE")) { Text(distText(m.km, km), style = vs) }
@@ -872,6 +876,7 @@ fun Gallery(m: AppModel) {
                 Text(T("LIKES TO TALK ABOUT"), style = Ui.sans(11.sp, 600, Color(0xFF8AA3BF)).copy(letterSpacing = 2.sp), modifier = Modifier.padding(top = 10.dp))
                 Text(ab.talk, style = Ui.sans(14.sp, 500, Color(0xFFDCEAF8)).own(), modifier = Modifier.padding(top = 4.dp, bottom = 10.dp))
             }
+            } }
             if (inChat) Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 val fr = m.isFriend; val sh = RoundedCornerShape(99.dp)
                 Row(Modifier.weight(1f).height(50.dp).clip(sh).then(if (fr) Modifier.background(Color(0x14FFFFFF)).border(1.dp, Color(0x2EFFFFFF), sh) else Modifier.background(Brush.horizontalGradient(listOf(Color(0xFF3FD8FF), Color(0xFF3A6DFF)))))
@@ -1166,6 +1171,20 @@ fun BoxScope.GraceSheet(m: AppModel) = Sheet(m.graceSheet, {}, align = Alignment
 }
 
 /** one line of the profile as others see it: LABEL on the left, the value at the right edge (like the web); a long value wraps onto more lines */
+/** the row that opens and closes the details of a profile: city + flag, their time (while closed) and an arrow head */
+@Composable internal fun GalHead(city: String, country: String, time: String, open: Boolean, onClick: () -> Unit) {
+    val turn by androidx.compose.animation.core.animateFloatAsState(if (open) 90f else -90f, tween(280), label = "more")
+    Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x2EFFFFFF)))
+    Row(Modifier.fillMaxWidth().tap(onClick = onClick).heightIn(min = 48.dp).padding(vertical = 6.dp).named(T("Details")), verticalAlignment = Alignment.CenterVertically) {
+        Ic("pin", 17.dp, Color(0xFF5FE3FF)); Spacer(Modifier.width(8.dp))
+        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+            Text(city.ifEmpty { T("Details") }, style = Ui.sans(15.sp, 600, Color(0xFFEEF4FB)), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false))
+            if (city.isNotEmpty() && Geo.flagUrl(country) != null) { Spacer(Modifier.width(8.dp)); Flag(country, 15.dp) }
+        }
+        if (!open && time.isNotEmpty()) Text(time, style = Ui.sans(13.sp, 500, Color(0xFFC4D3E2)), maxLines = 1, modifier = Modifier.padding(horizontal = 8.dp))
+        Box(Modifier.size(30.dp).graphicsLayer { rotationZ = turn }.clip(CircleShape).background(Color(0x1FFFFFFF)), contentAlignment = Alignment.Center) { Ic("chev", 16.dp, Color.White) }
+    }
+}
 @Composable internal fun GalLine(label: String, value: @Composable RowScope.() -> Unit) {
     Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x2EFFFFFF)))
     Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
