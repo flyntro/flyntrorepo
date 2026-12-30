@@ -1,0 +1,44 @@
+name: Play store listing
+
+# Run by hand. Reads the store listing texts of Google Play and tests, in a temporary edit that is thrown away, whether the
+# service account may add a listing in each language. Changes nothing.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: play-release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  listing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Read and test
+        env:
+          SA: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          python3 -m pip install --quiet --user google-auth requests
+          python3 -u - <<'EOF'
+          import json, os, requests
+          from google.oauth2 import service_account
+          from google.auth.transport.requests import Request
+          cr = service_account.Credentials.from_service_account_info(json.loads(os.environ['SA']), scopes=['https://www.googleapis.com/auth/androidpublisher'])
+          cr.refresh(Request())
+          h = {'Authorization': 'Bearer ' + cr.token}
+          base = 'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.flyntro.app/edits'
+          r = requests.post(base, headers=h, json={}, timeout=60); print('edit', r.status_code); r.raise_for_status()
+          e = base + '/' + r.json()['id']
+          try:
+              en = [x for x in requests.get(e + '/listings', headers=h, timeout=60).json()['listings'] if x['language'] == 'en-US'][0]
+              print('LISTING', json.dumps(en, ensure_ascii=False))
+              for l in 'sq de-DE es-ES es-419 fr-FR it-IT tr-TR sr sr-Latn ru-RU pl-PL el-GR fi-FI ja-JP zh-CN zh-TW pt-BR pt-PT id nl-NL da-DK sv-SE no-NO'.split():
+                  r = requests.put(e + '/listings/' + l, headers=h, timeout=60, json={'language': l, 'title': en['title'], 'shortDescription': en['shortDescription'], 'fullDescription': en['fullDescription']})
+                  print('LANG', l, r.status_code, '' if r.ok else r.text[:300].replace('\n', ' '))
+              r = requests.post(e + ':validate', headers=h, timeout=60); print('VALIDATE', r.status_code, '' if r.ok else r.text[:800])
+          finally:
+              print('thrown away', requests.delete(e, headers=h, timeout=60).status_code)
+          EOF
