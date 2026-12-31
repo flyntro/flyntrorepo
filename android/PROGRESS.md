@@ -285,7 +285,7 @@ Workflow `.github/workflows/play-release.yml` builds the signed bundle (`bundleP
   The one place to change it: `versionName` fallback in `app/build.gradle.kts`; `./bump-version.sh` copies it to the web
   (`window.APP_RELEASE`, shown in Settings). versionCode keeps growing by itself (1000 + workflow run number), so Play and
   the in-app update are not affected by the reset.
-- 1.1.1 (2026-12-31, owner: "check everything 100 %, line by line, then send it to Google Play"; the whole list is in `SECURITY-AUDIT.md`, third check):
+- 1.1.1 (2026-12-31, sent to Google Play production, versionCode 1084; owner: "check everything 100 %, line by line, then send it to Google Play"; the whole list is in `SECURITY-AUDIT.md`, third check):
   - **Blocked = the chat is left too** (`leaveBlocked`, from Report and block and for every chat with a blocked person that comes in); no "delivered" to blocked people (`Push.delivered`).
   - **Settings on two devices are put together** (`data/PrefsCopy.kt`: `merge`, saved in one transaction by `prefsPush`; the last common copy is kept in the pref `flyntro_pbase_<uid>`), test `PrefsTest`.
   - **"Online status" off** deletes `lastSeen` from the profile, saving the profile writes none; `Person.hid` = a profile without it: never "Online" (`fromProfile`).
