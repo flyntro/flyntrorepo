@@ -68,5 +68,5 @@ Read completely: `firestore.rules`, `photos-worker/worker.js`, `auth-worker/work
   did nothing, but it had no place there: removed from the repo and the site, Cloudflare's copy deleted. `bump-version.sh` now refuses to publish when an unknown file is in the main folder.
 - Checked and fine: no secrets in the git history, security headers, sign-in settings, workflows (never run on pull requests), notes/rules/tests not served by the site, no crashes or ANRs in Play.
 - Live: web, photos Worker and database rules, all 2026-12-31 (the rules read back from Firebase are the same as the file).
-- Optional, owner's decision: DNSSEC for flyntro.com (needs a DS record at the registrar).
+- DNSSEC for flyntro.com is on since 2026-12-31 (DS record at Hostinger, checked with two resolvers and the .com registry).
 - Tests: `chat-rules.mjs` (83), `fakes.mjs`, `admin.mjs`, `chat-e2e`, `prefs-e2e`, `admin-e2e`, worker `test.mjs`, Android `PrefsTest`, `ChecksTest`; the real R8 app on an Android 8 emulator (list in `android/PROGRESS.md`, 1.1.1); published and new versions of both apps against the old and the new rules.
