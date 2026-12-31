@@ -614,9 +614,10 @@ class AppModel(val act: MainActivity) : WorldUi {
         }
     }
     /** leave: gone for me (h.<me>); the other person keeps it with "<name> left the chat" and can no longer write (un) */
-    private suspend fun leaveChat(other: String) {
+    private suspend fun leaveChat(other: String, unf: Boolean = false) {
         val id = chatIdOf(other); val st = FieldValue.serverTimestamp(); val upd = hashMapOf<String, Any>("h.$uid" to st)
         if (!ChatDoc.ended(realChats[id]?.d)) upd["un"] = mapOf("by" to uid, "at" to st)   // (if they already left, only hide it for me)
+        if (unf) upd["fr"] = mapOf("f" to uid, "st" to "un", "at" to st)   // (blocked: they stop counting me as a friend too)
         db.collection("chats").document(id).update(upd).await(); store?.addUnf(other)
     }
     private suspend fun deleteChat(p: Person): Boolean = try { leaveChat(p.uid); true }
@@ -627,7 +628,8 @@ class AppModel(val act: MainActivity) : WorldUi {
     private fun leaveBlocked(id: String, other: String, d: Map<String, Any?>?) {
         if (store?.blocked?.contains("u_$other") != true) { leftBlocked.remove(id); return }   // (unblocked, met again and blocked once more: left again)
         if (ChatDoc.ended(d) || !leftBlocked.add(id)) return
-        scope.launch { try { leaveChat(other) } catch (e: CancellationException) { throw e } catch (e: Exception) { } }
+        val f = d?.get("fr") as? Map<*, *>
+        scope.launch { try { leaveChat(other, f != null && f["st"] != "un") } catch (e: CancellationException) { throw e } catch (e: Exception) { } }
     }
     private suspend fun unfriend(p: Person): Boolean {
         val s = store ?: return false

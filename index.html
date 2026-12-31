@@ -2772,9 +2772,10 @@ $('cDo').onclick = async () => {
   if ($('chats').classList.contains('open')) renderChats();
 };
 // Delete chat = leave it: gone for me (h.<me>); the other person keeps it, with "<name> left the chat" at the end, and can no longer write (un)
-async function leaveChat(uid) {
+async function leaveChat(uid, unf) {
   const id = chatIdOf(uid), c = realChats.get(id), ST = fb.serverTimestamp(), upd = { ['h.' + SESSION.uid]: ST };
   if (!chatEnded(c && c.d)) upd.un = { by: SESSION.uid, at: ST };   // (if they already left, only hide it for me)
+  if (unf) upd.fr = { f: SESSION.uid, st: 'un', at: ST };   // (blocked: they stop counting me as a friend too)
   await fb.updateDoc(fb.doc(fb.db, 'chats', id), upd); addUnf(uid);
 }
 async function deleteChat(p) {
@@ -2787,7 +2788,7 @@ function leaveBlocked(c) {
   if (!c) return;
   if (!save.blocked.includes('u_' + c.other)) { leftBlocked.delete(c.id); return; }   // (unblocked, met again and blocked once more: left again)
   if (chatEnded(c.d) || leftBlocked.has(c.id)) return;
-  leftBlocked.add(c.id); leaveChat(c.other).catch(e => console.warn('leave blocked', e));
+  const f = c.d && c.d.fr; leftBlocked.add(c.id); leaveChat(c.other, !!f && f.st !== 'un').catch(e => console.warn('leave blocked', e));
 }
 // Friend requests (owner, 2026-12-15): Add friend asks the other person inside the chat, they Accept or Decline.
 // chat document fr = {f: the uid it is about (who asked; for 'un' who unfriended), st: 'ask' | 'ok' | 'no' | 'un', at}

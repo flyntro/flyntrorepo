@@ -44,7 +44,8 @@ The release code (R8 on) talks to the Firebase emulators and to `tests/android-p
 1. `node tests/android-proxy.mjs --ca` (once: a test certificate, not in git), then `cd android && ./gradlew assembleEmu -x lintVitalEmu -x lintVitalReportEmu -x lintVitalAnalyzeEmu`.
 2. Start the Firebase emulators (above) and `node tests/android-proxy.mjs` (port 8899).
 3. Start an Android emulator. Without `/dev/kvm` (cloud sandbox): `emulator -avd <name> -accel off -no-window -gpu swiftshader_indirect`, an x86 image of Android 8.0
-   (`system-images;android-26;google_apis;x86`) takes about 10 minutes to start and is slow, but everything works.
+   without Google services (`system-images;android-26;default;x86`) starts in about 2 minutes and is quick enough; with `google_apis` it took about 10 minutes and was slow (2026-12-31).
+   It has no WebView, so links that open the browser stop its test browser: that is the emulator, not the app.
 4. `adb shell settings put global http_proxy 10.0.2.2:8899`, `adb install -r android/app/build/outputs/apk/emu/app-emu.apk`; touch and look with `adb shell input tap …` and
    `adb exec-out screencap -p`. A second person can be the web app in a browser on the same Firebase emulators.
 

@@ -283,7 +283,7 @@ fun StartOverlay(m: AppModel) {
     val gone by remember { derivedStateOf { fade.value <= 0.001f } }
     if (gone) return
     if (m.phase == "auth") {
-        var formTop by remember { mutableFloatStateOf(0f) }
+        var formTop by remember { mutableFloatStateOf(0f) }; var headEnd by remember { mutableFloatStateOf(0f) }
         // typing: the page scrolls so the LOG IN / CREATE ACCOUNT button sits just above the keyboard; Google and the links go under
         // the keyboard (the page is not cut off above the keyboard, so no empty strip shows there)
         val dens = LocalDensity.current; val ime = WindowInsets.ime
@@ -299,8 +299,10 @@ fun StartOverlay(m: AppModel) {
         }
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = fade.value }.background(Ui.bg).eatTouches().onSizeChanged { rootH = it.height }) {
             LoginEarth({ formTop }, Modifier.fillMaxSize())
-            // the logo and the slogan stay where they are while typing (owner, 2026-12-12): only the form below moves up over the keyboard
-            Column(Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 54.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            // the logo and the slogan stay where they are while typing (owner, 2026-12-12): only the form below moves up over the keyboard.
+            // On a small phone the form reaches them: they fade away then (the name field lay across the logo, 2026-12-31)
+            Column(Modifier.align(Alignment.TopCenter).graphicsLayer { alpha = if (formTop == 0f || headEnd == 0f) 1f else ((formTop - headEnd) / (24 * density)).coerceIn(0f, 1f) }
+                .statusBarsPadding().padding(top = 54.dp).onGloballyPositioned { headEnd = it.positionInRoot().y + it.size.height }, horizontalAlignment = Alignment.CenterHorizontally) {
                 Ticket(30.sp)
                 Text(T("Meet people worldwide."), style = Ui.sans(14.sp, 400, Ui.soft), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
             }

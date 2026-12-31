@@ -204,9 +204,14 @@ async function user(browser, name, gender, lat, lng) {
     await b.evaluate(() => { window.__T.save.blocked.length = 0; window.__T.persist(); });
     await a.waitForSelector('#msg', { state: 'visible', timeout: 15000 }).catch(() => {});
     check(rs.ok && !(await docOf(a, 'chats', chatId)).un, 'the chat is open again');
+    // (the two are friends by now: that ends for both)
+    const fr = await fetch('http://127.0.0.1:8080/v1/projects/demo-flyntro/databases/(default)/documents/chats/' + chatId + '?updateMask.fieldPaths=fr', { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ fields: { fr: { mapValue: { fields: { f: { stringValue: uidB }, st: { stringValue: 'ok' }, at: { timestampValue: new Date().toISOString() } } } } } }) });
+    for (const [x, o] of [[a, uidB], [b, uidA]]) await x.evaluate(id => { if (!window.__T.save.friends.includes('u_' + id)) window.__T.save.friends.push('u_' + id); }, o); await sleep(800);
     await a.click('#reportBtn'); await a.waitForSelector('#rmodal.open'); await a.click('#rmodal input[value=spam]'); await a.click('#rDo'); await sleep(1500);
     const d2 = await docOf(a, 'chats', chatId), rp = await (await fetch('http://127.0.0.1:8080/v1/projects/demo-flyntro/databases/(default)/documents/reports', { headers: { authorization: 'Bearer owner' } })).json();
     check(d2.un && d2.un.by === uidA && d2.h && d2.h[uidA], 'Report and block leaves the chat too');
+    const fA = await a.evaluate(id => window.__T.save.friends.includes('u_' + id), uidB), fB = await b.evaluate(id => window.__T.save.friends.includes('u_' + id), uidA);
+    check(fr.ok && d2.fr && d2.fr.st === 'un' && !fA && !fB, 'and the two are not friends any more, on both sides ' + JSON.stringify([d2.fr && d2.fr.st, fA, fB]));
     check((rp.documents || []).some(x => x.fields.about.stringValue === uidB && x.fields.from.stringValue === uidA), 'the report was sent');
     check(!/Blerim/.test(await a.textContent('#chatList')), 'A: Blerim is gone from Chats');
     check(await b.evaluate(() => window.__T.realChats.size) > 0, 'B keeps the chat');
