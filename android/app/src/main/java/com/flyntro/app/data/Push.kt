@@ -75,14 +75,15 @@ object Push {
         nm.createNotificationChannel(   // (made again when it exists: that only updates its name, to the language chosen now)
             NotificationChannel(CHANNEL, T("Messages"), NotificationManager.IMPORTANCE_HIGH).apply { description = T("New messages while Flyntro is closed") })
     }
+    /** is this person on one of my lists ("muted", "blocked") that this phone keeps (data/Store.kt) */
+    private fun listed(ctx: Context, me: String, uid: String, list: String): Boolean = try {
+        JSONObject(sp(ctx).getString("worldfly_v05_$me", null) ?: "{}").optJSONArray(list)?.let { a -> (0 until a.length()).any { a.optString(it) == "u_$uid" } } ?: false
+    } catch (e: Exception) { false }
     /** a message came in while the app is closed: one notification per chat (a newer one replaces it) */
     fun show(ctx: Context, from: String, name: String, text: String) {
         if (foreground || !on(ctx) || !allowed(ctx)) return
         val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
-        try {   // muted chats (chat menu → Mute alerts) and blocked people stay quiet
-            val o = JSONObject(sp(ctx).getString("worldfly_v05_$uid", null) ?: "{}")
-            for (k in listOf("muted", "blocked")) o.optJSONArray(k)?.let { a -> for (i in 0 until a.length()) if (a.optString(i) == "u_$from") return }
-        } catch (e: Exception) { }
+        if (listed(ctx, uid, from, "muted") || listed(ctx, uid, from, "blocked")) return   // muted chats (chat menu > Mute alerts) and blocked people stay quiet
         channel(ctx)
         val n = name.take(40).ifBlank { T("Someone") }; val t = msgText(text.cut(200))
         val open = Intent(ctx, MainActivity::class.java).putExtra(EXTRA_CHAT, from).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
@@ -94,9 +95,10 @@ object Push {
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setPublicVersion(NotificationCompat.Builder(ctx, CHANNEL).setSmallIcon(R.drawable.ic_stat_flyntro).setContentTitle("Flyntro").setContentText(T("New message")).build())
         try { NotificationManagerCompat.from(ctx).notify("c-$from", 1, b.build()) } catch (e: SecurityException) { }
     }
-    /** ✓✓ delivered (owner, 2026-12-15): the message reached this phone while Flyntro was closed: dl.<me> = the id of their newest message */
-    fun delivered(from: String) {
+    /** ✓✓ delivered (owner, 2026-12-15): the message reached this phone while Flyntro was closed: dl.<me> = the id of their newest message (a person I blocked is told nothing) */
+    fun delivered(ctx: Context, from: String) {
         val me = FirebaseAuth.getInstance().currentUser?.uid ?: return
+        if (listed(ctx, me, from, "blocked")) return
         io.launch {
             try {
                 val ref = com.google.firebase.firestore.FirebaseFirestore.getInstance().collection("chats").document(listOf(me, from).sorted().joinToString("_"))
@@ -116,6 +118,6 @@ class PushService : FirebaseMessagingService() {
         val d = msg.data; if (d["t"] != "m") return
         val from = d["f"]?.takeIf { it.isNotEmpty() && it.length <= 128 } ?: return
         Push.show(applicationContext, from, d["n"] ?: "", d["x"] ?: "")
-        Push.delivered(from)
+        Push.delivered(applicationContext, from)
     }
 }

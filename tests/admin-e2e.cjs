@@ -71,7 +71,11 @@ const shot = (p, n) => SHOT ? p.screenshot({ path: path.join(SHOT, n + '.png') }
   try {
     const arta = await user(browser, 'Arta', 'f', 41.33, 19.82);
     const bora = await user(browser, 'Bora', 'f', 42.46, 21.47);
-    const artaUid = await arta.evaluate(() => window.__fb.auth.currentUser.uid);
+    const artaUid = await arta.evaluate(() => window.__fb.auth.currentUser.uid), boraUid = await bora.evaluate(() => window.__fb.auth.currentUser.uid);
+    // reports are only for people FLY paired me with (rules, 2026-12-31): the chats exist
+    const met = async (a, b) => { const m = [a, b].sort(), t = { timestampValue: new Date().toISOString() }, r = await fetch(`http://127.0.0.1:8080/v1/projects/demo-flyntro/databases/(default)/documents/chats/${m.join('_')}`, { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' },
+      body: JSON.stringify({ fields: { members: { arrayValue: { values: m.map(x => ({ stringValue: x })) } }, lastText: { stringValue: 'hi' }, lastFrom: { stringValue: a }, lastId: { stringValue: 'm1' }, lastAt: t, updatedAt: t } }) }); if (!r.ok) throw Error('chat ' + r.status); };
+    await met(artaUid, boraUid); await met(artaUid, ADMIN);
     await bora.evaluate(uid => window.__fb.addDoc(window.__fb.collection(window.__fb.db, 'reports'), { from: window.__fb.auth.currentUser.uid, about: uid, reason: 'harassment', at: window.__fb.serverTimestamp() }), artaUid);
     // the first report warns the person by itself (flag/{uid}, owner 2026-12-11)
     await bora.evaluate(uid => window.__fb.setDoc(window.__fb.doc(window.__fb.db, 'flag', uid), { at: window.__fb.serverTimestamp() }), artaUid);

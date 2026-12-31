@@ -3,6 +3,7 @@ package com.flyntro.app.ui
 import com.flyntro.app.T
 import com.flyntro.app.Tb
 import com.flyntro.app.I18n
+import com.flyntro.app.msgText
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.focus.FocusRequester
@@ -306,7 +307,7 @@ private fun ReplyBar(m: AppModel) {
         Spacer(Modifier.width(10.dp)); Ic("reply", 18.dp, Ui.acc); Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
             Text(if (rq.w == m.uid) T("Replying to yourself") else T("Replying to {name}", "name" to m.qName(rq.w)), style = Ui.sans(12.sp, 700, Ui.acc), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(rq.t, style = Ui.sans(12.5.sp, 400, Color(0xFFC9D8E6)).own(left = true), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(msgText(rq.t), style = Ui.sans(12.5.sp, 400, Color(0xFFC9D8E6)).own(left = true), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Box(Modifier.padding(6.dp).size(32.dp).clip(CircleShape).background(Color(0x10FFFFFF)).tap { m.replyTo = null }.named(T("Cancel reply")), contentAlignment = Alignment.Center) { Ic("x", 16.dp, Color(0xFFC9D8E6)) }
     }
@@ -353,7 +354,7 @@ fun QuoteBox(q: Quote, m: AppModel) {
         Box(Modifier.width(3.dp).fillMaxHeight().background(Ui.acc))
         Column(Modifier.padding(horizontal = 9.dp, vertical = 5.dp)) {
             Text(m.qName(q.w), style = Ui.sans(12.sp, 700, Ui.acc), maxLines = 1)
-            Text(q.t, style = Ui.sans(12.5.sp, 400, Color(0xFFC9D8E6)).copy(lineHeight = 16.sp).own(), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(msgText(q.t), style = Ui.sans(12.5.sp, 400, Color(0xFFC9D8E6)).copy(lineHeight = 16.sp).own(), maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }

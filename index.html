@@ -39,11 +39,16 @@ window.APP_VERSION='20261230133535';
 window.APP_RELEASE='1.1.0';   /* the version people see (Settings); bump-version.sh copies it from android/app/build.gradle.kts */
 (function () {
   var V = window.APP_VERSION;
-  function check(fromBack) {
+  // somebody is in the middle of something: any page, sheet, photo or chat is open, the login form is being filled in, a search or a flight is running.
+  // The newer version waits then, until the app comes back the next time (before, only the chat counted: a half-written profile was lost)
+  var typed = false;
+  document.addEventListener('input', function (e) { if (e.isTrusted && e.target && e.target.closest && e.target.closest('#authBox')) typed = true; }, true);
+  function busy() {
+    return typed || !!document.querySelector('.open,.fopen,#flyBtn.busy') || !!(document.body && !document.body.classList.contains('docked'));
+  }
+  function check() {
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
-      if (!j || !j.v || j.v === V) return;
-      var sh = document.getElementById('sheet'), busy = fromBack && ((sh && sh.classList.contains('open')) || !document.body.classList.contains('docked'));
-      if (busy) return;
+      if (!j || !j.v || j.v === V || busy()) return;
       try { if (sessionStorage.getItem('flyntro_upd') === j.v) return; sessionStorage.setItem('flyntro_upd', j.v); } catch (e) {}
       var m = document.getElementById('loadmsg'); if (m) m.textContent = window.Tr ? window.Tr('Updating to the newest version…') : 'Updating to the newest version…';
       var ch = new URLSearchParams(location.search).get('chat'), go = function () { location.replace(location.pathname + '?v=' + j.v + (ch ? '&chat=' + encodeURIComponent(ch) : '')); };
@@ -51,8 +56,8 @@ window.APP_RELEASE='1.1.0';   /* the version people see (Settings); bump-version
         .then(function () { return navigator.serviceWorker ? navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }) : 0; }).catch(function () {}).then(go);
     }).catch(function () {});
   }
-  check(false);
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) check(true); });
+  check();
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
 })();
 </script>
 <script>
@@ -1009,7 +1014,7 @@ const FIREBASE_CONFIG = {
 };
 // Firebase App Check (blocks bots and copies of the app from using your quota): reCAPTCHA Enterprise (Fraud Defense) site key, registered in Firebase console -> App Check -> Flyntro Web. Not enforced yet.
 const APP_CHECK_KEY = '6LdCqD8uAAAAAFA8dBlt1eydkOmPnFguIDNkuKg2';
-const LEGAL_VERSION = '2026-12-30';   // change this date every time terms.html or privacy.html change
+const LEGAL_VERSION = '2026-12-31';   // change this date every time terms.html or privacy.html change
 // throwaway email services are not allowed (the same list is in firestore.rules and android Accounts.kt)
 const TEMP_MAIL = /@([a-z0-9-]+\.)*(mailinator\.com|guerrillamail\.com|guerrillamail\.net|guerrillamail\.org|guerrillamailblock\.com|sharklasers\.com|grr\.la|10minutemail\.com|10minutemail\.net|temp-mail\.org|temp-mail\.io|tempmail\.com|tempmail\.net|tempmail\.dev|tempmailo\.com|tmpmail\.org|tmpmail\.net|throwawaymail\.com|yopmail\.com|yopmail\.net|yopmail\.fr|getnada\.com|nada\.email|trashmail\.com|trashmail\.de|dispostable\.com|maildrop\.cc|mailnesia\.com|mohmal\.com|emailondeck\.com|fakeinbox\.com|tempail\.com|mintemail\.com|mailcatch\.com|spamgourmet\.com|1secmail\.com|1secmail\.org|1secmail\.net|minuteinbox\.com|burnermail\.io|moakt\.com|tempr\.email|discard\.email|mail\.tm|inboxkitten\.com|emailfake\.com|crazymailing\.com|mytemp\.email|dropmail\.me|tempinbox\.com|spambox\.us|getairmail\.com|mailpoof\.com|tempmailaddress\.com|fakemail\.net|emailtemporanea\.com|luxusmail\.org|internxt\.com|byom\.de|mail7\.io|33mail\.com|anonaddy\.me|mailsac\.com)$/i;
 const LS = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
@@ -1160,14 +1165,17 @@ const Auth = {
       if (!u) throw { code: 'auth/requires-recent-login' };   // (the sign-in is not there, or not yet: before, only this device was emptied and it looked as if the account was deleted, 2026-12-23)
       // Firebase deletes an account only within 5 minutes of signing in: check that first, so nothing is removed when the account itself cannot be
       if (nowMs() - (Date.parse(u.metadata && u.metadata.lastSignInTime || '') || 0) > 270000) throw { code: 'auth/requires-recent-login' };
-      try { stopSearch(); stopFlyWait(); } catch (e) {} prefsOn = false;
-      // the photos server first: without an answer nothing else is removed, so a second try can start again from the beginning (2026-12-22)
-      try { await deleteAllPics(); } catch (e) { throw { code: 'auth/network-request-failed' }; }
-      const del = async c => { if (!(await inTime(f.deleteDoc(f.doc(f.db, c, u.uid))))) throw { code: 'auth/network-request-failed' }; };
-      try { await del('queue'); } catch (e) {}
-      await del('users');   // what other people see: it must be gone before the account is
-      for (const c of ['flights', 'priv', 'grace', 'prefs']) { try { await del(c); } catch (e) {} }
-      await f.deleteUser(u);
+      try { stopSearch(); stopFlyWait(); } catch (e) {}
+      const sync = prefsOn; prefsOn = false;
+      try {
+        // the photos server first: without a good answer nothing else is removed, so a second try can start again from the beginning (2026-12-22)
+        try { await deleteAllPics(); } catch (e) { throw { code: /^photos \d/.test(e && e.message) ? e.message : 'auth/network-request-failed' }; }   // ("no connection" only when that is the reason)
+        const del = async c => { if (!(await inTime(f.deleteDoc(f.doc(f.db, c, u.uid))))) throw { code: 'auth/network-request-failed' }; };
+        try { await del('queue'); } catch (e) {}
+        await del('users');   // what other people see: it must be gone before the account is
+        for (const c of ['flights', 'priv', 'grace', 'prefs']) { try { await del(c); } catch (e) {} }
+        await f.deleteUser(u);
+      } catch (e) { prefsOn = sync; throw e; }   // (the account stays: its settings are saved again)
     }
     else { const db = LS.get('flyntro_accounts', {}); delete db[SESSION.email.toLowerCase()]; LS.set('flyntro_accounts', db); }
     // nothing of a deleted account stays on this device: every saved value with its id (chats read, friends, settings, friend requests…) and the database's own copy
@@ -1473,7 +1481,7 @@ async function deleteAllPics() {
   let why = null;
   for (let k = 0; k < 3; k++) {
     if (k) await new Promise(r => setTimeout(r, 1200 * k));
-    try { const t = await picToken(); if (!t) throw new Error('no token'); const r = await pFetch(`${PHOTOS}/me`, { method: 'DELETE', headers: { authorization: 'Bearer ' + t } }); if (r.ok || r.status === 401 || r.status === 403) return; why = new Error('photos ' + r.status); }
+    try { const t = await picToken(); if (!t) throw new Error('no token'); const r = await pFetch(`${PHOTOS}/me`, { method: 'DELETE', headers: { authorization: 'Bearer ' + t } }); if (r.ok) return; why = new Error('photos ' + r.status); }
     catch (e) { why = e; }
   }
   throw why;
@@ -2436,13 +2444,13 @@ const quoteOf = m => ({ i: m.id, t: cutTxt(m.snap ? '📷 Photo' : m.text, 80), 
 const qName = w => w === SESSION.uid ? T('You') : (chatView && chatView.p ? chatView.p.name : '');
 function setReply(q, keepFocus) {
   replyTo = q || null; const b = $('replyBar'); b.hidden = !replyTo;
-  if (replyTo) { $('rbName').textContent = replyTo.w === SESSION.uid ? T('Replying to yourself') : T('Replying to {name}', { name: qName(replyTo.w) }); $('rbText').textContent = replyTo.t; if (!keepFocus) $('msg').focus(); }
+  if (replyTo) { $('rbName').textContent = replyTo.w === SESSION.uid ? T('Replying to yourself') : T('Replying to {name}', { name: qName(replyTo.w) }); $('rbText').textContent = msgText(replyTo.t); if (!keepFocus) $('msg').focus(); }
   if (msgStick) toBottom();
 }
 $('rbX').onclick = () => setReply(null, true);
 function quoteEl(q, cv) {
   const d = document.createElement('div'); d.className = 'rq';
-  const b = document.createElement('b'); b.textContent = qName(q.w); const t = document.createElement('span'); t.textContent = q.t;
+  const b = document.createElement('b'); b.textContent = qName(q.w); const t = document.createElement('span'); t.textContent = msgText(q.t);
   d.append(b, t);
   d.onclick = e => { e.stopPropagation(); const el = cv.els.get(q.i); if (!el) return; el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); };
   return d;
@@ -2488,7 +2496,7 @@ const canon = n => ATLAS_ALIAS[n] || n;
 function flagImg(country) { const c = ISO[country]; return c ? ' <img class="flag" alt="" loading="lazy" title="' + esc(country) + '" src="https://flagcdn.com/w40/' + c + '.png" onerror="this.remove()">' : ''; }
 // "Online": the freshest of the person's profile (lastSeen), their "seen" time in this chat and their last message
 function isOnline(p) {
-  if (!PREF.online()) return false;   // ("Online status" off in Settings: you don't see it for others either)
+  if (!PREF.online() || p.hid) return false;   // ("Online status" off in Settings: you don't see it for others either; p.hid: they turned it off, so nothing they do says "Online")
   const c = realChats.get(chatIdOf(p.uid)), d = c && c.d; let t = p.seen || 0;
   if (d) { t = Math.max(t, tms(d.seen && d.seen[p.uid])); if (d.lastFrom === p.uid) t = Math.max(t, msgTime(d)); }
   return nowMs() - t < ONLINE_MS;
@@ -2497,7 +2505,7 @@ function isOnline(p) {
 const ACTIVE_MS = 24 * 3600 * 1000;
 function onlineLevel(p) {
   if (isOnline(p)) return 2;
-  if (!PREF.online()) return 0;
+  if (!PREF.online() || p.hid) return 0;
   const c = realChats.get(chatIdOf(p.uid)), d = c && c.d; let t = p.seen || 0;
   if (d) { t = Math.max(t, tms(d.seen && d.seen[p.uid])); if (d.lastFrom === p.uid) t = Math.max(t, msgTime(d)); }
   return t > 0 && nowMs() - t < ACTIVE_MS ? 1 : 0;
@@ -2599,8 +2607,8 @@ $('rCancel').onclick = () => $('rmodal').classList.remove('open');
 $('rDo').onclick = () => {
   S.hideDest = false;
   const reason = (document.querySelector('input[name=rr]:checked') || {}).value; if (!active || !reason) return;
-  const p = active; save.blocked.push(p.id); save.reports.push({ id: p.id, reason, at: new Date().toISOString() });
-  if (p.real) reportReal(p, reason);
+  const p = active; if (!save.blocked.includes(p.id)) save.blocked.push(p.id); save.reports.push({ id: p.id, reason, at: new Date().toISOString() });
+  if (p.real) { reportReal(p, reason); const id = chatIdOf(p.uid); leaveBlocked(realChats.get(id) || { id, other: p.uid, d: chatView && chatView.id === id ? chatView.d0 : null }); }
   save.friends = save.friends.filter(id => id !== p.id); persist(); refreshStats();
   if ($('smodal').classList.contains('open')) snapClose();
   $('rmodal').classList.remove('open'); closeChatSheet(); draftDrop(p.id); active = null;
@@ -2764,12 +2772,22 @@ $('cDo').onclick = async () => {
   if ($('chats').classList.contains('open')) renderChats();
 };
 // Delete chat = leave it: gone for me (h.<me>); the other person keeps it, with "<name> left the chat" at the end, and can no longer write (un)
+async function leaveChat(uid) {
+  const id = chatIdOf(uid), c = realChats.get(id), ST = fb.serverTimestamp(), upd = { ['h.' + SESSION.uid]: ST };
+  if (!chatEnded(c && c.d)) upd.un = { by: SESSION.uid, at: ST };   // (if they already left, only hide it for me)
+  await fb.updateDoc(fb.doc(fb.db, 'chats', id), upd); addUnf(uid);
+}
 async function deleteChat(p) {
-  try {
-    const id = chatIdOf(p.uid), c = realChats.get(id), ST = fb.serverTimestamp(), upd = { ['h.' + SESSION.uid]: ST };
-    if (!chatEnded(c && c.d)) upd.un = { by: SESSION.uid, at: ST };   // (if they already left, only hide it for me)
-    await fb.updateDoc(fb.doc(fb.db, 'chats', id), upd); addUnf(p.uid); return true;
-  } catch (e) { console.warn('leave chat', e); toast('x', T('Could not delete the chat. Check your connection.'), 3000); return false; }
+  try { await leaveChat(p.uid); return true; } catch (e) { console.warn('leave chat', e); toast('x', T('Could not delete the chat. Check your connection.'), 3000); return false; }
+}
+// Blocked = the chat is left as well, without a word (2026-12-31): before, the block was only known to this device, so the other person could go on
+// writing and my phone still got the notifications. Also done for people who were blocked on another device or by an older version.
+const leftBlocked = new Set();
+function leaveBlocked(c) {
+  if (!c) return;
+  if (!save.blocked.includes('u_' + c.other)) { leftBlocked.delete(c.id); return; }   // (unblocked, met again and blocked once more: left again)
+  if (chatEnded(c.d) || leftBlocked.has(c.id)) return;
+  leftBlocked.add(c.id); leaveChat(c.other).catch(e => console.warn('leave blocked', e));
 }
 // Friend requests (owner, 2026-12-15): Add friend asks the other person inside the chat, they Accept or Decline.
 // chat document fr = {f: the uid it is about (who asked; for 'un' who unfriended), st: 'ask' | 'ok' | 'no' | 'un', at}
@@ -2803,7 +2821,7 @@ function frEvent(id, d, other) {
   const t = tms(f.at), seen = save.frSeen || (save.frSeen = {}), p = realById.get(other) || profiles.get(other);
   if (t && (seen[id] || 0) < t) {
     seen[id] = t; let ch = false; const pid = 'u_' + other;
-    if (f.st === 'ok' && f.f === SESSION.uid && LS.get(frAskedKey(), {})[other] && !save.friends.includes(pid)) { save.friends.push(pid); ch = true; toast('users', T('{name} accepted your friend request', { name: p ? p.name : T('Someone') }), 2800); }
+    if (f.st === 'ok' && f.f === SESSION.uid && LS.get(frAskedKey(), {})[other] && !save.friends.includes(pid) && !save.blocked.includes(pid)) { save.friends.push(pid); ch = true; toast('users', T('{name} accepted your friend request', { name: p ? p.name : T('Someone') }), 2800); }
     if (f.st === 'un' && f.f === other && save.friends.includes(pid)) { save.friends = save.friends.filter(x => x !== pid); ch = true; }
     persist(); if (ch) refreshStats();
   }
@@ -3254,9 +3272,12 @@ function themeSync() {
   let [r, g, b] = base;
   for (let i = layers.length - 1; i >= 0; i--) { const [lr, lg, lb, a] = layers[i]; r = r * (1 - a) + lr * a; g = g * (1 - a) + lg * a; b = b * (1 - a) + lb * a; }
   const c = '#' + [r, g, b].map(v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
-  if (themeMeta && c !== thLast) { thLast = c; themeMeta.content = c; }
+  if (c === thLast) thSame++; else { thSame = 0; thLast = c; if (themeMeta) themeMeta.content = c; }
 }
-setInterval(() => { if (!document.hidden) themeSync(); }, 150);   // follows fades and moving pages; no work while hidden
+// follows fades and moving pages; no work while hidden, and only once a second when the colour has not changed for 3 seconds and nobody touches the screen
+let thSame = 0, thTick = 0;
+setInterval(() => { if (document.hidden || thSame > 20 && ++thTick % 7) return; themeSync(); }, 150);
+for (const ev of ['pointerdown', 'pointerup', 'keydown', 'visibilitychange', 'transitionrun', 'animationstart']) document.addEventListener(ev, () => { thSame = 0; }, { capture: true, passive: true });
 const stFlip = (k, on) => { if (on) LS.del(k); else LS.set(k, true); };
 const distTxt = km => PREF.km() ? T('{n} km', { n: num(Math.round(km)) }) : T('{n} mi', { n: num(Math.round(km * 0.621371)) });   // (ru км, el χλμ., zh 公里)
 const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.flyntro.app', CONTACT = 'mendurb@gmail.com';
@@ -3335,10 +3356,10 @@ function pushAskOnce() { if (me && PREF.push() && pushPerm() === 'default' && !L
 function pushAskNow() { let q; try { q = Notification.requestPermission(); } catch (e) { q = null; } Promise.resolve(q).catch(() => {}).then(() => { renderSettings(); pushSync(false); }); }
 // I sent message `id` to `uid`: the Worker checks it in our chat and tells their phone or browser
 function pushNotify(uid, id) { if (FIREBASE_CONFIG) pushApi('/n/' + encodeURIComponent(uid), 'POST', { id }).catch(() => {}); }
-// muted chats get no notification: the service worker reads this list (person ids) from its own little cache
+// muted chats and blocked people get no notification: the service worker reads this list (person ids) from its own little cache
 var pushMutedLast = null;   // (var: persist() may run before this line)
 function pushMutedSync() {
-  const v = JSON.stringify(save.muted || []); if (v === pushMutedLast || !window.caches) return; pushMutedLast = v;
+  const v = JSON.stringify([...(save.muted || []), ...(save.blocked || [])]); if (v === pushMutedLast || !window.caches) return; pushMutedLast = v;
   caches.open('flyntro-push').then(c => c.put('./__muted', new Response(v, { headers: { 'content-type': 'application/json' } }))).catch(() => {});
 }
 // a tap on a notification: open that chat (over the Chats page, like opening it from the list)
@@ -3373,7 +3394,7 @@ $('lgList').addEventListener('click', e => {
 swipeDown(document.querySelector('#lgSheet .lgh'), document.querySelector('#lgSheet .sh'), () => $('lgSheet').classList.remove('open'));
 $('lgSheet').addEventListener('click', e => { if (e.target === $('lgSheet')) $('lgSheet').classList.remove('open'); });
 function stSet(what, on) {
-  if (what === 'online') { stFlip('flyntro_hideonline', on); if (on) { LS.del('flyntro_seen_' + SESSION.uid); presence(); } }
+  if (what === 'online') { stFlip('flyntro_hideonline', on); if (on) LS.del('flyntro_seen_' + SESSION.uid); presence(); }
   else if (what === 'receipts') stFlip('flyntro_noreceipts', on);
   else if (what === 'alerts') stFlip('flyntro_noalerts', on);
   else if (what === 'push') {
@@ -3493,10 +3514,10 @@ setTimeout(enterApp, 9000);
 // chats/{id}/messages: every message of chats that older app versions also use; reports: report-and-block reports
 let unsubChats = null, unsubMsgs = null, presenceT = null, rtStarted = false, rtTry = 0, fbFails = 0;
 /* ---------- settings + filters saved in the account (owner, 2026-12-12, web + Android): prefs/{uid} = {s, at}, only I can read or write it.
-   s = {pref, filters, friends, blocked, pinned, muted, set: {hideonline…}} (same shape in AppModel.prefsSnap). At start the newer copy wins
-   (account vs this device); afterwards every change is written a few seconds later (checked every 4 s, nothing is written when nothing changed). */
+   s = {pref, filters, friends, blocked, pinned, muted, set: {hideonline…}} (same shape in Android's data/PrefsCopy.kt). What this device changed and what
+   another device changed are put together (prefsMerge); a change is written a few seconds later (checked every 4 s, nothing is written when nothing changed). */
 const PSET = ['hideonline', 'noreceipts', 'noalerts', 'novibrate', 'km', 'nocities', 'clock24', 'pushtext'];
-let prefsOn = false, prefsLast = '', prefsBusy = false;
+let prefsOn = false, prefsLast = '', prefsBusy = false, prefsNot = 0;
 function prefsSnap() {
   const set = {}; PSET.forEach(k => { if (LS.get('flyntro_' + k, false)) set[k] = true; });
   const f = save.filters || {}, ids = (l, n) => (l || []).filter(x => typeof x === 'string').slice(-n);
@@ -3504,13 +3525,41 @@ function prefsSnap() {
     friends: ids(save.friends, 500), blocked: ids(save.blocked, 500), pinned: ids(save.pinned, 200), muted: ids(save.muted, 200), set };
 }
 const prefsKey = o => JSON.stringify(o, Object.keys(o).sort()) + JSON.stringify(o.filters, Object.keys(o.filters || {}).sort()) + JSON.stringify(o.set, Object.keys(o.set || {}).sort());
+/** a copy from the account in the shape of prefsSnap, whatever version of the app wrote it (what is missing or wrong: as on this device) */
+function prefsNorm(c) {
+  const mine = prefsSnap(), arr = v => Array.isArray(v) ? v.filter(x => typeof x === 'string') : [], F = c.filters, S = c.set || {}, set = {};
+  const age = (v, d) => within(+v, 18, 99) ? Math.round(+v) : d; PSET.forEach(k => { if (S[k]) set[k] = true; });
+  return { pref: ['all', 'f', 'm'].includes(c.pref) ? c.pref : mine.pref,
+    filters: F ? { ageMin: age(F.ageMin, 18), ageMax: age(F.ageMax, 99), mode: ['all', 'only', 'except'].includes(F.mode) ? F.mode : 'all', countries: arr(F.countries) } : mine.filters,
+    friends: realIds(c.friends), blocked: realIds(c.blocked), pinned: realIds(c.pinned), muted: realIds(c.muted), set };
+}
+/** two devices changed something: `theirs` (the copy in the account) plus what this device changed since `base`, the copy both started from. Without it
+    (base = null) nobody is lost from the lists and the rest is as in the account. Before, the newer copy simply replaced the other one: a person
+    blocked on the phone was open again when the web app, still open in a tab, saved its own older list (2026-12-31; Android PrefsCopy.merge) */
+function prefsMerge(base, mine, theirs) {
+  const out = Object.assign({}, theirs, { set: Object.assign({}, theirs.set) }), fk = f => [f.ageMin, f.ageMax, f.mode, ...f.countries].join('|');
+  for (const k of ['friends', 'blocked', 'pinned', 'muted']) {
+    const was = base ? base[k] : mine[k].filter(x => theirs[k].includes(x));
+    out[k] = theirs[k].filter(x => mine[k].includes(x) || !was.includes(x)).concat(mine[k].filter(x => !was.includes(x) && !theirs[k].includes(x)));
+  }
+  out.friends = out.friends.filter(x => !out.blocked.includes(x));
+  if (base) {
+    if (mine.pref !== base.pref) out.pref = mine.pref;
+    if (fk(mine.filters) !== fk(base.filters)) out.filters = mine.filters;
+    PSET.forEach(k => { if (!!mine.set[k] !== !!base.set[k]) { if (mine.set[k]) out.set[k] = true; else delete out.set[k]; } });
+  }
+  return out;
+}
+/** {at, s}: the copy that this device and the account last had in common */
+function prefsBase(uid) {
+  const l = LS.get('flyntro_psync_' + uid, null) || {}, now = prefsSnap();
+  return { at: +l.at || 0, s: l.s ? prefsNorm(l.s) : l.k && l.k === prefsKey(now) ? now : null };   // (k: written by versions before 1.1.1, only a fingerprint)
+}
 function prefsApply(c) {
-  const arr = v => Array.isArray(v) ? v.filter(x => typeof x === 'string') : [];
-  save.pref = ['all', 'f', 'm'].includes(c.pref) ? c.pref : save.pref;
-  if (c.filters) { const F = c.filters, age = (v, d) => within(+v, 18, 99) ? Math.round(+v) : d; save.filters = { ageMin: age(F.ageMin, 18), ageMax: age(F.ageMax, 99), mode: ['all', 'only', 'except'].includes(F.mode) ? F.mode : 'all', countries: arr(F.countries) }; }
-  save.friends = realIds(c.friends); save.blocked = realIds(c.blocked); save.pinned = realIds(c.pinned); save.muted = realIds(c.muted);
-  persist();
-  const set = c.set || {}; PSET.forEach(k => { if (set[k]) LS.set('flyntro_' + k, true); else LS.del('flyntro_' + k); });
+  c = prefsNorm(c); save.pref = c.pref; save.filters = c.filters;
+  save.friends = c.friends; save.blocked = c.blocked; save.pinned = c.pinned; save.muted = c.muted;
+  persist(); refreshStats();
+  PSET.forEach(k => { if (c.set[k]) LS.set('flyntro_' + k, true); else LS.del('flyntro_' + k); });
   refreshFilterText(); document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.g === save.pref));
   try { if ($('settingsPanel').classList.contains('open')) renderSettings(); if ($('chats').classList.contains('open')) renderChats(); } catch (e) {}
 }
@@ -3527,16 +3576,28 @@ async function prefsPull(f, uid) {
   const sk = 'flyntro_psync_' + uid;
   let d = null;
   try { const sn = await f.getDocFromServer(f.doc(f.db, 'prefs', uid)); d = sn.exists() ? sn.data() : null; } catch (e) { console.warn('prefs', e); return false; }
-  const mine = LS.get(sk, { at: 0, k: '' });
-  if (d && d.s && +d.at > +mine.at) { prefsApply(d.s); prefsLast = prefsKey(prefsSnap()); LS.set(sk, { at: +d.at, k: prefsLast }); }   // changed on another device
-  else prefsLast = d && d.s ? prefsKey(d.s) : '';   // the account has nothing yet, or this device is newer: written below
-  prefsOn = true; prefsPush(f, uid); return true;
+  if (d && d.s) {
+    const theirs = prefsNorm(d.s), last = prefsBase(uid);
+    if (+d.at > last.at) { prefsApply(prefsMerge(last.s, prefsSnap(), theirs)); LS.set(sk, { at: +d.at, s: theirs }); }   // changed on another device
+    else if (!last.s && +d.at === last.at) LS.set(sk, { at: last.at, s: theirs });   // (the first start of 1.1.1: nothing changed since the last time, so this is the common copy)
+    prefsLast = prefsKey(theirs);
+  } else prefsLast = '';   // the account has nothing yet
+  prefsOn = true; prefsPush(f, uid); return true;   // (what this device changed meanwhile is written now)
 }
 async function prefsPush(f, uid) {
-  if (!prefsOn || prefsBusy || !f.auth.currentUser) return;
-  const s = prefsSnap(), k = prefsKey(s); if (k === prefsLast) return;
-  prefsBusy = true; const at = Math.round(nowMs());   // (the exact time, not this device's clock: a device set to tomorrow would win over every other one)
-  try { await f.setDoc(f.doc(f.db, 'prefs', uid), { s, at }); prefsLast = k; LS.set('flyntro_psync_' + uid, { at, k }); } catch (e) { console.warn('prefs save', e); }
+  if (!prefsOn || prefsBusy || !f.auth.currentUser || Date.now() < prefsNot) return;
+  const mine = prefsSnap(); if (prefsKey(mine) === prefsLast) return;
+  prefsBusy = true;
+  try {
+    const ref = f.doc(f.db, 'prefs', uid), last = prefsBase(uid);
+    const r = await f.runTransaction(f.db, async tx => {   // (read and written in one step: a change made on another device since my last look is kept)
+      const sn = await tx.get(ref), d = sn.exists() ? sn.data() : null, s = d && d.s && +d.at > last.at ? prefsMerge(last.s, mine, prefsNorm(d.s)) : mine;
+      const at = Math.max(Math.round(nowMs()), (d && +d.at || 0) + 1);   // (the exact time, not this device's clock: a device set to tomorrow would win over every other one)
+      tx.set(ref, { s, at }); return { s, at };
+    });
+    LS.set('flyntro_psync_' + uid, { at: r.at, s: r.s }); prefsLast = prefsKey(r.s);
+    if (prefsLast !== prefsKey(mine)) prefsApply(prefsMerge(mine, prefsSnap(), r.s));   // the other device's changes come in here too; what was changed here in these moments stays
+  } catch (e) { console.warn('prefs save', e); prefsNot = Date.now() + 20000; }   // (no connection: again in a while)
   prefsBusy = false;
 }
 async function realtimeInit() {
@@ -3737,8 +3798,10 @@ function toPerson(uid, d) {
   const s = (v, n) => typeof v === 'string' ? v.slice(0, n) : '', deg = (v, m) => typeof v === 'number' && isFinite(v) ? Math.max(-m, Math.min(m, v)) : 0;
   return { id: 'u_' + uid, uid, real: true, g: d.gender === 'f' ? 'f' : 'm', name: s(d.name, 80).trim() || T('Traveler'), age: within(d.age, 1, 120) ? Math.floor(d.age) : '', city: s(d.city, 80), country: canon(s(d.country, 80)),
     lat: deg(d.lat, 90), lng: deg(d.lng, 180), bio: s(d.bio, 200), photo: okPhoto(d.photo), pics: picsOf(d), skin: SKIN[uid.charCodeAt(0) % SKIN.length], hair: HAIR[uid.charCodeAt(1) % HAIR.length],
-    vf: d.vf === true, ...aboutOf(d), seen: d.lastSeen && d.lastSeen.toMillis ? d.lastSeen.toMillis() : nowMs() };   // (no lastSeen: the copy came from a live search, so they are online now)
+    vf: d.vf === true, ...aboutOf(d), hid: false, seen: d.lastSeen && d.lastSeen.toMillis ? d.lastSeen.toMillis() : nowMs() };   // (no lastSeen: the copy came from a live search, so they are online now)
 }
+/** the same from the profile itself (users/{uid}): no "last active" time there = this person turned "Online status" off */
+const fromProfile = (uid, d) => { const p = toPerson(uid, d); if (!d.lastSeen) { p.seen = 0; p.hid = true; } return p; };
 // more about me: the keys are the same in the Android app (data/About.kt); never rename one (they are stored in users/{uid})
 const LANGS = 'sq Albanian|Shqip|al;en English||gb;de German|Deutsch|de;it Italian|Italiano|it;fr French|Français|fr;es Spanish|Español|es;pt Portuguese|Português|pt;tr Turkish|Türkçe|tr;ar Arabic|العربية|sa;ru Russian|Русский|ru;uk Ukrainian|Українська|ua;pl Polish|Polski|pl;nl Dutch|Nederlands|nl;sv Swedish|Svenska|se;no Norwegian|Norsk|no;da Danish|Dansk|dk;fi Finnish|Suomi|fi;el Greek|Ελληνικά|gr;sr Serbian|Srpski|rs;hr Croatian|Hrvatski|hr;bs Bosnian|Bosanski|ba;mk Macedonian|Македонски|mk;bg Bulgarian|Български|bg;ro Romanian|Română|ro;hu Hungarian|Magyar|hu;cs Czech|Čeština|cz;sk Slovak|Slovenčina|sk;sl Slovenian|Slovenščina|si;et Estonian|Eesti|ee;lv Latvian|Latviešu|lv;lt Lithuanian|Lietuvių|lt;is Icelandic|Íslenska|is;ga Irish|Gaeilge|ie;ca Catalan|Català|ad;zh Chinese|中文|cn;ja Japanese|日本語|jp;ko Korean|한국어|kr;hi Hindi|हिन्दी|in;bn Bengali|বাংলা|bd;pa Punjabi|ਪੰਜਾਬੀ|in;ta Tamil|தமிழ்|in;ur Urdu|اردو|pk;fa Persian|فارسی|ir;ps Pashto|پښتو|af;ku Kurdish|Kurdî|iq;he Hebrew|עברית|il;id Indonesian|Bahasa Indonesia|id;ms Malay|Bahasa Melayu|my;tl Filipino|Filipino|ph;th Thai|ไทย|th;vi Vietnamese|Tiếng Việt|vn;sw Swahili|Kiswahili|ke;am Amharic|አማርኛ|et;ha Hausa|Hausa|ng;yo Yoruba|Yorùbá|ng;ka Georgian|ქართული|ge;hy Armenian|Հայերեն|am;az Azerbaijani|Azərbaycan|az;kk Kazakh|Қазақ|kz;uz Uzbek|Oʻzbek|uz'
   .split(';').map(r => { const i = r.indexOf(' '), [n, nat, f] = r.slice(i + 1).split('|'), k = r.slice(0, i), ln = lName(k); return { k, n: ln ? ln.charAt(0).toLocaleUpperCase(LOC) + ln.slice(1) : n, en: n, nat, f }; });   // n = the name in the app language
@@ -3764,14 +3827,14 @@ const cardIn = (d, uid) => { const f = d && d.fly; return f ? (f.from === uid &&
 async function loadProfile(uid, chatDoc, server = true) {   // from this device first (no read), then from the copy in the chat document, then from the database (server = false: no reads at all)
   if (realById.has(uid) || profiles.has(uid)) return realById.get(uid) || profiles.get(uid);
   if (!uid || uid.includes('/')) return null;   // (not a user id)
-  const ref = fb.doc(fb.db, 'users', uid); let data = null;
+  const ref = fb.doc(fb.db, 'users', uid); let data = null, card = false;
   try { const s = await fb.getDocFromCache(ref); if (s.exists()) data = s.data(); } catch (e) {}
-  if (!data) { data = cardIn(chatDoc, uid); if (data) data = Object.assign({}, data, { vf: false }); }   // (the tick never comes from a card: freshProfile reads it)
+  if (!data) { data = cardIn(chatDoc, uid); if (data) { card = true; data = Object.assign({}, data, { vf: false }); } }   // (the tick never comes from a card: freshProfile reads it)
   let live = false; if (!data && !server) return null;
   if (!data) { try { const s = await fb.getDoc(ref); if (s.exists()) { data = s.data(); live = true; } } catch (e) { return null; } }
   if (!data) return null;
   if (realById.has(uid) || profiles.has(uid)) return realById.get(uid) || profiles.get(uid);   // (read twice at the same moment: everyone gets the same person)
-  const p = toPerson(uid, data); if (!data.lastSeen) p.seen = 0; p.v = ll2v(p.lat, p.lng); profiles.set(uid, p);
+  const p = (card ? toPerson : fromProfile)(uid, data); if (card) p.seen = 0; p.v = ll2v(p.lat, p.lng); profiles.set(uid, p);
   if (live) freshAt.set(uid, Date.now()); else if (server) freshProfile(p);   // (a copy on the device or the card from the FLY can be old: new photos did not show on the web, owner 2026-12-16)
   return p;
 }
@@ -3792,8 +3855,8 @@ async function freshProfile(p, every = 600000) {   // the chat header (name, cit
   if (!p.real || !fb || Date.now() - (freshAt.get(p.uid) || 0) < every) return; freshAt.set(p.uid, Date.now());
   try {
     const s = await fb.getDoc(fb.doc(fb.db, 'users', p.uid)); if (!s.exists()) return;
-    const n = toPerson(p.uid, s.data()); if (!s.data().lastSeen) n.seen = 0;   // (they hide it: not "Online")
-    for (const k of ['name', 'age', 'g', 'bio', 'photo', 'pics', 'seen', 'city', 'country', 'vf', 'from', 'work', 'next', 'talk', 'langs', 'ints', 'here']) p[k] = n[k];   // (not the coordinates: the jet may be on its way there)
+    const n = fromProfile(p.uid, s.data());
+    for (const k of ['name', 'age', 'g', 'bio', 'photo', 'pics', 'seen', 'hid', 'city', 'country', 'vf', 'from', 'work', 'next', 'talk', 'langs', 'ints', 'here']) p[k] = n[k];   // (not the coordinates: the jet may be on its way there)
     if (active === p && sheetEl.classList.contains('open')) chatHeader(p);
     chatsLiveUpdate();   // (the Chats list shows the new photo too)
   } catch (e) { freshAt.delete(p.uid); }
@@ -3900,6 +3963,7 @@ function onChats(snap) {
     realChats.set(id, c);
     if (live && !pend && d.lastFrom === other && d.lastId && !chatEnded(d) && !save.blocked.includes('u_' + other)) delivered(id, d);
     if (!pend) frEvent(id, d, other);
+    if (!pend && live) leaveBlocked(c);
     if (!pend) onFly(d, !live);
     if (chatView && chatView.id === id) chatFromDoc(chatView);
   });
@@ -3924,9 +3988,15 @@ function dlTime(d, who) {
   return id === d.lastId ? msgTime(d) : 0;
 }
 function presence() {   // "last active" for chat headers: written at most every 20 minutes, and only while the app is on screen
-  if (!me || !fb || document.hidden || !PREF.online()) return;   // (Settings: "Online status" off = no "last active" time)
-  const k = 'flyntro_seen_' + SESSION.uid, t = Math.round(nowMs()), ago = t - LS.get(k, 0); if (ago >= 0 && ago < PRESENCE_EVERY) return; LS.set(k, t);   // (a time in the future comes from a device whose clock was wrong: written again)
-  fb.updateDoc(fb.doc(fb.db, 'users', SESSION.uid), { lastSeen: fb.serverTimestamp() }).catch(e => console.warn('presence', e));
+  if (!me || !fb) return;
+  const k = 'flyntro_seen_' + SESSION.uid, ref = fb.doc(fb.db, 'users', SESSION.uid);
+  if (!PREF.online()) {   // Settings: "Online status" off = the time is taken out of my profile (before, the last one stayed there for everybody to read, 2026-12-31)
+    if (me.lastSeen) { const was = me.lastSeen; me.lastSeen = null; LS.del(k); fb.updateDoc(ref, { lastSeen: fb.deleteField() }).catch(e => { console.warn('presence', e); if (me) me.lastSeen = was; }); }
+    return;
+  }
+  if (document.hidden) return;
+  const t = Math.round(nowMs()), ago = t - LS.get(k, 0); if (ago >= 0 && ago < PRESENCE_EVERY) return; LS.set(k, t);   // (a time in the future comes from a device whose clock was wrong: written again)
+  me.lastSeen = t; fb.updateDoc(ref, { lastSeen: fb.serverTimestamp() }).catch(e => console.warn('presence', e));
 }
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { if (seenTimer) flushSeen(true); return; }   // (the messages were on screen until now)
@@ -4356,7 +4426,7 @@ const adm = { tab: 'reports', reps: [], repEnd: null, repMore: true, showDone: f
 async function admProfile(uid, fresh) {   // {d: users doc or null, p: person for avatars}
   if (!fresh && adm.prof.has(uid)) return adm.prof.get(uid);
   let d = null; try { const s = await fb.getDoc(fb.doc(fb.db, 'users', uid)); if (s.exists()) d = s.data(); } catch (e) {}
-  const p = d && d.gender ? toPerson(uid, d) : { id: 'u_' + uid, uid, real: true, g: 'm', name: d && d.name || T('No profile'), city: d && d.city || '', country: '', skin: SKIN[1], hair: HAIR[0], pics: [0, 0, 0, 0] };
+  const p = d && d.gender ? fromProfile(uid, d) : { id: 'u_' + uid, uid, real: true, g: 'm', name: d && d.name || T('No profile'), city: d && d.city || '', country: '', hid: true, skin: SKIN[1], hair: HAIR[0], pics: [0, 0, 0, 0] };
   const r = { d, p }; adm.prof.set(uid, r); return r;
 }
 function admRow(uid, sub, right, cls) {   // a person row; the name, photo and city fill in when the profile has loaded
@@ -4392,8 +4462,8 @@ async function admAppCheck() {
 }
 async function admStats() {
   const f = fb, cnt = q => f.getCountFromServer(q).then(s => s.data().count).catch(e => { console.warn('count', e); return '–'; });
-  const [u, b] = await Promise.all([cnt(f.collection(f.db, 'users')), cnt(f.query(f.collection(f.db, 'mod'), f.where('ban', '==', true)))]);
-  if ($('asU')) { $('asU').textContent = u; $('asB').textContent = b; }
+  const mod = f.collection(f.db, 'mod'), [u, b, over] = await Promise.all([cnt(f.collection(f.db, 'users')), cnt(f.query(mod, f.where('ban', '==', true))), cnt(f.query(mod, f.where('until', '<=', f.Timestamp.fromMillis(nowMs()))))]);
+  if ($('asU')) { $('asU').textContent = u; $('asB').textContent = +b >= 0 && +over >= 0 ? Math.max(0, b - over) : b; }   // (a pause that is over still says "ban" in its document)
 }
 async function admLoadReports() {
   const f = fb, base = [f.collection(f.db, 'reports'), f.orderBy('at', 'desc')];
@@ -4450,7 +4520,7 @@ async function admTab() {
         }
         if ($('adQ').value.trim() !== q) return;
         R.innerHTML = q ? '' : '<div class="stgt">' + T('Recently active') + '</div>';
-        for (const [uid, d] of out) { if (d) adm.prof.set(uid, { d, p: toPerson(uid, d) }); gg.appendChild(admRow(uid, d && d.lastSeen ? '<small>' + esc(T('Last seen {t}', { t: chatWhen(tsMs(d.lastSeen)) })) + '</small>' : '')); }
+        for (const [uid, d] of out) { if (d) adm.prof.set(uid, { d, p: fromProfile(uid, d) }); gg.appendChild(admRow(uid, d && d.lastSeen ? '<small>' + esc(T('Last seen {t}', { t: chatWhen(tsMs(d.lastSeen)) })) + '</small>' : '')); }
         R.appendChild(out.size ? gg : Object.assign(document.createElement('div'), { innerHTML: admEmpty(T('Nobody found. Names start with a capital letter.')) }));
       };
       let t = 0; $('adQ').oninput = () => { clearTimeout(t); t = setTimeout(() => run().catch(e => { $('adRes').innerHTML = admEmpty(T('Could not search: {e}', { e: e.code || e.message })); }), 450); };
@@ -4535,6 +4605,7 @@ async function admDevice(uid, ban, pauseEnd) {   // ban or unban the phone or br
     await fb.updateDoc(fb.doc(fb.db, 'devices', dev), { banned: ban ? true : fb.deleteField(), pause: pauseEnd ? fb.Timestamp.fromMillis(pauseEnd) : fb.deleteField() });
   } catch (e) { console.warn('device ban', e); }
 }
+const admVers = l => (l || []).map(x => x.slot + ':' + x.ver).sort().join();   // which photos, as one text
 async function openAdmUser(uid) {
   const run = ++adm.run; adm.uid = uid; adm.u = null; $('admUser').classList.add('open');   // (only the newest run paints: a slow answer about someone else must not take its place)
   const B = $('auBody'); B.innerHTML = admEmpty(T('Loading…'));
@@ -4550,7 +4621,7 @@ async function openAdmUser(uid) {
     if (adm.run !== run) return;
     const { d, p } = pr, m = ms.exists() ? ms.data() : {}, banned = banActive(m), rl = reps.docs.map(x => Object.assign({ id: x.id }, x.data())).sort((a, b) => tsMs(b.at) - tsMs(a.at));
     const open = rl.filter(r => !r.done), hidden = (pics.photos || []).some(x => x.hidden), searching = qs && qs.exists() && tsMs(qs.data().at) > nowMs() - 130000;
-    adm.u = { uid, d, p, m };
+    adm.u = { uid, d, p, m, seen: admVers(pics.photos) };   // (seen: the photos on this page)
     const row = (ic, label, sub, act, cls) => '<button class="str' + (cls ? ' ' + cls : '') + '" type="button"' + (act ? ' data-a="' + act + '"' : '') + '>' + icon(ic) + '<span class="t">' + label + (sub ? '<small>' + sub + '</small>' : '') + '</span></button>';
     const kv = (ic, label, v, act) => '<button class="str" type="button"' + (act ? ' data-a="' + act + '"' : '') + '>' + icon(ic) + '<span class="t">' + label + '</span><span class="v">' + esc(String(v)) + '</span></button>';
     let st = banned ? (m.until ? '<span class="adtag ylw">' + esc(T('Paused until {d}', { d: fmtWhen(tsMs(m.until)) })) + '</span>' : '<span class="adtag red">' + T('Closed##account') + '</span>') : '<span class="adtag grn">' + T('Active##account') + '</span>';
@@ -4625,7 +4696,7 @@ async function admMail(uid) {
 }
 async function admAct(a, open) {
   if (!adm.u) return;
-  const { uid, d, p, m } = adm.u, f = fb, nm = p.name || T('this person'); let r, msg = '';
+  const { uid, d, p, m, seen } = adm.u, f = fb, nm = p.name || T('this person'); let r, msg = '';
   const cap = t => p.name ? t : t.charAt(0).toLocaleUpperCase(LOC) + t.slice(1);   // "this person is paused" starts a sentence: capital first letter
   if (a === 'copy') { try { await navigator.clipboard.writeText(uid); toast('check', T('User ID copied'), 1800); } catch (e) { prompt(T('User ID'), uid); } return; }
   if (a === 'mail') { const x = adm.u.mail; if (!x) return; try { await navigator.clipboard.writeText(x); toast('check', T('Email copied'), 1800); } catch (e) { prompt(T('Email'), x); } return; }
@@ -4666,8 +4737,12 @@ async function admAct(a, open) {
     const t = await picToken();
     if (a === 'vok') {
       if (!await admAsk({ title: cap(T('Give {name} the blue tick?', { name: nm })), text: T('Only if the selfie shows the pose and the same person as all the profile photos. The selfie is deleted now.'), ok: T('APPROVE') })) return;
+      // the tick is for the photos on this page: when there are other ones by now, look again (somebody could change them while the page is open)
+      const now = await pFetch(`${PHOTOS}/admin/${encodeURIComponent(uid)}`, { headers: { authorization: 'Bearer ' + t } }); if (!now.ok) throw new Error('photos ' + now.status);
+      if (admVers((await now.json()).photos) !== seen) { toast('camera', T('The photos have changed. Look at them again.'), 4200); if (adm.uid === uid) openAdmUser(uid); return; }
       await f.updateDoc(f.doc(f.db, 'users', uid), { vf: true, vr: f.deleteField() });
-      await pFetch(`${PHOTOS}/vadm/${encodeURIComponent(uid)}/ok`, { method: 'PUT', headers: { authorization: 'Bearer ' + t, 'content-type': 'application/json' }, body: '{}' });
+      const pr = await pFetch(`${PHOTOS}/vadm/${encodeURIComponent(uid)}/ok`, { method: 'PUT', headers: { authorization: 'Bearer ' + t, 'content-type': 'application/json' }, body: '{}' });
+      if (!pr.ok) throw new Error('photos ' + pr.status);
       await admLog(uid, 'verify', ''); msg = cap(T('{name} is verified', { name: nm }));
     } else {
       if (!(r = await admAsk({ title: cap(T('Refuse the selfie of {name}?', { name: nm })), text: T('They see the reason and can try again. The selfie is deleted now.'), choices: VREASONS.map(x => [x, T(x), T(x)]), input: T('Reason they will see'), need: true, ok: T('REFUSE'), red: true }))) return;
@@ -4742,8 +4817,9 @@ const SERVER_MSGS = [TK('Photo is too big'), TK('Your account is closed'), TK('O
   TK('Too many photo uploads today. Try again tomorrow.'), TK('This photo was already opened or has expired'), TK('This photo has expired'),
   TK('The 15 minutes for this pose are over. Ask for a new pose.'), TK('Confirm your email first'), TK('Ask for a pose first'), TK('Add a profile photo first')];
 async function vApi(method, body) {
-  const t = await picToken(); if (!t) throw new Error('signed out');
-  const r = await pFetch(`${PHOTOS}/v`, { method, headers: { authorization: 'Bearer ' + t }, body });
+  let r;
+  try { const t = await picToken(); if (!t) throw new Error('signed out'); r = await pFetch(`${PHOTOS}/v`, { method, headers: { authorization: 'Bearer ' + t }, body }); }
+  catch (e) { console.warn('verify', e); throw new Error(T('No connection. Try again.')); }   // (before: the browser's own English words)
   const j = await r.json().catch(() => ({}));
   if (!r.ok) { const e = new Error(j.error ? T(j.error) : T('Something went wrong. Try again.')); e.info = j; throw e; }
   return j;
@@ -4809,8 +4885,9 @@ $('vFile').onchange = async () => {
   // (both times by the exact clock: on a device whose clock is behind every new selfie looked old)
   if (vState && vState.posed && f.lastModified && f.lastModified + (nowMs() - Date.now()) < vState.posed - 60000) { const x = $('vErr'); if (x) x.textContent = T('Take a new selfie with your camera now, not an older photo.'); return; }
   const b = $('vShot'); if (b) { b.disabled = true; b.textContent = T('Sending…'); }
-  try { const blob = await shrinkPhoto(f); vState = await vApi('PUT', blob); vPaint(); toast('check', T('Selfie sent for review'), 2600); }
-  catch (e) { if (b) { b.disabled = false; b.innerHTML = icon('camera') + ' ' + T('TAKE THE SELFIE'); } const x = $('vErr'); if (x) x.textContent = e.message === 'too big' ? T('That photo is too big. Try again.') : e.message; }
+  let blob = null;
+  try { blob = await shrinkPhoto(f); vState = await vApi('PUT', blob); vPaint(); toast('check', T('Selfie sent for review'), 2600); }
+  catch (e) { if (b) { b.disabled = false; b.innerHTML = icon('camera') + ' ' + T('TAKE THE SELFIE'); } const x = $('vErr'); if (x) x.textContent = blob ? e.message : e.message === 'too big' ? T('That photo is too big. Try again.') : T('This photo could not be added. Try another photo (JPEG, PNG or WebP).'); }
 };
 swipeDown(document.querySelector('#vSheet .grab'), document.querySelector('#vSheet .sh'), () => { $('vSheet').classList.remove('open'); clearInterval(vTimer); });
 $('vSheet').addEventListener('click', e => { if (e.target === $('vSheet')) { $('vSheet').classList.remove('open'); clearInterval(vTimer); } });
@@ -5174,7 +5251,8 @@ async function pfSaveNow() {
     from: pfx.from === c.country ? '' : pfx.from.slice(0, 60), work: cutTxt($('pfWork').value.trim(), 60), next: '', talk: cutTxt($('pfTalk').value.trim(), 80),
     langs: pfx.langs.slice(0, MAX_LANGS), ints: pfx.ints.slice(0, MAX_INTS), here: pfx.here.slice(0, MAX_HERE),
     country: c.country || '', lat: Math.round(c.lat * 100) / 100, lng: Math.round(c.lng * 100) / 100,
-    photo: okPhoto(fb.auth.currentUser && fb.auth.currentUser.photoURL), pics: pfPics.slice(), lastSeen: fb.serverTimestamp(), updatedAt: fb.serverTimestamp() };
+    photo: okPhoto(fb.auth.currentUser && fb.auth.currentUser.photoURL), pics: pfPics.slice(), updatedAt: fb.serverTimestamp() };
+  if (PREF.online()) data.lastSeen = fb.serverTimestamp();   // ("Online status" off: saving the profile says nothing about when)
   if (pfFirst) data.accepted = { terms: LEGAL_VERSION, age18: true, at: new Date().toISOString() };
   const tp = tickPatch(data.pics); Object.assign(data, tp);
   $('pfSave').disabled = $('pfSave2').disabled = true; $('pfErr').textContent = T('Saving…');

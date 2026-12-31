@@ -20,6 +20,7 @@ class Person(
     val uid: String = "",
     photo: String = "",
     var seen: Long = 0L,
+    var hid: Boolean = false,   // they turned "Online status" off: nothing they do says "Online"
     var pics: List<Long> = listOf(0L, 0L, 0L, 0L),
     var vf: Boolean = false,   // the blue tick (users/{uid}.vf, set only by the administrator)
     var about: About.Me = About.Me(),   // more about me (from, work, languages, interests, here to, next place, talk about)

@@ -14,8 +14,9 @@ import com.google.android.play.core.install.model.UpdateAvailability
 /** Update from Google Play right inside the app (owner, 2026-12-17): when the app opens or comes back and Play has a newer
  *  version, Play's own full-screen update window opens at once (IMMEDIATE: download, install, the app restarts by itself).
  *  An update that was started and left half way is resumed. "Not now" is respected for 6 hours, then it asks again.
+ *  Not while the person is in the middle of something (inUse: a chat, a form, a flight …): the full-screen window covered the message being written (2026-12-31).
  *  Works only for installs from Google Play (Play decides when a new version is "available"; it can take a few hours after a release). */
-class Updates(private val act: ComponentActivity) {
+class Updates(private val act: ComponentActivity, private val inUse: () -> Boolean) {
     // (lazy: made as a field of the activity, before it has a context)
     private val mgr: AppUpdateManager? by lazy { try { AppUpdateManagerFactory.create(act) } catch (e: Exception) { null } }
     private val prefs by lazy { act.getSharedPreferences("flyntro", Context.MODE_PRIVATE) }
@@ -33,7 +34,7 @@ class Updates(private val act: ComponentActivity) {
             val resume = info.updateAvailability() == UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS
             val fresh = info.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE && info.isUpdateTypeAllowed(AppUpdateType.IMMEDIATE)
                 && System.currentTimeMillis() - prefs.getLong(SNOOZE, 0L) > SNOOZE_MS
-            if (!(resume || fresh) || busy) return@addOnSuccessListener
+            if (!(resume || fresh && !inUse()) || busy) return@addOnSuccessListener
             try { busy = m.startUpdateFlowForResult(info, launcher, AppUpdateOptions.newBuilder(AppUpdateType.IMMEDIATE).build()) } catch (e: Exception) { busy = false }
         }
     }

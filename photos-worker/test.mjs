@@ -33,6 +33,7 @@ const mf = new Miniflare({ modules: true, script: fs.readFileSync(new URL('./wor
     }
     if (req.url.includes('/documents/mod/')) {   // fake moderation documents: mallory is closed, paula's pause has ended
       const who = req.url.split('/documents/mod/')[1].split('?')[0];
+      if (who === 'spoiler') return new Response('{"error":{"status":"UNAUTHENTICATED"}}', { status: 401 });
       if (who === 'mallory') return new Response(JSON.stringify({ fields: { ban: { booleanValue: true } } }));
       if (who === 'paula') return new Response(JSON.stringify({ fields: { ban: { booleanValue: true }, until: { timestampValue: '2020-01-01T00:00:00Z' } } }));
       return new Response('{}', { status: 404 });
@@ -52,7 +53,14 @@ await db.exec("CREATE TABLE ups (uid TEXT NOT NULL, day TEXT NOT NULL, n INTEGER
 let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };
 const U = 'https://photos.flyntro.com';
 const A = await tok('alice'), B = await tok('bob');
-const webp = new Uint8Array(5000); webp.set([0x52,0x49,0x46,0x46,0,0,0,0,0x57,0x45,0x42,0x50]);
+// pictures as far as the server looks at them: a real header with the size, then nothing
+const le = (n, k) => Array.from({ length: k }, (_, i) => n >> 8 * i & 255), as = t => [...t].map(c => c.charCodeAt(0));
+const file = (n, head) => { const b = new Uint8Array(n); b.set(head); return b; };
+const webpOf = (w, h, n = 5000) => file(n, [...as('RIFF'), ...le(n - 8, 4), ...as('WEBPVP8 '), ...le(n - 20, 4), 0x30, 1, 0, 0x9d, 1, 0x2a, ...le(w, 2), ...le(h, 2)]);
+const webpL = (w, h) => file(200, [...as('RIFF'), ...le(192, 4), ...as('WEBPVP8L'), ...le(180, 4), 0x2f, ...le((w - 1) | (h - 1) << 14, 4)]);
+const webpX = (w, h, flags = 0) => file(200, [...as('RIFF'), ...le(192, 4), ...as('WEBPVP8X'), ...le(10, 4), flags, 0, 0, 0, ...le(w - 1, 3), ...le(h - 1, 3)]);
+const jpgOf = (w, h, n = 3000) => file(n, [0xff, 0xd8, 0xff, 0xe1, 0, 20, ...as('Exif'), 0, 0, 0xff, 0xc0, 0, 8, 0xff, 0xff, 0xff, 0xff, 0, 0, 0, 0, 0xff, 0xff, 0xc4, 0, 4, 1, 2, 0xff, 0xc2, 0, 17, 8, h >> 8, h & 255, w >> 8, w & 255, 3]);   // (with a small picture inside its EXIF part, like the photos of a phone)
+const webp = webpOf(1080, 810);
 let r = await mf.dispatchFetch(U + '/v1/p/0', { method: 'PUT', body: webp, headers: { authorization: 'Bearer ' + A, 'content-type': 'image/webp' } });
 const ver = (await r.json()).ver; ok(r.status === 200 && ver > 0, 'alice uploads a photo');
 r = await mf.dispatchFetch(U + `/v1/p/alice/0?v=${ver}`, { headers: { authorization: 'Bearer ' + B } });
@@ -67,7 +75,13 @@ r = await mf.dispatchFetch(U + '/v1/p/0', { method: 'PUT', body: webp, headers: 
 r = await mf.dispatchFetch(U + '/v1/p/4', { method: 'PUT', body: webp, headers: { authorization: 'Bearer ' + A } }); ok(r.status === 400, 'only slots 0-3 (max 4 photos)');
 r = await mf.dispatchFetch(U + '/v1/p/1', { method: 'PUT', body: new Uint8Array(500 * 1024).fill(1), headers: { authorization: 'Bearer ' + A } }); ok(r.status === 413, 'too big refused');
 r = await mf.dispatchFetch(U + '/v1/p/1', { method: 'PUT', body: new TextEncoder().encode('<svg>hello</svg> not an image at all'), headers: { authorization: 'Bearer ' + A } }); ok(r.status === 415, 'non-image refused');
-const jpg = new Uint8Array(3000); jpg.set([0xff, 0xd8, 0xff]);
+const jpg = jpgOf(810, 1080);
+const up1 = (body, slot = 1, who = A) => mf.dispatchFetch(U + '/v1/p/' + slot, { method: 'PUT', body, duplex: 'half', headers: { authorization: 'Bearer ' + who } });
+for (const [what, b, want] of [['a small WebP that unpacks to a gigantic picture', webpOf(16000, 16000), 413], ['the same as JPEG', jpgOf(30000, 30000), 413], ['a WebP without a size', file(5000, [...as('RIFF'), 0, 0, 0, 0, ...as('WEBP')]), 415],
+  ['a JPEG without a size', file(3000, [0xff, 0xd8, 0xff]), 415], ['a moving WebP', webpX(500, 500, 2), 415], ['a gigantic lossless WebP', webpL(9000, 100), 413], ['a gigantic WebP with extras', webpX(100, 9000), 413]]) { r = await up1(b); ok(r.status === want, 'refused: ' + what); }
+r = await up1(webpL(1080, 700)); const s1 = r.status; r = await up1(webpX(700, 1080, 16)); ok(s1 === 200 && r.status === 200, 'lossless WebP and WebP with transparency are fine');
+r = await up1(new ReadableStream({ pull(c) { c.enqueue(new Uint8Array(64 * 1024).fill(1)); this.n = (this.n || 0) + 1; if (this.n > 60) c.close(); } })); ok(r.status === 413, 'a body that does not say how long it is: stopped, refused');
+for (const sl of ['1.5', '0.1', '01', '-0', '4', '1e0']) { r = await up1(jpg, sl); if (r.status !== 400) break; } ok(r.status === 400 && (await db.prepare("SELECT COUNT(*) AS n FROM photos WHERE uid = 'alice'").first()).n === 2, 'only whole slots 0-3 (never more than 4 photos)');
 r = await mf.dispatchFetch(U + '/v1/p/1', { method: 'PUT', body: jpg, headers: { authorization: 'Bearer ' + A } }); ok(r.status === 200, 'jpeg accepted in slot 1');
 r = await mf.dispatchFetch(U + '/v1/p/order', { method: 'POST', body: JSON.stringify({ order: [1, 0, 2, 3] }), headers: { authorization: 'Bearer ' + A, 'content-type': 'application/json' } });
 { const j = await r.json(); ok(r.status === 200 && j.pics[0] > 0 && j.pics[1] === ver, 'order: the jpeg moves to slot 0, the webp to slot 1'); }
@@ -98,6 +112,8 @@ r = await mf.dispatchFetch(U + '/v1/s/' + sid, { headers: { authorization: 'Bear
 r = await mf.dispatchFetch(U + '/v1/s/' + sid, { headers: { authorization: 'Bearer ' + B } }); ok(r.status === 200 && r.headers.get('x-snap-secs') === '10' && (await r.arrayBuffer()).byteLength === 3000, 'bob opens it once (10 s)');
 ok(!(await db.prepare('SELECT 1 FROM snaps WHERE id = ?1').bind(sid).first()), 'deleted from the server when opened');
 r = await mf.dispatchFetch(U + '/v1/s/' + sid, { headers: { authorization: 'Bearer ' + B } }); ok(r.status === 404, 'cannot be opened a second time');
+r = await snap(A, 'bob', 5); const sidR = (await r.json()).id;
+{ const rs = await Promise.all([0, 1, 2, 3].map(() => mf.dispatchFetch(U + '/v1/s/' + sidR, { headers: { authorization: 'Bearer ' + B } }))); ok(rs.filter(x => x.status === 200).length === 1, 'four requests at the same moment: only one gets the photo'); }
 r = await snap(A, 'bob', 3); const sid2 = (await r.json()).id;
 await db.prepare('UPDATE snaps SET created = 1 WHERE id = ?1').bind(sid2).run();
 r = await mf.dispatchFetch(U + '/v1/s/' + sid2, { headers: { authorization: 'Bearer ' + B } }); ok(r.status === 404, 'unopened photo expires after 7 days');
@@ -124,6 +140,8 @@ r = await mf.dispatchFetch(U + `/v1/p/alice/0?v=${v2}`, { headers: { authorizati
 r = await mf.dispatchFetch(U + '/v1/admin/alice', { method: 'DELETE', headers: { authorization: 'Bearer ' + ADM } }); ok(r.status === 200 && !(await db.prepare("SELECT 1 FROM photos WHERE uid='alice'").first()), 'administrator deletes them');
 r = await mf.dispatchFetch(U + '/v1/p/0', { method: 'PUT', body: jpg, headers: { authorization: 'Bearer ' + await tok('mallory') } }); ok(r.status === 403, 'a closed account cannot upload');
 r = await mf.dispatchFetch(U + '/v1/p/0', { method: 'PUT', body: jpg, headers: { authorization: 'Bearer ' + await tok('paula') } }); ok(r.status === 200, 'an ended pause can upload again');
+r = await mf.dispatchFetch(U + '/v1/p/0', { method: 'PUT', body: jpg, headers: { authorization: 'Bearer ' + await tok('spoiler') } }); ok(r.status === 401, 'the database refuses the token: no upload (a closed account cannot get around the check)');
+r = await mf.dispatchFetch(U + '/v1/me', { method: 'DELETE', headers: { authorization: 'Bearer ' + await tok('mallory') } }); ok(r.status === 200, 'a closed account can still delete everything');
 // push notifications
 const P = (who, body) => mf.dispatchFetch(U + '/v1/push', { method: 'PUT', body: JSON.stringify(body), headers: { authorization: 'Bearer ' + who } });
 const N = (who, to, id) => mf.dispatchFetch(U + '/v1/n/' + to, { method: 'POST', body: JSON.stringify({ id }), headers: { authorization: 'Bearer ' + who } });
@@ -182,6 +200,9 @@ r = await mf.dispatchFetch(U + '/v1/n/bob', { method: 'OPTIONS', headers: { orig
 await db.prepare("INSERT INTO photos (uid, slot, ver, type, size, hidden, data) VALUES ('carol', 0, 1, 'image/jpeg', 3, 0, x'ffd8ff')").run();
 r = await mf.dispatchFetch(U + '/v1/p/carol/0', { headers: { authorization: 'Bearer ' + await tok('gina', { email_verified: false }), 'x-firebase-appcheck': 'ac-gina' } }); ok(acSeen.includes('grace:ac-gina'), 'the App Check token goes along to the database'); ok(r.status === 200, 'grace: inside the first hour an unconfirmed email works');
 r = await mf.dispatchFetch(U + '/v1/p/carol/0', { headers: { authorization: 'Bearer ' + await tok('olly', { email_verified: false }) } }); ok(r.status === 401, 'grace: after the hour it is refused');
+await db.prepare("INSERT INTO photos (uid, slot, ver, type, size, hidden, data) VALUES ('olly', 0, 5, 'image/webp', 3, 0, x'010203')").run();
+r = await mf.dispatchFetch(U + '/v1/me', { method: 'DELETE', headers: { authorization: 'Bearer ' + await tok('olly', { email_verified: false }) } }); ok(r.status === 200 && !(await db.prepare("SELECT 1 FROM photos WHERE uid = 'olly'").first()), 'delete account works also when the email was never confirmed');
+r = await mf.dispatchFetch(U + '/v1/me', { method: 'DELETE' }); ok(r.status === 401, 'delete account needs a sign-in');
 // profile verification (blue tick)
 const C1 = await tok('carol'), V = (who, method, body) => mf.dispatchFetch(U + '/v1/v', { method, body, headers: { authorization: 'Bearer ' + who } });
 r = await V(await tok('gina', { email_verified: false }), 'POST'); ok(r.status === 403, 'verify: not before the email is confirmed');
@@ -212,21 +233,36 @@ r = await V(C1, 'GET'); ok((await r.json()).status === 're', 'verify: a new phot
 r = await VA(AD, ''); vl = (await r.json()).list; ok(vl.some(x => x.uid === 'carol' && x.status === 're'), 'verify: the administrator sees the changed photos in the list');
 r = await V(C1, 'POST'); ok(r.status === 409, 'verify: no new selfie asked while the photos are in review');
 r = await VA(AD, '/carol/ok', 'PUT', '{}'); r = await V(C1, 'GET'); ok((await r.json()).status === 'ok', 'verify: the administrator approves the new photos');
+r = await V(C1, 'DELETE'); ok((await r.json()).status === 'ok', 'verify: a decision cannot be wiped away');
 await mf.dispatchFetch(U + '/v1/p/0', { method: 'DELETE', headers: { authorization: 'Bearer ' + C1 } });
-r = await V(C1, 'GET'); ok((await r.json()).status === 're', 'verify: removing a photo after the tick = in review again');
+await V(C1, 'DELETE'); r = await V(C1, 'GET'); ok((await r.json()).status === 're', 'verify: removing a photo after the tick = in review again');
 await V(C1, 'POST'); await V(C1, 'PUT', jpg); await VA(AD, '/carol/no', 'PUT', JSON.stringify({ why: 'Not the same person' }));
 r = await V(C1, 'GET'); vj = await r.json(); ok(vj.status === 'no' && vj.why === 'Not the same person', 'verify: refused with the reason, may try again');
+r = await V(C1, 'DELETE'); ok((await r.json()).status === 'none' && !(await db.prepare("SELECT 1 FROM verif WHERE uid = 'carol'").first()), 'verify: a request of my own can be cancelled');
 await mf.dispatchFetch(U + '/v1/me', { method: 'DELETE', headers: { authorization: 'Bearer ' + C1 } });
 ok(!(await db.prepare("SELECT 1 FROM verif WHERE uid = 'carol'").first()), 'verify: delete account removes it');
 
+// counters and leftovers (cron)
+const dayOf = d => new Date(Date.now() - d * 86400000).toISOString().slice(0, 10);
+await db.exec('DELETE FROM ups'); await db.batch(['', 's', 'n', 'v'].flatMap(k => [0, 5].map(d => db.prepare('INSERT INTO ups (uid, day, n) VALUES (\'cron\', ?1, 1)').bind(k + dayOf(d)))));
+{ const wk = await mf.getWorker(); await wk.scheduled({ cron: '17 * * * *' }); const l = (await db.prepare('SELECT day FROM ups ORDER BY day').all()).results.map(x => x.day); ok(l.length === 4 && l.every(x => x.endsWith(dayOf(0))), 'cron: old counters of every kind are removed, those of today stay'); }
+// an error inside is an answer with CORS, not a broken connection
+await db.exec('ALTER TABLE photos RENAME TO photos_x'); r = await mf.dispatchFetch(U + '/v1/p/alice/0', { headers: { authorization: 'Bearer ' + A, origin: 'https://flyntro.com' } }); ok(r.status === 500 && r.headers.get('access-control-allow-origin') === 'https://flyntro.com' && JSON.stringify(await r.json()) === '{}', 'an error inside is still an answer the app can read');
+await db.exec('ALTER TABLE photos_x RENAME TO photos');
+r = await mf.dispatchFetch(U + '/v1/p/a%2Fb/0', { headers: { authorization: 'Bearer ' + A } }); ok(r.status === 400, 'only real user ids in an address');
+
 // account emails (Resend)
+const lastMailTo = async e => { await db.prepare("DELETE FROM maillog WHERE k LIKE 'i:%'").run(); await M({ k: 'reset', email: e, lang: 'en' }); return mails.at(-1); };
 const M = (body, t) => mf.dispatchFetch(U + '/v1/mail', { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json', 'cf-connecting-ip': '1.2.3.4', ...(t ? { authorization: 'Bearer ' + t } : {}) } });
 r = await M({ k: 'reset', email: 'Dan@Gmail.com', lang: 'de' }); ok(r.status === 200 && mails.length === 1, 'mail: reset without sign-in is sent');
 let ml = mails[0]; ok(ml.from === 'Flyntro <noreply@flyntro.com>' && ml.to[0] === 'dan@gmail.com' && ml.auth === 'Bearer re_test', 'mail: from Flyntro, to the lower-case address, with the key');
 ok(ml.subject === 'Setze dein Flyntro-Passwort zurück' && ml.html.includes('PASSWORT ZURÜCKSETZEN') && ml.html.includes('lang="de"'), 'mail: in German');
 ok(ml.html.includes('https://flyntro.com/auth?mode=resetPassword&amp;oobCode=CODE123&amp;lang=de') && ml.text.includes('https://flyntro.com/auth?mode=resetPassword&oobCode=CODE123&lang=de'), 'mail: the link goes to flyntro.com/auth');
 ok(oobs[0].requestType === 'PASSWORD_RESET' && oobs[0].returnOobLink === true, 'mail: Firebase only makes the link');
-r = await M({ k: 'reset', email: 'nobody@gmail.com', lang: 'en' }); ok(r.status === 200 && mails.length === 1, 'mail: unknown email = same answer, nothing sent');
+const all0 = async () => (await db.prepare("SELECT COUNT(*) AS n FROM maillog WHERE k = 'all'").first()).n;
+{ const n0 = await all0(), t0 = Date.now(); r = await M({ k: 'reset', email: 'nobody@gmail.com', lang: 'en' }); ok(r.status === 200 && mails.length === 1 && Date.now() - t0 >= 240, 'mail: unknown email = same answer, about as late, nothing sent'); ok(n0 === 1 && await all0() === 1, 'mail: only emails that go out count for the day'); }
+ok(!(await db.prepare("SELECT 1 FROM maillog WHERE k LIKE '%gmail%' OR k LIKE '%1.2.3.4%'").first()), 'mail: no address is kept in the counters');
+r = await mf.dispatchFetch(U + '/v1/mail', { method: 'POST', body: JSON.stringify({ k: 'reset', email: 'dan@gmail.com', x: 'y'.repeat(9000) }) }); ok(r.status === 400, 'mail: a request that is too long is refused');
 r = await M({ k: 'reset', email: '<x>@a', lang: 'en' }); ok(r.status === 400, 'mail: bad address refused');
 await M({ k: 'reset', email: 'dan@gmail.com', lang: 'xx' }); ok(mails[1].subject === 'Reset your Flyntro password', 'mail: unknown language = English');
 await M({ k: 'reset', email: 'dan@gmail.com', lang: 'en' }); r = await M({ k: 'reset', email: 'dan@gmail.com', lang: 'en' }); ok(r.status === 429 && mails.length === 3, 'mail: 3 an hour per address');
@@ -235,6 +271,12 @@ r = await M({ k: 'verify', lang: 'sq' }, await tok('nina', { email_verified: fal
 r = await M({ k: 'verify', lang: 'en' }, await tok('vera')); ok((await r.json()).already === true, 'mail: already confirmed, nothing sent');
 for (let i = 0; i < 8; i++) await M({ k: 'reset', email: 'p' + i + '@gmail.com', lang: 'en' });
 r = await M({ k: 'reset', email: 'q@gmail.com', lang: 'en' }); ok(r.status === 429, 'mail: 10 an hour per connection');
+{ const M6 = (ip, e) => mf.dispatchFetch(U + '/v1/mail', { method: 'POST', body: JSON.stringify({ k: 'reset', email: e, lang: 'en' }), headers: { 'cf-connecting-ip': ip } }), st = [];
+  for (let i = 0; i < 11; i++) st.push((await M6('2a02:8388:1:2:' + (i + 1).toString(16) + '::' + i, 'v6' + i + '@gmail.com')).status);
+  st.push((await M6('2a02:8388:1:3::1', 'v6x@gmail.com')).status);
+  ok(st.slice(0, 10).every(x => x === 200) && st[10] === 429 && st[11] === 200, 'mail: an IPv6 home counts as one connection, the next one as another'); }
+{ const m = (await import('node:vm')).runInNewContext('(' + /function netOf[\s\S]+?\n}/.exec(fs.readFileSync(new URL('./worker.js', import.meta.url), 'utf8'))[0] + ')'); ok(m('1.2.3.4') === '1.2.3.4' && m('2a02:0db8::1') === '2a02:db8:0:0' && m('::1') === '0:0:0:0' && m('2a02:8388:1:2:3:4:5:6') === '2a02:8388:1:2', 'mail: network part of an address'); }
+r = await lastMailTo("a$&b$'@gmail.com"); ok(r.html.includes("a$&amp;b$&#39;@gmail.com") && r.text.includes("a$&b$'@gmail.com"), 'mail: an address with $ signs is shown as it is');
 // every app language by its exact code (both emails, nothing missing), and no names from Object.prototype
 const LANGS = ['sq', 'de', 'es', 'es-MX', 'fr', 'it', 'tr', 'sr', 'sr-Latn', 'ru', 'pl', 'el', 'fi', 'ja', 'zh-Hans', 'zh-Hant', 'pt-BR', 'pt-PT', 'id', 'nl', 'da', 'sv', 'nb'];
 const lbad = [];

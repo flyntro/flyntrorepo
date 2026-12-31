@@ -14,7 +14,7 @@ function page() {
   if (!s.includes(init)) throw Error('fbInit() changed: update tests/chat-e2e.cjs');
   s = s.replace(init, "  const auth = A.getAuth(app); A.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); F.connectFirestoreEmulator(db, '127.0.0.1', 8080);\n  fb = Object.assign({ auth, db }, A, F); window.__fb = fb; return fb;");
   if (!s.includes('\nrealtimeInit();\n')) throw Error('the realtimeInit() call changed: update tests/chat-e2e.cjs');
-  return s.replace('\nrealtimeInit();\n', '\nrealtimeInit();\nwindow.__T = { S, get me() { return me; }, realChats, get chatView() { return chatView; }, get finding() { return finding; }, save };\n');
+  return s.replace('\nrealtimeInit();\n', '\nrealtimeInit();\nwindow.__T = { S, get me() { return me; }, realChats, get chatView() { return chatView; }, get finding() { return finding; }, save, stSet, persist };\n');
 }
 const HTML = page();
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.json': 'application/json', '.bin': 'application/octet-stream', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
@@ -182,6 +182,38 @@ async function user(browser, name, gender, lat, lng) {
     await a.fill('#msg', 'tick test'); await a.press('#msg', 'Enter');
     await a.waitForFunction(() => { const t = document.querySelector('#messages .tkline'); return t && t.classList.contains('seen'); }, null, { timeout: 20000 });
     check(true, 'A: two blue ticks (seen) under the newest message');
+    // "Online status" off (B): the time of the last visit leaves the profile, and A sees Offline although B is active and wrote a moment ago
+    const chatId = [uidA, uidB].sort().join('_'), docOf = (p, c, id) => p.evaluate(async ([c, id]) => { const fb = window.__fb, x = await fb.getDocFromServer(fb.doc(fb.db, c, id)); return x.exists() ? JSON.parse(JSON.stringify(x.data())) : null; }, [c, id]);
+    check(!!(await docOf(a, 'users', uidB)).lastSeen, 'B\'s profile has the last active time');
+    await b.evaluate(() => window.__T.stSet('online', false)); await sleep(1200);
+    check(!(await docOf(a, 'users', uidB)).lastSeen, 'Online status off: the time is gone from the profile');
+    const header = async () => { await a.reload(); await a.waitForFunction(() => window.__T && window.__T.me && document.getElementById('overlay').classList.contains('hide'), null, { timeout: 90000 });
+      await a.click('#btnChats'); await a.waitForSelector('#chats.open #chatList .crow'); await sleep(600); await a.click('#chatList .crow'); await a.waitForSelector('#sheet.open'); await sleep(2500); return a.textContent('#pLoc'); };
+    const h0 = await header(); check(/Offline/.test(h0), 'A sees Offline (' + h0 + ')');
+    await b.evaluate(() => window.__T.stSet('online', true)); await sleep(1200);
+    check(!!(await docOf(a, 'users', uidB)).lastSeen, 'Online status on: the time is back');
+    const h1 = await header(); check(/Online/.test(h1), 'A sees Online again (' + h1 + ')');
+    // B blocked A on another device (the list came with the settings): B's app leaves the chat by itself at the next message, so A cannot go on writing
+    await b.evaluate(id => window.__T.save.blocked.push('u_' + id), uidA);
+    await a.fill('#msg', 'one more'); await a.press('#msg', 'Enter');
+    await a.waitForFunction(() => document.querySelector('#messages .leftmsg'), null, { timeout: 20000 }).catch(() => {});
+    const d1 = await docOf(a, 'chats', chatId);
+    check(d1.un && d1.un.by === uidB && d1.h && d1.h[uidB] && !(await a.isVisible('#msg')), 'blocked on another device: the chat is left too, no message box for A any more');
+    // the chat is opened again (as if FLY had paired them once more), then A reports and blocks B in the chat
+    const rs = await fetch('http://127.0.0.1:8080/v1/projects/demo-flyntro/databases/(default)/documents/chats/' + chatId + '?updateMask.fieldPaths=un&updateMask.fieldPaths=h', { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: '{"fields":{}}' });
+    await b.evaluate(() => { window.__T.save.blocked.length = 0; window.__T.persist(); });
+    await a.waitForSelector('#msg', { state: 'visible', timeout: 15000 }).catch(() => {});
+    check(rs.ok && !(await docOf(a, 'chats', chatId)).un, 'the chat is open again');
+    await a.click('#reportBtn'); await a.waitForSelector('#rmodal.open'); await a.click('#rmodal input[value=spam]'); await a.click('#rDo'); await sleep(1500);
+    const d2 = await docOf(a, 'chats', chatId), rp = await (await fetch('http://127.0.0.1:8080/v1/projects/demo-flyntro/databases/(default)/documents/reports', { headers: { authorization: 'Bearer owner' } })).json();
+    check(d2.un && d2.un.by === uidA && d2.h && d2.h[uidA], 'Report and block leaves the chat too');
+    check((rp.documents || []).some(x => x.fields.about.stringValue === uidB && x.fields.from.stringValue === uidA), 'the report was sent');
+    check(!/Blerim/.test(await a.textContent('#chatList')), 'A: Blerim is gone from Chats');
+    check(await b.evaluate(() => window.__T.realChats.size) > 0, 'B keeps the chat');
+    // the first report warns B by itself, once
+    await b.waitForSelector('#warnSheet.open', { timeout: 15000 }).catch(() => {});
+    check(/reported your account/.test(await b.textContent('#warnSheet')) && await b.isVisible('#warnOk'), 'B gets the automatic warning'); await b.click('#warnOk'); await sleep(1200);
+    check(!(await b.evaluate(() => document.getElementById('warnSheet').classList.contains('open'))), 'I UNDERSTAND closes it');
     // no connection to the database: the chats come from this browser's copy at once
     await b.route(/127\.0\.0\.1:8080/, r => r.abort());
     await b.reload();

@@ -42,3 +42,30 @@ When everything is checked: disable that scheduled task and tell the owner in Al
 - **Android**: no plain http, no other app can read the app's data (no backup, only the start screen is exported), R8 on, FLAG_SECURE for photos as before; the release has no test code
   (the test build type `emu` is separate and never uploaded).
 - Tests: `tests/chat-rules.mjs`, `flights.mjs`, `fakes.mjs`, `admin.mjs`, `xss-e2e.cjs`, Android `ChecksTest` (made-up ids, cards and numbers).
+
+# Third check 2026-12-31 (version 1.1.1, owner: "100 %, line by line, the app on Google Play, the web app and the page for computers")
+
+Read completely: `firestore.rules`, `photos-worker/worker.js`, `auth-worker/worker.js`, `index.html`, `sw.js`, `auth.html`, `download.html`, `404.html`, the legal pages, the workflows and all of
+`android/app/src/main`. Nobody's data was found open. Fixed:
+
+- **Blocked is blocked (both apps)**: Report and block was only known to the phone: the blocked person could go on writing, and on the web a closed app still showed their notifications.
+  Now blocking also leaves the chat (`leaveBlocked`: `h.<me>` + `un`, the rules then refuse every new message), on every device and also for people blocked before; the web's notifications
+  skip blocked people (`pushMutedSync`), Android tells them no "delivered".
+- **Settings on two devices (both apps)**: the device that saved last replaced the whole copy in the account, so somebody blocked on the phone could be open again. Now the changes of both are
+  put together (`prefsMerge` / `PrefsCopy.merge`, saved in one transaction).
+- **"Online status" off (both apps)**: the last "last active" time stayed in the public profile, and saving the profile wrote a new one. Now it is deleted when the setting is turned off and not
+  written while it is off; a profile without it never shows Online, whatever that person does.
+- **Rules**: reports and automatic warnings only about somebody I met (a chat of the two that FLY paired); a phone whose account is paused cannot be taken over by a new account; FLY cards hold only
+  the known fields; a chat document is only made under its sorted id (no second chat of the same two); at most one new message per write; the search list only for confirmed accounts.
+- **Photos Worker**: size of a picture read from its header (a small file can hold a gigantic picture that closes the app that opens it; Android also opens every picture at most 2048 px,
+  `Photos.decode`); chat photos are given out in one step (`DELETE … RETURNING`: two requests at the same moment cannot both get it); cancelling the verification cannot wipe a decision; a database
+  answer of "refused" counts as closed; mail limits per home network for IPv6, only fingerprints of addresses are kept, asking for unknown addresses no longer uses up the emails of the day;
+  Delete account removes the photos also when the email was never confirmed.
+- **Blue tick (admin, both apps)**: before Approve the photos are read again; if they changed while the page was open, nothing is approved.
+- **Web**: a sign-in link with a one-time code (`/auth?...`) or a chat address is no longer kept in the offline copy (`sw.js` stores pages without the query); a tap on a notification looks for the
+  app itself, not for an open Terms page; the automatic update and (Android) the Google Play update window wait while something is open, so nothing typed or chosen is lost.
+- **My own mistake, found and removed**: `g.html`, a saved copy of Google's sign-in page from a test on 2026-12-30, had been published with the site for about 19 hours. It held nothing private and
+  did nothing, but it had no place there: removed from the repo and the site, Cloudflare's copy deleted. `bump-version.sh` now refuses to publish when an unknown file is in the main folder.
+- Checked and fine: no secrets in the git history, security headers, sign-in settings, workflows (never run on pull requests), notes/rules/tests not served by the site, no crashes or ANRs in Play.
+- Optional, owner's decision: DNSSEC for flyntro.com (needs a DS record at the registrar).
+- Tests: `chat-rules.mjs` (83), `fakes.mjs`, `admin.mjs`, `chat-e2e`, `prefs-e2e`, `admin-e2e`, worker `test.mjs`, Android `PrefsTest`, `ChecksTest`.

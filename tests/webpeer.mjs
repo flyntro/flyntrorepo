@@ -49,7 +49,7 @@ const src = `
   const closeChatSheet = () => {}, chatRowsNow = () => {};   // (hidAt, flyAt and chatEnded come with endBlock)
   const FIREBASE_CONFIG = {}; let myLoc = { city: 'Test' }, rtGo = null, gateOpen = false; const chatsLiveUpdate = () => {}, PREF = { online: () => true, receipts: () => true, alerts: () => true, vibrate: () => true };   // (start-flow state that FLY waits for: signed in, location found)
   const icon = () => ''; const canon = n => n; const pickPerson = () => null; const persist = () => {}; const showUnread = () => {};
-  const frEvent = () => {}; const window = {}; const requestAnimationFrame = f => setTimeout(f, 16); const navigator = { vibrate() {} };
+  const frEvent = () => {}, leaveBlocked = () => {}; const window = {}; const requestAnimationFrame = f => setTimeout(f, 16); const navigator = { vibrate() {} };
   const pushNotify = () => {};   // (sendReal asks the photos Worker to notify the other person; no Worker here)
   const lName = () => ''; const T = (s, a) => s.split('##')[0]; const LOC = 'en-US';   // (the language helpers of index.html: English here, like flytest.mjs)
   const toHex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');

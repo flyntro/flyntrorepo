@@ -47,7 +47,7 @@ data class ChatRow(val p: Person, val text: String, val t: Long, val n: Int, val
 /** Everything the web app's script does outside the 3D scene: accounts, profile, location, FLY pairing, chats. */
 class AppModel(val act: MainActivity) : WorldUi {
     companion object {
-        const val LEGAL_VERSION = "2026-12-30"
+        const val LEGAL_VERSION = "2026-12-31"
         const val SITE = "https://flyntro.com/"
         /** "Online" = active in the last 25 minutes (the profile's lastSeen is written at most every 20 minutes while the app is open) */
         const val ONLINE_MS = 25 * 60 * 1000L; const val RECENT_MS = 24 * 3600 * 1000L; const val PRESENCE_EVERY = 20 * 60 * 1000L
@@ -85,6 +85,8 @@ class AppModel(val act: MainActivity) : WorldUi {
     var chatOpen by mutableStateOf(false)
     /** a full page hides the whole globe (the chat, Chats, Settings, the profile form, a profile gallery, the admin page): nothing is drawn behind it */
     fun coversGlobe() = phase == "auth" || chatOpen || chatsOpen || settingsOpen || profileOpen || gallery != null || admin.open
+    /** the person is in the middle of something: Google Play's update window waits for the next time the app opens or comes back (data/Updates.kt) */
+    fun inUse() = coversGlobe() && phase != "auth" || flyBusy || inFlight || snapDraft != null || snapShow != null || verifyOpen || fbOpen || filtersOpen || filtPanel || langOpen || confirmDelete || delBusy
     var active by mutableStateOf<Person?>(null)
     val messages: SnapshotStateList<ChatItem> = mutableStateListOf()
     var msgInput by mutableStateOf("")
@@ -387,7 +389,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     fun setting(what: String, on: Boolean) {
         val e = prefs.edit()
         when (what) {
-            "online" -> { showOnline = on; e.putBoolean("hideonline", !on); if (on) { Store.global(act).edit().remove("flyntro_seen_$uid").apply(); scope.launch { delay(100); presence() } } }
+            "online" -> { showOnline = on; e.putBoolean("hideonline", !on); if (on) Store.global(act).edit().remove("flyntro_seen_$uid").apply(); scope.launch { delay(100); presence() } }
             "receipts" -> { receipts = on; e.putBoolean("noreceipts", !on) }
             "alerts" -> { alerts = on; e.putBoolean("noalerts", !on) }
             "vibrate" -> { vibrate = on; e.putBoolean("novibrate", !on); applyHaptics(); if (on) buzz() }
@@ -445,7 +447,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     // ---------- chat ----------
     /** "Online": the freshest of the person's profile (lastSeen), their "seen" time in this chat and their last message */
     fun isOnline(p: Person): Boolean {
-        if (!showOnline) return false   // ("Online status" off: you don't see it for others either)
+        if (!showOnline || p.hid) return false   // ("Online status" off: you don't see it for others either; p.hid: they turned it off)
         var t = p.seen; val d = if (uid != null) realChats[chatIdOf(p.uid)]?.d else null
         if (d != null) { t = maxOf(t, ChatDoc.tms((d["seen"] as? Map<*, *>)?.get(p.uid))); if (d["lastFrom"] == p.uid) t = maxOf(t, ChatDoc.msgTime(d)) }
         return Clock.now() - t < ONLINE_MS
@@ -453,7 +455,7 @@ class AppModel(val act: MainActivity) : WorldUi {
     /** chat header (owner, 2026-12-15): 2 = Online (green), 1 = Active recently (orange, in the last 24 h), 0 = Offline */
     fun onlineLevel(p: Person): Int {
         if (isOnline(p)) return 2
-        if (!showOnline) return 0
+        if (!showOnline || p.hid) return 0
         var t = p.seen; val d = if (uid != null) realChats[chatIdOf(p.uid)]?.d else null
         if (d != null) { t = maxOf(t, ChatDoc.tms((d["seen"] as? Map<*, *>)?.get(p.uid))); if (d["lastFrom"] == p.uid) t = maxOf(t, ChatDoc.msgTime(d)) }
         return if (t > 0 && Clock.now() - t < RECENT_MS) 1 else 0
@@ -528,7 +530,7 @@ class AppModel(val act: MainActivity) : WorldUi {
         val t = ChatDoc.tms(f["at"]); val k = "frseen_${uid}_$id"
         if (t > 0 && prefs.getLong(k, 0L) < t) {
             prefs.edit().putLong(k, t).apply(); val pid = "u_$other"
-            if (f["st"] == "ok" && f["f"] == uid && prefs.getBoolean("frask_${uid}_$other", false) && !s.friends.contains(pid)) {
+            if (f["st"] == "ok" && f["f"] == uid && prefs.getBoolean("frask_${uid}_$other", false) && !s.friends.contains(pid) && !s.blocked.contains(pid)) {
                 s.friends.add(pid); s.persist(); val p = realById[other] ?: profiles[other]; toast("users", T("{name} accepted your friend request", "name" to (p?.name ?: T("Someone"))), 2800)
             }
             if (f["st"] == "un" && f["f"] == other && s.friends.remove(pid)) s.persist()
@@ -563,8 +565,8 @@ class AppModel(val act: MainActivity) : WorldUi {
     }
     fun reportAndBlock(reason: String) {
         val p = active ?: return; val s = store ?: return
-        s.blocked.add(p.id); s.reports.put(JSONObject().put("id", p.id).put("reason", reason).put("at", java.time.Instant.now().toString()))
-        if (p.real) { reportReal(p, reason); stopRealChat() }
+        if (p.id !in s.blocked) s.blocked.add(p.id); s.reports.put(JSONObject().put("id", p.id).put("reason", reason).put("at", java.time.Instant.now().toString()))
+        if (p.real) { reportReal(p, reason); val id = chatIdOf(p.uid); leaveBlocked(id, p.uid, realChats[id]?.d ?: chatView?.takeIf { it.id == id }?.d0); stopRealChat() }
         s.friends.remove(p.id); s.persist(); drafts.remove(p.id); msgInput = ""; snapDraft = null
         w { blocked = s.blocked.toSet(); highlight() }
         w { hideDest = false }
@@ -611,14 +613,21 @@ class AppModel(val act: MainActivity) : WorldUi {
             if (chatsOpen) buildChatRows()
         }
     }
-    private suspend fun deleteChat(p: Person): Boolean {
-        val s = store ?: return false
-        // leave: gone for me (h.<me>); the other person keeps it with "<name> left the chat" and can no longer write (un)
-        return try {
-            val id = chatIdOf(p.uid); val st = FieldValue.serverTimestamp(); val upd = hashMapOf<String, Any>("h.$uid" to st)
-            if (!ChatDoc.ended(realChats[id]?.d)) upd["un"] = mapOf("by" to uid, "at" to st)   // (if they already left, only hide it for me)
-            db.collection("chats").document(id).update(upd).await(); s.addUnf(p.uid); true
-        } catch (e: CancellationException) { throw e } catch (e: Exception) { toast("x", T("Could not delete the chat. Check your connection."), 3000); false }
+    /** leave: gone for me (h.<me>); the other person keeps it with "<name> left the chat" and can no longer write (un) */
+    private suspend fun leaveChat(other: String) {
+        val id = chatIdOf(other); val st = FieldValue.serverTimestamp(); val upd = hashMapOf<String, Any>("h.$uid" to st)
+        if (!ChatDoc.ended(realChats[id]?.d)) upd["un"] = mapOf("by" to uid, "at" to st)   // (if they already left, only hide it for me)
+        db.collection("chats").document(id).update(upd).await(); store?.addUnf(other)
+    }
+    private suspend fun deleteChat(p: Person): Boolean = try { leaveChat(p.uid); true }
+        catch (e: CancellationException) { throw e } catch (e: Exception) { toast("x", T("Could not delete the chat. Check your connection."), 3000); false }
+    /** Blocked = the chat is left as well, without a word (2026-12-31): before, the block was only known to this phone, so the other person could go on writing
+     *  and my other devices still got the notifications. Also done for people who were blocked on another device or by an older version. */
+    private val leftBlocked = HashSet<String>()
+    private fun leaveBlocked(id: String, other: String, d: Map<String, Any?>?) {
+        if (store?.blocked?.contains("u_$other") != true) { leftBlocked.remove(id); return }   // (unblocked, met again and blocked once more: left again)
+        if (ChatDoc.ended(d) || !leftBlocked.add(id)) return
+        scope.launch { try { leaveChat(other) } catch (e: CancellationException) { throw e } catch (e: Exception) { } }
     }
     private suspend fun unfriend(p: Person): Boolean {
         val s = store ?: return false
@@ -703,39 +712,28 @@ class AppModel(val act: MainActivity) : WorldUi {
     var visible: Boolean get() = onScreen.value; set(v) { onScreen.value = v }
 
     // ---------- settings + filters saved in the account (owner, 2026-12-12, same as the web: prefsSnap/prefsApply/prefsPull in index.html) ----------
-    // prefs/{uid} = {s, at}; s = {pref, filters, friends, blocked, pinned, muted, set {hideonline…}}. At start the newer copy wins, then changes are written a few seconds later.
-    private val PSET = listOf("hideonline", "noreceipts", "noalerts", "novibrate", "km", "nocities", "clock24", "pushtext")
+    // prefs/{uid} = {s, at}; s = data/PrefsCopy.kt. What this phone changed and what another device changed are put together (PrefsCopy.merge); changes are written a few seconds later.
     private var prefsLast = ""; private var prefsOn = false
-    private fun prefsSnap(): Map<String, Any> {
-        val s = store ?: return emptyMap(); val f = s.filters
-        val set = LinkedHashMap<String, Any>()
-        if (!showOnline) set["hideonline"] = true; if (!receipts) set["noreceipts"] = true; if (!alerts) set["noalerts"] = true; if (!vibrate) set["novibrate"] = true
-        if (km) set["km"] = true; if (!cities) set["nocities"] = true; if (clock24) set["clock24"] = true; if (pushText) set["pushtext"] = true
-        return mapOf("pref" to s.pref, "filters" to mapOf("ageMin" to f.ageMin.toLong(), "ageMax" to f.ageMax.toLong(), "mode" to f.mode, "countries" to f.countries.takeLast(300)),
-            "friends" to s.friends.takeLast(500), "blocked" to s.blocked.takeLast(500), "pinned" to s.pinned.takeLast(200), "muted" to s.muted.takeLast(200), "set" to set)
+    private fun prefsSnap(): PrefsCopy? {
+        val s = store ?: return null; val set = LinkedHashSet<String>()
+        for ((k, on) in listOf("hideonline" to !showOnline, "noreceipts" to !receipts, "noalerts" to !alerts, "novibrate" to !vibrate, "km" to km, "nocities" to !cities, "clock24" to clock24, "pushtext" to pushText)) if (on) set.add(k)
+        return PrefsCopy(s.pref, s.filters.copy().also { it.countries = ArrayList(it.countries.takeLast(300)) },
+            mapOf("friends" to s.friends.takeLast(500), "blocked" to s.blocked.takeLast(500), "pinned" to s.pinned.takeLast(200), "muted" to s.muted.takeLast(200)), set)
     }
-    private fun prefsKey(v: Any?): String = when (v) {
-        is Map<*, *> -> v.keys.map { it.toString() }.sorted().joinToString(",", "{", "}") { k -> k + ":" + prefsKey(v[k]) }
-        is List<*> -> v.joinToString(",", "[", "]") { prefsKey(it) }
-        is Number -> v.toLong().toString()
-        else -> v.toString()
-    }
-    @Suppress("UNCHECKED_CAST")
-    private fun prefsApply(c: Map<String, Any?>) {
+    private fun prefsApply(c: PrefsCopy) {
         val s = store ?: return
-        fun ids(v: Any?) = (v as? List<*>)?.filterIsInstance<String>() ?: emptyList()
-        (c["pref"] as? String)?.takeIf { it in listOf("all", "f", "m") }?.let { s.pref = it; pref = it }
-        (c["filters"] as? Map<String, Any?>)?.let { f -> s.filters = Filters(((f["ageMin"] as? Number)?.toInt() ?: 18).coerceIn(18, 99), ((f["ageMax"] as? Number)?.toInt() ?: 99).coerceIn(18, 99), (f["mode"] as? String) ?: "all", ArrayList(ids(f["countries"]))) }
-        for ((k, l) in listOf("friends" to s.friends, "blocked" to s.blocked, "pinned" to s.pinned, "muted" to s.muted)) { l.clear(); l.addAll(ids(c[k]).filter { it.startsWith("u_") }) }
+        s.pref = c.pref; pref = c.pref; s.filters = c.filters.copy()
+        for ((k, l) in listOf("friends" to s.friends, "blocked" to s.blocked, "pinned" to s.pinned, "muted" to s.muted)) { l.clear(); l.addAll(c.list(k)) }
         s.persist()
-        val set = (c["set"] as? Map<String, Any?>) ?: emptyMap(); fun on(k: String) = set[k] == true
+        fun on(k: String) = k in c.set
         showOnline = !on("hideonline"); receipts = !on("noreceipts"); alerts = !on("noalerts"); vibrate = !on("novibrate"); km = on("km"); cities = !on("nocities"); clock24 = on("clock24"); pushText = on("pushtext"); 
         prefs.edit().putBoolean("hideonline", !showOnline).putBoolean("noreceipts", !receipts).putBoolean("noalerts", !alerts).putBoolean("novibrate", !vibrate)
             .putBoolean("km", km).putBoolean("nocities", !cities).putBoolean("clock24", clock24).putBoolean("pushtext", pushText).apply()
         applyHaptics(); refreshFilterText()
         val p = pref; val k = km; val ci = cities
         w { pref = p; this.km = k; this.cities = ci; blocked = s.blocked.toSet(); highlight() }
-        chatsLiveUpdate()
+        active?.let { isFriend = isFriendOf(it) }
+        showUnread(); chatsLiveUpdate()
     }
     private var prefsJob: Job? = null
     /** my account's copy first (tried again while there is no connection: before, one offline start meant no saving until the next start), then my changes a few seconds after they are made */
@@ -748,23 +746,37 @@ class AppModel(val act: MainActivity) : WorldUi {
         }
     }
     private suspend fun prefsPull(): Boolean {
-        val u = uid ?: return true; val sk = "flyntro_psync_$u"
+        val u = uid ?: return true
         val d = try { db.collection("prefs").document(u).get(Source.SERVER).await() } catch (e: CancellationException) { throw e } catch (e: Exception) { return false }
-        val mine = prefs.getLong(sk, 0L)
-        @Suppress("UNCHECKED_CAST") val cs = if (d.exists()) d.get("s") as? Map<String, Any?> else null
+        val mine = prefsSnap() ?: return true; val cs = if (d.exists()) d.get("s") as? Map<*, *> else null
         val at = (d.get("at") as? Number)?.toLong() ?: 0L
-        if (cs != null && at > mine) { prefsApply(cs); prefsLast = prefsKey(prefsSnap()); prefs.edit().putLong(sk, at).apply() }   // changed on another device
-        else prefsLast = if (cs != null) prefsKey(cs) else ""
-        prefsOn = true; return true
+        if (cs != null) {
+            val theirs = PrefsCopy.of(cs, mine); val (was, base) = prefsBase(u, mine)
+            if (at > was) { prefsApply(PrefsCopy.merge(base, mine, theirs)); prefsBase(u, at, theirs) }   // changed on another device
+            else if (base == null && at == was) prefsBase(u, at, theirs)   // (the first start of 1.1.1: nothing changed since the last time, so this is the common copy)
+            prefsLast = theirs.key
+        } else prefsLast = ""
+        prefsOn = true; return true   // (what this phone changed meanwhile is written next)
     }
-    private var prefsBusy = false
-    fun prefsPush() {
-        val u = uid ?: return; if (!prefsOn || prefsBusy || auth.currentUser == null) return
-        val s = prefsSnap(); if (s.isEmpty()) return; val k = prefsKey(s); if (k == prefsLast) return
-        prefsBusy = true; val at = Clock.now()   // (the exact time, not the phone's clock: a phone set to tomorrow would win over every other device)
-        db.collection("prefs").document(u).set(mapOf("s" to s, "at" to at))
-            .addOnSuccessListener { prefsLast = k; prefs.edit().putLong("flyntro_psync_$u", at).apply(); prefsBusy = false }
-            .addOnFailureListener { prefsBusy = false }
+    /** the copy that this phone and the account last had in common, and its time (versions before 1.1.1 kept only the time) */
+    private fun prefsBase(u: String, mine: PrefsCopy): Pair<Long, PrefsCopy?> = prefs.getLong("flyntro_psync_$u", 0L) to PrefsCopy.ofJson(prefs.getString("flyntro_pbase_$u", null), mine)
+    private fun prefsBase(u: String, at: Long, s: PrefsCopy) { prefs.edit().putLong("flyntro_psync_$u", at).putString("flyntro_pbase_$u", s.json()).apply() }
+    private var prefsBusy = false; private var prefsNot = 0L
+    /** my changes go into the account: read and written in one step, so a change made on another device since my last look is kept */
+    fun prefsPush(): com.google.android.gms.tasks.Task<*>? {
+        val u = uid ?: return null; if (!prefsOn || prefsBusy || auth.currentUser == null || android.os.SystemClock.elapsedRealtime() < prefsNot) return null
+        val mine = prefsSnap() ?: return null; if (mine.key == prefsLast) return null
+        prefsBusy = true
+        val ref = db.collection("prefs").document(u); val (was, base) = prefsBase(u, mine); val now = Clock.now()   // (the exact time, not the phone's clock: a phone set to tomorrow would win over every other device)
+        return db.runTransaction { tx ->
+            val d = tx.get(ref); val cs = d.get("s") as? Map<*, *>; val at = (d.get("at") as? Number)?.toLong() ?: 0L
+            val s = if (cs != null && at > was) PrefsCopy.merge(base, mine, PrefsCopy.of(cs, mine)) else mine
+            val t = maxOf(now, at + 1); tx.set(ref, mapOf("s" to s.map(), "at" to t)); s to t
+        }.addOnSuccessListener { (s, t) ->
+            prefsBusy = false; if (disposed) return@addOnSuccessListener
+            prefsBase(u, t, s); prefsLast = s.key
+            if (s.key != mine.key) prefsSnap()?.let { prefsApply(PrefsCopy.merge(mine, it, s)) }   // the other device's changes come in here too; what was changed here in these moments stays
+        }.addOnFailureListener { prefsBusy = false; prefsNot = android.os.SystemClock.elapsedRealtime() + 20_000 }   // (no connection: again in a while)
     }
 
     private var rtTry = 0; private var rtRetryJob: Job? = null
@@ -811,6 +823,8 @@ class AppModel(val act: MainActivity) : WorldUi {
             deg("lat", 90.0), deg("lng", 180.0), Looks.SKIN[u.getOrElse(0) { 'a' }.code % Looks.SKIN.size], Looks.HAIR[u.getOrElse(1) { 'a' }.code % Looks.HAIR.size], s("bio", 200), real = true, uid = u,
             photo = d["photo"] as? String ?: "", pics = Photos.picsOf(d["pics"]), vf = d["vf"] == true, about = About.of(d), seen = ChatDoc.tms(d["lastSeen"]).takeIf { it > 0 } ?: Clock.now())   // (no lastSeen: the copy came from a live search, so they are online now)
     }
+    /** the same from the profile itself (users/{uid}): no "last active" time there = this person turned "Online status" off */
+    fun fromProfile(u: String, d: Map<String, Any?>) = toPerson(u, d).also { if (d["lastSeen"] == null) { it.seen = 0L; it.hid = true } }
     /** a person met through FLY (their place is where the jet flies to) */
     private fun upsertReal(u: String, d: Map<String, Any?>) {
         if (u == uid) return
@@ -819,7 +833,7 @@ class AppModel(val act: MainActivity) : WorldUi {
             val p = realById[u]
             if (p == null) { realById[u] = n; people.add(n) }
             else if (!(target === p && (mode == "flying" || mode == "searching"))) {   // never move the place the jet is flying to
-                p.g = n.g; p.name = n.name; p.age = n.age; p.city = n.city; p.country = n.country; p.lat = n.lat; p.lng = n.lng; p.bio = n.bio; p.photo = n.photo; p.pics = n.pics; p.seen = n.seen; p.vf = n.vf; p.place()
+                p.g = n.g; p.name = n.name; p.age = n.age; p.city = n.city; p.country = n.country; p.lat = n.lat; p.lng = n.lng; p.bio = n.bio; p.photo = n.photo; p.pics = n.pics; p.seen = n.seen; p.hid = n.hid; p.vf = n.vf; p.place()
             }
             highlight()
         }
@@ -828,14 +842,14 @@ class AppModel(val act: MainActivity) : WorldUi {
     private suspend fun loadProfile(u: String, chatDoc: Map<String, Any?>?, server: Boolean = true): Person? {
         realById[u]?.let { return it }; profiles[u]?.let { return it }
         if (u.isEmpty() || '/' in u) return null   // (not a user id)
-        val ref = db.collection("users").document(u); var data: Map<*, *>? = null
+        val ref = db.collection("users").document(u); var data: Map<*, *>? = null; var card = false
         try { val s = ref.get(Source.CACHE).await(); if (s.exists()) data = s.data } catch (e: CancellationException) { throw e } catch (e: Exception) { }
-        if (data == null) data = ChatDoc.cardIn(chatDoc, u)?.let { c -> c.entries.associate { it.key.toString() to it.value } + ("vf" to false) }   // (the tick never comes from a card: freshProfile reads it)
+        if (data == null) data = ChatDoc.cardIn(chatDoc, u)?.let { c -> card = true; c.entries.associate { it.key.toString() to it.value } + ("vf" to false) }   // (the tick never comes from a card: freshProfile reads it)
         if (data == null && !server) return null
         if (data == null) { try { val s = ref.get().await(); if (s.exists()) { data = s.data; freshAt[u] = System.currentTimeMillis() } } catch (e: CancellationException) { throw e } catch (e: Exception) { return null } }
         val dd = data?.entries?.associate { it.key.toString() to it.value } ?: return null
         realById[u]?.let { return it }; profiles[u]?.let { return it }   // (read twice at the same moment: everyone gets the same Person)
-        val p = toPerson(u, dd); if (dd["lastSeen"] == null) p.seen = 0L
+        val p = if (card) toPerson(u, dd).also { it.seen = 0L } else fromProfile(u, dd)
         profiles[u] = p; return p
     }
     private val freshAt = HashMap<String, Long>()
@@ -844,8 +858,8 @@ class AppModel(val act: MainActivity) : WorldUi {
         if (!p.real || System.currentTimeMillis() - (freshAt[p.uid] ?: 0L) < every) return
         freshAt[p.uid] = System.currentTimeMillis()
         db.collection("users").document(p.uid).get().addOnSuccessListener { s ->
-            val d = s.data ?: return@addOnSuccessListener; val n = toPerson(p.uid, d); if (d["lastSeen"] == null) n.seen = 0L
-            w { p.name = n.name; p.age = n.age; p.g = n.g; p.bio = n.bio; p.photo = n.photo; p.pics = n.pics; p.seen = n.seen; p.city = n.city; p.country = n.country; p.vf = n.vf; p.about = n.about }   // (not the coordinates: the jet may be on its way there)
+            val d = s.data ?: return@addOnSuccessListener; val n = fromProfile(p.uid, d)
+            w { p.name = n.name; p.age = n.age; p.g = n.g; p.bio = n.bio; p.photo = n.photo; p.pics = n.pics; p.seen = n.seen; p.hid = n.hid; p.city = n.city; p.country = n.country; p.vf = n.vf; p.about = n.about }   // (not the coordinates: the jet may be on its way there)
             if (active === p && chatOpen) chatHeader(p)
             chatsLiveUpdate()
         }.addOnFailureListener { freshAt.remove(p.uid) }
@@ -912,6 +926,7 @@ class AppModel(val act: MainActivity) : WorldUi {
             realChats[id] = c
             if (live && !pend && d["lastFrom"] == other && (d["lastId"] as? String).orEmpty().isNotEmpty() && !ChatDoc.ended(d) && !s.blocked.contains("u_$other")) delivered(id, d)
             if (!pend) frEvent(id, d, other)
+            if (!pend && live) leaveBlocked(id, other, d)
             if (!pend && live) flyer?.onFly(d)   // asks for me, and answers to my own ask
             if (cv != null && cv.id == id) chatFromDoc(cv)
         }
@@ -922,11 +937,16 @@ class AppModel(val act: MainActivity) : WorldUi {
 
     /** "last active" for chat headers: written at most every 20 minutes, and only while the app is on screen */
     private fun presence() {
-        if (me == null || !visible || !showOnline) return   // ("Online status" off in Settings: no "last active" time)
-        val sp = Store.global(act); val k = "flyntro_seen_$uid"; val t = Clock.now()
-        if (t - sp.getLong(k, 0L) in 0 until PRESENCE_EVERY) return   // (a time in the future comes from a phone whose clock was wrong: written again)
-        sp.edit().putLong(k, t).apply()
-        db.collection("users").document(uid!!).update("lastSeen", FieldValue.serverTimestamp())
+        val m = me ?: return; val sp = Store.global(act); val k = "flyntro_seen_$uid"; val t = Clock.now(); val ref = db.collection("users").document(uid ?: return)
+        if (!showOnline) {   // Settings: "Online status" off = the time is taken out of my profile (before, the last one stayed there for everybody to read, 2026-12-31)
+            val was = m["lastSeen"] ?: return
+            fun put(v: Any?) { me = HashMap(me ?: return).also { it["lastSeen"] = v }; meState.value = me }
+            put(null); sp.edit().remove(k).apply(); ref.update("lastSeen", FieldValue.delete()).addOnFailureListener { put(was) }
+            return
+        }
+        if (!visible || t - sp.getLong(k, 0L) in 0 until PRESENCE_EVERY) return   // (a time in the future comes from a phone whose clock was wrong: written again)
+        sp.edit().putLong(k, t).apply(); if (m["lastSeen"] == null) { me = HashMap(m).also { it["lastSeen"] = Timestamp.now() }; meState.value = me }
+        ref.update("lastSeen", FieldValue.serverTimestamp())
     }
 
     fun onResume() {
@@ -1301,13 +1321,14 @@ class AppModel(val act: MainActivity) : WorldUi {
         if (profileFirst && !terms) return T("Please accept the Terms of Service and Privacy Policy.")
         val data = hashMapOf<String, Any>("name" to name.cut(40), "age" to age, "gender" to gender, "bio" to bio.trim().cut(160), "city" to c.city.take(60),
             "country" to c.country, "lat" to Math.round(c.lat * 100) / 100.0, "lng" to Math.round(c.lng * 100) / 100.0,
-            "photo" to okPhoto(auth.currentUser?.photoUrl?.toString() ?: ""), "pics" to myPics.toList(), "lastSeen" to FieldValue.serverTimestamp(), "updatedAt" to FieldValue.serverTimestamp())
+            "photo" to okPhoto(auth.currentUser?.photoUrl?.toString() ?: ""), "pics" to myPics.toList(), "updatedAt" to FieldValue.serverTimestamp())
+        if (showOnline) data["lastSeen"] = FieldValue.serverTimestamp()   // ("Online status" off: saving the profile says nothing about when)
         data.putAll(About.data(about, c.country))
         if (profileFirst) data["accepted"] = mapOf("terms" to LEGAL_VERSION, "age18" to true, "at" to java.time.Instant.now().toString(), "app" to "android")
         val tp = tickPatch(myPics.toList()); data.putAll(tp)
         return try {
             withTimeoutOrNull(15_000) { db.collection("users").document(uid!!).set(data, SetOptions.merge()).await(); true } ?: return T("Could not save. Check your connection and try again.")   // (without a connection the button stayed busy for ever)
-            val m = HashMap(me ?: emptyMap()); m.putAll(data); m["lastSeen"] = Timestamp.now(); tickApplied(tp, m); applyMe(m)
+            val m = HashMap(me ?: emptyMap()); m.putAll(data); if (showOnline) m["lastSeen"] = Timestamp.now(); tickApplied(tp, m); applyMe(m)
             profileOpen = false; startRealtime(); sessionName = name
             toast("check", T("Profile saved"), 2400); null
         } catch (e: CancellationException) { throw e } catch (e: Exception) { T("Could not save. Check your connection and try again.") }
@@ -1550,10 +1571,11 @@ class AppModel(val act: MainActivity) : WorldUi {
     private var leaving = false
     fun logout() {
         if (leaving) return; leaving = true
-        stopSearch(); prefsPush(); prefsJob?.cancel()
+        stopSearch(); val saved = prefsPush(); prefsJob?.cancel()
         scope.launch {
             withTimeoutOrNull(2500) {   // with my token, so before signing out: no more notifications on this phone, and what is still on its way (settings, messages) is sent
                 launch { Push.off(act) }
+                launch { try { saved?.await() } catch (e: CancellationException) { throw e } catch (e: Exception) { } }
                 launch { try { db.waitForPendingWrites().await() } catch (e: CancellationException) { throw e } catch (e: Exception) { } }
             }
             auth.signOut(); act.restart(wipe = true)
@@ -1589,14 +1611,15 @@ class AppModel(val act: MainActivity) : WorldUi {
         scope.launch {
             try {
                 stopSearch(); prefsOn = false; prefsJob?.cancel()
-                // the photos server first: without an answer nothing else is removed, so a second try can start again from the beginning
-                try { Photos.deleteAll() } catch (e: CancellationException) { throw e } catch (e: Exception) { throw FirebaseNetworkException("photos") }
+                // the photos server first: without a good answer nothing else is removed, so a second try can start again from the beginning
+                // ("no connection" is said only when that is the reason)
+                try { Photos.deleteAll() } catch (e: CancellationException) { throw e } catch (e: Exception) { throw if (e.message?.startsWith("photos ") == true) IllegalStateException(e.message) else FirebaseNetworkException("photos") }
                 suspend fun del(c: String) = withTimeoutOrNull(15_000) { db.collection(c).document(u.uid).delete().await(); true } ?: throw FirebaseNetworkException(c)
                 try { del("queue") } catch (e: CancellationException) { throw e } catch (e: Exception) { }
                 del("users")   // what other people see: it must be gone before the account is
                 for (c in listOf("flights", "priv", "grace", "prefs")) try { del(c) } catch (e: CancellationException) { throw e } catch (e: Exception) { }
                 u.delete().await()
-            } catch (e: CancellationException) { throw e } catch (e: Exception) { delBusy = false; delErr = authErr(e); return@launch }
+            } catch (e: CancellationException) { throw e } catch (e: Exception) { delBusy = false; delErr = authErr(e); prefsStart(); return@launch }   // (the account stays: its settings are saved again)
             forgetAccount(u.uid); act.restart(wipe = true)
         }
     }

@@ -94,7 +94,7 @@ class MainActivity : ComponentActivity() {
         catch (e: Exception) { pickCb = null; pickFor = ""; model.toast("x", T("No app found to pick a photo."), 3000) }   // (a phone without a photo picker and without a files app)
     }
 
-    private val updates = com.flyntro.app.data.Updates(this)   // a newer version on Google Play: its update window opens right away
+    private val updates = com.flyntro.app.data.Updates(this) { model.inUse() }   // a newer version on Google Play: its update window opens right away (when nothing is open)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

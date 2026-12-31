@@ -25,6 +25,10 @@ module.exports = async function geoMock(ctx) {
   await ctx.route('https://photos.flyntro.com/v1/mail', route => { const r = route.request(); if (r.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'POST', 'access-control-allow-headers': 'authorization, content-type, x-firebase-appcheck' } });
     let b = null; try { b = r.postDataJSON(); } catch (e) {} ctx.mailCalls.push({ body: b, auth: !!r.headers().authorization });
     return route.fulfill({ status: 503, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: JSON.stringify({ fallback: true }) }); });
+  // Delete account (photos Worker DELETE /v1/me): counted in ctx.meCalls, answered with ctx.meStatus (anything but 200 = the account must stay)
+  ctx.meCalls = 0; ctx.meStatus = 200;
+  await ctx.route('https://photos.flyntro.com/v1/me', route => { if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'DELETE', 'access-control-allow-headers': 'authorization, content-type, x-firebase-appcheck' } });
+    ctx.meCalls++; return route.fulfill({ status: ctx.meStatus, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: '{}' }); });
   await ctx.route('https://api.open-meteo.com/**', route => {   // time zone of a city (zoneOf)
     const u = new URL(route.request().url()), la = +u.searchParams.get('latitude'), lo = +u.searchParams.get('longitude');
     return route.fulfill(json({ latitude: la, longitude: lo, timezone: near(la, lo)[4] }));

@@ -152,9 +152,14 @@ const GEO = `(() => { const g = navigator.geolocation; if (!g) return; const ori
     await p.evaluate(() => { location.reload(); });   // (Date.now back to normal)
     await p.waitForFunction(() => window.__T && window.__T.me, null, { timeout: 30000 });
     const uid2 = await p.evaluate(() => window.__fb.auth.currentUser.uid);
+    // the photos server does not do its part (three tries): nothing is deleted and the person is told
+    ctx.meStatus = 403; const nd2 = dialogs.length; await p.evaluate(() => document.getElementById('aDel').click());
+    for (let i = 0; i < 40 && !dialogs.slice(nd2).some(d => d.startsWith('alert')); i++) await sleep(250);
+    check(ctx.meCalls === 3 && dialogs.slice(nd2).some(d => /^alert: Something went wrong/.test(d)) && await userDoc(), 'the photos server refuses: an error is shown and the account stays ' + JSON.stringify([ctx.meCalls, dialogs.slice(nd2)]));
+    ctx.meStatus = 200;
     await Promise.all([p.waitForNavigation({ timeout: 60000 }), p.evaluate(() => document.getElementById('aDel').click())]);
     const gone = await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:lookup?key=fake-key', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ localId: [uid2] }) }).then(r => r.json());
-    check(!gone.users, 'right after signing in: Delete account removes the account');
+    check(!gone.users && ctx.meCalls === 4, 'right after signing in: Delete account removes the photos, then the account');
   } catch (e) { check(false, 'error: ' + (e && e.message || e)); await shot(p, 'start-error'); }
   // 4) the first hour is over and the email is still not confirmed: the app locks until it is
   const c2 = await browser.newContext({ viewport: { width: 420, height: 800 }, geolocation: { latitude: 41.33, longitude: 19.82 }, permissions: ['geolocation'] });

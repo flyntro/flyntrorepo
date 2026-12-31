@@ -130,12 +130,13 @@ object Photos {
     /** I sent message `id` to `to`: the Worker checks it in our chat and notifies their devices */
     suspend fun notify(to: String, id: String) { try { call("POST", "/n/" + Uri.encode(to), org.json.JSONObject().put("id", id).toString().toByteArray(), "application/json") } catch (e: Exception) { } }
     /** Delete account: my photos, chat photos, selfie and notification devices on the photos server. Throws when the server did not do it (tried 3 times),
-     *  so the account is not deleted with its photos left behind (2026-12-22); 401 / 403 = this account may not use the server, nothing more can be done there. */
+     *  so the account is not deleted with its photos left behind (2026-12-22). Everybody with a sign-in may do it, also without a confirmed email (2026-12-31:
+     *  before, 401 / 403 counted as done and the photos of such an account stayed on the server). */
     suspend fun deleteAll() {
         var why = "no answer"
         for (k in 0 until 3) {
             if (k > 0) delay(1200L * k)
-            try { val code = call("DELETE", "/me").first; if (code in 200..299 || code == 401 || code == 403) return; why = "photos $code" }
+            try { val code = call("DELETE", "/me").first; if (code in 200..299) return; why = "photos $code" }
             catch (e: CancellationException) { throw e } catch (e: Exception) { why = e.message ?: why }
         }
         throw java.io.IOException(why)
@@ -144,10 +145,13 @@ object Photos {
     class AdminPic(val slot: Int, val ver: Long, val hidden: Boolean)
     /** a photo even when it is hidden (administrator only) */
     fun adminUrl(uid: String, slot: Int, ver: Long) = "$BASE/p/${Uri.encode(uid)}/$slot?all=1&v=$ver"
-    suspend fun adminList(uid: String): List<AdminPic> = try {
+    suspend fun adminList(uid: String): List<AdminPic> = try { adminPics(uid) } catch (e: CancellationException) { throw e } catch (e: Exception) { emptyList() }
+    /** the same, but an error when there is no (good) answer */
+    suspend fun adminPics(uid: String): List<AdminPic> {
         val (code, txt) = call("GET", "/admin/${Uri.encode(uid)}")
-        if (code !in 200..299) emptyList() else JSONObject(txt).optJSONArray("photos")?.let { a -> List(a.length()) { i -> a.getJSONObject(i).let { AdminPic(it.optInt("slot"), it.optLong("ver"), it.optInt("hidden") == 1) } } } ?: emptyList()
-    } catch (e: Exception) { emptyList() }
+        if (code !in 200..299) throw Exception("photos $code")
+        return JSONObject(txt).optJSONArray("photos")?.let { a -> List(a.length()) { i -> a.getJSONObject(i).let { AdminPic(it.optInt("slot"), it.optLong("ver"), it.optInt("hidden") == 1) } } } ?: emptyList()
+    }
     /** the email of an account and whether it is confirmed; "" = no such account */
     suspend fun adminMail(uid: String): Pair<String, Boolean> {
         val (code, txt) = call("GET", "/admin/${Uri.encode(uid)}/mail")
@@ -175,18 +179,25 @@ object Photos {
         val (code, txt) = call("GET", "/vadm")
         if (code !in 200..299) null else JSONObject(txt).optJSONArray("list")?.let { a -> List(a.length()) { i -> a.getJSONObject(i).let { VReq(it.optString("uid"), it.optInt("pose"), it.optLong("at"), it.optString("status", "pending")) } } } ?: emptyList()
     } catch (e: Exception) { null }
+    /** A picture from the server, opened with at most about 2048 px: a small file can say in its header that it is 16000 px wide, and opening that took all the
+     *  memory and closed the app (2026-12-31). null = not a picture */
+    fun decode(b: ByteArray): Bitmap? = try {
+        val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }; BitmapFactory.decodeByteArray(b, 0, b.size, o)
+        var s = 1; while (maxOf(o.outWidth, o.outHeight) / s > 2048) s *= 2
+        if (o.outWidth <= 0 || o.outHeight <= 0) null else BitmapFactory.decodeByteArray(b, 0, b.size, BitmapFactory.Options().apply { inSampleSize = s })
+    } catch (e: OutOfMemoryError) { null }
     /** one profile photo as a bitmap (kept in memory; used when the account asking is about to be deleted) */
     suspend fun bitmap(uid: String, slot: Int, ver: Long): Bitmap? = withContext(Dispatchers.IO) {
         val t = token() ?: return@withContext null
         val c = URL(url(uid, slot, ver)).openConnection() as HttpURLConnection
         c.connectTimeout = 8000; c.readTimeout = 10000; c.setRequestProperty("Authorization", "Bearer $t"); appCheck()?.let { c.setRequestProperty(AC, it) }
-        try { if (c.responseCode != 200) null else c.inputStream.use { it.readBytes() }.let { BitmapFactory.decodeByteArray(it, 0, it.size) } } catch (e: Exception) { null } finally { c.disconnect() }
+        try { if (c.responseCode != 200) null else decode(c.inputStream.use { it.readBytes() }) } catch (e: Exception) { null } finally { c.disconnect() }
     }
     suspend fun vadmSelfie(uid: String): Bitmap? = withContext(Dispatchers.IO) {
         val t = token() ?: return@withContext null
         val c = URL("$BASE/vadm/${Uri.encode(uid)}").openConnection() as HttpURLConnection
         c.connectTimeout = 10000; c.readTimeout = 20000; c.setRequestProperty("Authorization", "Bearer $t"); appCheck()?.let { c.setRequestProperty(AC, it) }
-        try { if (c.responseCode != 200) null else c.inputStream.use { it.readBytes() }.let { BitmapFactory.decodeByteArray(it, 0, it.size) } } catch (e: Exception) { null } finally { c.disconnect() }
+        try { if (c.responseCode != 200) null else decode(c.inputStream.use { it.readBytes() }) } catch (e: Exception) { null } finally { c.disconnect() }
     }
     /** ok | no (with the reason they see); the selfie is deleted on the server */
     suspend fun vadmDecide(uid: String, ok: Boolean, why: String) {
@@ -226,8 +237,7 @@ object Photos {
             if (code == 404 || code == 410) return@withContext null
             if (code != 200) throw java.io.IOException("photos $code")
             val secs = c.getHeaderField("x-snap-secs")?.toIntOrNull()?.coerceIn(1, 60) ?: 5
-            val bytes = c.inputStream.use { it.readBytes() }
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.let { it to secs }
+            decode(c.inputStream.use { it.readBytes() })?.let { it to secs }
         } finally { c.disconnect() }
     }
     suspend fun snapDelete(id: String) { try { call("DELETE", "/s/$id") } catch (e: Exception) { } }

@@ -45,8 +45,16 @@ check(await can(F.updateDoc(ref(a), { fly: ask(a, b, 'k4'), updatedAt: ST() })),
 check(await can(F.updateDoc(ref(a), { 'fly.st': 'x' })), 'and take my ask back');
 check(!(await can(F.updateDoc(ref(b), { 'fly.st': 'ok', 'fly.u': ST() }))), 'a taken-back ask cannot be answered with yes');
 check(!(await can(F.updateDoc(F.doc(c.db, 'chats', id), say(c, 'm9', 'hey')))), 'someone outside the chat cannot write');
-check(!(await can(F.addDoc(F.collection(c.db, 'reports'), { from: c.uid, about: a.uid, reason: 'spam', at: ST(), extra: 1 }))), 'a report has only its 4 fields');
-check(await can(F.addDoc(F.collection(c.db, 'reports'), { from: c.uid, about: a.uid, reason: 'spam', at: ST() })), 'a normal report goes through');
+// reports and warnings: only about someone FLY paired me with (2026-12-31)
+const report = (x, about, o = {}) => can(F.addDoc(F.collection(x.db, 'reports'), Object.assign({ from: x.uid, about: about.uid, reason: 'spam', at: ST() }, o)));
+check(!(await report(c, a)), 'nobody can report a stranger');
+check(!(await can(F.setDoc(F.doc(c.db, 'flag', a.uid), { at: ST() }))), 'nor send a stranger the automatic warning');
+await newChat(c, a, 'r1');
+check(!(await report(c, a)) && !(await can(F.setDoc(F.doc(c.db, 'flag', a.uid), { at: ST() }))), 'an ask alone (they never said yes) is not enough');
+await yes(a, c);
+check(!(await report(c, a, { extra: 1 })), 'a report has only its 4 fields');
+check(await report(c, a), 'a normal report goes through');
+check(await report(b, a), 'also about someone who left the chat or whom I left');
 // first report = automatic warning: flag/{them}, made once, only "ack" by the person
 const fl = x => F.doc(x.db, 'flag', a.uid);
 check(!(await can(F.setDoc(F.doc(a.db, 'flag', a.uid), { at: ST() }))), 'I cannot flag myself');
@@ -64,6 +72,34 @@ check(!(await can(F.addDoc(F.collection(c.db, 'feedback'), fbd(c, { from: a.uid 
 check(!(await can(F.addDoc(F.collection(c.db, 'feedback'), fbd(c, { kind: 'x' })))), 'feedback kind is one of 3');
 check(!(await can(F.addDoc(F.collection(c.db, 'feedback'), fbd(c, { text: 'x'.repeat(1001) })))), 'feedback text max 1000');
 check(!(await can(F.getDocs(F.collection(c.db, 'feedback')))), 'people cannot read feedback');
+// 2026-12-31: one chat for two people, cards with only the card fields, messages in the shape and size of the apps
+{
+  const p = await client(`crp${s}@gmail.com`), q = await client(`crq${s}@gmail.com`), two = [p.uid, q.uid].sort(), wrong = two.slice().reverse();
+  const at = (x, l) => F.doc(x.db, 'chats', l.join('_')), upd = (x, o) => can(F.updateDoc(at(x, two), o));
+  check(!(await can(F.setDoc(at(p, wrong), { members: wrong, fly: ask(p, q, 'w1'), updatedAt: ST() }))), 'a second chat of the same two people (ids the other way round) is refused');
+  const big = Object.assign({}, card, { junk: 'x'.repeat(50000) });
+  check(!(await can(F.setDoc(at(p, two), { members: two, fly: Object.assign(ask(p, q, 'w2'), { p: big }), updatedAt: ST() }))), 'an ask with other content in the card is refused');
+  check(!(await can(F.setDoc(at(p, two), { members: two, fly: Object.assign(ask(p, q, 'w2'), { u: 'x'.repeat(50000) }), updatedAt: ST() }))), 'nor with a wrong time');
+  check(!(await can(F.setDoc(at(p, two), { members: two, fly: Object.assign(ask(p, q, 'w2'), { sid: ['x'.repeat(50000)] }), updatedAt: ST() }))), 'nor with a wrong session');
+  await newChat(p, q, 'w3');
+  check(!(await upd(p, { 'fly.st': 'x', 'fly.q': big })) && !(await upd(q, { 'fly.st': 'no', 'fly.q': big })), 'taking an ask back or saying no carries nothing else');
+  check(!(await can(yes(q, p, { 'fly.q': big }))), 'a yes with other content in the card is refused');
+  check(await can(yes(q, p)), 'a normal yes goes through');
+  const one = (x, item, o = {}) => upd(x, Object.assign(say(x, item.i || 'z', 'hi'), { ['r.' + x.uid]: F.arrayUnion(item) }, o)), it = (i, o = {}) => Object.assign({ i, t: 'hi', a: Date.now() }, o);
+  check(!(await one(p, it('l1', { t: 'x'.repeat(5000) }))), 'a message of 5000 letters is refused');
+  check(!(await one(p, it('l2', { junk: 1 }))) && !(await one(p, it('l3', { t: ['x'] }))) && !(await one(p, it('l4', { q: { i: 'a', t: 'x'.repeat(5000), w: q.uid } }))), 'so is one with other content');
+  check(!(await upd(p, Object.assign(say(p, 'l5', 'hi'), { ['r.' + p.uid]: [it('l5'), it('l6')] }))), 'two new messages in one write are refused');
+  check(!(await upd(p, Object.assign(say(p, 'l7', 'hi'), { lastText: ['x'] }))), 'the last message is a text');
+  check(await one(p, it('m1', { t: '😀'.repeat(250) })), 'the longest message the apps can send goes through (500, also with emojis)');
+  check(await one(p, it('m2', { q: { i: 'm1', t: '😀'.repeat(40), w: p.uid } })), 'a reply with its quote');
+  check(await one(p, it('m3', { t: '📷 Photo', s: 'a'.repeat(32), d: 10 })), 'a chat photo');
+  const list = []; for (let k = 0; k < 120; k++) list.push(it('k' + k, { a: 1e12 + k, t: 'message number ' + k + ' ' + 'x'.repeat(80) }));
+  await fetch(`http://127.0.0.1:8080/v1/projects/${PROJECT}/databases/(default)/documents/chats/${two.join('_')}?updateMask.fieldPaths=${encodeURIComponent("r.`" + p.uid + "`")}`, { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' },
+    body: JSON.stringify({ fields: { r: { mapValue: { fields: { [p.uid]: { arrayValue: { values: list.map(m => ({ mapValue: { fields: { i: { stringValue: m.i }, t: { stringValue: m.t }, a: { integerValue: String(m.a) } } } })) } } } } } } }) }).then(r => { if (!r.ok) throw Error('seed ' + r.status); });
+  check(await upd(p, Object.assign(say(p, 'n1', 'hi'), { ['r.' + p.uid]: list.slice(-99).concat([it('n1')]) })), 'the list is cut back to the newest 100 together with a new message');
+  check((await F.getDoc(at(p, two))).data().r[p.uid].length === 100, 'and holds 100');
+  check(!(await upd(p, Object.assign(say(p, 'n2', 'hi'), { ['r.' + p.uid]: list.slice(-98).concat([it('n2'), it('n3')]) }))), 'but not together with two');
+}
 // 2026-12-22: words only between two people FLY paired, and only while nobody has left
 {
   const d = await client(`crd${s}@gmail.com`), e = await client(`cre${s}@gmail.com`), up = (x, y, o) => can(F.updateDoc(F.doc(x.db, 'chats', [x.uid, y.uid].sort().join('_')), o)), sub = (x, y) => can(F.addDoc(F.collection(x.db, 'chats', [x.uid, y.uid].sort().join('_'), 'messages'), { from: x.uid, text: 'hi', at: ST() }));

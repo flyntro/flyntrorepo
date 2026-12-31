@@ -23,7 +23,7 @@
 // People whose account is closed or paused (Firestore mod/{uid}, read with their own token) cannot upload.
 // Or by hand (Cloudflare dashboard -> D1 -> flyntro-photos -> Console): UPDATE photos SET hidden = 1 WHERE uid = '<uid>';
 const ADMIN = 'YfAjaQigwqR7ME1eQBSKUQdfmGQ2';
-const PROJECT = 'flyntro', SLOTS = 4, MAX = 400 * 1024, PER_DAY = 40;
+const PROJECT = 'flyntro', SLOTS = 4, MAX = 400 * 1024, MAX_SIDE = 2400, PER_DAY = 40;   // (the apps send at most 1080 px; a small file can hold a gigantic picture that fills the memory of the phone that opens it)
 const SNAP_SECS = [3, 5, 10, 15, 30], SNAP_NEED = 5, SNAP_TTL = 7 * 86400000, SNAP_PER_DAY = 60;
 const TEMP = new RegExp('^.*@([a-z0-9-]+[.])*(mailinator[.]com|guerrillamail[.]com|guerrillamail[.]net|guerrillamail[.]org|guerrillamailblock[.]com|sharklasers[.]com|grr[.]la|10minutemail[.]com|10minutemail[.]net|temp-mail[.]org|temp-mail[.]io|tempmail[.]com|tempmail[.]net|tempmail[.]dev|tempmailo[.]com|tmpmail[.]org|tmpmail[.]net|throwawaymail[.]com|yopmail[.]com|yopmail[.]net|yopmail[.]fr|getnada[.]com|nada[.]email|trashmail[.]com|trashmail[.]de|dispostable[.]com|maildrop[.]cc|mailnesia[.]com|mohmal[.]com|emailondeck[.]com|fakeinbox[.]com|tempail[.]com|mintemail[.]com|mailcatch[.]com|spamgourmet[.]com|1secmail[.]com|1secmail[.]org|1secmail[.]net|minuteinbox[.]com|burnermail[.]io|moakt[.]com|tempr[.]email|discard[.]email|mail[.]tm|inboxkitten[.]com|emailfake[.]com|crazymailing[.]com|mytemp[.]email|dropmail[.]me|tempinbox[.]com|spambox[.]us|getairmail[.]com|mailpoof[.]com|tempmailaddress[.]com|fakemail[.]net|emailtemporanea[.]com|luxusmail[.]org|internxt[.]com|byom[.]de|mail7[.]io|33mail[.]com|anonaddy[.]me|mailsac[.]com)$');
 const ORIGIN = /^(https:\/\/(www\.)?flyntro\.com|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/;
@@ -34,8 +34,33 @@ function cors(req) {
   const o = req.headers.get('origin') || '';
   return ORIGIN.test(o) ? { 'access-control-allow-origin': o, 'access-control-allow-methods': 'GET, PUT, POST, DELETE, OPTIONS', 'access-control-allow-headers': 'authorization, content-type, x-firebase-appcheck', 'access-control-max-age': '86400', vary: 'origin' } : {};
 }
-/** true when the request says its body is bigger than a photo may be (checked before the body is read) */
-const tooBig = req => +(req.headers.get('content-length') || 0) > MAX;
+/** the body of a request, or null when it is longer than `max` bytes. Read piece by piece and stopped as soon as it is too much:
+    a request that does not say its length cannot fill the memory */
+async function readBody(req, max) {
+  if (+(req.headers.get('content-length') || 0) > max) return null;
+  if (!req.body) return new Uint8Array(0);
+  const rd = req.body.getReader(), parts = []; let n = 0;
+  for (;;) {
+    const { done, value } = await rd.read(); if (done) break;
+    n += value.length; if (n > max) { rd.cancel().catch(() => {}); return null; }
+    parts.push(value);
+  }
+  return cat(...parts);
+}
+/** the JSON object of a request (at most 8 KB), or null when it is missing, longer or broken */
+async function readJson(req) {
+  try { const b = await readBody(req, 8192), o = b && JSON.parse(new TextDecoder().decode(b)); return o && typeof o === 'object' ? o : null; } catch (e) { return null; }
+}
+/** the photo in a request: {buf, type}, or {no: the answer that refuses it} */
+async function readPhoto(req) {
+  const buf = await readBody(req, MAX); if (!buf) return { no: json(req, 413, { error: 'Photo is too big' }) };
+  const i = imageInfo(buf); if (!i) return { no: json(req, 415, { error: 'Only JPEG or WebP photos' }) };
+  if (i.w > MAX_SIDE || i.h > MAX_SIDE) return { no: json(req, 413, { error: 'Photo is too big' }) };
+  return { buf, type: i.type };
+}
+/** the id of a person in an address (Firebase makes them of letters and digits) */
+const isUid = x => /^[A-Za-z0-9_-]{1,128}$/.test(x || '');
+const isSlot = x => /^[0-3]$/.test(x || '');
 const json = (req, status, obj) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...cors(req) } });
 const b64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), c => c.charCodeAt(0));
 
@@ -85,9 +110,26 @@ async function inGrace(req, uid, token) {
   }
   return Date.now() < end;
 }
-function imageType(b) {
-  if (b.length > 12 && b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50) return 'image/webp';
-  if (b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';
+/** {type, w, h} of a WebP or JPEG picture, read from its header, or null for anything else (also for a moving picture) */
+function imageInfo(b) {
+  const at = (i, t) => { for (let k = 0; k < t.length; k++) if (b[i + k] !== t.charCodeAt(k)) return false; return true; };
+  const out = (type, w, h) => w > 0 && h > 0 ? { type, w, h } : null;
+  if (b.length > 30 && at(0, 'RIFF') && at(8, 'WEBP')) {
+    if (at(12, 'VP8 ')) return b[23] === 0x9d && b[24] === 1 && b[25] === 0x2a ? out('image/webp', (b[26] | b[27] << 8) & 0x3fff, (b[28] | b[29] << 8) & 0x3fff) : null;
+    if (at(12, 'VP8L')) return b[20] === 0x2f ? out('image/webp', 1 + ((b[21] | b[22] << 8) & 0x3fff), 1 + ((b[22] >> 6 | b[23] << 2 | b[24] << 10) & 0x3fff)) : null;
+    if (at(12, 'VP8X')) return b[20] & 2 ? null : out('image/webp', 1 + (b[24] | b[25] << 8 | b[26] << 16), 1 + (b[27] | b[28] << 8 | b[29] << 16));
+    return null;
+  }
+  if (b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) {
+    for (let i = 2; i + 9 < b.length;) {   // from marker to marker until the one with the size (SOF)
+      if (b[i] !== 0xff) return null;
+      const m = b[i + 1]; if (m === 0xff) { i++; continue; }
+      if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return out('image/jpeg', b[i + 7] << 8 | b[i + 8], b[i + 5] << 8 | b[i + 6]);
+      if (m === 0xda || m === 0xd9) return null;
+      const n = b[i + 2] << 8 | b[i + 3]; if (n < 2) return null;
+      i += 2 + n;
+    }
+  }
   return null;
 }
 /** how many messages each of the two people wrote in their chat (null = no such chat, or I am not in it). Read with MY token, so the database rules decide. */
@@ -103,16 +145,19 @@ async function chatCounts(req, token, me, other) {
   const n = u => ((rm[u] && rm[u].arrayValue && rm[u].arrayValue.values) || []).length;
   return { mine: n(me), theirs: n(other) };
 }
-/** true when the administrator closed or paused this account (mod/{uid} in Firestore, read with the person's own token) */
-async function banned(req, token, me) {
+/** the answer for someone whose account the administrator closed or paused (mod/{uid} in Firestore, read with the person's own token), else null.
+    When the database refuses the token itself the answer is no as well (a closed account could spoil its own token on purpose);
+    only a database that is down or over its limit is not held against anybody */
+async function closed(req, token, me) {
   const h = fsHead(req, token);
   try {
     const r = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/mod/${me}?mask.fieldPaths=ban&mask.fieldPaths=until`, { headers: h });
-    if (r.status === 404 || !r.ok) return false;
+    if (r.status === 401 || r.status === 403) return json(req, 401, { error: 'sign in to Flyntro to see photos' });
+    if (!r.ok) return null;
     const f = (await r.json()).fields || {};
-    if (!(f.ban && f.ban.booleanValue === true)) return false;
-    return !(f.until && f.until.timestampValue && Date.parse(f.until.timestampValue) < Date.now());
-  } catch (e) { return false; }
+    if (!(f.ban && f.ban.booleanValue === true) || (f.until && f.until.timestampValue && Date.parse(f.until.timestampValue) < Date.now())) return null;
+    return json(req, 403, { error: 'Your account is closed' });
+  } catch (e) { return null; }
 }
 /* ---------- Push notifications (new message alerts while Flyntro is closed) ----------
    Web: Web Push (VAPID key made by this Worker and kept in D1, payload encrypted with aes128gcm, RFC 8291).
@@ -208,7 +253,7 @@ async function pushRoute(req, env, ctx, me, token, seg) {
   await pushTables(env);
   if (req.method === 'GET' && seg[2] === 'key' && seg.length === 3) return json(req, 200, { key: (await vapidKeys(env)).pub });
   if (req.method === 'PUT' && seg.length === 2) {   // {pv, kind 'w'|'a', sub | token, off}
-    let b; try { b = await req.json(); } catch (e) { return json(req, 400, { error: 'bad request' }); }
+    const b = await readJson(req); if (!b) return json(req, 400, { error: 'bad request' });
     const ops = [];
     if (typeof b.pv === 'boolean') ops.push(env.DB.prepare('INSERT INTO pushpref (uid, pv) VALUES (?1, ?2) ON CONFLICT (uid) DO UPDATE SET pv = ?2').bind(me, b.pv ? 1 : 0));
     let data = null;
@@ -233,9 +278,9 @@ async function pushRoute(req, env, ctx, me, token, seg) {
 /** POST /v1/n/{to} {id}: I just sent message `id` to `to`; tell their devices */
 async function notify(req, env, ctx, me, token, to) {
   await pushTables(env);
-  let b; try { b = await req.json(); } catch (e) { b = {}; }
+  const b = await readJson(req) || {};
   const id = typeof b.id === 'string' ? b.id : '';
-  if (!to || to.length > 128 || to === me || !id || id.length > 64) return json(req, 400, { error: 'bad request' });
+  if (!isUid(to) || to === me || !id || id.length > 64) return json(req, 400, { error: 'bad request' });
   const subs = (await env.DB.prepare('SELECT id, kind, data FROM pushsub WHERE uid = ?1').bind(to).all()).results;
   if (!subs.length) return json(req, 200, { ok: true, n: 0 });   // (nothing to send: no Firestore read)
   const day = 'n' + new Date().toISOString().slice(0, 10);
@@ -294,9 +339,12 @@ async function verifRoute(req, env, me, mailOk, token) {
   await verifTable(env);
   const row = await env.DB.prepare('SELECT uid, pose, posed, status, at, why FROM verif WHERE uid = ?1').bind(me).first();
   if (req.method === 'GET') return json(req, 200, verifInfo(row));
-  if (req.method === 'DELETE') { await env.DB.prepare('DELETE FROM verif WHERE uid = ?1').bind(me).run(); return json(req, 200, { status: 'none' }); }
+  if (req.method === 'DELETE') {   // cancel (a decision, or photos in review after the tick, cannot be wiped away)
+    if (row && (row.status === 'ok' || row.status === 're')) return json(req, 200, verifInfo(row));
+    await env.DB.prepare('DELETE FROM verif WHERE uid = ?1 AND status NOT IN (\'ok\', \'re\')').bind(me).run(); return json(req, 200, { status: 'none' });
+  }
   if (!mailOk) return json(req, 403, { error: 'Confirm your email first' });
-  if (await banned(req, token, me)) return json(req, 403, { error: 'Your account is closed' });
+  const no = await closed(req, token, me); if (no) return no;
   if (req.method === 'POST') {   // a new pose
     if (row && row.status === 'pending') return json(req, 409, { error: 'Your selfie is already waiting for review', ...verifInfo(row) });
     if (row && row.status === 're') return json(req, 409, { error: 'Your new photos are in review', ...verifInfo(row) });
@@ -318,12 +366,9 @@ async function verifRoute(req, env, me, mailOk, token) {
   if (req.method === 'PUT') {   // the selfie
     if (!row || row.status !== 'pose') return json(req, 409, { error: 'Ask for a pose first' });
     if (Date.now() > row.posed + POSE_MS) return json(req, 409, { error: 'The 15 minutes for this pose are over. Ask for a new pose.' });
-    if (tooBig(req)) return json(req, 413, { error: 'Photo is too big' });
-    const buf = new Uint8Array(await req.arrayBuffer());
-    if (buf.length > MAX) return json(req, 413, { error: 'Photo is too big' });
-    const type = imageType(buf); if (!type) return json(req, 415, { error: 'Only JPEG or WebP photos' });
+    const ph = await readPhoto(req); if (ph.no) return ph.no;
     const now = Date.now();
-    await env.DB.prepare('UPDATE verif SET status = \'pending\', at = ?2, type = ?3, data = ?4, why = NULL WHERE uid = ?1').bind(me, now, type, buf).run();
+    await env.DB.prepare('UPDATE verif SET status = \'pending\', at = ?2, type = ?3, data = ?4, why = NULL WHERE uid = ?1').bind(me, now, ph.type, ph.buf).run();
     return json(req, 200, verifInfo({ pose: row.pose, posed: row.posed, status: 'pending', at: now }));
   }
   return json(req, 404, { error: 'not found' });
@@ -332,14 +377,14 @@ async function verifRoute(req, env, me, mailOk, token) {
 async function verifAdmin(req, env, seg) {
   await verifTable(env);
   if (req.method === 'GET' && seg.length === 2) return json(req, 200, { list: (await env.DB.prepare('SELECT uid, pose, posed, at, status FROM verif WHERE status IN (\'pending\', \'re\') ORDER BY at LIMIT 100').all()).results });
-  const uid = seg[2]; if (!uid || uid.length > 128) return json(req, 400, { error: 'bad user' });
+  const uid = seg[2]; if (!isUid(uid)) return json(req, 400, { error: 'bad user' });
   if (req.method === 'GET' && seg.length === 3) {
     const r = await env.DB.prepare('SELECT type, data FROM verif WHERE uid = ?1 AND data IS NOT NULL').bind(uid).first();
     if (!r) return json(req, 404, { error: 'no selfie' });
     return new Response(new Uint8Array(r.data), { headers: { 'content-type': r.type, 'cache-control': 'no-store', ...cors(req) } });
   }
   if (req.method === 'PUT' && seg.length === 4 && (seg[3] === 'ok' || seg[3] === 'no')) {
-    let why = ''; try { why = String((await req.json()).why || '').slice(0, 200); } catch (e) {}
+    const why = String((await readJson(req) || {}).why || '').slice(0, 200);
     const r = await env.DB.prepare('UPDATE verif SET status = ?2, at = ?3, type = NULL, data = NULL, why = ?4 WHERE uid = ?1').bind(uid, seg[3], Date.now(), why || null).run();
     return json(req, 200, { ok: true, n: r.meta ? r.meta.changes : 0 });
   }
@@ -440,7 +485,7 @@ const HYREP = /^(es|pt|pl|sr)\b/;
 function mailBody(kind, lang, email, link) {
   const L = MAIL_TX[lang] || MAIL_TX.en, t = L[kind], F = "font-family:Roboto,'Segoe UI',Helvetica,Arial,sans-serif;", H = "font-family:Manrope,Roboto,'Segoe UI',Helvetica,Arial,sans-serif;";
   const tx = MAIL_TX[lang] && HYREP.test(lang) ? keepHy : esc;   // the body texts
-  const p = tx(t.p).replace('{email}', `<span class="fw" style="color:#ffffff;font-weight:700">${esc(email)}</span>`), a = esc(link);
+  const p = tx(t.p).replace('{email}', () => `<span class="fw" style="color:#ffffff;font-weight:700">${esc(email)}</span>`), a = esc(link);
   const html = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark"><title>${esc(t.s)}</title><style>:root{color-scheme:dark;supported-color-schemes:dark}[data-ogsc] .fw{color:#ffffff!important}[data-ogsc] .fb{color:#c9d8ec!important}[data-ogsc] .fn{color:#8ea4c2!important}[data-ogsc] .fl{color:#5fe3ff!important}[data-ogsb] .bp{background-color:#030810!important}[data-ogsb] .bc{background-color:#0a1830!important}[data-ogsb] .bb{background-color:#3a8bff!important}</style></head><body class="bp" style="margin:0;padding:0;background-color:#030810;background-image:url(https://flyntro.com/icons/mail-dark.png)">`
     + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#030810" background="https://flyntro.com/icons/mail-page.png" class="bp" style="background-color:#030810;background-image:url(https://flyntro.com/icons/mail-page.png);background-repeat:repeat-x;background-position:top left"><tr><td align="center" style="padding:30px 14px 36px">`
     + `<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;font-size:1px;line-height:1px">${esc(t.pre)}</div>`
@@ -454,19 +499,27 @@ function mailBody(kind, lang, email, link) {
     + `<tr><td style="padding:22px 10px 0;${F}font-size:12px;line-height:1.5;color:#6f86a6">${tx(L.fb)}<br><a href="${a}" target="_blank" class="fl" style="color:#5fe3ff;word-break:break-all;text-decoration:none">${a}</a></td></tr>`
     + `<tr><td align="center" style="padding:28px 10px 0;${F}font-size:12px;line-height:1.6;color:#5d7393">${tx(L.foot)}<br><a href="https://flyntro.com" target="_blank" style="color:#8ea4c2;text-decoration:none">flyntro.com</a></td></tr>`
     + `</table></td></tr></table></body></html>`;
-  const text = `${t.h}\n\n${t.p.replace('{email}', email)}\n\n${link}\n\n${t.n}\n\n${L.foot}\nflyntro.com`;
+  const text = `${t.h}\n\n${t.p.replace('{email}', () => email)}\n\n${link}\n\n${t.n}\n\n${L.foot}\nflyntro.com`;
   return { subject: t.s, html, text };
 }
 async function mailTables(env) {
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS maillog (k TEXT NOT NULL, t INTEGER NOT NULL)').run();
   await env.DB.prepare('CREATE INDEX IF NOT EXISTS maillog_k ON maillog (k, t)').run();
 }
-/** counts what was sent; false (and nothing counted) when one of the limits [key, max, window ms] is reached */
+/** the limit [key, max, window ms] that is reached (nothing is counted then), or '': the try is counted for all of them but the daily one,
+    which counts only the emails that really go out (before, requests for unknown addresses could use up the day of everybody) */
 async function mailLimit(env, lim) {
   const now = Date.now();
   for (const [k, max, win] of lim) { const r = await env.DB.prepare('SELECT COUNT(*) AS n FROM maillog WHERE k = ?1 AND t > ?2').bind(k, now - win).first(); if ((r && r.n) >= max) return k; }
-  await env.DB.batch(lim.map(([k]) => env.DB.prepare('INSERT INTO maillog (k, t) VALUES (?1, ?2)').bind(k, now)));
+  await env.DB.batch(lim.filter(([k]) => k !== 'all').map(([k]) => mailCount(env, k)));
   return '';
+}
+const mailCount = (env, k) => env.DB.prepare('INSERT INTO maillog (k, t) VALUES (?1, ?2)').bind(k, Date.now());
+/** the connection a request comes from: an IPv4 address, or the network part (/64) of an IPv6 one (a single home has billions of addresses) */
+function netOf(ip) {
+  if (!ip.includes(':')) return ip;
+  const [a, b] = ip.split('::').map(x => x ? x.split(':') : []), g = b ? [...a, ...Array(Math.max(0, 8 - a.length - b.length)).fill('0'), ...b] : a;
+  return g.slice(0, 4).map(x => (parseInt(x, 16) || 0).toString(16)).join(':');
 }
 /** the one-time link from Firebase (it sends nothing itself), as a link to https://flyntro.com/auth; '' for an unknown email */
 async function oobLink(env, type, email, lang) {
@@ -480,32 +533,33 @@ async function oobLink(env, type, email, lang) {
 }
 async function mailRoute(req, env) {
   if (req.method !== 'POST') return json(req, 405, { error: 'POST only' });
-  let b; try { b = await req.json(); } catch (e) { return json(req, 400, { error: 'bad request' }); }
+  const b = await readJson(req);
   const kind = b && b.k === 'verify' ? 'verify' : b && b.k === 'reset' ? 'reset' : '';
   const lang = b && typeof b.lang === 'string' && Object.hasOwn(MAIL_TX, b.lang) ? b.lang : 'en';   // exact app codes (zh-Hans, pt-BR, sr-Latn…)
   if (!kind) return json(req, 400, { error: 'bad request' });
   if (!env.RESEND_KEY || !env.FCM_SA) return json(req, 503, { fallback: true });
   await mailTables(env);
-  const ip = req.headers.get('cf-connecting-ip') || '?';
+  const ip = 'i:' + await sha(netOf(req.headers.get('cf-connecting-ip') || '?'));   // (only fingerprints of addresses are kept, for 2 days)
   let email, lim;
   if (kind === 'reset') {
     email = String(b.email || '').trim().toLowerCase();
     if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json(req, 400, { error: 'bad email' });
-    lim = [['e:' + email, 3, 3600000], ['i:' + ip, 10, 3600000], ['all', MAIL_DAY, 86400000]];
+    lim = [['e:' + await sha(email), 3, 3600000], [ip, 10, 3600000], ['all', MAIL_DAY, 86400000]];
   } else {
     const x = await idClaims(req); if (!x) return json(req, 401, { error: 'sign in first' });
     email = String(x.c.email || '').toLowerCase();
     if (!email || TEMP.test(email)) return json(req, 400, { error: 'bad email' });
     if (x.c.email_verified === true) return json(req, 200, { ok: true, already: true });
-    lim = [['u:' + x.c.sub, 5, 3600000], ['i:' + ip, 10, 3600000], ['all', MAIL_DAY, 86400000]];
+    lim = [['u:' + x.c.sub, 5, 3600000], [ip, 10, 3600000], ['all', MAIL_DAY, 86400000]];
   }
   const hit = await mailLimit(env, lim);
   if (hit === 'all') return json(req, 503, { fallback: true });
   if (hit) return json(req, 429, { error: 'too many' });
   try {
     const link = await oobLink(env, kind === 'reset' ? 'PASSWORD_RESET' : 'VERIFY_EMAIL', email, lang);
-    if (!link) return json(req, 200, { ok: true });   // (no such account: same answer)
+    if (!link) { await new Promise(r => setTimeout(r, 250 + Math.random() * 450)); return json(req, 200, { ok: true }); }   // (no such account: the same answer, and about as late as when an email is sent)
     const m = mailBody(kind, lang, email, link);
+    await mailCount(env, 'all').run();
     const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { authorization: 'Bearer ' + env.RESEND_KEY, 'content-type': 'application/json' },
       body: JSON.stringify({ from: MAIL_FROM, to: [email], subject: m.subject, html: m.html, text: m.text, tags: [{ name: 'kind', value: kind }] }) });
     if (!r.ok) return json(req, 503, { fallback: true });
@@ -513,18 +567,19 @@ async function mailRoute(req, env) {
   } catch (e) { return json(req, 503, { fallback: true }); }
 }
 
-export default {
-  async fetch(req, env, ctx) {
+async function route(req, env, ctx) {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
     const url = new URL(req.url), seg = url.pathname.split('/').filter(Boolean);
     if (seg[0] !== 'v1') return json(req, 404, { error: 'not found' });
     if (seg[1] === 'mail' && seg.length === 2) return mailRoute(req, env);   // (before the sign-in check: "forgot password" has no sign-in)
-    const u = await user(req), token = (req.headers.get('authorization') || '').slice(7), me = u && u.uid;
+    // Delete account (DELETE /v1/me) is open to everyone with a real sign-in, also when the email was never confirmed: their photos must go too
+    const bye = req.method === 'DELETE' && seg[1] === 'me' && seg.length === 2, x = bye && await idClaims(req);
+    const u = bye ? x && { uid: x.c.sub } : await user(req), token = (req.headers.get('authorization') || '').slice(7), me = u && u.uid;
     if (!me) return json(req, 401, { error: 'sign in to Flyntro to see photos' });
 
     if (seg[1] === 'admin' && (seg.length === 3 || seg.length === 4)) {
       if (me !== ADMIN) return json(req, 403, { error: 'administrator only' });
-      const uid = seg[2]; if (!uid || uid.length > 128) return json(req, 400, { error: 'bad user' });
+      const uid = seg[2]; if (!isUid(uid)) return json(req, 400, { error: 'bad user' });
       if (req.method === 'GET' && seg[3] === 'mail') {
         if (!env.FCM_SA) return json(req, 503, { error: 'no service account' });
         const l = await fetch(`https://identitytoolkit.googleapis.com/v1/projects/${PROJECT}/accounts:lookup`, { method: 'POST',
@@ -549,7 +604,7 @@ export default {
     }
     if (req.method === 'GET' && seg[1] === 'p' && seg.length === 4) {
       const uid = seg[2], slot = +seg[3], v = url.searchParams.get('v') || '', all = url.searchParams.get('all') === '1' && me === ADMIN;
-      if (!(slot >= 0 && slot < SLOTS) || !uid || uid.length > 128) return json(req, 400, { error: 'bad photo' });
+      if (!isSlot(seg[3]) || !isUid(uid)) return json(req, 400, { error: 'bad photo' });
       const meta = await env.DB.prepare('SELECT ver, hidden FROM photos WHERE uid = ?1 AND slot = ?2').bind(uid, slot).first();   // (small: no image data; a hidden photo is never served, not even from the cache)
       if (!meta || (meta.hidden && !all)) return json(req, 404, { error: 'no photo' });
       const cache = caches.default;
@@ -563,9 +618,9 @@ export default {
       return new Response(body, { headers: { ...hdr, ...cors(req) } });
     }
     if (req.method === 'POST' && seg[1] === 'p' && seg[2] === 'order' && seg.length === 3) {   // press and hold a photo to move it (owner, 2026-12-12)
-      const b = await req.json().catch(() => null), o = b && b.order;
+      const b = await readJson(req), o = b && b.order;
       if (!Array.isArray(o) || o.length !== SLOTS || o.map(Number).sort().join() !== '0,1,2,3') return json(req, 400, { error: 'bad order' });
-      if (await banned(req, token, me)) return json(req, 403, { error: 'Your account is closed' });
+      const no = await closed(req, token, me); if (no) return no;
       const rows = (await env.DB.prepare('SELECT slot, ver FROM photos WHERE uid = ?1').bind(me).all()).results;
       await env.DB.batch([env.DB.prepare('UPDATE photos SET slot = slot + 100 WHERE uid = ?1').bind(me),
         ...o.map((old, nw) => env.DB.prepare('UPDATE photos SET slot = ?2 WHERE uid = ?1 AND slot = ?3').bind(me, nw, +old + 100))]);
@@ -574,23 +629,19 @@ export default {
       return json(req, 200, { pics });
     }
     if (req.method === 'PUT' && seg[1] === 'p' && seg.length === 3) {
-      const slot = +seg[2]; if (!(slot >= 0 && slot < SLOTS)) return json(req, 400, { error: 'bad slot' });
-      if (await banned(req, token, me)) return json(req, 403, { error: 'Your account is closed' });
+      const slot = +seg[2]; if (!isSlot(seg[2])) return json(req, 400, { error: 'bad slot' });
+      const no = await closed(req, token, me); if (no) return no;
       const day = new Date().toISOString().slice(0, 10);
       const used = await env.DB.prepare('SELECT n FROM ups WHERE uid = ?1 AND day = ?2').bind(me, day).first();
       if (used && used.n >= PER_DAY) return json(req, 429, { error: 'Too many photo uploads today. Try again tomorrow.' });
-      if (tooBig(req)) return json(req, 413, { error: 'Photo is too big' });
-      const buf = new Uint8Array(await req.arrayBuffer());
-      if (buf.length > MAX) return json(req, 413, { error: 'Photo is too big' });
-      const type = imageType(buf); if (!type) return json(req, 415, { error: 'Only JPEG or WebP photos' });
+      const ph = await readPhoto(req); if (ph.no) return ph.no;
       const old = await env.DB.prepare('SELECT ver FROM photos WHERE uid = ?1 AND slot = ?2').bind(me, slot).first();
       const ver = Date.now();
       await verifTable(env);
       await env.DB.batch([
         env.DB.prepare('UPDATE verif SET status = \'re\', at = ?2 WHERE uid = ?1 AND status = \'ok\'').bind(me, ver),   // a verified person changed a photo: look again
-        env.DB.prepare('INSERT OR REPLACE INTO photos (uid, slot, ver, type, size, hidden, data) VALUES (?1, ?2, ?3, ?4, ?5, 0, ?6)').bind(me, slot, ver, type, buf.length, buf),
-        env.DB.prepare('INSERT INTO ups (uid, day, n) VALUES (?1, ?2, 1) ON CONFLICT (uid, day) DO UPDATE SET n = n + 1').bind(me, day),
-        env.DB.prepare('DELETE FROM ups WHERE day < ?1').bind(new Date(Date.now() - 3 * 86400000).toISOString().slice(0, 10))
+        env.DB.prepare('INSERT OR REPLACE INTO photos (uid, slot, ver, type, size, hidden, data) VALUES (?1, ?2, ?3, ?4, ?5, 0, ?6)').bind(me, slot, ver, ph.type, ph.buf.length, ph.buf),
+        env.DB.prepare('INSERT INTO ups (uid, day, n) VALUES (?1, ?2, 1) ON CONFLICT (uid, day) DO UPDATE SET n = n + 1').bind(me, day)
       ]);
       if (old) ctx.waitUntil(caches.default.delete(cacheKey(me, slot, old.ver)));
       return json(req, 200, { ver });
@@ -598,21 +649,18 @@ export default {
     if (seg[1] === 's' && seg.length === 3) {
       if (req.method === 'PUT') {
         const to = seg[2], secs = +url.searchParams.get('secs');
-        if (!to || to.length > 128 || to === me || !SNAP_SECS.includes(secs)) return json(req, 400, { error: 'bad photo' });
+        if (!isUid(to) || to === me || !SNAP_SECS.includes(secs)) return json(req, 400, { error: 'bad photo' });
         const day = 's' + new Date().toISOString().slice(0, 10);
         const used = await env.DB.prepare('SELECT n FROM ups WHERE uid = ?1 AND day = ?2').bind(me, day).first();
         if (used && used.n >= SNAP_PER_DAY) return json(req, 429, { error: 'Too many photos today. Try again tomorrow.' });
-        if (await banned(req, token, me)) return json(req, 403, { error: 'Your account is closed' });
+        const no = await closed(req, token, me); if (no) return no;
         const c = await chatCounts(req, token, me, to);
         if (!c) return json(req, 403, { error: 'You can only send photos in your chats' });
         if (c.mine < SNAP_NEED || c.theirs < SNAP_NEED) return json(req, 403, { error: `Photos unlock after ${SNAP_NEED} messages from each of you` });
-        if (tooBig(req)) return json(req, 413, { error: 'Photo is too big' });
-        const buf = new Uint8Array(await req.arrayBuffer());
-        if (buf.length > MAX) return json(req, 413, { error: 'Photo is too big' });
-        const type = imageType(buf); if (!type) return json(req, 415, { error: 'Only JPEG or WebP photos' });
+        const ph = await readPhoto(req); if (ph.no) return ph.no;
         const id = crypto.randomUUID().replace(/-/g, '');
         await env.DB.batch([
-          env.DB.prepare('INSERT INTO snaps (id, from_uid, to_uid, secs, type, created, data) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)').bind(id, me, to, secs, type, Date.now(), buf),
+          env.DB.prepare('INSERT INTO snaps (id, from_uid, to_uid, secs, type, created, data) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)').bind(id, me, to, secs, ph.type, Date.now(), ph.buf),
           env.DB.prepare('INSERT INTO ups (uid, day, n) VALUES (?1, ?2, 1) ON CONFLICT (uid, day) DO UPDATE SET n = n + 1').bind(me, day)
         ]);
         ctx.waitUntil(cleanSnaps(env));
@@ -620,9 +668,9 @@ export default {
       }
       const id = seg[2]; if (!/^[0-9a-f]{32}$/.test(id)) return json(req, 400, { error: 'bad photo' });
       if (req.method === 'GET') {
-        const row = await env.DB.prepare('SELECT to_uid, secs, type, created, data FROM snaps WHERE id = ?1').bind(id).first();
-        if (!row || row.to_uid !== me) return json(req, 404, { error: 'This photo was already opened or has expired' });
-        await env.DB.prepare('DELETE FROM snaps WHERE id = ?1').bind(id).run();   // view once: gone from the server now
+        // view once: reading it and taking it off the server is one step (two requests at the same moment cannot both get it)
+        const row = (await env.DB.prepare('DELETE FROM snaps WHERE id = ?1 AND to_uid = ?2 RETURNING secs, type, created, data').bind(id, me).all()).results[0];
+        if (!row) return json(req, 404, { error: 'This photo was already opened or has expired' });
         if (row.created < Date.now() - SNAP_TTL) return json(req, 404, { error: 'This photo has expired' });
         return new Response(new Uint8Array(row.data), { headers: { 'content-type': row.type, 'cache-control': 'no-store', 'x-snap-secs': String(row.secs), 'access-control-expose-headers': 'x-snap-secs', ...cors(req) } });
       }
@@ -637,7 +685,7 @@ export default {
     if (req.method === 'POST' && seg[1] === 'n' && seg.length === 3) return notify(req, env, ctx, me, token, seg[2]);
     if (req.method === 'DELETE' && ((seg[1] === 'p' && seg.length === 3) || (seg[1] === 'me' && seg.length === 2))) {
       const all = seg[1] === 'me', slot = +seg[2];
-      if (!all && !(slot >= 0 && slot < SLOTS)) return json(req, 400, { error: 'bad slot' });
+      if (!all && !isSlot(seg[2])) return json(req, 400, { error: 'bad slot' });
       const rows = (await (all ? env.DB.prepare('SELECT slot, ver FROM photos WHERE uid = ?1').bind(me) : env.DB.prepare('SELECT slot, ver FROM photos WHERE uid = ?1 AND slot = ?2').bind(me, slot)).all()).results;
       await (all ? env.DB.prepare('DELETE FROM photos WHERE uid = ?1').bind(me) : env.DB.prepare('DELETE FROM photos WHERE uid = ?1 AND slot = ?2').bind(me, slot)).run();
       if (!all && rows.length) { await verifTable(env); await env.DB.prepare('UPDATE verif SET status = \'re\', at = ?2 WHERE uid = ?1 AND status = \'ok\'').bind(me, Date.now()).run(); }   // a verified person removed a photo: look again
@@ -646,13 +694,21 @@ export default {
       return json(req, 200, { ok: true });
     }
     return json(req, 404, { error: 'not found' });
+}
+export default {
+  async fetch(req, env, ctx) {
+    try { return await route(req, env, ctx); }
+    catch (e) { console.error(req.method, new URL(req.url).pathname.split('/').slice(1, 3).join('/'), e && e.message); return json(req, 500, {}); }   // (an answer the app understands, instead of a broken connection)
   },
-  // hourly (cron trigger): chat photos that were never opened, and old upload counters
+  // hourly (cron trigger): chat photos that were never opened, poses never used, and old counters
   async scheduled(ev, env, ctx) {
-    await cleanSnaps(env);
-    await pushTables(env); await env.DB.prepare('DELETE FROM pushlog WHERE at < ?1').bind(Date.now() - 2 * 86400000).run();
-    await mailTables(env); await env.DB.prepare('DELETE FROM maillog WHERE t < ?1').bind(Date.now() - 2 * 86400000).run();
-    await verifTable(env); await env.DB.prepare('DELETE FROM verif WHERE status = \'pose\' AND posed < ?1').bind(Date.now() - 86400000).run();   // poses never used
-    await env.DB.prepare('DELETE FROM ups WHERE day < ?1 OR (day LIKE ?2 AND day < ?3)').bind(new Date(Date.now() - 3 * 86400000).toISOString().slice(0, 10), 's%', 's' + new Date(Date.now() - 3 * 86400000).toISOString().slice(0, 10)).run();
+    const ago = d => Date.now() - d * 86400000, del = (sql, x) => env.DB.prepare(sql).bind(x).run();
+    for (const job of [
+      () => cleanSnaps(env),
+      async () => { await pushTables(env); await del('DELETE FROM pushlog WHERE at < ?1', ago(2)); },
+      async () => { await mailTables(env); await del('DELETE FROM maillog WHERE t < ?1', ago(2)); },
+      async () => { await verifTable(env); await del('DELETE FROM verif WHERE status = \'pose\' AND posed < ?1', ago(1)); },
+      () => del('DELETE FROM ups WHERE substr(day, -10) < ?1', new Date(ago(3)).toISOString().slice(0, 10))   // (every kind: photos "2026-…", chat photos "s2026-…", pushes "n2026-…", poses "v2026-…")
+    ]) try { await job(); } catch (e) { console.error('cron', e && e.message); }
   }
 };

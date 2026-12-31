@@ -34,6 +34,13 @@ check(g.profile && g.queue, 'a confirmed real email can save a profile and searc
 const raw = await client(`new${stamp}@gmail.com`, false);
 const r = await tryAll(raw);
 check(!r.profile && !r.queue, 'an unconfirmed email can do neither');
+const look = c => can(F.getDocsFromServer(F.query(F.collection(c.db, 'queue'), F.limit(12))));
+check(!(await look(raw)) && await look(good), 'only someone who may use Flyntro can see who is searching');
+check(!await can(F.setDoc(F.doc(good.db, 'users', good.uid), Object.assign({}, card, { lastSeen: F.Timestamp.fromMillis(Date.now() + 1e11) }))), 'nobody can be "online" in the future');
+check(!await can(F.setDoc(F.doc(good.db, 'users', good.uid), Object.assign({}, card, { accepted: { x: 'y'.repeat(9000) } }))), 'the note about the accepted terms has only its known fields');
+check(await can(F.setDoc(F.doc(good.db, 'users', good.uid), Object.assign({}, card, { lastSeen: F.serverTimestamp(), updatedAt: F.serverTimestamp(), accepted: { terms: '2026-12-31', age18: true, at: new Date().toISOString(), app: 'android' } }))), 'a profile as the apps save it goes through');
+check(await can(F.updateDoc(F.doc(good.db, 'users', good.uid), { bio: 'new' })), 'a later change keeps the times and the note');
+check(await can(F.updateDoc(F.doc(good.db, 'users', good.uid), { lastSeen: F.deleteField() })), '"Online status" off: the last seen time can be removed');
 // the first hour (owner, 2026-12-11): grace/{uid}.t written once with the server time lets an unconfirmed email use the app for 1 hour
 const gref = F.doc(raw.db, 'grace', raw.uid);
 check(!await can(F.setDoc(gref, { t: F.Timestamp.fromMillis(Date.now() - 1000) })), 'grace: the start time cannot be chosen by the app');
@@ -89,5 +96,13 @@ check(r2.ok, 'the owner bans the device in the console');
 check(!(await search(p3)), 'a banned device cannot search');
 await F.deleteDoc(F.doc(p3.db, 'users', p3.uid));
 check(!(await claim(p4, bad)), 'a banned device stays banned even after its account is deleted');
+// a paused account: deleting it and making a new one on the same phone does not end the pause (2026-12-31)
+const pz = 'a-' + hex() + hex(), p5 = await client(`p5${stamp}@gmail.com`, true, { dev: false }), p6 = await client(`p6${stamp}@gmail.com`, true, { dev: false });
+await claim(p5, pz); await F.setDoc(F.doc(p5.db, 'users', p5.uid), card);
+const pause = ms => fetch(`http://127.0.0.1:8080/v1/projects/${PROJECT}/databases/(default)/documents/devices/${pz}?updateMask.fieldPaths=pause`, { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ fields: { pause: { timestampValue: new Date(Date.now() + ms).toISOString() } } }) });
+await pause(864e5); await F.deleteDoc(F.doc(p5.db, 'users', p5.uid));
+check(!(await claim(p6, pz)), 'a paused phone cannot be taken over by a new account');
+await pause(-1000);
+check(await claim(p6, pz), 'when the pause has ended it can');
 console.log(fails ? `${fails} FAILED` : 'all fake-account checks passed');
 process.exit(fails ? 1 : 0);

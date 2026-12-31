@@ -46,6 +46,11 @@ service cloud.firestore {
         && (!('pics' in n) || (n.pics is list && n.pics.size() <= 4 && num(n.pics, 0) && num(n.pics, 1) && num(n.pics, 2) && num(n.pics, 3)));
     }
     function num(l, i) { return l.size() <= i || l[i] is number; }
+    // the two of them were paired by FLY at some time (reports and warnings are only for people I met; 2026-12-31)
+    function met(o) {
+      let c = get(/databases/$(database)/documents/chats/$(request.auth.uid < o ? request.auth.uid + '_' + o : o + '_' + request.auth.uid)).data;
+      return c.get('lastText', null) != null || c.get('fly', {}).get('st', '') == 'ok';
+    }
 
     // Public profile of every user: first name, age, gender, city and city coordinates, bio, photo, lastSeen
     match /users/{uid} {
@@ -72,6 +77,14 @@ service cloud.firestore {
           && n.get('ints', []).size() <= 6 && n.get('ints', []).join(',').size() <= 100
           && n.get('here', []).size() <= 3 && n.get('here', []).join(',').size() <= 100;
       }
+      // times are server times (nobody can be "online" for ever); accepted = what was agreed to with the first save (2026-12-31)
+      function timesOk(n) {
+        let o = resource == null ? {} : resource.data;
+        return (n.get('lastSeen', null) == null || n.lastSeen == request.time || n.lastSeen == o.get('lastSeen', null))
+          && (n.get('updatedAt', null) == null || n.updatedAt == request.time || n.updatedAt == o.get('updatedAt', null))
+          && (n.get('accepted', null) == o.get('accepted', null)
+              || (n.accepted.keys().hasOnly(['terms', 'age18', 'at', 'app']) && n.accepted.terms.size() <= 40 && n.accepted.at.size() <= 40 && n.accepted.get('app', '').size() <= 20));
+      }
       // one profile at a time; the whole list (searching, counting) only for the administrator (nobody can copy every profile)
       allow get: if signedIn();
       allow list: if isAdmin();
@@ -80,7 +93,7 @@ service cloud.firestore {
         // (pics: up to 4 profile photos; the photos themselves live on photos.flyntro.com; this is the list of their versions, 0 = empty)
         // the blue tick (vf = verified profile) is given only by the administrator; a verified person whose photos change loses it
         // (vr = when, "in review") until the administrator has looked at the new photos (owner, 2026-12-11)
-        && tickOk(request.resource.data) && extrasOk(request.resource.data);
+        && tickOk(request.resource.data) && extrasOk(request.resource.data) && timesOk(request.resource.data);
       // the administrator can clear a bio or photos, or remove a profile (moderation)
       allow update, delete: if isAdmin();
       allow delete: if isMe(uid);
@@ -116,7 +129,7 @@ service cloud.firestore {
           && s.pref in ['all', 'f', 'm'] && s.mode in ['all', 'only', 'except'] && s.ageMin is number && s.ageMax is number
           && s.get('countries', []).join(',').size() <= 6000 && s.get('avoid', []).join(',').size() <= 6000;
       }
-      allow read: if signedIn();
+      allow read: if trusted();   // (not for a closed account or an unconfirmed or throwaway email; 2026-12-31)
       allow create: if trustedMe(uid)
         && cardOk(request.resource.data)
         && request.resource.data.keys().hasOnly(['name', 'age', 'gender', 'city', 'country', 'lat', 'lng', 'bio', 'photo', 'pics', 's2', 'sid', 't0', 'at'])
@@ -132,7 +145,8 @@ service cloud.firestore {
     }
 
     // One account per device. id = "a-" + SHA-256 of the Android ID, or "w-" + a random id kept in the browser.
-    // A device can be taken over only when its old account has no profile any more (deleted account), and never when banned.
+    // A device can be taken over only when its old account has no profile any more (deleted account), never when banned and not while its
+    // old account is paused (pause = the end of that pause), or deleting the account and making a new one would end a pause (2026-12-31).
     match /devices/{id} {
       allow get: if trusted() || isAdmin();
       // the administrator bans (banned: true) or unbans a device
@@ -144,6 +158,7 @@ service cloud.firestore {
         && request.resource.data.at == request.time;
       allow update: if trusted()
         && !('banned' in resource.data)
+        && (resource.data.get('pause', null) == null || resource.data.pause < request.time)
         && request.resource.data.keys().hasOnly(['uid', 'at'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.at == request.time
@@ -153,7 +168,7 @@ service cloud.firestore {
     // Deleted only by a confirmed account (Delete account), so the hour cannot be started again.
     match /grace/{uid} {
       allow get: if isMe(uid);
-      allow create: if isMe(uid) && notTemp()
+      allow create: if isMe(uid) && notTemp() && request.auth.token.get('email', '') != ''
         && request.resource.data.keys().hasOnly(['t'])
         && request.resource.data.t == request.time;
       allow delete: if isMe(uid) && verified();
@@ -183,17 +198,27 @@ service cloud.firestore {
     match /chats/{chatId} {
       function otherOf(m) { return m[0] == request.auth.uid ? m[1] : m[0]; }
       // the FLY handshake (fly) follows its steps: a new ask from me; the answer of the person asked (ok within 2 minutes of the ask, or no); my "x"
+      function flyCard(c) { return cardOk(c) && c.keys().hasOnly(['name', 'age', 'gender', 'city', 'country', 'lat', 'lng', 'bio', 'photo', 'pics']); }
       function newAsk(f, o) {
         return f.keys().hasOnly(['aid', 'from', 'to', 'sid', 'xs', 'st', 'at', 'u', 'p'])
-          && f.from == request.auth.uid && f.to == o && f.st == 'ask' && f.at == request.time && cardOk(f.p)
-          && f.aid.size() <= 40 && f.sid.size() <= 40 && f.xs.size() <= 40;
+          && f.from == request.auth.uid && f.to == o && f.st == 'ask' && f.at == request.time && f.u == request.time && flyCard(f.p)
+          && f.aid is string && f.aid.size() <= 40 && f.sid is string && f.sid.size() <= 40 && f.xs is string && f.xs.size() <= 40;
       }
       function flyStep(n, d, o) {
+        let c = n.diff(d).affectedKeys();
         return (n.st == 'ask' && newAsk(n, o))
-          || (d.st == 'ask' && n.diff(d).affectedKeys().hasOnly(['st', 'q', 'u']) && (
-               (d.from == request.auth.uid && n.st == 'x')
-               || (d.to == request.auth.uid && (n.st == 'no'
-                    || (n.st == 'ok' && n.u == request.time && request.time < d.at + duration.value(120, 's') && cardOk(n.q))))));
+          || (d.st == 'ask' && (
+               (c.hasOnly(['st']) && ((d.from == request.auth.uid && n.st == 'x') || (d.to == request.auth.uid && n.st == 'no')))
+               || (c.hasOnly(['st', 'q', 'u']) && d.to == request.auth.uid && n.st == 'ok' && n.u == request.time
+                   && request.time < d.at + duration.value(120, 's') && flyCard(n.q))));
+      }
+      // one new message at a time, in the shape and size the apps write: i = id, t = text, a = time, s + d = chat photo, q = the message it answers
+      // (the rest of my list is what is already there, so nobody can send a message of a megabyte; 2026-12-31)
+      function newMsg(l, old) {
+        let a = l.removeAll(old);
+        return a.size() == 0 || (a.size() == 1 && a[0].keys().hasOnly(['i', 't', 'a', 's', 'd', 'q']) && a[0].i is string && a[0].i.size() <= 64
+          && a[0].t is string && a[0].t.size() <= 1000 && a[0].a is number && a[0].get('d', 0) is number && a[0].get('s', '') is string && a[0].get('s', '').size() <= 64
+          && (!('q' in a[0]) || (a[0].q.keys().hasOnly(['i', 't', 'w']) && a[0].q.i.size() <= 64 && a[0].q.t.size() <= 400 && a[0].q.w.size() <= 128)));
       }
       // friend request (fr = {f, st, at}): I ask (f = me), only the person asked answers ok / no, either one ends it (un, f = me) (2026-12-17)
       function frStep(n, d, o) {
@@ -213,10 +238,10 @@ service cloud.firestore {
       function changeOk(n, d) {
         let c = n.diff(d).affectedKeys();
         return c.hasOnly(['fly', 'updatedAt', 'lastText', 'lastFrom', 'lastId', 'lastAt', 'rs', 'r', 'seen', 'dl', 'op', 'h', 'un', 'fr'])
-          && (!c.hasAny(['r', 'lastText', 'lastFrom', 'lastId']) || (open(d) && n.lastFrom == request.auth.uid && n.lastText.size() <= 500 && n.lastId.size() <= 64))
-          && (!('r' in c) || (mine(n.r, d.get('r', {})) && n.r[request.auth.uid].size() <= 130))   // (the apps keep 100-120 of my newest messages: nobody can make the chat document huge)
+          && (!c.hasAny(['r', 'lastText', 'lastFrom', 'lastId']) || (open(d) && n.lastFrom == request.auth.uid && n.lastText is string && n.lastText.size() <= 500 && n.lastId is string && n.lastId.size() <= 64))
+          && (!('r' in c) || (mine(n.r, d.get('r', {})) && n.r[request.auth.uid].size() <= 130 && newMsg(n.r[request.auth.uid], d.get('r', {}).get(request.auth.uid, []))))   // (the apps keep 100-120 of my newest messages: nobody can make the chat document huge)
           && (!('seen' in c) || (mine(n.seen, d.get('seen', {})) && n.seen[request.auth.uid] == request.time))
-          && (!('dl' in c) || (mine(n.dl, d.get('dl', {})) && n.dl[request.auth.uid].size() <= 64))
+          && (!('dl' in c) || (mine(n.dl, d.get('dl', {})) && n.dl[request.auth.uid] is string && n.dl[request.auth.uid].size() <= 64))
           && (!('op' in c) || (mine(n.op, d.get('op', {})) && n.op[request.auth.uid].join(',').size() <= 3000))
           && (!('h' in c) || (mine(n.h, d.get('h', {})) && n.h[request.auth.uid] == request.time))
           && (!('un' in c) || unStep(n, d))
@@ -233,6 +258,7 @@ service cloud.firestore {
         && request.resource.data.members.size() == 2
         && request.auth.uid in request.resource.data.members
         && chatId == request.resource.data.members[0] + '_' + request.resource.data.members[1]
+        && request.resource.data.members[0] < request.resource.data.members[1]   // (sorted: two people have one chat, never a second one)
         && request.resource.data.updatedAt == request.time
         && newAsk(request.resource.data.fly, otherOf(request.resource.data.members));
       allow update: if trusted()
@@ -253,13 +279,14 @@ service cloud.firestore {
       }
     }
 
-    // Report and block: users can only send reports. Only the administrator reads them (in the app's Admin page, or the Firebase console).
+    // Report and block: users can only send reports, about someone FLY paired them with. Only the administrator reads them (in the app's Admin page, or the Firebase console).
     match /reports/{id} {
       allow create: if trusted()
         && request.resource.data.keys().hasOnly(['from', 'about', 'reason', 'at'])
         && request.resource.data.from == request.auth.uid && request.resource.data.at == request.time
         && request.resource.data.about is string && request.resource.data.about.size() <= 128
-        && request.resource.data.reason in ['spam', 'inappropriate', 'harassment', 'underage', 'other'];
+        && request.resource.data.reason in ['spam', 'inappropriate', 'harassment', 'underage', 'other']
+        && met(request.resource.data.about);
       allow read, update, delete: if isAdmin();
     }
 
@@ -269,7 +296,8 @@ service cloud.firestore {
       allow get: if isMe(uid) || isAdmin();
       allow create: if trusted() && request.auth.uid != uid
         && request.resource.data.keys().hasOnly(['at'])
-        && request.resource.data.at == request.time;
+        && request.resource.data.at == request.time
+        && met(uid);
       allow update: if isMe(uid)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ack'])
         && request.resource.data.ack == request.time;

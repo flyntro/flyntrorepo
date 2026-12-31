@@ -22,7 +22,7 @@ async function client(uid) {   // the Auth emulator takes unsigned custom tokens
   await emu('accounts:update', { localId: c.user.uid, email: uid.toLowerCase() + '@gmail.com', emailVerified: true });
   await c.user.getIdToken(true);
   const dev = 'w-' + hex(); const b = F.writeBatch(db); b.set(F.doc(db, 'devices', dev), { uid: c.user.uid, at: F.serverTimestamp() }); b.set(F.doc(db, 'priv', c.user.uid), { dev }); await b.commit();
-  return { uid: c.user.uid, db, dev };
+  return { uid: c.user.uid, db, dev, tok: () => c.user.getIdToken() };
 }
 const card = Object.assign({}, card0, { bio: 'hello' });
 const stamp = Date.now();
@@ -55,6 +55,12 @@ check(await can(F.addDoc(F.collection(admin.db, 'modlog'), { by: ADMIN, uid: bad
 check(!(await can(F.getDocs(F.collection(bad.db, 'modlog')))), 'nobody else reads the history');
 check(await can(F.updateDoc(F.doc(admin.db, 'users', bad.uid), { bio: '' })), 'the administrator clears a bio');
 check(!(await can(F.updateDoc(F.doc(other.db, 'users', bad.uid), { bio: 'hacked' }))), 'a normal user cannot change another profile');
+
+// the photos server reads these with the person's own token (photos-worker: closed, inGrace, mayRead): "nothing there" is 404 and never 401 / 403, which means "refused" there
+const rest = async (c, path) => (await fetch(`http://127.0.0.1:8080/v1/projects/${PROJECT}/databases/(default)/documents/${path}`, { headers: { authorization: 'Bearer ' + await c.tok() } })).status;
+check(await rest(other, 'mod/' + other.uid) === 404 && await rest(other, 'grace/' + other.uid) === 404, 'photos server: no moderation note and no grace hour = 404');
+check(await rest(bad, 'mod/' + bad.uid) === 200 && await rest(bad, 'chats/' + chat) === 200 && await rest(other, 'chats/' + chat) === 200, 'photos server: the own moderation note and the own chat can be read');
+check(await rest(other, 'mod/' + bad.uid) === 403, 'photos server: never the note of someone else');
 
 // pause and close
 const msg = c => can(F.updateDoc(F.doc(c.db, 'chats', chat), say(c, 'm' + Date.now(), 'hi')));   // (as the apps write it: the last message is always the writer's own)

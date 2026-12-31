@@ -162,15 +162,17 @@ class Admin(val m: AppModel) {
     }
     private suspend fun loadProf(uid: String): Prof {
         val d = try { db.collection("users").document(uid).get(Source.SERVER).await().data } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
-        val p = if (d != null && d["gender"] != null) m.toPerson(uid, d)
+        val p = if (d != null && d["gender"] != null) m.fromProfile(uid, d)
             else Person("u_$uid", "m", (d?.get("name") as? String) ?: T("No profile"), 0, (d?.get("city") as? String) ?: "", "", 0.0, 0.0, Looks.SKIN[1], Looks.HAIR[0], "", real = true, uid = uid)
         return Prof(d, p)
     }
     private fun loadStats() = m.scope.launch {
-        suspend fun cnt(q: Query): String = try { q.count().get(AggregateSource.SERVER).await().count.toString() } catch (e: CancellationException) { throw e } catch (e: Exception) { "–" }
+        suspend fun cnt(q: Query): Long? = try { q.count().get(AggregateSource.SERVER).await().count } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
         val u = async { cnt(db.collection("users")) }
         val b = async { cnt(db.collection("mod").whereEqualTo("ban", true)) }
-        stats = listOf(u.await(), stats[1], b.await())
+        val over = async { cnt(db.collection("mod").whereLessThanOrEqualTo("until", Timestamp(java.util.Date(Clock.now())))) }   // a pause that is over is not "closed" any more
+        val shut = b.await()?.let { n -> over.await()?.let { maxOf(0L, n - it) } }
+        stats = listOf(u.await()?.toString() ?: "–", stats[1], shut?.toString() ?: "–")
     }
     private suspend fun loadReports() {
         var q = db.collection("reports").orderBy("at", Query.Direction.DESCENDING)
@@ -218,7 +220,7 @@ class Admin(val m: AppModel) {
                                 db.collection("users").whereGreaterThanOrEqualTo("name", v).whereLessThanOrEqualTo("name", v + "\uf8ff").limit(20).get(Source.SERVER).await().documents.forEach { found[it.id] = it.data }
                         }
                         for ((u, d) in found) {
-                            if (d != null && d["gender"] != null) profs[u] = Prof(d, m.toPerson(u, d))
+                            if (d != null && d["gender"] != null) profs[u] = Prof(d, m.fromProfile(u, d))
                             out.add(ARow(u, note = if (d?.get("lastSeen") != null) T("Last seen {t}", "t" to m.chatWhen(tms(d["lastSeen"]))) else ""))
                         }
                         empty = if (q.isEmpty()) T("Nobody yet.") else T("Nobody found. Names start with a capital letter.")
@@ -372,6 +374,9 @@ class Admin(val m: AppModel) {
             }
             "vok" -> {
                 ask(cap(T("Give {name} the blue tick?", "name" to nm)), T("Only if the selfie shows the pose and the same person as all the profile photos. The selfie is deleted now."), ok = T("APPROVE")) ?: return false
+                // the photos can have changed while this page was open (before, another person's photo could get the tick that way, 2026-12-31)
+                fun vers(l: List<Photos.AdminPic>) = l.map { it.slot to it.ver }.sortedBy { it.first }
+                if (vers(Photos.adminPics(uid)) != vers(u.pics)) { m.toast("x", T("The photos have changed. Look at them again."), 4200); if (userOpen && user?.uid == uid) openUser(uid); return false }
                 db.collection("users").document(uid).update(mapOf("vf" to true, "vr" to FieldValue.delete())).await(); Photos.vadmDecide(uid, true, "")
                 log(uid, "verify", ""); msg = cap(T("{name} is verified", "name" to nm))
             }

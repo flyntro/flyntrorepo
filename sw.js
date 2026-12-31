@@ -10,10 +10,11 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== self.location.origin || url.pathname.endsWith('/version.json') || url.pathname.startsWith('/__/')) return;   // (the version check goes straight to the network: no cache entry for every check)
-  const get = o => fetch(req, o).then(res => { if (res.status === 200) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {}); } return res; });
+  const key = req.mode === 'navigate' ? url.origin + url.pathname : req;   // (a page is kept once, without what follows the "?": links of emails and notifications differ every time and carry one-time codes)
+  const get = o => fetch(req, o).then(res => { if (res.status === 200) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(key, copy)).catch(() => {}); } return res; });
   if (/\/(lib|fonts)\//.test(url.pathname)) { e.respondWith(caches.match(req).then(r => r || get())); return; }
   e.respondWith(get({ cache: 'no-cache' }).catch(() =>   // always ask the server, so a new version shows up at once
-    caches.match(req).then(r => r || (req.mode === 'navigate' ? caches.match('./index.html') : Response.error()))));   // (the start page only in place of a page, never in place of a picture or a data file)
+    caches.match(key).then(r => r || (req.mode === 'navigate' ? caches.match('./index.html') : Response.error()))));   // (the start page only in place of a page, never in place of a picture or a data file)
 });
 // Safari (every browser on an iPhone) ends the notifications of a website after a few pushes that showed nothing: there a silent note is shown and closed at once
 const SAFARI = /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|Android/.test(navigator.userAgent);
@@ -39,7 +40,7 @@ self.addEventListener('notificationclick', e => {
   e.notification.close();
   const f = (e.notification.data || {}).f || '', url = new URL('./?chat=' + encodeURIComponent(f), self.registration.scope).href;
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
-    const c = cs.find(x => x.url.startsWith(self.registration.scope));
+    const home = new URL(self.registration.scope).pathname, c = cs.find(x => { const p = new URL(x.url).pathname; return p === home || p === home + 'index.html'; });   // (the app itself: a tab with the Terms or the password page cannot open a chat)
     if (c) { c.postMessage({ open: f }); return c.focus(); }
     return self.clients.openWindow(url);
   }));
