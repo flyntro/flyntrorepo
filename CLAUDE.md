@@ -219,6 +219,9 @@ Workflow `.github/workflows/play-release.yml` builds the signed bundle (`bundleP
 - **Rotate:** create a new key for the service account in Google Cloud (IAM -> Service accounts -> Keys), `gh secret set PLAY_SERVICE_ACCOUNT_JSON < key.json`, delete the old key and the local file. Never commit keys.
 - **Manual helper workflows** (run with `gh api -X POST repos/flyntro/flyntrorepo/actions/workflows/<file>/dispatches -f ref=main`, read the job log): `play-signing-cert.yml` prints the Play app signing certificates (SHA-1/SHA-256, for Firebase / Google sign-in); `play-vitals.yml` prints crash and ANR reports from Android vitals — it needs the **Google Play Developer Reporting API** enabled in the service account's Google Cloud project `809461257349` (enabled; works since 2026-12-11, when it reported no crashes and no ANRs).
 
+## TikTok ad (owner, 2026-12-31)
+22 s, 1080 x 1920, English: `play-store/tiktok/` (scene `ad.html` + `ad.js`, `render.cjs`, `music.py`, steps in its README; not on the website, the video itself is not in the repo). Texts stay clear of the TikTok tabs, buttons and caption. The person in the chat ("Ploy") is invented and has no photo on purpose.
+
 ## TODO (next)
 - **Waiting for Google Play** (made and pushed, not sent; send only when the owner says so): nothing. 1.1.1 (versionCode 1084) was sent to production on 2026-12-31 on the owner's word ("when it is finished send it directly"), with notes in 23 languages; live the same evening (the owner has it from Google Play). The next Android change raises `versionName` again.
 - `play-release.yml`: the upload action says its input `track` will be replaced by `tracks` in a later version (the action is fixed to one commit, so nothing breaks by itself); change it the next time the workflow is touched.

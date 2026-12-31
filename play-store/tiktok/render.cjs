@@ -1,0 +1,17 @@
+// Makes the frames of ad.html. node render.cjs stills 0,1,2.5 out/   or   node render.cjs video 60 out.mp4 (silent; FROM=16.5 = only from that second)
+const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), { spawn, execFileSync } = require('child_process');
+const ROOT = path.join(__dirname, '../..'), T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.json': 'application/json', '.png': 'image/png' };
+const srv = http.createServer((q, r) => { const f = path.join(ROOT, path.normalize(decodeURIComponent(q.url.split('?')[0]))); if (!f.startsWith(ROOT)) return r.writeHead(403).end(); fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': T[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); });
+const args = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
+(async () => {
+  await new Promise(r => srv.listen(0, '127.0.0.1', r)); const url = `http://127.0.0.1:${srv.address().port}/play-store/tiktok/ad.html`;
+  const open = async h => { const b = await chromium.launch({ args }), p = await b.newPage({ viewport: { width: 1080, height: 1920 } }); p.setDefaultTimeout(180000); p.on('pageerror', e => console.log('ERR', e.message)); p.on('console', m => m.type() === 'error' && console.log('con', m.text().slice(0, 600))); await p.goto(url + (h || '')); await p.waitForFunction('window.ready'); return { b, p }; };
+  const [mode, a, o] = process.argv.slice(2);
+  if (mode === 'stills') { const { b, p } = await open(process.env.SAFE ? '#safe' : ''); console.log(await p.evaluate('JSON.stringify(window.__box)')); fs.mkdirSync(o, { recursive: true }); for (const t of a.split(',')) { const t0 = Date.now(); await p.evaluate(x => seek(x), +t); await p.screenshot({ path: path.join(o, `f${(+t).toFixed(2)}.jpg`), type: 'jpeg', quality: 92 }); console.log(t, Date.now() - t0, 'ms'); } await b.close(); }
+  else { const fps = +a, F0 = Math.round((process.env.FROM || 0) * fps), N = Math.round(22 * fps) - F0, W = +(process.env.W || 4), parts = []; await Promise.all([...Array(W)].map(async (_, w) => { const s = F0 + Math.floor(N * w / W), e = F0 + Math.floor(N * (w + 1) / W), f = `${o}.part${w}.mp4`; parts[w] = f; const { b, p } = await open();
+      const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', a, '-i', '-', '-vf', 'scale=in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p', '-c:v', 'libx264', '-preset', 'medium', '-crf', '15', '-threads', '1', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', f], { stdio: ['pipe', 'inherit', 'inherit'] });
+      for (let i = s; i < e; i++) { await p.evaluate(x => seek(x), i / fps); const j = await p.screenshot({ type: 'jpeg', quality: 97 }); if (!ff.stdin.write(j)) await new Promise(r => ff.stdin.once('drain', r)); if ((i - s) % 60 === 0) console.log(w, i - s, '/', e - s); }
+      ff.stdin.end(); await new Promise(r => ff.on('close', r)); await b.close(); }));
+    fs.writeFileSync(o + '.txt', parts.map(f => `file '${path.resolve(f)}'`).join('\n')); execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', o + '.txt', '-c', 'copy', o]); [...parts, o + '.txt'].forEach(f => fs.unlinkSync(f)); }
+  srv.close();
+})().catch(e => { console.error(e); process.exit(1); });

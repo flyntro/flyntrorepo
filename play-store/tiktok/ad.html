@@ -1,0 +1,50 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Flyntro TikTok ad</title>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#02060f;color:#fff;font-family:"DM Sans","Noto Color Emoji",sans-serif}
+#c,.lay{position:absolute;inset:0;width:1080px;height:1920px}
+.lay{pointer-events:none}
+.shade{background:linear-gradient(#02060fd9 0,#02060f99 24%,#02060f00 46%)}
+/* everything people must read stays inside x 130..920, y 260..1400: free of the TikTok tabs, buttons and caption */
+.t{position:absolute;left:130px;width:790px;text-align:center;font-family:Manrope,"Noto Color Emoji",sans-serif;font-weight:800;line-height:1.04;letter-spacing:-.035em;text-shadow:0 4px 34px #000c,0 0 4px #0008}
+.t i{font-style:normal;display:inline-block;will-change:transform}
+.g{background:linear-gradient(95deg,#6ff3ff,#3aa0ff 60%,#7a6bff);-webkit-background-clip:text;color:transparent;text-shadow:none;padding-bottom:.16em;margin-bottom:-.16em;filter:drop-shadow(0 4px 26px #000b)}
+#fly{position:absolute;left:225px;top:850px;width:600px;height:220px;border-radius:120px;background:linear-gradient(95deg,#5ff0ff,#43a8ff 55%,#3a6bff);display:grid;place-items:center;color:#04122b;font:800 104px Manrope;letter-spacing:.16em;padding-left:.16em}
+.ring{position:absolute;left:525px;top:960px;border-radius:50%;border:5px solid #7fe9ff;transform:translate(-50%,-50%)}
+#dot{position:absolute;width:120px;height:120px;border-radius:50%;background:#ffffff59;border:5px solid #fffc;box-shadow:0 12px 44px #0008}
+#pill{position:absolute;left:130px;width:790px;top:640px;text-align:center}
+#pill span{display:inline-flex;gap:16px;align-items:center;font-weight:600;font-size:40px;padding:20px 36px;border-radius:99px;background:#0b1626d9;border:2px solid #ffffff2e}
+#card{position:absolute;left:120px;top:455px;width:810px;height:965px;border-radius:56px;background:linear-gradient(#071326f5,#081a3af0);border:2px solid #5fe3ff44;box-shadow:0 40px 120px #000b,0 0 90px #2a7cff33;overflow:hidden}
+.hd{display:flex;align-items:center;gap:24px;padding:28px 34px 24px}
+.av{width:104px;height:104px;border-radius:50%;background:linear-gradient(135deg,#ff9f6b,#e2568c 60%,#8a5bff);display:grid;place-items:center;font:800 52px Manrope}
+.hd b{font:800 44px Manrope,"Noto Color Emoji"}.hd small{display:block;margin-top:4px;font-size:30px;color:#46e08a}
+.st{padding:16px 0;text-align:center;font-weight:500;font-size:30px;color:#9fe6ff;background:#0e3247a6;border-block:2px solid #5fe3ff22}
+.bs{position:absolute;left:30px;right:30px;top:262px}
+.b{position:absolute;max-width:640px;padding:22px 34px;border-radius:44px;font-size:41px;line-height:1.25;white-space:nowrap;background:#ffffff17;border:2px solid #ffffff30}
+.b.m{right:0;background:#1b87b85c;border-color:#5fe3ffa0;transform-origin:100% 100%}.b.h{left:0;transform-origin:0 100%}
+.ty{display:flex;gap:13px;padding:32px 36px}.ty u{width:17px;height:17px;border-radius:50%;background:#cfe6ff}
+#flash{background:#dff8ff}
+#end svg{position:absolute;left:135px;top:330px;width:780px}
+#badge{position:absolute;left:265px;top:985px;width:520px}
+#end .free{position:absolute;left:130px;width:790px;top:930px;text-align:center;font-weight:600;font-size:42px;color:#bfe9ff}
+#end .url{position:absolute;left:130px;width:790px;top:1210px;text-align:center;font-weight:600;font-size:46px}
+#safe{display:none}#safe div{position:absolute;background:#ff003055;border:3px solid #f36}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" id="defs"></svg>
+<canvas id="c" width="1080" height="1920"></canvas>
+<div class="lay shade" id="shade"></div>
+<div class="lay" id="s1"><div class="t" style="top:330px;font-size:104px"><i>This button</i><br><i>flies you to</i><br><i class="g">a new friend.</i></div>
+ <div class="ring"></div><div class="ring"></div><div id="fly">FLY</div><div id="dot"></div></div>
+<div class="lay" id="s2"><div class="t" style="top:330px;font-size:112px"><i>You don't</i> <i>know</i><br><i class="g">who.</i></div></div>
+<div class="lay" id="s3"><div class="t" style="top:330px;font-size:112px"><i>You don't</i> <i>know</i><br><i class="g">where.</i></div></div>
+<div class="lay" id="s4"><div class="t" style="top:300px;font-size:124px"><i>You</i> <i>just</i> <i class="g">fly.</i></div></div>
+<div class="lay" id="s5"><div class="t" style="top:310px;font-size:62px;letter-spacing:0;font-weight:700"><i>Welcome to</i></div><div class="t" style="top:390px;font-size:160px"><i class="g">Bangkok</i></div><div id="pill"><span>🇹🇭 Local time 10:40 PM</span></div></div>
+<div class="lay" id="s6"><div class="t" style="top:305px;font-size:92px"><i>And</i> <i>say</i> <i class="g">hello.</i></div>
+ <div id="card"><div class="hd"><div class="av">P</div><div><b>Ploy, 27 🇹🇭</b><small>● Online</small></div></div><div class="st">Bangkok, Thailand · <span id="mi"></span> mi away</div>
+ <div class="bs"><div class="b m" style="top:0" data-t="10.5">Hi from London! 👋</div><div class="b h" style="top:126px" data-t="11.5">Sawasdee from Bangkok! 😄</div><div class="b m" style="top:252px" data-t="12.5">Teach me a Thai word?</div><div class="b h ty" style="top:378px" data-t="13"  data-e="14"><u></u><u></u><u></u></div><div class="b h" style="top:378px" data-t="14">Sanuk. It means fun 🎉</div><div class="b m" style="top:504px" data-t="15">This is so sanuk 😂</div></div></div></div>
+<div class="lay" id="s7"><div class="t w" style="top:560px;font-size:128px"><i>Make</i><br><i class="g">friends.</i></div><div class="t w" style="top:560px;font-size:128px"><i>Practice</i><br><i class="g">languages.</i></div><div class="t w" style="top:560px;font-size:128px"><i>Discover</i><br><i class="g">cultures.</i></div></div>
+<div class="lay" id="end"><svg viewBox="0 -2232 14280 3024"><use href="#wmP"/></svg><div class="t" style="top:575px;font-size:122px"><i>Meet people</i><br><i class="g">worldwide.</i></div><div class="free">Free on Android</div><img id="badge" src="/icons/google-play-badge.png"><div class="url">flyntro.com</div></div>
+<div class="lay" id="flash"></div>
+<div class="lay" id="safe"><div style="left:0;top:0;width:1080px;height:240px"></div><div style="left:940px;top:760px;width:140px;height:800px"></div><div style="left:0;top:1440px;width:1080px;height:480px"></div></div>
+<script type="module" src="ad.js"></script></body></html>
