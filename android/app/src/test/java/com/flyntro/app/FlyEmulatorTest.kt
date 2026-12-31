@@ -158,7 +158,7 @@ class FlyEmulatorTest {
         val q = db.collection("queue").document(uid)
         fun sid(): String? = await(q.get(Source.SERVER)).getString("sid")
         fly.start(true)
-        until(15000, "in the queue") { sid() != null }
+        until(15000, "in the queue") { await(q.get(Source.SERVER)).getTimestamp("t0") != null }   // (without the time the write is still on its way: the answer then holds my own copy)
         val s1 = sid()!!
         val d = await(q.get(Source.SERVER))
         assertEquals("Solo", d.getString("name")); assertEquals(40L, d.getLong("age")); assertNotNull(d.getTimestamp("t0")); assertNotNull(d.get("s2"))

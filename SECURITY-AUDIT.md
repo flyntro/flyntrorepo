@@ -67,5 +67,6 @@ Read completely: `firestore.rules`, `photos-worker/worker.js`, `auth-worker/work
 - **My own mistake, found and removed**: `g.html`, a saved copy of Google's sign-in page from a test on 2026-12-30, had been published with the site for about 19 hours. It held nothing private and
   did nothing, but it had no place there: removed from the repo and the site, Cloudflare's copy deleted. `bump-version.sh` now refuses to publish when an unknown file is in the main folder.
 - Checked and fine: no secrets in the git history, security headers, sign-in settings, workflows (never run on pull requests), notes/rules/tests not served by the site, no crashes or ANRs in Play.
+- Live: web and photos Worker 2026-12-31. The **rules** part is written and tested, but goes live only with the owner's Firebase sign-in code (see CLAUDE.md, Firebase connector).
 - Optional, owner's decision: DNSSEC for flyntro.com (needs a DS record at the registrar).
-- Tests: `chat-rules.mjs` (83), `fakes.mjs`, `admin.mjs`, `chat-e2e`, `prefs-e2e`, `admin-e2e`, worker `test.mjs`, Android `PrefsTest`, `ChecksTest`.
+- Tests: `chat-rules.mjs` (83), `fakes.mjs`, `admin.mjs`, `chat-e2e`, `prefs-e2e`, `admin-e2e`, worker `test.mjs`, Android `PrefsTest`, `ChecksTest`; the real R8 app on an Android 8 emulator (list in `android/PROGRESS.md`, 1.1.1); published and new versions of both apps against the old and the new rules.
