@@ -39,7 +39,7 @@ async function ctxOf(browser, city) {
 const list = () => Object.keys(TX).filter(l => l !== 'en-US' && (!ONLY.length || ONLY.includes(l)));
 // the same moment of the flight in every language: the globe stands still, only the words of the hint change
 async function flightAll(e) {
-  await sleep(+process.env.FLYWAIT || 12000); await e.evaluate(() => { window.__freeze = true; });
+  await sleep(+process.env.FLYWAIT || 12000); await e.evaluate(() => { window.__freeze = true; document.getElementById('pinchHint').classList.add('show'); }); await sleep(1500);
   for (const l of list()) { fs.mkdirSync(path.join(OUT, l), { recursive: true }); const a = TX[l].app, t = JSON.parse(fs.readFileSync(R + 'i18n/' + a + '.json', 'utf8')), w = find(t, 'Pinch to zoom in or out');
     await e.evaluate(([w, a]) => { document.documentElement.lang = a; const h = document.getElementById('pinchHint'); h.classList.add('show'); h.lastChild.textContent = w; }, [w, a]); await sleep(450); await shot(e, l + '/phone-3-flight'); }
   await e.evaluate(() => { window.__freeze = false; window.__fast = true; });
