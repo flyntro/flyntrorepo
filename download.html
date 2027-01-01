@@ -227,10 +227,10 @@ earthGrp.add(new THREE.Mesh(new THREE.SphereGeometry(1.1, 96, 64), new THREE.Sha
 
 // a small flat (2D) jet on its own layer above the Earth, never more than ONE. Its route is fixed on screen: it comes up from behind the Earth's
 // lower left edge, crosses it in a gentle arc (Europe at the start) and goes down behind the upper right edge (towards Russia). When it is
-// completely gone its line goes after it and the next jet comes up on the left. The route is an arc on the Earth's disc as the camera sees it,
+// completely gone its line goes after it, and then the next jet comes up on the left. The route is an arc on the Earth's disc as the camera sees it,
 // lifted onto the ball: near the edge the jet looks flatter, like a real one that flies over the horizon, and it never turns round there.
 const fly = document.getElementById('fly'), fg = fly.getContext('2d');
-const ALT = .02, SPEED = .042, PAUSE = .5, FADE = 3, RN = 480;   // height over the ground (the Earth's radius = 1), radians a second in the middle (about 50 s from edge to edge), seconds between two jets, seconds until the line is gone, points of the route
+const ALT = .02, SPEED = .042, PAUSE = 2, FADE = 2.4, RN = 480;   // height over the ground (the Earth's radius = 1), radians a second in the middle (about 50 s from edge to edge), seconds between two jets, seconds until the line is gone, points of the route
 // the jet from above (the flat shape), from the side and from behind: [right, forward, up]; the last two only show at the Earth's edge
 const HALF = [[0, 12, 0], [.8, 11.65, 0], [1.34, 10.75, 0], [1.62, 9.45, 0], [1.7, 8, 0], [1.7, 2.6, 0], [11.5, -3.6, 1], [11.5, -5.6, 1], [1.7, -2.6, 0], [1.5, -8.4, 0], [4.6, -10.8, .5], [4.6, -12.2, .5], [0, -11.2, 0]];
 const JET = [HALF.concat(HALF.slice(1, -1).reverse().map(([x, y, z]) => [-x, y, z])),
