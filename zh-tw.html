@@ -79,7 +79,7 @@ body{position:relative;background:var(--bg);color:var(--text);font:400 1rem/1.55
 :focus-visible{outline:2px solid var(--acc);outline-offset:4px;border-radius:.3rem}
 /* sky, Earth and jet belong to the first screen and scroll away with it (fixed to the screen they jumped on phones when Chrome's address bar slid away) */
 .sky,#earth,#fly,.fade{position:absolute;inset:0 0 auto;z-index:0;pointer-events:none;width:100%;height:100vh}
-.sky{background:radial-gradient(70vw 70vh at 74% 50%,#0b2a52 0%,#061529 45%,#030810 78%)}
+.sky{height:106vh;background:radial-gradient(70vw 70vh at 74% 50vh,#0b2a52 0%,#061529 45%,#030810 78%)}   /* (its light ends at 104.6vh: with 100vh it was cut off in a straight line under the Earth) */
 #earth,#fly{opacity:0;transition:opacity 1.2s}#earth.on,#earth.on+#fly{opacity:1}
 .wrap{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column;padding-left:var(--side)}
 .hero{flex:1;display:flex;flex-direction:column;justify-content:center;padding:2.6rem 0 1.6rem;width:min(40rem,46vw)}

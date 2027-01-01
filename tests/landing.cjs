@@ -81,7 +81,11 @@ const pool = async (list, n, f) => { const q = [...list.entries()]; await Promis
 
   /* 3: with the Earth (one computer, one phone), and without JavaScript */
   const more = (async () => {
-    for (const [k, n] of [['pc', 'download'], ['droid', 'sq']]) { const p = await open(device(k)); await p.goto(B + n); await p.waitForSelector('#earth.on', { timeout: 20000 }).catch(() => {}); ok(await p.evaluate(() => !!document.querySelector('#earth.on')) && !p.errs.length, `${k} /${n}: the Earth does not come up ${p.errs[0] || ''}`); await p.context().close(); }
+    for (const [k, n] of [['pc', 'download'], ['droid', 'sq']]) { const p = await open(device(k)); await p.goto(B + n); await p.waitForSelector('#earth.on', { timeout: 20000 }).catch(() => {}); ok(await p.evaluate(() => !!document.querySelector('#earth.on')) && !p.errs.length, `${k} /${n}: the Earth does not come up ${p.errs[0] || ''}`);
+      // the light of the sky fades out by itself: no straight line where the first screen ends (owner, 2027-01-01)
+      await p.addStyleTag({ content: '#earth,#fly,.wrap,.sec{visibility:hidden}' }); const v = p.viewportSize(), png = (await p.screenshot({ fullPage: true, clip: { x: Math.round(v.width * .6), y: v.height - 8, width: 100, height: 16 } })).toString('base64');
+      const step = await p.evaluate(async s => { const i = new Image(); i.src = 'data:image/png;base64,' + s; await i.decode(); const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 100; c.height = 16; g.drawImage(i, 0, 0); const sum = y => g.getImageData(0, y, 100, 8).data.reduce((n, x, j) => n + (j % 4 < 3 ? x : 0), 0) / 800; return Math.abs(sum(0) - sum(8)); }, png);
+      ok(step < 4, `${k} /${n}: a line in the sky where the first screen ends (step ${step.toFixed(1)})`); await p.context().close(); }
     const p = await open({ ...device('pc'), javaScriptEnabled: false }); await p.goto(B); ok((await p.locator('a[href="/download"]').count()) === 1, 'without JavaScript: no way from / to /download'); await p.goto(B + 'download'); ok(await p.locator('.faq summary').first().isVisible(), 'without JavaScript: /download is empty'); await p.context().close();
   })();
   await Promise.all([rules, pages, more]);
