@@ -124,7 +124,7 @@ internal fun AdmTop(stats: List<String>, tab: String, appCheck: Pair<Boolean, St
     Text("App Check (Android): " + (appCheck?.second ?: T("checking…")), style = Ui.sans(12.sp, 600, acc),
         modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(RoundedCornerShape(12.dp)).background(acc.copy(alpha = .08f)).border(1.dp, acc.copy(alpha = .25f), RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 8.dp))
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        listOf("reports" to T("Reports"), "verify" to T("Verify##tab"), "people" to T("People"), "warned" to T("Warned"), "closed" to T("Closed##accounts"), "feedback" to T("Feedback"), "log" to T("History##log")).forEach { (k, l) ->
+        listOf("reports" to T("Reports"), "verify" to T("Verify##tab"), "new" to T("New##people"), "people" to T("People"), "warned" to T("Warned"), "closed" to T("Closed##accounts"), "feedback" to T("Feedback"), "log" to T("History##log")).forEach { (k, l) ->
             val on = tab == k
             Text(l, style = Ui.sans(13.sp, 600, if (on) Color(0xFF06101D) else Color(0xFFB5C6D8)), modifier = Modifier.clip(RoundedCornerShape(99.dp)).background(if (on) Color(0xFFE8F1FB) else Color(0x08FFFFFF))
                 .border(1.dp, if (on) Color(0xFFE8F1FB) else Color(0x14FFFFFF), RoundedCornerShape(99.dp)).tap { onTab(k) }.padding(horizontal = 13.dp, vertical = 8.dp))
@@ -143,9 +143,17 @@ fun BoxScope.AdminPanel(m: AppModel) {
         }
         if (a.tab == "people") Field(a.query, { a.search(it) }, T("Search a first name or paste a user ID"), Modifier.padding(bottom = 12.dp))
         if (a.tab == "people" && a.query.isBlank() && a.rows.isNotEmpty()) Text(T("Recently active"), style = Ui.sans(13.sp, 600, soft), modifier = Modifier.padding(start = 6.dp, bottom = 8.dp))
-        if (a.rows.isNotEmpty()) SGroup(null) { a.rows.forEachIndexed { i, r -> key(r.uid + i) { PersonRow(a, r, i == a.rows.size - 1) } } }
+        if (a.tab == "new") a.rows.groupBy { it.group }.forEach { (c, l) -> key(c) {   // the country of the newest person first
+            Row(Modifier.padding(start = 6.dp, top = 4.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (c.isNotEmpty()) { Flag(c, 12.dp); Spacer(Modifier.width(7.dp)) }
+                Text(I18n.cName(c).ifEmpty { "\u2014" } + " · " + l.size, style = Ui.sans(13.sp, 600, soft))
+            }
+            SGroup(null) { l.forEachIndexed { i, r -> key(r.uid) { PersonRow(a, r, i == l.size - 1) } } }
+        } }
+        else if (a.rows.isNotEmpty()) SGroup(null) { a.rows.forEachIndexed { i, r -> key(r.uid + i) { PersonRow(a, r, i == a.rows.size - 1) } } }
         if (a.listMsg.isNotEmpty()) Text(a.listMsg, style = Ui.sans(13.sp, 400, dimText), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(22.dp))
         if (a.moreReports && a.tab == "reports") Text(T("Load older reports"), style = Ui.sans(13.sp, 600, Color(0xFF28D3FF)), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().tap { a.loadOlder() }.padding(12.dp))
+        if (a.morePeople) Text(if (a.moreBusy) T("Loading…") else T("Show more"), style = Ui.sans(14.sp, 600, Color(0xFF28D3FF)), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().tap { a.showMore() }.padding(14.dp))
         Spacer(Modifier.height(20.dp))
     }
 }

@@ -35,8 +35,8 @@
 </script>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20270101001253';
-window.APP_RELEASE='1.1.2';   /* the version people see (Settings); bump-version.sh copies it from android/app/build.gradle.kts */
+window.APP_VERSION='20270101092825';
+window.APP_RELEASE='1.2.0';   /* the version people see (Settings); bump-version.sh copies it from android/app/build.gradle.kts */
 (function () {
   var V = window.APP_VERSION;
   // somebody is in the middle of something: any page, sheet, photo or chat is open, the login form is being filled in, a search or a flight is running.
@@ -4424,7 +4424,7 @@ const VREASONS = [TK('The pose is not the one we asked for'), TK('Not the same p
 const PAUSES = [['1', TK('24 hours'), 864e5], ['7', TK('7 days'), 7 * 864e5], ['30', TK('30 days'), 30 * 864e5]];
 const ACTS = { warn: ['flag', TK('Warning sent')], pause: ['clock', TK('Account paused')], close: ['ban', TK('Account closed')], reopen: ['check', TK('Account reopened')], hide: ['eye', TK('Photos hidden')], show: ['eye', TK('Photos shown again')],
   delpics: ['trash', TK('Photos deleted')], bio: ['pen', TK('Bio cleared')], verify: ['vcheck', TK('Blue tick given')], vno: ['x', TK('Verification refused')], unverify: ['x', TK('Blue tick removed')], unqueue: ['x', TK('Removed from search')], done: ['check', TK('Reports handled')], delprof: ['trash', TK('Profile deleted')] };
-const adm = { tab: 'reports', reps: [], repEnd: null, repMore: true, showDone: false, prof: new Map(), uid: null, u: null, run: 0 };
+const adm = { tab: 'reports', reps: [], repEnd: null, repMore: true, showDone: false, prof: new Map(), lists: {}, uid: null, u: null, run: 0 };
 async function admProfile(uid, fresh) {   // {d: users doc or null, p: person for avatars}
   if (!fresh && adm.prof.has(uid)) return adm.prof.get(uid);
   let d = null; try { const s = await fb.getDoc(fb.doc(fb.db, 'users', uid)); if (s.exists()) d = s.data(); } catch (e) {}
@@ -4450,9 +4450,9 @@ async function openAdmin() {
   const B = $('adBody');
   B.innerHTML = '<div class="adstats"><div><b id="asU">…</b><small>' + T('People') + '</small></div><div><b id="asR">…</b><small>' + T('Open reports') + '</small></div><div><b id="asB">…</b><small>' + T('Closed##accounts') + '</small></div></div>'
     + '<div class="adac" id="adAC">App Check: ' + T('checking…') + '</div>'
-    + '<div class="adtabs" id="adTabs">' + [['reports', T('Reports')], ['verify', T('Verify##tab')], ['people', T('People')], ['warned', T('Warned')], ['closed', T('Closed##accounts')], ['feedback', T('Feedback')], ['log', T('History##log')]].map(([k, l]) => '<button type="button" data-t="' + k + '"' + (k === adm.tab ? ' class="on"' : '') + '>' + esc(l) + '</button>').join('') + '</div><div id="adList"></div>';
+    + '<div class="adtabs" id="adTabs">' + [['reports', T('Reports')], ['verify', T('Verify##tab')], ['new', T('New##people')], ['people', T('People')], ['warned', T('Warned')], ['closed', T('Closed##accounts')], ['feedback', T('Feedback')], ['log', T('History##log')]].map(([k, l]) => '<button type="button" data-t="' + k + '"' + (k === adm.tab ? ' class="on"' : '') + '>' + esc(l) + '</button>').join('') + '</div><div id="adList"></div>';
   B.querySelectorAll('#adTabs button').forEach(b => b.onclick = () => { adm.tab = b.dataset.t; B.querySelectorAll('#adTabs button').forEach(x => x.classList.toggle('on', x === b)); admTab(); });
-  admAppCheck(); admStats(); adm.reps = []; adm.repEnd = null; adm.repMore = true; adm.prof.clear();
+  admAppCheck(); admStats(); adm.reps = []; adm.repEnd = null; adm.repMore = true; adm.prof.clear(); adm.lists = {};
   admTab();
 }
 // App Check diagnostic (admin only): does this device get a real App Check token, or which error?
@@ -4472,6 +4472,36 @@ async function admLoadReports() {
   const s = await f.getDocs(adm.repEnd ? f.query(...base, f.startAfter(adm.repEnd), f.limit(100)) : f.query(...base, f.limit(100)));
   s.forEach(d => adm.reps.push(Object.assign({ id: d.id }, d.data())));
   adm.repEnd = s.docs[s.docs.length - 1] || adm.repEnd; adm.repMore = s.size === 100;
+}
+/* People (last active first) and New (newest profile first): only ADM_PAGE people are read, and only when the tab is opened; "Show more" reads the next ones.
+   What was read stays until the Admin page is opened again, so going from tab to tab costs no reads (owner, 2027-01-01). */
+const ADM_PAGE = 10;
+async function admPage(k) {
+  const f = fb, l = adm.lists[k] || { docs: [], end: null, more: true }, q = [f.collection(f.db, 'users'), f.orderBy(k === 'new' ? 'accepted.at' : 'lastSeen', 'desc')];
+  const s = await f.getDocs(l.end ? f.query(...q, f.startAfter(l.end), f.limit(ADM_PAGE)) : f.query(...q, f.limit(ADM_PAGE)));
+  s.forEach(d => { if (!l.docs.some(x => x[0] === d.id)) l.docs.push([d.id, d.data()]); adm.prof.set(d.id, { d: d.data(), p: fromProfile(d.id, d.data()) }); });
+  l.end = s.docs[s.docs.length - 1] || l.end; l.more = s.size === ADM_PAGE; adm.lists[k] = l;
+}
+/** the list of a tab as it was read so far, with "Show more" under it; New is in groups by country, the country of the newest person first */
+function admPeople(k, R) {
+  const l = adm.lists[k], out = document.createDocumentFragment(), by = new Map();
+  for (const [uid, d] of l.docs) { const c = k === 'new' ? (adm.prof.get(uid) || {}).p?.country || '' : ''; if (!by.has(c)) by.set(c, []); by.get(c).push([uid, d]); }
+  for (const [c, list] of by) {
+    const t = document.createElement('div'), g = document.createElement('div'); t.className = 'stgt'; g.className = 'stg';
+    if (k === 'new') { t.innerHTML = (c && ISO[c] ? flagImg(c) + ' ' : '') + '<span></span>'; t.querySelector('span').textContent = (cName(c) || '—') + ' · ' + list.length; } else t.textContent = T('Recently active');
+    for (const [uid, d] of list) {
+      const at = k === 'new' ? Date.parse(d.accepted && d.accepted.at) : tsMs(d.lastSeen);
+      g.appendChild(admRow(uid, at ? '<small>' + esc(k === 'new' ? T('Profile since') + ' ' + fmtWhen(at) : T('Last seen {t}', { t: chatWhen(at) })) + '</small>' : ''));
+    }
+    out.append(t, g);
+  }
+  if (!l.docs.length) out.appendChild(Object.assign(document.createElement('div'), { innerHTML: admEmpty(T('Nobody yet.')) }));
+  if (l.more) {
+    const m = document.createElement('button'); m.className = 'admore'; m.textContent = T('Show more');
+    m.onclick = async () => { m.disabled = true; m.textContent = T('Loading…'); try { await admPage(k); } catch (e) { toast('x', T('Could not load: {e}', { e: e.code || e.message })); } if (m.isConnected) admPeople(k, R); };
+    out.appendChild(m);
+  }
+  R.replaceChildren(out);
 }
 async function admTab() {
   const L = $('adList'); if (!L) return; const tab = adm.tab; L.innerHTML = admEmpty(T('Loading…'));
@@ -4506,22 +4536,25 @@ async function admTab() {
       if (!done()) return;
       for (const x of list) g.appendChild(admRow(x.uid, '<div>' + (x.status === 're' ? '<span class="adtag ylw">' + T('New photos after the tick') + '</span>' : '<span class="adtag blu">' + esc(POSES[x.pose] ? POSES[x.pose][0] : T('Pose {n}', { n: x.pose })) + '</span>') + '</div>', '<span class="tm">' + esc(chatWhen(x.at)) + '</span>'));
       L.appendChild(list.length ? g : Object.assign(document.createElement('div'), { innerHTML: admEmpty(T('No selfies waiting for review.')) }));
+    } else if (tab === 'new') {
+      if (!adm.lists.new) await admPage('new');
+      if (done()) admPeople('new', L);
     } else if (tab === 'people') {
       if (!done()) return;
       L.innerHTML = '<input class="adin" id="adQ" type="search" placeholder="' + esc(T('Search a first name or paste a user ID')) + '" autocomplete="off"><div id="adRes"></div>';
       const run = async () => {
         const q = $('adQ').value.trim(), R = $('adRes'); R.innerHTML = admEmpty(T('Loading…'));
         const out = new Map(), gg = document.createElement('div'); gg.className = 'stg';
-        if (!q) { const s = await f.getDocs(f.query(f.collection(f.db, 'users'), f.orderBy('lastSeen', 'desc'), f.limit(30))); s.forEach(d => out.set(d.id, d.data())); }
-        else {
+        if (!q) { if (!adm.lists.people) await admPage('people'); if (R.isConnected && $('adQ').value.trim() === '') admPeople('people', R); return; }
+        {
           if (/^[A-Za-z0-9]{20,40}$/.test(q)) { const s = await f.getDoc(f.doc(f.db, 'users', q)); if (s.exists()) out.set(s.id, s.data()); else out.set(q, null); }
           for (const v of new Set([q, q[0].toUpperCase() + q.slice(1)])) {
-            const s = await f.getDocs(f.query(f.collection(f.db, 'users'), f.where('name', '>=', v), f.where('name', '<=', v + '\uf8ff'), f.limit(20)));
+            const s = await f.getDocs(f.query(f.collection(f.db, 'users'), f.where('name', '>=', v), f.where('name', '<=', v + '\uf8ff'), f.limit(ADM_PAGE)));
             s.forEach(d => out.set(d.id, d.data()));
           }
         }
-        if ($('adQ').value.trim() !== q) return;
-        R.innerHTML = q ? '' : '<div class="stgt">' + T('Recently active') + '</div>';
+        if (!R.isConnected || $('adQ').value.trim() !== q) return;
+        R.innerHTML = '';
         for (const [uid, d] of out) { if (d) adm.prof.set(uid, { d, p: fromProfile(uid, d) }); gg.appendChild(admRow(uid, d && d.lastSeen ? '<small>' + esc(T('Last seen {t}', { t: chatWhen(tsMs(d.lastSeen)) })) + '</small>' : '')); }
         R.appendChild(out.size ? gg : Object.assign(document.createElement('div'), { innerHTML: admEmpty(T('Nobody found. Names start with a capital letter.')) }));
       };
@@ -4766,6 +4799,7 @@ async function admAct(a, open) {
   } else if (a === 'delprof') {
     if (!await admAsk({ title: cap(T('Delete the profile of {name}?', { name: nm })), text: T('Their name, age, city and bio are removed. Their sign-in still works: to stop them, close the account too.'), ok: T('DELETE'), red: true })) return;
     await f.deleteDoc(f.doc(f.db, 'users', uid)); try { await f.deleteDoc(f.doc(f.db, 'queue', uid)); } catch (e) {}
+    for (const l of Object.values(adm.lists)) l.docs = l.docs.filter(x => x[0] !== uid);
     await admLog(uid, 'delprof', d && d.name || ''); msg = T('Profile deleted');
   }
   if (msg) toast('check', msg, 2600);

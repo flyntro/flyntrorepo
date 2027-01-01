@@ -160,6 +160,30 @@ const shot = (p, n) => SHOT ? p.screenshot({ path: path.join(SHOT, n + '.png') }
     await adm.click('#adTabs [data-t="people"]'); await adm.waitForSelector('#adQ'); await adm.fill('#adQ', 'bor');
     await adm.waitForFunction(() => /Bora/.test(document.getElementById('adRes').innerText), null, { timeout: 10000 });
     check(true, 'People: searching "bor" finds Bora');
+    // New: newest profile first, in groups by country, 10 at a time; going back to a tab reads nothing again (owner, 2027-01-01)
+    const PR = 'paged' + Date.now();
+    for (let i = 0; i < 12; i++) {
+      const at = new Date(Date.now() + 60000 + i * 1000), S = v => ({ stringValue: v }), [city, country] = i % 2 ? ['Berlin', 'Germany'] : ['Oslo', 'Norway'];
+      const r = await fetch(`http://127.0.0.1:8080/v1/projects/demo-flyntro/databases/(default)/documents/users/${PR}${i}`, { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' },
+        body: JSON.stringify({ fields: { name: S('Pg' + i), age: { integerValue: 30 }, gender: S('m'), city: S(city), country: S(country), lat: { doubleValue: 1 }, lng: { doubleValue: 1 }, bio: S(''), photo: S(''), lastSeen: { timestampValue: at.toISOString() }, accepted: { mapValue: { fields: { at: S(at.toISOString()) } } } } }) });
+      if (!r.ok) throw Error('profile ' + r.status);
+    }
+    await adm.click('#closeAdmin'); await adm.evaluate(() => { const f = window.__fb, g = f.getDocs; window.__reads = []; f.getDocs = async q => { const s = await g(q); window.__reads.push(s.size); return s; }; });
+    await adm.evaluate(() => { if (!document.querySelector('[data-act="admin"]')) document.getElementById('btnSettings').click(); }); await sleep(400);
+    await adm.evaluate(() => document.querySelector('[data-act="admin"]').click()); await sleep(1500);
+    const before = await adm.evaluate(() => window.__reads.length);
+    await adm.click('#adTabs [data-t="new"]'); await adm.waitForFunction(() => /Pg11, 30/.test(document.getElementById('adList').innerText), null, { timeout: 10000 });
+    const look = () => adm.evaluate(() => ({ heads: [...document.querySelectorAll('#adList .stgt')].map(x => x.textContent.trim()), rows: document.querySelectorAll('#adList .adrow').length, more: !!document.querySelector('#adList .admore'), first: document.querySelector('#adList .adrow').innerText, reads: window.__reads.slice() }));
+    let v = await look(); await shot(adm, 'a6-new');
+    check(v.rows === 10 && v.more && v.reads.length === before + 1 && v.reads[before] === 10, 'New: only 10 profiles are read, with "Show more" under them');
+    check(v.heads.join() === 'Germany · 5,Norway · 5' && /Profile since .*20\d\d/.test(v.first), 'New: in groups by country, with the day and time the profile was made');
+    await adm.click('#adList .admore'); await adm.waitForFunction(() => document.querySelectorAll('#adList .adrow').length > 10, null, { timeout: 10000 });
+    v = await look(); check(v.heads[0] === 'Germany · 6' && v.heads[1] === 'Norway · 6' && v.rows > 12 && new Set(await adm.evaluate(() => [...document.querySelectorAll('#adList .adrow')].map(x => x.innerText))).size === v.rows, 'New: "Show more" adds the next ones to their countries, nobody twice');
+    await adm.click('#adTabs [data-t="people"]'); await adm.waitForFunction(() => document.querySelectorAll('#adRes .adrow').length === 10 && document.querySelector('#adRes .admore'), null, { timeout: 10000 }); await shot(adm, 'a7-people');
+    const n = await adm.evaluate(() => window.__reads.length);
+    await adm.click('#adTabs [data-t="new"]'); await sleep(500); await adm.click('#adTabs [data-t="people"]'); await sleep(500);
+    v = await look(); check(v.rows === 10 && v.reads.length === n, 'People: the 10 last active; going from tab to tab reads nothing again');
+    for (let i = 0; i < 12; i++) await fetch(`http://127.0.0.1:8080/v1/projects/demo-flyntro/databases/(default)/documents/users/${PR}${i}`, { method: 'DELETE', headers: { authorization: 'Bearer owner' } });
     for (const p of [arta, bora, adm]) console.log(p.errs.join('\n')); for (const p of [arta, bora, adm]) check(!p.errs.filter(e => !/photos\.flyntro\.com|401|503|tile|flagcdn|bigdatacloud|open-meteo/.test(e)).length, 'no page errors: ' + p.errs.filter(e => !/photos\.flyntro\.com|401|503|tile|flagcdn|bigdatacloud|open-meteo/.test(e)).slice(0, 3).join(' | '));
   } catch (e) { console.error(e); fails++; }
   await browser.close(); srv.close();

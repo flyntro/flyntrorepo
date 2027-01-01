@@ -113,7 +113,7 @@ class Admin(val m: AppModel) {
     class Prof(val d: Map<String, Any?>?, val p: Person)
     /** one row of a list: a person (uid) with tags, or a history entry (icon != null) */
     class ARow(val uid: String, val tags: List<Pair<String, String>> = emptyList(), val note: String = "", val time: String = "", val count: Int = 0, val countRed: Boolean = true,
-               val icon: String? = null, val title: String = "", val sub: String = "", val fid: String = "")
+               val icon: String? = null, val title: String = "", val sub: String = "", val fid: String = "", val group: String = "")
     class Rep(val id: String, val from: String, val about: String, val reason: String, val at: Long, var done: Boolean)
     class AUser(val uid: String, val d: Map<String, Any?>?, val p: Person, val mod: Map<String, Any?>, val reps: List<Rep>, val sent: String, val searching: Boolean, val pics: List<Photos.AdminPic>, val vreq: Photos.VReq? = null)
     class Ask(val title: String, val text: String, val choices: List<Triple<String, String, String?>>?, val input: String?, val ok: String, val red: Boolean, val need: Boolean,
@@ -133,11 +133,45 @@ class Admin(val m: AppModel) {
     private val reps = ArrayList<Rep>(); private var repEnd: DocumentSnapshot? = null; private var repMore = true
     var user by mutableStateOf<AUser?>(null); var userOpen by mutableStateOf(false); var userMsg by mutableStateOf("")
     var ask by mutableStateOf<Ask?>(null)
+    /* People (last active first) and New (newest profile first): only PAGE people are read, and only when the tab is opened; "Show more" reads the next ones.
+       What was read stays until the Admin page is opened again, so going from tab to tab costs no reads (owner, 2027-01-01). */
+    private val PAGE = 10L
+    private class Paged { val uids = LinkedHashSet<String>(); var end: DocumentSnapshot? = null; var more = true }
+    private val lists = HashMap<String, Paged>()
+    var morePeople by mutableStateOf(false); var moreBusy by mutableStateOf(false)
+    private suspend fun readPage(k: String) {
+        val l = lists[k] ?: Paged()
+        var q = db.collection("users").orderBy(if (k == "new") "accepted.at" else "lastSeen", Query.Direction.DESCENDING)
+        l.end?.let { q = q.startAfter(it) }
+        val s = q.limit(PAGE).get(Source.SERVER).await().documents
+        for (x in s) { val d = x.data ?: continue; if (d["gender"] != null) profs[x.id] = Prof(d, m.fromProfile(x.id, d)); l.uids.add(x.id) }
+        if (s.isNotEmpty()) l.end = s.last()
+        l.more = s.size.toLong() == PAGE; lists[k] = l
+    }
+    private fun pagedRows(k: String): List<ARow> = lists[k]?.uids.orEmpty().map { u ->
+        val pr = profs[u]; val d = pr?.d
+        if (k == "new") {
+            val at = try { java.time.Instant.parse((d?.get("accepted") as? Map<*, *>)?.get("at") as? String ?: "").toEpochMilli() } catch (e: Exception) { 0L }
+            ARow(u, note = if (at > 0) T("Profile since") + " " + fmtWhen(at) else "", group = pr?.p?.let { country(it) } ?: "")
+        } else ARow(u, note = if (d?.get("lastSeen") != null) T("Last seen {t}", "t" to m.chatWhen(tms(d["lastSeen"]))) else "")
+    }
+    private fun paged(t: String) = t == "new" || (t == "people" && query.isBlank())
+    private fun showPaged(t: String) { val r = pagedRows(t); rows.clear(); rows.addAll(r); morePeople = lists[t]?.more == true; listMsg = if (r.isEmpty()) T("Nobody yet.") else "" }
+    fun showMore() {
+        val t = tab; if (moreBusy || !paged(t)) return
+        moreBusy = true
+        m.scope.launch {
+            try { readPage(t); if (tab == t && paged(t)) showPaged(t) }
+            catch (e: CancellationException) { throw e }
+            catch (e: Exception) { m.toast("x", T("Could not load: {e}", "e" to ((e as? FirebaseFirestoreException)?.code ?: e.message).toString()), 3000) }
+            finally { moreBusy = false }
+        }
+    }
     private var tabJob: Job? = null; private var searchJob: Job? = null
 
     fun openPage() {
         if (!isMe) return
-        open = true; profs.clear(); loading.clear(); reps.clear(); repEnd = null; repMore = true
+        open = true; lists.clear(); profs.clear(); loading.clear(); reps.clear(); repEnd = null; repMore = true
         loadStats(); loadTab(); checkAppCheck()
     }
     /** does this phone get a real App Check token from Play Integrity, or which error? (admin only, to find "invalid" requests) */
@@ -186,7 +220,8 @@ class Admin(val m: AppModel) {
     fun toggleDone() { showDone = !showDone; loadTab() }
     fun loadTab() {
         tabJob?.cancel(); val t = tab
-        rows.clear(); listMsg = T("Loading…"); moreReports = false
+        if (paged(t) && lists[t] != null) { moreReports = false; showPaged(t); return }
+        morePeople = false; rows.clear(); listMsg = T("Loading…"); moreReports = false
         tabJob = m.scope.launch {
             try {
                 val out = ArrayList<ARow>(); var empty = ""
@@ -211,19 +246,20 @@ class Admin(val m: AppModel) {
                         for (x in l) out.add(ARow(x.uid, listOf(if (x.status == "re") T("New photos after the tick") to "ylw" else (Poses.list.getOrNull(x.pose)?.let { T(it.text) } ?: T("Pose {n}", "n" to x.pose)) to "blu"), time = m.chatWhen(x.at)))
                         empty = T("No selfies waiting for review.")
                     }
+                    "new" -> { readPage(t); if (tab == t) showPaged(t); return@launch }
                     "people" -> {
+                        if (query.isBlank()) { readPage(t); if (tab == t && paged(t)) showPaged(t); return@launch }
                         val q = query.trim(); val found = LinkedHashMap<String, Map<String, Any?>?>()
-                        if (q.isEmpty()) db.collection("users").orderBy("lastSeen", Query.Direction.DESCENDING).limit(30).get(Source.SERVER).await().documents.forEach { found[it.id] = it.data }
-                        else {
+                        run {
                             if (Regex("^[A-Za-z0-9]{20,40}$").matches(q)) { val s = db.collection("users").document(q).get(Source.SERVER).await(); found[q] = s.data }
                             for (v in linkedSetOf(q, q.replaceFirstChar { it.uppercase() }))
-                                db.collection("users").whereGreaterThanOrEqualTo("name", v).whereLessThanOrEqualTo("name", v + "\uf8ff").limit(20).get(Source.SERVER).await().documents.forEach { found[it.id] = it.data }
+                                db.collection("users").whereGreaterThanOrEqualTo("name", v).whereLessThanOrEqualTo("name", v + "\uf8ff").limit(PAGE).get(Source.SERVER).await().documents.forEach { found[it.id] = it.data }
                         }
                         for ((u, d) in found) {
                             if (d != null && d["gender"] != null) profs[u] = Prof(d, m.fromProfile(u, d))
                             out.add(ARow(u, note = if (d?.get("lastSeen") != null) T("Last seen {t}", "t" to m.chatWhen(tms(d["lastSeen"]))) else ""))
                         }
-                        empty = if (q.isEmpty()) T("Nobody yet.") else T("Nobody found. Names start with a capital letter.")
+                        empty = T("Nobody found. Names start with a capital letter.")
                     }
                     "closed", "warned" -> {
                         val s = (if (t == "closed") db.collection("mod").whereEqualTo("ban", true).limit(100) else db.collection("mod").orderBy("warn.at", Query.Direction.DESCENDING).limit(60)).get(Source.SERVER).await()
@@ -401,7 +437,7 @@ class Admin(val m: AppModel) {
             "delprof" -> {
                 ask(cap(T("Delete the profile of {name}?", "name" to nm)), T("Their name, age, city and bio are removed. Their sign-in still works: to stop them, close the account too."), ok = T("DELETE"), red = true) ?: return false
                 db.collection("users").document(uid).delete().await(); try { db.collection("queue").document(uid).delete().await() } catch (e: Exception) { }
-                log(uid, "delprof", u.d?.get("name") as? String ?: ""); msg = T("Profile deleted")
+                lists.values.forEach { it.uids.remove(uid) }; log(uid, "delprof", u.d?.get("name") as? String ?: ""); msg = T("Profile deleted")
             }
             else -> return false
         }
