@@ -225,75 +225,105 @@ earthGrp.add(new THREE.Mesh(new THREE.SphereGeometry(1.1, 96, 64), new THREE.Sha
   const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(p, 3));
   scene.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 1.3, sizeAttenuation: false, transparent: true, opacity: .55 }))); }
 
-// a small flat (2D) jet drawn on its own layer above the Earth, circling it very slowly, with a clear contrail;
-// it is hidden while it is behind the Earth
-// the jet's route is fixed on screen: it comes up over the Earth's left edge low (about the equator), crosses the middle
-// (Europe at the start) and goes down behind the upper right edge (towards Russia), always left to right; the next jet comes up
-// on the left just as one goes behind the right edge, so one is always flying; its line always starts behind the Earth
-const ORBIT_R = 1.05, OA = new THREE.Vector3(-0.86, -0.5, 0).normalize();
-const OB = new THREE.Vector3(0.08, 0.42, 0.9).projectOnPlane(OA).normalize();   // towards the middle of the visible side, a little up
-const orbit = (th, o) => o.copy(OA).multiplyScalar(Math.cos(th)).addScaledVector(OB, Math.sin(th));
-const ARC0 = -0.2, ARC1 = Math.PI + 0.2, GAP = Math.PI - 0.12, SPEED = 0.055;   // radians; one crossing takes about a minute
+// a small flat (2D) jet on its own layer above the Earth, never more than ONE. Its route is fixed on screen: it comes up from behind the Earth's
+// lower left edge, crosses it in a gentle arc (Europe at the start) and goes down behind the upper right edge (towards Russia). When it is
+// completely gone its line goes after it and the next jet comes up on the left. The route is an arc on the Earth's disc as the camera sees it,
+// lifted onto the ball: near the edge the jet looks flatter, like a real one that flies over the horizon, and it never turns round there.
 const fly = document.getElementById('fly'), fg = fly.getContext('2d');
-const JET = new Path2D('M0 -12C1.3 -12 1.7 -10 1.7 -8L1.7 -2.6L11.5 3.6L11.5 5.6L1.7 2.6L1.5 8.4L4.6 10.8L4.6 12.2L0 11.2L-4.6 12.2L-4.6 10.8L-1.5 8.4L-1.7 2.6L-11.5 5.6L-11.5 3.6L-1.7 -2.6L-1.7 -8C-1.7 -10 -1.3 -12 0 -12Z');
-const wv = new THREE.Vector3(), cam = new THREE.Vector3(), ctr = new THREE.Vector3();
-let phase = 0;   // phones see only the top of the Earth: the first jet is already on its way there
+const ALT = .02, SPEED = .042, PAUSE = .5, FADE = 3, RN = 480;   // height over the ground (the Earth's radius = 1), radians a second in the middle (about 50 s from edge to edge), seconds between two jets, seconds until the line is gone, points of the route
+// the jet from above (the flat shape), from the side and from behind: [right, forward, up]; the last two only show at the Earth's edge
+const HALF = [[0, 12, 0], [.8, 11.65, 0], [1.34, 10.75, 0], [1.62, 9.45, 0], [1.7, 8, 0], [1.7, 2.6, 0], [11.5, -3.6, 1], [11.5, -5.6, 1], [1.7, -2.6, 0], [1.5, -8.4, 0], [4.6, -10.8, .5], [4.6, -12.2, .5], [0, -11.2, 0]];
+const JET = [HALF.concat(HALF.slice(1, -1).reverse().map(([x, y, z]) => [-x, y, z])),
+  [[0, 12, 0], [0, 8, 1.6], [0, -6.4, 1.7], [0, -10.4, 5.4], [0, -12.4, 5.4], [0, -11, .6], [0, -6, -1.3], [0, 8, -1.6]],
+  Array.from({ length: 12 }, (_, i) => [1.7 * Math.cos(i * Math.PI / 6), 0, 1.7 * Math.sin(i * Math.PI / 6)])];
+const wv = new THREE.Vector3(), P = new THREE.Vector3(), N = new THREE.Vector3(), F = new THREE.Vector3(), S = new THREE.Vector3();
 let W = 0, H = 0, dprF = 1, U = 1;   // U: the page's size unit (rem / 16), so the jet, the line and the lights grow on big screens
-// screen point of an orbit position, and whether the Earth hides it
-function screen(o, out) {
-  wv.copy(o).multiplyScalar(ORBIT_R).applyMatrix4(earthGrp.matrixWorld);
-  const re = earthGrp.scale.x; cam.copy(camera.position); ctr.copy(earthGrp.position);
-  const dx = wv.x - cam.x, dy = wv.y - cam.y, dz = wv.z - cam.z, L = Math.hypot(dx, dy, dz), ux = dx / L, uy = dy / L, uz = dz / L;
-  const ox = cam.x - ctr.x, oy = cam.y - ctr.y, oz = cam.z - ctr.z, bq = ux * ox + uy * oy + uz * oz, cq = ox * ox + oy * oy + oz * oz - re * re, disc = bq * bq - cq;
-  out.hid = disc > 0 && (-bq - Math.sqrt(disc)) < L;
-  wv.project(camera); out.x = (wv.x + 1) / 2 * W; out.y = (1 - wv.y) / 2 * H; return out;
+let phone = false, unit = 1, outside = null;   // unit: the jet's size; outside: everything but the Earth
+let way = [], at1 = {};   // way: the points of the route { n: direction from the Earth's centre, d: distance flown, t: second, x, y: on screen }; at1: the points where something happens, see makeRoute
+const onScreen = v => { v.project(camera); return { x: (v.x + 1) / 2 * W, y: (1 - v.y) / 2 * H }; };
+const above = (n, h, o) => o.copy(earthGrp.position).addScaledVector(n, earthGrp.scale.x * (1 + h));
+const find = (key, v) => { let i = 0, j = RN; while (j - i > 1) { const m = (i + j) >> 1; way[m][key] > v ? j = m : i = m; } return i + (v - way[i][key]) / (way[j][key] - way[i][key]); };   // (a point between two points: 12.3)
+const dir = (u, o) => { const i = Math.max(0, Math.min(RN - 1, Math.floor(u))); return o.copy(way[i].n).lerp(way[i + 1].n, u - i).normalize(); };
+// from: the angle on the Earth's edge where it comes up; cx, pr: the Earth's middle and size on screen (it goes down at 30 degrees, or higher where the edge can be seen)
+function makeRoute(from, cx, pr) {
+  const C = earthGrp.position, R = earthGrp.scale.x, E = camera.position, V = E.clone().sub(C), far = V.length(); V.divideScalar(far);
+  const up = new THREE.Vector3(0, 1, 0).addScaledVector(V, -V.y).normalize(), right = up.clone().cross(V);
+  const K = C.clone().addScaledVector(V, R * R / far), kr = R * Math.sqrt(1 - R * R / far / far);   // the circle on the ball that the camera sees as the Earth's edge
+  const disc = (x, y) => wv.copy(K).addScaledVector(right, x * kr).addScaledVector(up, y * kr);
+  const to = Math.max(30, Math.acos(Math.min(1, (W - 24 * U - cx) / pr)) / D), bow = .2 - .7 * Math.cos((from - to) / 2 * D) ** 2;   // (the arc bends up a little; less when it does not cross the middle of the Earth)
+  const x0 = Math.cos(from * D), y0 = Math.sin(from * D), x1 = Math.cos(to * D), y1 = Math.sin(to * D), hx = (x1 - x0) / 2, hy = (y1 - y0) / 2, h = Math.hypot(hx, hy);
+  const q = Math.PI * .13, edge = RN * q / (Math.PI + 2 * q);   // the route goes on a little behind the Earth, back on the same line
+  way = []; let d = 0, t = 0;
+  for (let i = 0; i <= RN; i++) {
+    const a = -q + (Math.PI + 2 * q) * i / RN, c = -Math.cos(a), k = Math.sin(a), b = bow * k * k / h;
+    const ray = disc((x0 + x1) / 2 + hx * c - hy * b, (y0 + y1) / 2 + hy * c + hx * b).sub(E).normalize(), m = -far * ray.dot(V);
+    const n = E.clone().addScaledVector(ray, m - Math.sign(k) * Math.sqrt(Math.max(0, R * R - far * far + m * m))).sub(C).normalize();   // where the line of sight meets the ball, in front or at the back
+    // the same speed all the way over the ground would look like standing still at the edge: the jet flies up to 4 times as fast there
+    if (i) { const e = n.distanceTo(way[i - 1].n); d += e; t += e / SPEED * Math.max(.25, Math.sqrt(Math.max(0, -ray.dot(n)))); }
+    way.push({ n, d, t });
+  }
+  unit = 1.05 * U * 2 * Math.tan(camera.fov / 2 * D) * (E.z - above(way[RN / 2].n, ALT, P).z) / H;   // as big as it was in the middle of the Earth, smaller far away
+  for (const w of way) Object.assign(w, onScreen(above(w.n, ALT, P)));
+  const over = (i, high) => -above(way[i].n, high, P).sub(E).normalize().dot(V) > Math.sqrt(1 - R * R / far / far);   // is a point at this height in front of the Earth's disc (or hidden behind it)?
+  const top = ALT + 8 * unit / R; let i0 = RN / 2, i1 = i0, start = 0, end = RN - 1;
+  while (over(i0, ALT)) i0--; while (over(i1, ALT)) i1++; while (over(start, top)) start++; while (way[start].x < -20 * U) start++; while (over(end, top)) end--;
+  at1 = { start, rise: edge, in: i0 + 1, out: i1 - 1, set: RN - edge, end };   // the jet begins to show (on phones: at the side of the screen), is highest over the edge, comes in over the Earth, leaves it, is highest again, has gone
+  outside = new Path2D(); outside.rect(-9, -9, W + 18, H + 18);
+  for (let i = 0; i < 240; i++) { const o = onScreen(disc(Math.cos(i * 1.5 * D), Math.sin(i * 1.5 * D))); i ? outside.lineTo(o.x, o.y) : outside.moveTo(o.x, o.y); } outside.closePath();
+}
+function drawLine(u, gone) {   // the line from the Earth's left edge to the point u; gone: from 0 to 1 it goes after its jet
+  if (u <= at1.in) return;   // (the jet is not over the Earth yet)
+  const i = Math.floor(u), A = way[at1.in], Z = way[i], Y = way[i + 1], x = Z.x + (Y.x - Z.x) * (u - i), y = Z.y + (Y.y - Z.y) * (u - i);
+  const g = fg.createLinearGradient(A.x, A.y, x, y);
+  for (let k = 0; k <= 1; k += .125) g.addColorStop(k, `rgba(225,242,255,${((.12 + .78 * k) * Math.min(1, Math.max(0, 1 + 2 * k - 3 * gone))).toFixed(3)})`);   // brighter near the jet
+  fg.strokeStyle = g; fg.lineWidth = 2 * U; fg.lineCap = fg.lineJoin = 'round'; fg.beginPath(); fg.moveTo(A.x, A.y); for (let j = at1.in + 1; j <= i; j++) fg.lineTo(way[j].x, way[j].y); fg.lineTo(x, y); fg.stroke();
+}
+function drawJet(u) {
+  dir(u, N); above(N, ALT, P); dir(u + .5, F).sub(dir(u - .5, S)).addScaledVector(N, -F.dot(N)).normalize(); S.crossVectors(F, N);
+  const edge = u < at1.rise || u > at1.set, face = edge ? 0 : Math.min(1, 4 * wv.copy(camera.position).sub(P).normalize().dot(N));   // face: 1 = seen from above, 0 = at the edge, seen from behind
+  fg.save(); if (edge) fg.clip(outside, 'evenodd');   // (the Earth hides it bit by bit)
+  fg.beginPath();
+  for (const shape of JET) {
+    const o = shape.map(([x, y, z]) => onScreen(wv.copy(P).addScaledVector(S, x * unit).addScaledVector(F, y * unit).addScaledVector(N, z * unit)));
+    if (o.reduce((a, c, i) => { const e = o[(i + 1) % o.length]; return a + c.x * e.y - e.x * c.y; }, 0) < 0) o.reverse();   // (all the same way round, so together they are one shape)
+    o.forEach((c, i) => i ? fg.lineTo(c.x, c.y) : fg.moveTo(c.x, c.y)); fg.closePath();
+  }
+  fg.shadowColor = `rgba(95,227,255,${face})`; fg.shadowBlur = 10; fg.fillStyle = fg.strokeStyle = '#fff'; fg.fill();
+  fg.shadowColor = 'transparent'; fg.lineWidth = (1.1 - .6 * face) * U; fg.lineJoin = 'round'; fg.stroke(); fg.restore();
 }
 
 const size = () => {
-  const gl = document.getElementById('globe').getBoundingClientRect(); phase = gl.height ? 1.25 : 0;
-  W = cv.clientWidth || innerWidth; H = cv.clientHeight || innerHeight; U = (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16; dprF = Math.min(phase ? 1.5 : 2, devicePixelRatio || 1); fly.width = W * dprF; fly.height = H * dprF; renderer.setPixelRatio(dprF); renderer.setSize(W, H, false); cityMat.uniforms.px.value = dprF * U;
-  camera.aspect = W / H; camera.updateProjectionMatrix();
+  const gl = document.getElementById('globe').getBoundingClientRect(); phone = gl.height > 0;
+  W = cv.clientWidth || innerWidth; H = cv.clientHeight || innerHeight; U = (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16; dprF = Math.min(phone ? 1.5 : 2, devicePixelRatio || 1); fly.width = W * dprF; fly.height = H * dprF; renderer.setPixelRatio(dprF); renderer.setSize(W, H, false); cityMat.uniforms.px.value = dprF * U;
+  camera.aspect = W / H; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
   const h = camera.position.z * Math.tan(camera.fov / 2 * D), ppu = H / 2 / h;   // pixels per world unit at the Earth's distance
   // the Earth fills the space right of the text: as big as the height allows; on narrow screens it may go past the right edge
   const mr = document.getElementById('main').getBoundingClientRect().right, gap = Math.max(30, W * .03);
   if (gl.height) {   // phones: the Earth's top edge is a little under the button, the rest fades out above the cards
     const R = Math.min(W * .62, H * .42), top = gl.top + scrollY + Math.max(18, gl.height * .08);
-    earthGrp.scale.setScalar(R / ppu); earthGrp.position.set(0, (H / 2 - top - R) / ppu, 0); return;
+    earthGrp.scale.setScalar(R / ppu); earthGrp.position.set(0, (H / 2 - top - R) / ppu, 0); makeRoute(180 - Math.asin(Math.max(-.3, Math.min(.6, 1 - (H * .84 - top) / R))) / D, W / 2, R); return;   // (the route stays over the part that can be seen)
   }
   const R = Math.max(150, Math.min(H * .4, (W - mr) * .42 + H * .08)), room = W - mr - gap;
   const cx = Math.max(mr + gap + R * 1.15, mr + gap + room / 2);
-  earthGrp.scale.setScalar(R / ppu); earthGrp.position.set((cx - W / 2) / ppu, 0, 0);
+  earthGrp.scale.setScalar(R / ppu); earthGrp.position.set((cx - W / 2) / ppu, 0, 0); makeRoute(208, cx, R);
 };
 size(); addEventListener('resize', () => { if (cv.clientWidth !== W || cv.clientHeight !== H) size(); });   // (not when only the address bar of the phone slides away)
 document.fonts && document.fonts.ready.then(size);   // the text above the Earth may be higher or lower with the real letters
 let scrolled = -1e9, s = 0; addEventListener('scroll', () => { scrolled = performance.now(); }, { passive: true });
-const p = new THREE.Vector3(), f = new THREE.Vector3(), q = new THREE.Vector3(), M = new THREE.Matrix4();
 let last = 0;
 const frame = t => {
   requestAnimationFrame(frame);
-  if (document.hidden || t - last < 30 || (phase && (scrollY > H || performance.now() - scrolled < 120))) { if (t - last > 200) last = t - 33; return; }
+  if (document.hidden || t - last < 30 || (phone && (scrollY > H || performance.now() - scrolled < 120))) { if (t - last > 200) last = t - 33; return; }
   s += Math.min(200, t - last) / 1000; last = t;   // (phones: the picture rests while the page is being scrolled, so the scrolling gets all the power, and once the Earth is out of view)
   cityTick(s, Math.min(0.2, (t - (frame.lt || t)) / 1000)); frame.lt = t;
   spin.rotation.y = (-lon0 + s * 1.2) * D;            // the Earth: about 1.2 degrees a second
-  const base = (s * SPEED + phase) % GAP;                      // the jets on the route: one every GAP radians
-  renderer.render(scene, camera); earthGrp.updateMatrixWorld();
+  renderer.render(scene, camera);
   fg.setTransform(dprF, 0, 0, dprF, 0, 0); fg.clearRect(0, 0, W, H);
-  for (let k = -1; k <= 1; k++) {
-    const th = base + k * GAP; if (th < ARC0 || th > ARC1) continue;
-    // its line: from behind the Earth's left edge to the jet, brighter near the jet; the part behind the Earth is left out
-    const n = Math.max(2, Math.ceil((th - ARC0) / 0.02)), pts = [];
-    for (let i = 0; i <= n; i++) pts.push(screen(orbit(th - 0.02 - (th - 0.02 - ARC0) * i / n, q), { x: 0, y: 0, hid: false }));
-    const head = pts[0], tail = pts[n], tg = fg.createLinearGradient(head.x, head.y, tail.x, tail.y);
-    tg.addColorStop(0, 'rgba(230,244,255,0.9)'); tg.addColorStop(1, 'rgba(200,230,255,0.12)');
-    fg.strokeStyle = tg; fg.lineWidth = 2 * U; fg.lineCap = 'round'; fg.lineJoin = 'round'; fg.beginPath();
-    let on = false; for (const c of pts) { if (c.hid) { on = false; continue; } on ? fg.lineTo(c.x, c.y) : fg.moveTo(c.x, c.y); on = true; }
-    fg.stroke();
-    const j = screen(orbit(th, p), { x: 0, y: 0, hid: false }), j2 = screen(orbit(th + 0.01, f), { x: 0, y: 0, hid: false });
-    if (!j.hid) {
-      const ang = Math.atan2(j2.y - j.y, j2.x - j.x) + Math.PI / 2, kk = 1.05 * U;
-      fg.save(); fg.translate(j.x, j.y); fg.rotate(ang); fg.scale(kk, kk);
-      fg.shadowColor = '#5fe3ff'; fg.shadowBlur = 10; fg.fillStyle = '#ffffff'; fg.fill(JET); fg.restore();
-    }
+  const t0 = way[at1.start].t, trip = way[at1.end].t - t0, r = s % (trip + PAUSE), since = r > trip ? r - trip : s > trip ? r + PAUSE : FADE;   // since: seconds since the last jet went down
+  if (since < FADE) drawLine(at1.out, since / FADE);
+  if (r < trip) {
+    const u = find('t', t0 + r), i = Math.floor(u), tail = find('d', way[i].d + (way[i + 1].d - way[i].d) * (u - i) - 8 * unit / earthGrp.scale.x);   // (the line begins under the jet's tail)
+    drawLine(tail < at1.out ? tail : Math.max(at1.out, Math.min(tail, 2 * at1.set - tail)), 0); drawJet(u);   // (the end of the line goes down with the jet)
   }
 };
 requestAnimationFrame(frame); requestAnimationFrame(() => cv.classList.add('on'));
