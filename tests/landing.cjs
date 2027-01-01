@@ -51,6 +51,9 @@ const pool = async (list, n, f) => { const q = [...list.entries()]; await Promis
   try { require('child_process').execFileSync('node', [path.join(ROOT, 'landing/build.mjs'), '--check'], { stdio: 'pipe' }); ok(true); } catch (e) { ok(false, String(e.stdout || e).trim()); }
   const list = (fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').match(/var PAGES = ' ([^']*) ';/) || [])[1] || '', map = fs.readFileSync(path.join(ROOT, 'sitemap.xml'), 'utf8'), heads = {};
   ok(JSON.stringify(list.split(' ').sort()) === JSON.stringify(PAGES.filter(p => p !== 'download')), 'index.html does not know the same pages: run node landing/build.mjs');
+  // the icon: every page names the same version of it (the number behind "?"), and /favicon.ico is there for everybody who does not read the page
+  const icons = ['index.html', 'landing/page.html', '404.html', 'auth.html'].map(f => [...fs.readFileSync(path.join(ROOT, f), 'utf8').matchAll(/rel="(?:icon|apple-touch-icon)"[^>]*href="([^"?]+)(\?\d+)?"/g)].map(m => (file('/' + m[1].replace(/^\//, '')) ? '' : m[1] + ' missing ') + (m[2] || 'no number')));
+  ok(icons.every(x => x.length) && new Set(icons.flat()).size === 1 && /^\?\d+$/.test(icons[0][0]) && file('/favicon.ico'), 'icons: ' + JSON.stringify(icons));
   const pages = pool(PAGES, 4, async name => {
     const p = await open({ viewport: { width: 1366, height: 768 }, reducedMotion: 'reduce' }, p => p.route('**/landing-*.js', r => r.abort()));   // (without the Earth: quicker, and it has no words)
     await p.goto(B + name); await p.evaluate(() => document.fonts.ready);
