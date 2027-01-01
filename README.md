@@ -23,7 +23,7 @@ Accounts, profiles and chats are real (Firebase). There are no demo profiles.
 ```
 index.html       the web app: HTML + CSS + JavaScript (globe, flight, chat, accounts)
 sw.js            offline copy and notifications of the web app
-download.html    the page computers see (Google Play badge, QR code)
+download.html    the page computers and Android browsers see (Google Play badge, QR code)
 auth.html        new password, email confirmation
 terms.html, privacy.html, child-safety.html, delete-account.html
 lib/, fonts/     the 3D library, the map data and the fonts (own copies, licenses inside)

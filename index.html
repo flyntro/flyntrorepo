@@ -23,19 +23,22 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <script>
-/* computers get a page with the Google Play link instead of the app (owner, 2026-12-05); phones and tablets get the app.
-   localhost / 127.0.0.1 always get the app (development and tests) */
+/* computers (owner, 2026-12-05) and Android phones and tablets (owner, 2027-01-01) get the page with the Google Play button instead of the app;
+   iPhone and iPad get the app, and so does everybody who opens the web app installed on the Home Screen. Search engines read this page as before.
+   Keep the rule the same as in download.html. localhost / 127.0.0.1 always get the app (development and tests) */
 (function () {
   try {
     var h = location.hostname; if (h === 'localhost' || h === '127.0.0.1') return;
-    var touch = navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches;
-    if (!touch && !/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) location.replace('download');
+    var u = navigator.userAgent, touch = navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches;
+    var droid = /Android/i.test(u) || (touch && /Linux/i.test(u));   // (Chrome's "Desktop site" on Android says only Linux)
+    if (droid ? !matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)').matches && !/bot|crawl|spider|Google-InspectionTool/i.test(u)
+      : !touch && !/iPhone|iPad|iPod|Mobile/i.test(u)) location.replace('download');
   } catch (e) {}
 })();
 </script>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20270101092825';
+window.APP_VERSION='20270101103601';
 window.APP_RELEASE='1.2.0';   /* the version people see (Settings); bump-version.sh copies it from android/app/build.gradle.kts */
 (function () {
   var V = window.APP_VERSION;
