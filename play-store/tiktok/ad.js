@@ -11,7 +11,7 @@ await new Promise(r => { const s = document.createElement('script'); s.src = '/l
 $('#defs').innerHTML = html.match(/<defs><linearGradient id="lgF"[\s\S]*?<\/defs>/)[0];
 await Promise.all(['800 100px Manrope', '700 60px Manrope', '600 40px "DM Sans"', '500 40px "DM Sans"', '400 40px "DM Sans"'].map(f => document.fonts.load(f, 'AaYy1')));
 
-const ren = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: true, preserveDrawingBuffer: true }); ren.setPixelRatio(1); ren.setSize(1080, 1920, false); ren.setClearColor(0x02060f);
+const ren = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: true, preserveDrawingBuffer: true }); const PR = +(new URLSearchParams(location.search).get('ss') || 1); ren.setPixelRatio(PR);   /* ?ss=2: twice the pixels, calm edges */ ren.setSize(1080, 1920, false); ren.setClearColor(0x02060f);
 ren.outputColorSpace = THREE.LinearSRGBColorSpace;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(50, 1080 / 1920, .005, 60);
 
@@ -34,7 +34,7 @@ function clouds() {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let s = 0, a = .5; for (let o = 0, p = 12; o < 5; o++, p *= 2) { s += a * n(x / W * p, y / W * p, p, o); a *= .55; } const q = cl((s - .5) * 3.4); d.set([q * 255, 0, 0, 255], (y * W + x) * 4); }
   const t = new THREE.DataTexture(d, W, H); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t;
 }
-const cloudT = clouds(), sun = { value: V(0, 1, 0) }, U = { uW: { value: tex(world) }, uR: { value: tex(reg) }, uC: { value: cloudT }, uSun: sun, uT: { value: 0 }, uFar: { value: 0 } };
+const cloudT = clouds(), sun = { value: V(0, 1, 0) }, U = { uW: { value: tex(world) }, uR: { value: tex(reg) }, uC: { value: cloudT }, uSun: sun, uT: { value: 0 }, uFar: { value: 0 }, uPR: { value: PR } };
 const earth = new THREE.Mesh(new THREE.SphereGeometry(1, 384, 256), new THREE.ShaderMaterial({ uniforms: U,
   vertexShader: 'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader: `uniform sampler2D uW,uR,uC;uniform vec3 uSun;uniform float uT,uFar;varying vec3 p;
@@ -80,12 +80,12 @@ scene.add(new THREE.Mesh(new THREE.SphereGeometry(1.14, 128, 96), new THREE.Shad
     for (let j = 0; j < 40 * m; j++) put(la + gs() * 3.2, lo + gs() * 3.2 * k, .1 + Math.pow(rnd(), 4) * .5); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('z', new THREE.Float32BufferAttribute(Z, 1));
   const m = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: U,
-    vertexShader: 'attribute float z;uniform vec3 uSun;uniform float uFar;varying float a;void main(){vec4 v=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*v;float px=z*mix(.0042,.0066,uFar)*2059./-v.z;gl_PointSize=clamp(px,1.5,42.);vec3 n=normalize(position);a=min(1.,px/1.5)*(.35+.65*min(z,1.))*smoothstep(.0,.2,dot(n,normalize(cameraPosition-position)))*(1.-.9*smoothstep(-.05,.3,dot(n,uSun)))*mix(.62,1.,uFar);}',
+    vertexShader: 'attribute float z;uniform vec3 uSun;uniform float uFar,uPR;varying float a;void main(){vec4 v=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*v;float px=z*mix(.0042,.0066,uFar)*2059./-v.z;gl_PointSize=clamp(px,1.5,42.)*uPR;vec3 n=normalize(position);a=min(1.,px/1.5)*(.35+.65*min(z,1.))*smoothstep(.0,.2,dot(n,normalize(cameraPosition-position)))*(1.-.9*smoothstep(-.05,.3,dot(n,uSun)))*mix(.62,1.,uFar);}',
     fragmentShader: 'varying float a;void main(){float d=length(gl_PointCoord-.5)*2.;float k=exp(-d*d*5.)-.0067;gl_FragColor=vec4(vec3(1.,.70,.30)*k*a*1.15+vec3(1.,.9,.7)*pow(k,6.)*a*.7,1.);}' })); m.frustumCulled = false; m.renderOrder = 2; scene.add(m); }
 /* ---- stars ---- */
 { const P = [], Z = []; for (let i = 0; i < 2600; i++) { P.push(...V(gs(), gs(), gs()).normalize().multiplyScalar(30).toArray()); Z.push(1.3 + Math.pow(rnd(), 5) * 5); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('z', new THREE.Float32BufferAttribute(Z, 1));
-  const m = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: 'attribute float z;void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_PointSize=z+1.;}', fragmentShader: 'void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(.8,.9,1.,(1.-d)*.8);}' })); m.renderOrder = -1; m.frustumCulled = false; scene.add(m); }
+  const m = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: 'attribute float z;void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_PointSize=(z+1.)*'+PR.toFixed(1)+';}', fragmentShader: 'void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(.8,.9,1.,(1.-d)*.8);}' })); m.renderOrder = -1; m.frustumCulled = false; scene.add(m); }
 
 /* ---- the real Flyntro jet ---- */
 const jet = new THREE.Group(), jl = { value: V(0, 1, 0) }; scene.add(jet); let JL = 1;
@@ -94,15 +94,24 @@ const jet = new THREE.Group(), jl = { value: V(0, 1, 0) }; scene.add(jet); let J
   g.computeBoundingBox(); JL = g.boundingBox.max.z - g.boundingBox.min.z; window.__box = g.boundingBox;
   const mc = new Float32Array(72), ms = new Float32Array(72), mp = new Float32Array(72); J.mats.forEach((m, i) => { mc.set(m.slice(0, 3), i * 3); ms.set(m.slice(3, 6), i * 3); mp.set([m[6], m[7], m[8]], i * 3); });
   const src = n => html.match(new RegExp('const ' + n + ' = `([\\s\\S]*?)`;'))[1];
-  const F = a => ({ value: new Float32Array(a) }); jet.add(new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: src('JET_VS'), fragmentShader: src('JET_FS'), uniforms: { uMatC: { value: mc }, uMatS: { value: ms }, uMatP: { value: mp }, uLight: jl, uQ: F(J.quad), uQR: F(J.quadR), uQT: F(J.quadT), uNQ: { value: J.nQuad }, uS: F(J.seg), uSW: F(J.segW), uSC: F(J.segC), uNS: { value: J.nSeg }, uSeam: { value: new THREE.Vector2(...J.seam) }, uPost: { value: J.post } } }))); }
+  /* only for the ad: moon light from a fixed side, blue light of the sky from above, dark below, the wing darker next to the body (so wing and tail do not melt together) */
+  const swap = (t, a, b) => { if (t.split(a).length < 2) throw Error('JET_FS changed: ' + a); return t.replaceAll(a, b); };
+  let fs = swap(src('JET_FS'), 'vec3 c = col * (0.8 + 1.6 * nl) / 3.14159265;', `float hy = dot(N, normalize(vW)) * .5 + .5, wx = abs(vM.x);
+  float zw = smoothstep(-.34, -.20, vM.z) * (1. - smoothstep(.08, .20, vM.z)), ao = mix(1., wx < .079 ? mix(.62, 1., smoothstep(-.07, .015, vM.y)) : mix(mix(.55, 1., smoothstep(.07, .36, wx)), 1., smoothstep(-.045, -.025, vM.y)), zw);
+  vec3 c = col * (mix(vec3(.26, .27, .38), vec3(.60, .72, .96), hy) + 1.95 * nl * vec3(1., .97, .93)) * ao / 3.14159265;
+  c += vec3(.10, .26, .62) * pow(1. - max(dot(N, V), 0.), 3.) * .30 * hy;`);
+  /* windows that are only on one side: painted with 0 on the other side instead of leaving the loop (fwidth needs its neighbour; else there is a dotted line along the top of the body) */
+  fs = swap(fs, 'if ((sd > 0.5 && vM.x < 0.0) || (sd < -0.5 && vM.x > 0.0)) continue;', 'float on = (sd > 0.5 && vM.x < 0.0) || (sd < -0.5 && vM.x > 0.0) ? 0.0 : 1.0;');
+  fs = swap(fs, 'm * 0.9); continue;', 'm * 0.9 * on); continue;'); fs = swap(fs, 'float m = 1.0 - smoothstep(-aa, aa, d);', 'float m = on * (1.0 - smoothstep(-aa, aa, d));');
+  const F = a => ({ value: new Float32Array(a) }); jet.add(new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide /* the triangles of the model do not all face outwards: with one side only the jet is drawn inside out (as Android: no culling) */, vertexShader: src('JET_VS'), fragmentShader: fs, uniforms: { uMatC: { value: mc }, uMatS: { value: ms }, uMatP: { value: mp }, uLight: jl, uQ: F(J.quad), uQR: F(J.quadR), uQT: F(J.quadT), uNQ: { value: J.nQuad }, uS: F(J.seg), uSW: F(J.segW), uSC: F(J.segC), uNS: { value: J.nSeg }, uSeam: { value: new THREE.Vector2(...J.seam) }, uPost: { value: J.post } } }))); }
 
 /* ---- glowing lines in the sky (contrail, routes) ---- */
 class Rib { constructor(n, col, w, glow) { this.n = n; this.w = w; const g = this.g = new THREE.BufferGeometry(); this.p = new Float32Array((n + 1) * 6); this.a = new Float32Array((n + 1) * 4); const I = [];
     for (let i = 0; i <= n; i++) { this.a[i * 4 + 1] = -1; this.a[i * 4 + 3] = 1; if (i < n) I.push(2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 1, 2 * i + 3, 2 * i + 2); }
     g.setAttribute('position', new THREE.BufferAttribute(this.p, 3)); g.setAttribute('a', new THREE.BufferAttribute(this.a, 2)); g.setIndex(I);
     this.m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { c: { value: new THREE.Color(col) }, o: { value: 1 } }, vertexShader: 'attribute vec2 a;varying vec2 v;void main(){v=a;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `uniform vec3 c;uniform float o;varying vec2 v;void main(){float d=abs(v.y);float k=${glow ? 'exp(-d*d*4.5)*.42+exp(-d*d*90.)' : '1.-smoothstep(.35,1.,d)'};gl_FragColor=vec4(c*k*v.x*o,1.);}` })); this.m.frustumCulled = false; this.m.renderOrder = 4; scene.add(this.m); }
-  set(f, al, px, o = 1) { this.m.visible = o > .01; if (!this.m.visible) return; this.m.material.uniforms.o.value = o; const N = this.n, P = []; for (let i = 0; i <= N; i++) P.push(f(i / N));
-    for (let i = 0; i <= N; i++) { const t = P[Math.min(N, i + 1)].clone().sub(P[Math.max(0, i - 1)]), v = cam.position.clone().sub(P[i]), s = t.cross(v).normalize().multiplyScalar(px * v.length() / 2059); P[i].clone().sub(s).toArray(this.p, i * 6); P[i].clone().add(s).toArray(this.p, i * 6 + 3); this.a[i * 4] = this.a[i * 4 + 2] = al(i / N); }
+  /* px = width on the screen, or a function: width in the world */ set(f, al, px, o = 1) { this.m.visible = o > .01; if (!this.m.visible) return; this.m.material.uniforms.o.value = o; const N = this.n, P = []; for (let i = 0; i <= N; i++) P.push(f(i / N));
+    for (let i = 0; i <= N; i++) { const t = P[Math.min(N, i + 1)].clone().sub(P[Math.max(0, i - 1)]), v = cam.position.clone().sub(P[i]), s = t.cross(v).normalize().multiplyScalar(px.call ? px(i / N) : px * v.length() / 2059); P[i].clone().sub(s).toArray(this.p, i * 6); P[i].clone().add(s).toArray(this.p, i * 6 + 3); this.a[i * 4] = this.a[i * 4 + 2] = al(i / N); }
     this.g.attributes.position.needsUpdate = this.g.attributes.a.needsUpdate = true; } }
 const trail = new Rib(90, 0xd8f2ff, 1), arc = new Rib(140, 0x55d8ff, 1, true);
 const A = ll(51.5, -.13), B = ll(13.756, 100.5), ANG = A.angleTo(B), AX = A.clone().cross(B).normalize();
@@ -113,33 +122,39 @@ const PAIR = [[0,1],[0,2],[1,5],[8,3],[4,17],[12,9],[14,10],[7,0],[11,17],[13,5]
 
 function jetAt(s, L, bank = 0, pitch = 0) { const u = at(s), f = AX.clone().cross(u).normalize(), l = u.clone().cross(f), p = pt(s); jet.visible = true;
   jet.matrixAutoUpdate = true; jet.position.copy(p); jet.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(l, u, f)); jet.rotateX(-pitch); jet.rotateZ(bank); jet.scale.setScalar(L / JL); return { p, u, f, r: l.clone().negate() }; }
-const view = (pos, look, up, fov, near = .004) => { cam.position.copy(pos); cam.up.copy(up); cam.fov = fov; cam.near = near; cam.lookAt(look); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); const e = cam.matrixWorld.elements; jl.value.set(-e[0] * .5 + e[4] * .9 + e[8] * .8, -e[1] * .5 + e[5] * .9 + e[9] * .8, -e[2] * .5 + e[6] * .9 + e[10] * .8).normalize(); };
+const rel = (j, L, f, r, u) => add(j.p, j.f, L * f, j.r, L * r, j.u, L * u);
+const view = (pos, look, up, fov, near = .004) => { cam.position.copy(pos); cam.up.copy(up); cam.fov = fov; cam.near = near; cam.lookAt(look); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); };
+const moon = (j, f, r, u) => jl.value.copy(j.f).multiplyScalar(f).addScaledVector(j.r, r).addScaledVector(j.u, u).normalize();
 const add = (p, ...a) => { const q = p.clone(); for (let i = 0; i < a.length; i += 2) q.addScaledVector(a[i], a[i + 1]); return q; };
 const wide = (la, lo, d, fov, dy = 0) => { const n = ll(la, lo), up = V(0, 1, 0).addScaledVector(n, -n.y).normalize(); view(n.clone().multiplyScalar(d), up.clone().multiplyScalar(dy), up, fov, .1); return { n, up, r: up.clone().cross(n) }; };
-const trailTo = (s, L, len, px, o) => trail.set(k => pt(Math.max(.002, s - L * .42 - len * (1 - k))), k => k * k * .8, px, o);
+const trailTo = (s, L, len, o) => trail.set(k => { const d = len * (1 - k), q = Math.max(.002, s - L * .37 - d); return pt(q).addScaledVector(at(q), L * 0.009 * Math.exp(-d / (L * .6))); }, k => Math.pow(k, 1.6) * .85 * sm((1 - k) * len / (L * .22)), k => L * mix(.034, .009, k), o);
 
 const words = (q, t, t0, step = .09) => $$(q).forEach((e, i) => { const k = back((t - t0 - i * step) / .34); e.style.opacity = cl((t - t0 - i * step) / .1); e.style.transform = `translateY(${(1 - k) * 60}px) scale(${.8 + .2 * k})`; });
 const show = (id, on, o = 1) => { const e = $(id); e.style.display = on && o > .001 ? '' : 'none'; e.style.opacity = o; };
 window.DUR = 22;
+window.three = { cam, ren, scene, jet, jl };   // for close looks: cam.setViewOffset(...)
+window.jetInfo = () => { if (!jet.visible) return null; jet.updateMatrixWorld(); const q = (x, y, z) => { const v = V(x, y, z).applyMatrix4(jet.matrixWorld).project(cam); return [(v.x + 1) * 540, (1 - v.y) * 960]; }, c = jet.worldToLocal(cam.position.clone());
+  return { nose: q(0, 0, .531), tail: q(0, 0, -.455), l: q(.6, -.04, -.2), r: q(-.6, -.04, -.2), top: q(0, .25, -.6), side: Math.atan2(-c.x, c.z) / R, up: Math.atan2(c.y, Math.hypot(c.x, c.z)) / R }; };
 window.seek = t => {
   const seg = [2, 4, 6, 8, 10, 16, 18, 99].findIndex(x => t < x); U.uT.value = t; U.uFar.value = [1, 0, 0, 1, 0, 1, 1, 1][seg]; jet.visible = false; trail.m.visible = arc.m.visible = false; PAIR.forEach(p => p.r.m.visible = false);
   cloudM.visible = true; let shade = 1, dim = 0;
   if (seg === 0) {           // hook: the Earth and the button
     const w = wide(24 - t * 2, -8 + t * 14, 3.0 - .25 * sm(t / 2) - 1.1 * Math.pow(cl((t - 1.7) / .3), 2), 46, .02); sun.value.copy(w.n).multiplyScalar(-.25).addScaledVector(w.r, -.75).addScaledVector(w.up, .6).normalize(); shade = 1;
-  } else if (seg === 1) {    // behind the jet, taking off over Europe
-    const k = (t - 2) / 2, s = .11 + .15 * k, L = .02, j = jetAt(s, L, .22 * Math.cos(k * 3.4), .10 * (1 - k)); const e = out(k * 1.6);
-    view(add(j.p, j.f, -L * mix(1.3, 3.5, e), j.u, L * mix(.25, 1.25, e), j.r, L * mix(1.3, -.75, sm(k))), add(j.p, j.f, L * 2.4, j.u, L * mix(.1, -.12, k)), j.u.clone().addScaledVector(j.r, .10 * Math.sin(k * 3)).normalize(), 52, .002);
-    sun.value.copy(j.f).multiplyScalar(.9).addScaledVector(j.u, -.32).normalize(); trailTo(s, L, .07, 4.5, 1);
-  } else if (seg === 2) {    // in front of the jet, it flies towards us
-    const k = (t - 4) / 2, s = .56 + .13 * k, L = .02, j = jetAt(s, L, -.25 + .35 * k, 0);
-    view(add(j.p, j.f, L * mix(3.3, 1.55, sm(k)), j.u, L * mix(.95, .55, k), j.r, L * mix(-2.0, 1.1, sm(k))), add(j.p, j.u, L * mix(-.10, .02, k), j.f, -L * .3), j.u, 52, .002);
-    sun.value.copy(j.f).multiplyScalar(-.85).addScaledVector(j.u, -.15).addScaledVector(j.r, -.3).normalize(); trailTo(s, L, .16, 5, 1);
+  } else if (seg === 1) {    // behind the jet, taking off over Europe. In all close shots the camera stays on the right side of the jet: it always flies from left to right
+    const k = (t - 2) / 2, s = .11 + .15 * k, L = .02, j = jetAt(s, L, .26 * (1 - sm(k * 1.15)), .10 * (1 - k)), e = .8 * out(k * 1.5) + .2 * k;
+    const az = mix(28, 18, sm(k)) * R, el = mix(27, 33, sm(k)) * R, d = mix(2.1, 3.95, e);   // it falls back quickly, but it goes around the jet slowly
+    view(rel(j, L, -d * Math.cos(el) * Math.cos(az), d * Math.cos(el) * Math.sin(az), d * Math.sin(el)), rel(j, L, mix(.30, .45, e), 0, mix(.10, .16, e)), j.u, 52, .002);
+    moon(j, .25, .55, .85); sun.value.copy(j.f).multiplyScalar(.9).addScaledVector(j.u, -.32).normalize(); trailTo(s, L, .07, 1);
+  } else if (seg === 2) {    // in front of the jet, it comes closer and passes on the right
+    const k = (t - 4) / 2, s = .56 + .13 * k, L = .02, j = jetAt(s, L, .20 * sm((k - .35) / .65), 0), e = mix(k, sm(k), .5);
+    view(rel(j, L, mix(4.5, 1.5, e), mix(.95, 1.25, e), mix(1.15, .55, e)), rel(j, L, mix(-.2, -.05, e), 0, mix(-.12, .02, e)), j.u, 52, .002);
+    moon(j, .45, .60, .75); sun.value.copy(j.f).multiplyScalar(-.85).addScaledVector(j.u, -.15).addScaledVector(j.r, -.3).normalize(); trailTo(s, L, .16, 1);
   } else if (seg === 3) {    // the whole way on the globe
     const k = (t - 6) / 2, s = mix(.10, ANG - .16, sm(k)), w = wide(mix(40, 25, k), mix(26, 92, sm(k)), mix(3.5, 2.75, k), 46, .16); sun.value.copy(w.n).multiplyScalar(-.1).addScaledVector(w.r, .85).addScaledVector(w.up, .5).normalize();
-    const big = s2 => at(s2).multiplyScalar(1 + .15 * Math.sin(Math.PI * s2 / ANG)); arc.set(x => big(s * x), x => .25 + .75 * x * x, 26, 1); const j = jetAt(s, .17); jet.position.copy(big(s)); const tn = big(s + .01).sub(big(s)).normalize(), u = j.u.clone().addScaledVector(tn, -j.u.dot(tn)).normalize(); jet.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(u.clone().cross(tn), u, tn));
+    jl.value.copy(w.n).multiplyScalar(.75).addScaledVector(w.r, .55).addScaledVector(w.up, .35).normalize(); const big = s2 => at(s2).multiplyScalar(1 + .15 * Math.sin(Math.PI * s2 / ANG)); arc.set(x => big(s * x), x => .25 + .75 * x * x, 26, 1); const j = jetAt(s, .17); jet.position.copy(big(s)); const tn = big(s + .01).sub(big(s)).normalize(), u = j.u.clone().addScaledVector(tn, -j.u.dot(tn)).normalize(); jet.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(u.clone().cross(tn), u, tn));
   } else if (seg === 4) {    // landing in Bangkok
-    const k = (t - 8) / 2, e = out(k * 1.05), s = ANG - .10 * Math.pow(1 - cl(k * 1.1), 2), L = .017, j = jetAt(s, L, .15 * (1 - cl(k * 1.3)), -.10 * (1 - cl(k * 1.2))), a = mix(-.9, .55, sm(k));
-    view(add(j.p, j.f, -L * 4.3 * Math.cos(a), j.r, L * 4.3 * Math.sin(a), j.u, L * mix(4.6, 2.3, e)), add(j.p, j.u, L * .42), j.u, 50, .002); sun.value.copy(j.f).multiplyScalar(.8).addScaledVector(j.u, -.45).normalize(); trailTo(s, L, .09 * (1 - cl(k * 1.2)) + .001, 5, 1 - cl(k * 1.25));
+    const k = (t - 8) / 2, e = out(k * 1.05), s = ANG - .10 * Math.pow(1 - cl(k * 1.1), 2), L = .017, j = jetAt(s, L, .16 * (1 - sm(k * 1.4)), -.10 * (1 - sm(k * 1.2)) + .05 * sm((k - .45) / .3) * (1 - sm((k - .8) / .2))), a = mix(.30, .62, sm(k));
+    view(rel(j, L, -4.3 * Math.cos(a), 4.3 * Math.sin(a), mix(4.7, 3.0, e)), rel(j, L, 0, 0, .42), j.u, 50, .002); moon(j, .25, .55, .85); sun.value.copy(j.f).multiplyScalar(.8).addScaledVector(j.u, -.45).normalize(); trailTo(s, L, .09 * (1 - cl(k * 1.2)) + .001, 1 - cl(k * 1.25));
   } else if (seg === 5) {    // chat
     const w = wide(12, 92 + (t - 10) * 2.4, 2.5, 46, -.1); sun.value.copy(w.n).multiplyScalar(-.2).addScaledVector(w.r, -.8).addScaledVector(w.up, .55).normalize(); dim = 1;
   } else if (seg === 6) {    // people everywhere
