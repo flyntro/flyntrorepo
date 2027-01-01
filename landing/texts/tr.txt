@@ -1,4 +1,4 @@
-title: Flyntro: Yabancı arkadaşlar edinin, dünyadan insanlarla sohbet edin
+title: Flyntro: Dünyanın her yerinden insanlarla tanışın
 desc: Başka ülkelerden insanlarla tanışmak için ücretsiz uygulama. FLY’a dokunun, aynı anda arama yapan birinin şehrine inin ve sohbet edin. Reklamsız, 24 dilde.
 h1a: Dünyanın her yerinden
 h1b: insanlarla tanışın.

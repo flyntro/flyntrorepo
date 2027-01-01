@@ -1,4 +1,4 @@
-title: Flyntro: møt mennesker fra andre land og få venner i hele verden
+title: Flyntro: møt mennesker fra hele verden
 desc: Gratis app for å møte mennesker fra andre land. Trykk på FLY, land i byen til en som søker i samme øyeblikk, og chat. Ingen reklame, 24 språk.
 h1a: Møt mennesker
 h1b: fra hele verden.

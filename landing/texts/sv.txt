@@ -1,4 +1,4 @@
-title: Flyntro: träffa människor från andra länder och få nya vänner
+title: Flyntro: träffa människor från hela världen
 desc: Gratis app för att träffa människor från andra länder. Tryck på FLY, landa i staden där någon söker i samma stund och chatta. Ingen reklam, 24 språk.
 h1a: Träffa människor
 h1b: från hela världen.

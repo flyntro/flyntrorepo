@@ -1,4 +1,4 @@
-title: Flyntro: Leute aus anderen Ländern kennenlernen, Freunde finden
+title: Flyntro: Menschen weltweit kennenlernen
 desc: Kostenlose App, um Leute aus anderen Ländern kennenzulernen. Tippe auf FLY, lande in der Stadt von jemandem, der im selben Moment sucht, und chatte. Ohne Werbung.
 h1a: Menschen weltweit
 h1b: kennenlernen.

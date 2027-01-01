@@ -1,4 +1,4 @@
-title: Flyntro: tutustu ihmisiin muista maista ja saa uusia ystäviä
+title: Flyntro: tutustu ihmisiin ympäri maailmaa
 desc: Ilmainen sovellus, jolla tutustut ihmisiin muista maista. Napauta FLY, laskeudu samalla hetkellä juttuseuraa etsivän ihmisen kaupunkiin ja jutelkaa. Ei mainoksia.
 h1a: Tutustu ihmisiin
 h1b: ympäri maailmaa.

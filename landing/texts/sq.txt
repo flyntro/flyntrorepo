@@ -1,4 +1,4 @@
-title: Flyntro: njihu me njerëz nga vende të tjera, bëj miq në mbarë botën
+title: Flyntro: njihu me njerëz nga mbarë bota
 desc: Aplikacion falas për t’u njohur me njerëz nga vende të tjera. Prek FLY, zbrit në qytetin e dikujt që po kërkon në të njëjtin moment dhe bisedo. Pa reklama.
 h1a: Njihu me njerëz
 h1b: nga mbarë bota.

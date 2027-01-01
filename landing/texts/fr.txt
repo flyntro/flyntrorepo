@@ -1,4 +1,4 @@
-title: Flyntro : parlez avec des gens d’autres pays, faites-vous des amis
+title: Flyntro : découvrez des gens du monde entier
 desc: Application gratuite pour parler avec des gens d’autres pays. Touchez FLY, atterrissez dans la ville de quelqu’un qui cherche au même moment et discutez. Sans pub.
 h1a: Découvrez des gens
 h1b: du monde entier.

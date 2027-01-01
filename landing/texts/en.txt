@@ -1,4 +1,4 @@
-title: Flyntro: Meet People from Other Countries, Make Friends Worldwide
+title: Flyntro: Meet People Worldwide
 desc: Free app to meet people from other countries. Tap FLY, land in the city of someone who is searching at the same moment, and chat. No ads, 24 languages.
 h1a: Meet people
 h1b: worldwide.

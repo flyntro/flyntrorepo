@@ -1,4 +1,4 @@
-title: Flyntro: conheça pessoas de outros países e faça amigos no mundo
+title: Flyntro: conheça pessoas do mundo todo
 desc: App grátis para conhecer pessoas de outros países. Toque em FLY, pouse na cidade de alguém que está procurando no mesmo momento e converse. Sem anúncios.
 h1a: Conheça pessoas
 h1b: do mundo todo.

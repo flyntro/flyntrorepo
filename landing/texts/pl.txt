@@ -1,4 +1,4 @@
-title: Flyntro: poznaj ludzi z innych krajów i rozmawiaj z całym światem
+title: Flyntro: poznawaj ludzi z całego świata
 desc: Darmowa aplikacja do poznawania ludzi z innych krajów. Stuknij FLY, wyląduj w mieście kogoś, kto szuka w tej samej chwili, i rozmawiaj. Bez reklam, 24 języki.
 h1a: Poznawaj ludzi
 h1b: z całego świata.

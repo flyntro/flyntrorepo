@@ -66,7 +66,8 @@ for (const l of LANGS) {
     if ((v.match(/<\/?b>/g) || []).join() !== ((EN[k] || '').match(/<\/?b>/g) || []).join() || /<(?!\/?b>)/.test(v)) fail(`${l.page} ${k}: tags differ from English`);
   }
   const wide = s => [...s || ''].reduce((n, c) => n + (/[\u3000-\u9fff\uff00-\uffef]/.test(c) ? 2 : 1), 0);   // (a Chinese or Japanese character takes the place of two letters)
-  if (wide(t.title) > 70) fail(`${l.page}: title has ${wide(t.title)} letters (70 at most)`);
+  // the title (browser tab, search result, link preview) is "Flyntro: " and the slogan, in the words of the headline, nothing else (the owner, 2027-01-01)
+  const plain = s => (s || '').toLowerCase().replace(/[\s.。]/g, '').replace('：', ':'); if (plain(t.title) !== 'flyntro:' + plain(t.h1a + t.h1b)) fail(`${l.page}: the title is not the slogan "${t.h1a} ${t.h1b}"`);
   if (wide(t.desc) > 165) fail(`${l.page}: description has ${wide(t.desc)} letters (165 at most)`);
   const app = k => { const s = APP[k]; if (!s) { fail('not in i18n/strings.jsonl: ' + k); return k; } return l.app === 'en' ? k : s[l.app || l.lang]; };
   // who is behind the site, for the site's name in search results (no "MobileApplication": without ratings Google shows nothing of it and reports an error for every page)

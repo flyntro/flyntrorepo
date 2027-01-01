@@ -1,4 +1,4 @@
-title: Flyntro: Chat dengan orang luar negeri, cari teman dari seluruh dunia
+title: Flyntro: kenali orang dari seluruh dunia
 desc: Aplikasi gratis untuk berkenalan dengan orang dari negara lain. Ketuk FLY, mendarat di kota orang yang sedang mencari pada saat yang sama, lalu mengobrol.
 h1a: Kenali orang dari
 h1b: seluruh dunia.

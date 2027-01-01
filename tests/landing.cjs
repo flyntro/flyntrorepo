@@ -90,6 +90,6 @@ const pool = async (list, n, f) => { const q = [...list.entries()]; await Promis
   })();
   await Promise.all([rules, pages, more]);
   const all = Object.values(heads); ok(all.every(h => JSON.stringify(h.alt) === JSON.stringify(all[0].alt)) && all[0].alt.length >= PAGES.length + 1, 'the pages do not name the same languages (hreflang)');
-  for (const a of all[0].alt) ok(PAGES.includes(a.split(SITE)[1]), 'hreflang names a page that does not exist: ' + a); ok(new Set(all.map(h => h.title)).size === all.length && new Set(all.map(h => h.desc)).size === all.length, 'two pages have the same title or description');
+  for (const a of all[0].alt) ok(PAGES.includes(a.split(SITE)[1]), 'hreflang names a page that does not exist: ' + a); ok(new Set(all.map(h => h.desc)).size === all.length, 'two pages have the same description');
   console.log(bad ? `${bad} FAILED, ${good} ok` : `ok: ${good} checks, ${PAGES.length} pages`); await b.close(); srv.close(); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
