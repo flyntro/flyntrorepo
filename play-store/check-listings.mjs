@@ -1,7 +1,7 @@
-// checks the Google Play texts of every language (length limits, forbidden words of i18n/build.mjs, arrows). Run: node play-store/check-listings.mjs
+// checks the Google Play texts of every language (length limits, forbidden words of i18n/words.mjs, arrows). Run: node play-store/check-listings.mjs
 import fs from 'node:fs';
-const D = new URL('./', import.meta.url).pathname, src = fs.readFileSync(D + '../i18n/build.mjs', 'utf8');
-const BAD = new Function(src.match(/const BAD = \{[\s\S]*?\n\};/)[0] + ' return BAD;')();
+import { BAD } from '../i18n/words.mjs';
+const D = new URL('./', import.meta.url).pathname;
 const app = { 'es-419': 'es-MX', 'zh-CN': 'zh-Hans', 'zh-TW': 'zh-Hant', 'no-NO': 'nb', 'pt-BR': 'pt-BR', 'pt-PT': 'pt-PT' };
 let bad = 0; const no = (f, w) => { console.error(f + ': ' + w); bad++; }, len = s => [...s].length;
 const langs = fs.readdirSync(D + 'listings').map(f => f.replace('.json', ''));

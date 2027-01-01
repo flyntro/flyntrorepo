@@ -1,0 +1,84 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Flyntro: anuncio para TikTok</title>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#02060f;color:#fff;font-family:"DM Sans","Noto Color Emoji",sans-serif}
+#c,.lay{position:absolute;inset:0;width:1080px;height:1920px}
+.lay{pointer-events:none}
+/* everything people must read stays inside x 130..920, y 260..1400: free of the TikTok tabs, buttons and caption */
+#glow{mix-blend-mode:screen}
+#shade{background:linear-gradient(#02060fe6 0,#02060fb3 26%,#02060f00 47%)}
+.cap{position:absolute;left:110px;width:830px;text-align:center;font-family:Manrope,"Noto Color Emoji",sans-serif;font-weight:800;line-height:1.06;letter-spacing:-.035em;text-shadow:0 4px 34px #000d,0 0 5px #0009}
+.cap i{font-style:normal;display:inline-block;will-change:transform}
+.y{color:#ffd24a}
+/* the departure board */
+.bd{position:absolute;left:130px;width:790px;padding:20px 21px;border-radius:34px;background:linear-gradient(#0b1222f2,#060b17f2);border:2px solid #ffffff21;box-shadow:0 36px 90px #000a,inset 0 2px 0 #ffffff14}
+.row{display:flex;gap:10px}
+.tl{position:relative;width:116px;height:164px;perspective:520px}
+.tl>b{position:absolute;left:0;right:0;height:81px;overflow:hidden;background:linear-gradient(#24324f,#18233b);border-radius:14px 14px 4px 4px;backface-visibility:hidden}
+.tl>b.lo{top:83px;background:linear-gradient(#121b30,#1a2640);border-radius:4px 4px 14px 14px}
+.tl>b.fu{transform-origin:50% 82px}.tl>b.fl{top:83px;background:linear-gradient(#121b30,#1a2640);border-radius:4px 4px 14px 14px;transform-origin:50% -1px}
+.tl>b span{position:absolute;left:0;right:0;top:0;height:164px;text-align:center;font:800 126px/164px Manrope;letter-spacing:-.02em;color:#f4f8ff}
+.tl>b.lo span,.tl>b.fl span{top:-83px}
+.tl>u{position:absolute;inset:0;border-radius:14px;background:#000;opacity:0}
+.tl:before,.tl:after{content:"";position:absolute;top:70px;width:7px;height:25px;background:#04070e;border-radius:3px;z-index:3}.tl:before{left:0}.tl:after{right:0}
+/* the phone: everything here is laid on the 3D phone by pin() */
+.pin{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform;backface-visibility:hidden}
+#ui{width:1260px;height:2750px}
+#ui .ic,#dock .ic,#place .ic{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#stat{position:absolute;left:84px;right:84px;top:42px;display:flex;justify-content:space-between;font:600 44px "DM Sans"}
+#logo{position:absolute;left:54px;top:150px;width:520px}
+#gear{position:absolute;right:48px;top:138px;width:126px;height:126px;border-radius:42px;background:#0b162699;border:3px solid #ffffff1f;display:grid;place-items:center}#gear svg{width:60px}
+#place{width:900px;height:120px;display:flex;justify-content:center}
+#place span{display:inline-flex;align-items:center;gap:20px;height:118px;padding:0 46px;border-radius:99px;background:#0b1626eb;border:3px solid #ffffff2e;font:600 50px "DM Sans";color:#eef6ff;white-space:nowrap;box-shadow:0 24px 60px #0009}
+#place svg{width:52px;height:52px;color:#5fe3ff}
+#dock{width:1180px;height:180px;border-radius:90px;background:#0b1626f5;border:3px solid #ffffff26;display:flex;align-items:center;padding:15px;box-shadow:0 40px 90px #000a}
+#dock div{flex:0 0 216px;height:150px;display:grid;place-items:center;color:#e8f1fb}#dock svg{width:70px;height:70px}
+#dock b{flex:1;height:150px;border-radius:75px;background:linear-gradient(90deg,#5ff0ff,#3a6dff);color:#04121f;display:grid;place-items:center;font:800 62px Manrope;letter-spacing:.19em;padding-left:.19em;box-shadow:0 6px 60px #259bff80}
+#finger{position:absolute;width:130px;height:130px;margin:-65px 0 0 -65px;border-radius:50%;background:#ffffff66;border:6px solid #fff;box-shadow:0 14px 50px #0009}
+.rip{position:absolute;border-radius:50%;border:7px solid #8ff2ff;transform:translate(-50%,-50%)}
+/* profile and chat, as in the app */
+#card{position:absolute;left:115px;top:410px;width:820px;height:956px;border-radius:74px;background:#050a16;box-shadow:0 0 0 12px #0a0f1c,0 0 0 15px #51607c,0 60px 140px #000c,0 0 120px #2a7cff40;overflow:hidden;transform-origin:50% 60%}
+#emma{position:absolute;inset:0;background:url(/play-store/phone/emma.jpg) 50% 53%/cover}
+#emma:after{content:"";position:absolute;inset:0;background:linear-gradient(#0000 55%,#050a16cc 100%)}
+#who{position:absolute;left:36px;top:36px;display:flex;gap:16px;font:600 40px "DM Sans","Noto Color Emoji"}#who span{display:inline-flex;gap:14px;align-items:center;height:78px;padding:0 30px;border-radius:99px;background:#0b1626b8;border:2px solid #ffffff38}
+.vtk{width:46px;height:46px}
+#chat{position:absolute;inset:0;background:radial-gradient(120% 60% at 50% 106%,#173f8a 0,#0a1a3c 45%,#071022 100%)}
+#chat .hd{display:flex;align-items:center;gap:22px;padding:34px 36px 24px}
+#chat .av{width:112px;height:112px;border-radius:50%;background:url(/play-store/phone/emma.jpg) -59px -140px/230px auto}
+#chat .hd b{display:flex;align-items:center;gap:14px;font:800 46px Manrope,"Noto Color Emoji"}#chat .hd small{display:block;margin-top:3px;font-size:32px;color:#7ee8a6}
+#chat .st{padding:17px 0;text-align:center;font-weight:500;font-size:32px;color:#9fe6ff;background:#28d3ff14;border-block:2px solid #ffffff12}
+.b{position:absolute;padding:24px 36px;border-radius:46px;font-size:46px;line-height:1.2;white-space:nowrap;background:#ffffff1c;border:2px solid #ffffff38}
+.b.m{right:34px;background:#28d3ff2e;border-color:#5fe3ffa6;color:#e9fbff;transform-origin:100% 100%}.b.h{left:34px;transform-origin:0 100%}
+.ty{display:flex;gap:14px;padding:36px 38px}.ty u{width:18px;height:18px;border-radius:50%;background:#cfe6ff}
+#frd{position:absolute;left:34px;right:34px;top:796px;display:flex;align-items:center;justify-content:center;gap:20px;height:124px;border-radius:40px;background:linear-gradient(95deg,#5ff0ff,#3a7bff);color:#04122b;font:800 41px Manrope;letter-spacing:-.02em;box-shadow:0 20px 60px #1b6dff80}#frd svg{width:54px;height:54px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#ai{position:absolute;left:130px;width:790px;text-align:center;font-weight:500;font-size:27px;color:#d6e4f7b8;text-shadow:0 2px 10px #000}
+/* price */
+#cien{position:absolute;left:0;top:225px;width:1050px;text-align:center;font:800 300px/1 Manrope;letter-spacing:-.06em;color:#ffd24a;text-shadow:0 0 110px #ffb02e99,0 10px 50px #000a}
+.sin{position:absolute;left:130px;width:790px;display:flex;align-items:center;gap:28px;font:800 72px/1 Manrope;letter-spacing:-.03em;text-shadow:0 4px 30px #000c}
+.sin svg{flex:none;width:76px;height:76px;fill:none;stroke:#04122b;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round;background:#5ff0ff;border-radius:50%;padding:16px}
+/* end */
+#end svg.wm{position:absolute;left:135px;top:262px;width:780px}
+#badge{position:absolute;left:215px;top:585px;width:620px}
+#flash{mix-blend-mode:screen;background:radial-gradient(70% 44% at 50% 58%,rgb(255 255 255/var(--w)) 0,#fff0 100%),radial-gradient(95% 62% at 50% 58%,rgb(var(--a)) 0,rgb(var(--a)/.86) 14%,rgb(var(--b)/.72) 34%,rgb(var(--b)/.34) 58%,rgb(var(--b)/.10) 80%,#0000 100%)}
+#safe{display:none}#safe div{position:absolute;background:#ff003055;border:3px solid #f36}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" id="defs"></svg>
+<canvas id="c" width="1080" height="1920"></canvas>
+<canvas class="lay" id="glow" width="270" height="480"></canvas>
+<div class="lay" id="uiL"><div class="pin" id="ui"><div id="stat"><span>23:41</span><span>5G</span></div><svg id="logo" viewBox="0 -2232 14280 3024"><use href="#wmP"/></svg><div id="gear"></div></div>
+ <div class="pin" id="place"><span></span></div><div class="pin" id="dock"><div></div><b>FLY</b><div></div></div></div>
+<div class="lay" id="shade"></div>
+<div class="lay" id="tap"><div class="rip"></div><div class="rip"></div><div id="finger"></div></div>
+<div class="lay" id="sEmma"><div id="card"><div id="emma"><div id="who"><span>Francia 🇫🇷</span><span class="vt"></span></div></div>
+ <div id="chat"><div class="hd"><div class="av"></div><div><b>Emma, 30 🇫🇷</b><small>● En línea</small></div></div><div class="st">París, Francia · a <span id="km"></span> km de ti</div>
+ <div class="b m" style="top:272px" data-k="0">¿«Qué padre» en francés?</div><div class="b h ty" style="top:396px" data-k="1"><u></u><u></u><u></u></div><div class="b h" style="top:396px" data-k="2">Trop cool ! 😎</div><div class="b m" style="top:520px" data-k="3">Aquí decimos: ¡qué chido! 🤙</div><div class="b h" style="top:644px" data-k="4">¡Qué chido! 😂</div><div class="b h ty" style="top:768px" data-k="5"><u></u><u></u><u></u></div><div id="frd"></div></div></div>
+ <div id="ai" style="top:1387px">Emma y la voz están creadas con IA</div></div>
+<div class="lay" id="sFree"><div id="cien">100 %</div><div class="sin" data-k="n">Sin pagos</div><div class="sin" data-k="o">Sin suscripciones</div><div class="sin" data-k="p">Sin anuncios</div></div>
+<div class="lay" id="end"><svg class="wm" viewBox="0 -2232 14280 3024"><use href="#wmP"/></svg><img id="badge" src="/play-store/badges/es-419.png"></div>
+<div class="lay" id="boards"></div>
+<div class="lay" id="caps"></div>
+<canvas class="lay" id="j" width="1080" height="1920"></canvas>
+<div class="lay" id="flash"></div>
+<div class="lay" id="safe"><div style="left:0;top:0;width:1080px;height:240px"></div><div style="left:940px;top:760px;width:140px;height:800px"></div><div style="left:0;top:1440px;width:1080px;height:480px"></div></div>
+<script type="module" src="es.js"></script></body></html>
