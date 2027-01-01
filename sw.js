@@ -1,7 +1,7 @@
 // Flyntro service worker: makes the app installable from Chrome and opens it quickly.
 // Pages and files from this site: network first (always the newest version), cached copy only when offline. The libraries, the map and the fonts
 // (lib/, fonts/) carry their version in the file name, so a copy never gets old: cache first. Other sites (Firebase, flags) are not touched here.
-const CACHE = 'flyntro-20270101112227';
+const CACHE = 'flyntro-20270101113227';
 const SHELL = ['./', './index.html', './terms', './privacy', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/favicon-32.png', './fonts/fonts.css', './fonts/dmsans-17-latin.woff2', './fonts/manrope-23-latin.woff2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
