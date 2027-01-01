@@ -46,7 +46,7 @@ Questions or feedback: mendurb@gmail.com
 |---|---|
 | App icon 512×512 | `icon-512.png` |
 | Feature graphic 1024×500 | `feature-graphic-1024x500.png` |
-| Phone screenshots (1080×1920, 8) | `phone-1-login.png` … `phone-8-settings.png` (2027-01-01; made with `play-store/phone/shots.cjs`, the person in them is made with AI) |
+| Phone screenshots (1080×1920, 7) | `phone-1-login.png` … `phone-7-settings.png` (2027-01-01; made with `play-store/phone/shots.cjs`, the person in them is made with AI) |
 Tablet screenshots (7"/10") are optional; add them if you want the app promoted on tablets.
 
 ## App content

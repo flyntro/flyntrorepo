@@ -14,7 +14,7 @@ The files are in the repo `flyntro/flyntrorepo`, branch `main`, folder `play-sto
 |---|---|---|
 | App icon | `icon-512.png` | 512 × 512 |
 | Feature graphic | `feature-graphic-1024x500.png` | 1024 × 500 |
-| Phone screenshots (in this order) | `phone-1-login.png`, `phone-2-home.png`, `phone-3-searching.png`, `phone-4-flight.png`, `phone-5-chat.png`, `phone-6-profile.png`, `phone-7-filters.png`, `phone-8-settings.png` | 1080 × 1920 |
+| Phone screenshots (in this order) | `phone-1-login.png`, `phone-2-home.png`, `phone-3-flight.png`, `phone-4-chat.png`, `phone-5-profile.png`, `phone-6-filters.png`, `phone-7-settings.png` | 1080 × 1920 |
 
 Ways to get them (use the first one that works):
 - If the repo is cloned here: `git pull` on `main`, then use `<repo>/play-store/`.
@@ -31,7 +31,7 @@ Check that all 10 PNG files are there before you open Play Console. Note their f
 ## 3. Replace the graphics
 1. **App icon**: remove the old one (the word "flyntro" in blue), then upload `icon-512.png`.
 2. **Feature graphic**: remove the old one, then upload `feature-graphic-1024x500.png`.
-3. **Phone screenshots**: delete **all** old screenshots (they show the old "flyntro" logo), then upload the 8 new ones. Drag them into the order `phone-1` … `phone-8` if needed.
+3. **Phone screenshots**: delete **all** old screenshots (they show the old "flyntro" logo), then upload the 7 new ones. Drag them into the order `phone-1` … `phone-7` if needed.
 4. Leave the 7-inch and 10-inch tablet screenshots, the video and all texts as they are.
 
 How to upload: use Chrome's file upload tool with the full local path of each file. If the browser tools cannot pick a local file, stop. Tell the owner in Albanian exactly which file goes in which field (e.g. "Kliko *Upload* te App icon dhe zgjidhe `icon-512.png`"), wait until they have done it, then continue.
@@ -43,7 +43,7 @@ How to upload: use Chrome's file upload tool with the full local path of each fi
 
 ## 5. Report to the owner (in Albanian)
 Short: what was changed, whether it was sent for review, and any error message word for word. Example:
-"U ndërrua ikona, feature graphic dhe 8 screenshotet. U ruajt dhe u dërgua për shqyrtim te Google."
+"U ndërrua ikona, feature graphic dhe 7 screenshotet. U ruajt dhe u dërgua për shqyrtim te Google."
 
 ## Do not
 - Do not touch other apps in the account.

@@ -1,5 +1,5 @@
-// makes the 8 phone pictures of the Google Play page from the real web app (Firebase emulators running, see tests/README.md):
-// W=405 H=720 node play-store/phone/shots.cjs play-store/phone/emma.jpg <out folder>   then copy the best fly-NN.png as phone-4-flight.png
+// makes the 7 phone pictures of the Google Play page from the real web app (Firebase emulators running, see tests/README.md):
+// W=405 H=720 node play-store/phone/shots.cjs play-store/phone/emma.jpg <out folder>   then copy the best fly-NN.png as phone-3-flight.png
 const R = require('path').join(__dirname, '../..') + '/'; const { chromium } = require('playwright'); const geoMock = require(R + 'tests/geo-mock.cjs');
 const http = require('http'), fs = require('fs'), path = require('path');
 const [, , PHOTO, OUT] = process.argv, PORT = 8791, W = +process.env.W || 432, H = +process.env.H || 768, D = 1080 / W; fs.mkdirSync(OUT, { recursive: true });
@@ -53,17 +53,17 @@ async function user(browser, name, g, age, bio, city) {
     const e = await user(browser, 'Emma', 'f', 30, 'Photographer from Paris. I love trying new food and learning Japanese. Ask me about the best cafés!', 'Paris');
     await sleep(3000); await shot(e, 'phone-2-home');
     if (process.env.SUN) for (const h of process.env.SUN.split(',')) { await e.evaluate(h => { window.__sun = +h; __T.updateSun(); }, h); await sleep(2500); await shot(e, 'sun' + h); }
-    await e.click('#btnFilt'); await sleep(1500); await shot(e, 'phone-7-filters'); await e.click('#btnFilt'); await sleep(900);
-    await e.click('#btnSettings'); await sleep(2500); await shot(e, 'phone-8-settings'); await e.evaluate(() => document.querySelector('#settingsPanel .x').click()); await sleep(900);
+    await e.click('#btnFilt'); await sleep(1500); await shot(e, 'phone-6-filters'); await e.click('#btnFilt'); await sleep(900);
+    await e.click('#btnSettings'); await sleep(2500); await shot(e, 'phone-7-settings'); await e.evaluate(() => document.querySelector('#settingsPanel .x').click()); await sleep(900);
     if (process.env.STOP) return;
     const k = await user(browser, 'Kenji', 'm', 31, 'Hello from Tokyo!', 'Tokyo');
-    await e.bringToFront(); await e.click('#flyBtn'); await sleep(1700); await shot(e, 'phone-3-searching'); await k.click('#flyBtn');
+    await e.bringToFront(); await e.click('#flyBtn'); await sleep(1700); await k.click('#flyBtn');
     await e.waitForFunction(() => __T.S.mode === 'flying', null, { timeout: 40000 }); log('flying');
     for (let i = 0; i < 14 && !(await e.evaluate(() => document.getElementById('sheet').classList.contains('open'))); i++) { await sleep(1800); await shot(e, 'fly-' + String(i).padStart(2, '0')); }
     await Promise.all([e, k].map(p => p.waitForSelector('#sheet.open', { timeout: 45000 }))); log('landed'); await sleep(1500);
     const say = async (p, t) => { await p.fill('#msg', t); await p.press('#msg', 'Enter'); await sleep(1300); };
     await say(k, 'Hi Emma! Greetings from Tokyo 👋'); await say(e, 'Hi Kenji! Bonjour from Paris 😊'); await say(k, 'I am learning French, can we practice a little?'); await say(e, 'Of course! And you can teach me some Japanese'); await say(k, 'Deal! What food should I try first in Paris?'); await sleep(1500); await say(e, 'Fresh croissants every morning, trust me 🥐');
-    await k.evaluate(() => document.activeElement.blur()); await sleep(2500); await shot(k, 'phone-5-chat');
-    await k.click('#pAvatar'); await sleep(2500); await shot(k, 'phone-6-profile'); await k.click('#galMore'); await sleep(1200); await shot(k, 'profile-open');
+    await k.evaluate(() => document.activeElement.blur()); await sleep(2500); await shot(k, 'phone-4-chat');
+    await k.click('#pAvatar'); await sleep(2500); await shot(k, 'phone-5-profile'); await k.click('#galMore'); await sleep(1200); await shot(k, 'profile-open');
   } catch (x) { console.log(x); } finally { await browser.close(); process.exit(); }
 })();
