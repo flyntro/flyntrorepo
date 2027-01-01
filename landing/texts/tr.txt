@@ -1,0 +1,45 @@
+title: Flyntro: Yabancı arkadaşlar edinin, dünyadan insanlarla sohbet edin
+desc: Başka ülkelerden insanlarla tanışmak için ücretsiz uygulama. FLY’a dokunun, aynı anda arama yapan birinin şehrine inin ve sohbet edin. Reklamsız, 24 dilde.
+h1a: Dünyanın her yerinden
+h1b: insanlarla tanışın.
+lead: FLY’a dokunun: jetiniz, gerçek gündüz ve geceyi gösteren bir 3D kürenin üzerinde havalanır ve aynı anda arama yapan, başka bir ülkeden birinin şehrine iner. Merhaba deyin, arkadaş edinin, dil pratiği yapın ve başka kültürleri tanıyın.
+qr: <b>Telefonunuzla tarayın</b> ve Flyntro’yu Google Play’den indirin.
+c1: Gerçek insanlar
+c1t: FLY’a dokunun ve tıpkı sizin gibi şu anda sohbet etmek isteyen biriyle tanışın.
+c2: Gizli konum
+c2t: Diğerleri yalnızca şehrinizi ve ülkenizi görür, tam olarak nerede olduğunuzu asla görmez.
+c3: Güvenli
+c3t: Mavi tik, kimin doğrulandığını gösterir. Herkesi şikâyet edip engelleyebilirsiniz.
+more: Nasıl çalışır
+how: Başka bir ülkeden biriyle nasıl tanışırsınız
+s1: Nereye gitmek istediğinizi seçin
+s1t: Tüm ülkeler, yalnızca bazıları ya da birkaçı dışında hepsi. Yaş aralığını da siz seçersiniz.
+s2: FLY’a dokunun
+s2t: Jetiniz, altında gerçek gündüz ve geceyle kürenin üzerinden geçer ve aynı anda arama yapan birine uçar.
+s3: İnin ve merhaba deyin
+s3t: Kim olduğu, inene kadar sürpriz kalır. Sonra sohbet açılır ve o kişinin yaşadığı yerde saatin kaç olduğunu görürsünüz.
+ai: Resimdeki kişi yapay zekâ ile oluşturulmuştur.
+use: Arkadaş edinin, dil pratiği yapın, başkalarının nasıl yaşadığını öğrenin
+u1: Başka ülkelerde arkadaşlar
+u1t: Yemekleri, müziği, gelenekleri ve günlük yaşamı orada yaşayan birinden dinleyin. İyi anlaşırsanız birbirinizi arkadaş olarak ekleyin ve sohbete devam edin.
+u2: Dil pratiği
+u2t: İngilizce, Almanca veya İspanyolca mı öğreniyorsunuz? O dilin konuşulduğu ülkeleri seçin ve o dille büyümüş insanlarla yazışın.
+u3: Seyahatten önce
+u3t: Orada yaşayan birine ne göreceğinizi, ne yiyeceğinizi ve nasıl dolaşacağınızı sorun.
+u4: Evden uzakta
+u4t: Yurt dışında mı yaşıyorsunuz? Geldiğiniz ülkeyi seçin ve oradaki insanlarla kendi dilinizde konuşun.
+faq: Sorular ve yanıtlar
+q1: Flyntro ücretsiz mi?
+a1: Evet, üstelik reklam da yok.
+q2: Konuşacak birini nasıl bulurum?
+a2: FLY’a dokunun. Flyntro, aynı anda arama yapan ve seçimlerinize uyan birini bulur; siz de onun seçimlerine uyarsınız. Henüz kimse yoksa aramayı bir süre açık bırakın ya da daha fazla ülkeye izin verin.
+q3: Başka bir dil bilmem gerekiyor mu?
+a3: Hayır. Ülkeleri siz seçersiniz, yani yalnızca kendi dilinizin konuşulduğu ülkelerde kalabilirsiniz. Uygulama, Türkçe dâhil 24 dilde kullanılabilir.
+q4: Başkaları nerede olduğumu görebilir mi?
+a4: Hayır. Şehrinizi ve ülkenizi görürler. Tam konumunuz telefonunuzdan asla çıkmaz.
+q5: Birinin gerçek olduğunu nasıl anlarım?
+a5: Mavi tike bakın. O kişi, bizim seçtiğimiz bir pozda selfie çekti ve biz de bunu profil fotoğraflarıyla karşılaştırdık. Herkesi şikâyet edip engelleyebilirsiniz.
+end: İlk nereye ineceksiniz?
+contact: İletişim
+open: Flyntro’yu aç
+play: Google Play’den indirin

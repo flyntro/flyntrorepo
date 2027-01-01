@@ -1,0 +1,45 @@
+title: Flyntro: träffa människor från andra länder och få nya vänner
+desc: Gratis app för att träffa människor från andra länder. Tryck på FLY, landa i staden där någon söker i samma stund och chatta. Ingen reklam, 24 språk.
+h1a: Träffa människor
+h1b: från hela världen.
+lead: Tryck på FLY så lyfter ditt plan över en riktig 3D-jordglob med riktig dag och natt och landar i staden där en person från ett annat land söker i samma stund. Säg hej, få vänner, öva språk och lär känna andra kulturer.
+qr: <b>Skanna med mobilen</b> för att hämta Flyntro på Google Play.
+c1: Riktiga människor
+c1t: Tryck på FLY och träffa någon som vill chatta just nu, precis som du.
+c2: Privat plats
+c2t: Andra ser bara din stad och ditt land, aldrig exakt var du är.
+c3: Tryggt och säkert
+c3t: En blå bock visar vem som är verifierad. Du kan anmäla och blockera vem som helst.
+more: Så fungerar det
+how: Så träffar du någon från ett annat land
+s1: Välj vart du vill
+s1t: Alla länder, bara några av dem eller alla utom ett fåtal. Du väljer också åldersintervallet.
+s2: Tryck på FLY
+s2t: Ditt plan korsar jordgloben, med riktig dag och natt under sig, och flyger till någon som söker i samma stund.
+s3: Landa och säg hej
+s3t: Vem det är förblir en överraskning tills du landar. Då öppnas chatten och du ser vad klockan är där personen bor.
+ai: Personen på bilden är skapad med AI.
+use: Få vänner, öva ett språk, se hur andra lever
+u1: Vänner i andra länder
+u1t: Få höra om mat, musik, traditioner och vardagen av någon som bor där. Om ni kommer bra överens kan ni lägga till varandra som vänner och fortsätta chatta.
+u2: Öva språk
+u2t: Lär du dig engelska, spanska eller tyska? Välj länderna där språket talas och skriv med människor som har vuxit upp med det.
+u3: Inför en resa
+u3t: Fråga någon som bor där vad du ska se, vad du ska äta och hur du tar dig runt.
+u4: Långt hemifrån
+u4t: Bor du utomlands? Välj landet du kommer från och prata med folk där på ditt eget språk.
+faq: Frågor och svar
+q1: Är Flyntro gratis?
+a1: Ja, och det finns ingen reklam.
+q2: Hur hittar jag någon att prata med?
+a2: Tryck på FLY. Flyntro hittar någon som söker i samma stund och som passar dina val, precis som du passar den andras. Om ingen är där än kan du låta sökningen vara på en stund eller tillåta fler länder.
+q3: Måste jag kunna ett annat språk?
+a3: Nej. Du väljer länderna, så du kan hålla dig till dem där ditt språk talas. Själva appen finns på 24 språk, även svenska.
+q4: Kan andra se var jag är?
+a4: Nej. De ser din stad och ditt land. Din exakta plats lämnar aldrig din telefon.
+q5: Hur vet jag att någon är på riktigt?
+a5: Leta efter den blå bocken. Personen har tagit en selfie i en pose som vi valde, och vi har jämfört den med profilbilderna. Du kan anmäla och blockera vem som helst.
+end: Var landar du först?
+contact: Kontakt
+open: Öppna Flyntro
+play: Ladda ned på Google Play

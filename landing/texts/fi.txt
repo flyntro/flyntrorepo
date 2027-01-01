@@ -1,0 +1,45 @@
+title: Flyntro: tutustu ihmisiin muista maista ja saa uusia ystäviä
+desc: Ilmainen sovellus, jolla tutustut ihmisiin muista maista. Napauta FLY, laskeudu samalla hetkellä juttuseuraa etsivän ihmisen kaupunkiin ja jutelkaa. Ei mainoksia.
+h1a: Tutustu ihmisiin
+h1b: ympäri maailmaa.
+lead: Napauta FLY, niin koneesi nousee aidon 3D-maapallon ylle, jossa on oikea päivä ja yö, ja laskeutuu toisessa maassa asuvan ihmisen kaupunkiin. Hän etsii juttuseuraa juuri samalla hetkellä. Tervehdi, saa ystäviä, harjoittele kieliä ja tutustu muihin kulttuureihin.
+qr: <b>Skannaa puhelimellasi</b> ja lataa Flyntro Google Playsta.
+c1: Oikeita ihmisiä
+c1t: Napauta FLY ja tutustu johonkuhun, joka haluaa jutella juuri nyt, kuten sinäkin.
+c2: Yksityinen sijainti
+c2t: Muut näkevät vain kaupunkisi ja maasi, eivät koskaan tarkkaa sijaintiasi.
+c3: Turvallista
+c3t: Sininen merkki kertoo, kuka on vahvistettu. Voit ilmoittaa kenestä tahansa ja estää hänet.
+more: Näin se toimii
+how: Näin tutustut ihmiseen toisesta maasta
+s1: Valitse, minne haluat
+s1t: Kaikki maat, vain jotkin niistä tai kaikki muutamaa lukuun ottamatta. Valitset myös ikähaarukan.
+s2: Napauta FLY
+s2t: Koneesi lentää maapallon yli, alla oikea päivä ja yö, ihmisen luo, joka etsii juttuseuraa samalla hetkellä.
+s3: Laskeudu ja tervehdi
+s3t: Kuka hän on, pysyy yllätyksenä laskeutumiseen asti. Sitten keskustelu avautuu, ja näet, mitä kello on siellä, missä hän asuu.
+ai: Kuvan henkilö on luotu tekoälyllä.
+use: Saa uusia ystäviä, harjoittele kieltä, näe, miten muut elävät
+u1: Ystäviä muissa maissa
+u1t: Kuule ruoasta, musiikista, perinteistä ja arjesta ihmiseltä, joka asuu siellä. Jos tulette hyvin juttuun, lisätkää toisenne kavereiksi ja jatkakaa juttelua.
+u2: Kielten harjoittelu
+u2t: Opiskeletko englantia, espanjaa tai saksaa? Valitse maat, joissa kieltä puhutaan, ja kirjoittele ihmisten kanssa, jotka ovat kasvaneet sen parissa.
+u3: Ennen matkaa
+u3t: Kysy paikalliselta, mitä kannattaa nähdä ja syödä ja miten siellä liikutaan.
+u4: Kaukana kotoa
+u4t: Asutko ulkomailla? Valitse maa, josta olet kotoisin, ja juttele siellä asuvien kanssa omalla kielelläsi.
+faq: Kysymyksiä ja vastauksia
+q1: Onko Flyntro ilmainen?
+a1: On, eikä siinä ole mainoksia.
+q2: Miten löydän juttuseuraa?
+a2: Napauta FLY. Flyntro etsii ihmisen, joka hakee juttuseuraa samalla hetkellä ja sopii valintoihisi, kuten sinä hänen valintoihinsa. Jos ketään ei vielä ole, jätä haku hetkeksi käyntiin tai salli useampia maita.
+q3: Täytyykö minun osata toista kieltä?
+a3: Ei. Sinä valitset maat, joten voit pysyä niissä, joissa puhutaan kieltäsi. Itse sovellus on saatavilla 24 kielellä, myös suomeksi.
+q4: Näkevätkö muut, missä olen?
+a4: Eivät. He näkevät kaupunkisi ja maasi. Tarkka sijaintisi ei koskaan poistu puhelimestasi.
+q5: Mistä tiedän, että joku on oikea ihminen?
+a5: Katso, onko hänellä sininen merkki. Hän on ottanut selfien asennossa, jonka me valitsimme, ja me olemme verranneet sitä profiilikuviin. Voit ilmoittaa kenestä tahansa ja estää hänet.
+end: Minne laskeudut ensin?
+contact: Ota yhteyttä
+open: Avaa Flyntro
+play: Lataa Google Playsta

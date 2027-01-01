@@ -14,6 +14,8 @@ exclude:
   - photos-worker
   - auth-worker
   - play-store
+  - landing
   - i18n/PLAN.md
   - i18n/build.mjs
+  - i18n/words.mjs
   - i18n/strings.jsonl

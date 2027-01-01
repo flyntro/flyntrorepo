@@ -1,0 +1,45 @@
+title: Flyntro: møt mennesker fra andre land og få venner i hele verden
+desc: Gratis app for å møte mennesker fra andre land. Trykk på FLY, land i byen til en som søker i samme øyeblikk, og chat. Ingen reklame, 24 språk.
+h1a: Møt mennesker
+h1b: fra hele verden.
+lead: Trykk på FLY, så letter flyet ditt over en ekte 3D-klode med ekte dag og natt og lander i byen til en person fra et annet land som søker i samme øyeblikk. Si hei, få venner, øv på språk og bli kjent med andre kulturer.
+qr: <b>Skann med mobilen</b> for å hente Flyntro på Google Play.
+c1: Ekte mennesker
+c1t: Trykk på FLY og møt en som også vil chatte akkurat nå.
+c2: Privat posisjon
+c2t: Andre ser bare byen og landet ditt, aldri nøyaktig hvor du er.
+c3: Trygt og sikkert
+c3t: En blå hake viser hvem som er verifisert. Du kan rapportere og blokkere hvem som helst.
+more: Slik fungerer det
+how: Slik møter du noen fra et annet land
+s1: Velg hvor du vil
+s1t: Alle land, bare noen av dem eller alle unntatt noen få. Du velger også aldersspennet.
+s2: Trykk på FLY
+s2t: Flyet ditt krysser kloden, med ekte dag og natt under seg, og flyr til en som søker i samme øyeblikk.
+s3: Land og si hei
+s3t: Hvem det er, er en overraskelse helt til du lander. Da åpnes chatten, og du ser hva klokken er der personen bor.
+ai: Personen på bildet er laget med KI.
+use: Få venner, øv på et språk, se hvordan andre lever
+u1: Venner i andre land
+u1t: Hør om mat, musikk, tradisjoner og hverdagen fra en som bor der. Hvis dere kommer godt overens, kan dere legge hverandre til som venner og skrive videre.
+u2: Øv på språk
+u2t: Lærer du engelsk, spansk eller tysk? Velg landene der språket snakkes, og skriv med folk som har vokst opp med det.
+u3: Før en reise
+u3t: Spør en som bor der, hva du bør se, hva du bør spise, og hvordan du kommer deg rundt.
+u4: Langt hjemmefra
+u4t: Bor du i utlandet? Velg landet du kommer fra, og snakk med folk der på ditt eget språk.
+faq: Spørsmål og svar
+q1: Er Flyntro gratis?
+a1: Ja, og det er ingen reklame.
+q2: Hvordan finner jeg noen å snakke med?
+a2: Trykk på FLY. Flyntro finner en som søker i samme øyeblikk og passer til valgene dine, slik du passer til valgene til den andre. Hvis det ikke er noen der ennå, kan du la søket stå på en stund eller tillate flere land.
+q3: Må jeg kunne et annet språk?
+a3: Nei. Du velger landene, så du kan holde deg til dem der språket ditt snakkes. Selve appen finnes på 24 språk, også norsk.
+q4: Kan andre se hvor jeg er?
+a4: Nei. De ser byen og landet ditt. Den nøyaktige posisjonen din forlater aldri telefonen.
+q5: Hvordan vet jeg at noen er ekte?
+a5: Se etter den blå haken. Personen har tatt en selfie i en positur vi valgte, og vi har sammenlignet den med profilbildene. Du kan rapportere og blokkere hvem som helst.
+end: Hvor lander du først?
+contact: Kontakt
+open: Åpne Flyntro
+play: Last ned på Google Play

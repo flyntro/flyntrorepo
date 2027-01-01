@@ -1,0 +1,45 @@
+title: Flyntro: Chat dengan orang luar negeri, cari teman dari seluruh dunia
+desc: Aplikasi gratis untuk berkenalan dengan orang dari negara lain. Ketuk FLY, mendarat di kota orang yang sedang mencari pada saat yang sama, lalu mengobrol.
+h1a: Kenali orang dari
+h1b: seluruh dunia.
+lead: Ketuk FLY dan jetmu lepas landas di atas bola dunia 3D yang nyata, dengan siang dan malam yang nyata, lalu mendarat di kota seseorang dari negara lain yang sedang mencari pada saat yang sama. Ucapkan halo, cari teman, latih bahasa, dan kenali budaya lain.
+qr: <b>Pindai dengan ponselmu</b> untuk mendapatkan Flyntro di Google Play.
+c1: Orang sungguhan
+c1t: Ketuk FLY dan berkenalan dengan orang yang ingin mengobrol sekarang juga, sama seperti kamu.
+c2: Lokasi tetap pribadi
+c2t: Orang lain hanya melihat kota dan negaramu, tidak pernah di mana tepatnya kamu berada.
+c3: Aman
+c3t: Centang biru menunjukkan siapa yang terverifikasi. Kamu bisa melaporkan dan memblokir siapa pun.
+more: Cara kerjanya
+how: Cara berkenalan dengan orang dari negara lain
+s1: Pilih tujuanmu
+s1t: Semua negara, hanya beberapa, atau semua kecuali beberapa. Rentang usia juga kamu yang pilih.
+s2: Ketuk FLY
+s2t: Jetmu melintasi bola dunia, dengan siang dan malam yang nyata di bawahnya, menuju orang yang sedang mencari pada saat yang sama.
+s3: Mendarat dan ucapkan halo
+s3t: Siapa orangnya tetap menjadi kejutan sampai kamu mendarat. Lalu obrolan terbuka, dan kamu melihat jam berapa sekarang di tempat tinggalnya.
+ai: Orang dalam gambar ini dibuat dengan AI.
+use: Cari teman, latih bahasa, kenali kehidupan orang lain
+u1: Teman di negara lain
+u1t: Dengarkan cerita tentang makanan, musik, tradisi, dan kehidupan sehari-hari dari orang yang tinggal di sana. Kalau obrolannya seru, saling tambahkan sebagai teman dan teruskan mengobrol.
+u2: Latihan bahasa
+u2t: Sedang belajar bahasa Inggris, Jepang, atau Korea? Pilih negara tempat bahasa itu dipakai dan mengobrollah dengan orang yang tumbuh dengan bahasa itu.
+u3: Sebelum bepergian
+u3t: Tanyakan kepada orang yang tinggal di sana apa yang perlu dilihat, apa yang perlu dimakan, dan cara berkeliling.
+u4: Jauh dari rumah
+u4t: Kamu tinggal di luar negeri? Pilih negara asalmu dan mengobrollah dengan orang di sana dalam bahasamu sendiri.
+faq: Tanya jawab
+q1: Apakah Flyntro gratis?
+a1: Ya, dan tidak ada iklan.
+q2: Bagaimana cara menemukan teman mengobrol?
+a2: Ketuk FLY. Flyntro menemukan orang yang sedang mencari pada saat yang sama dan sesuai dengan pilihanmu, seperti kamu juga sesuai dengan pilihannya. Kalau belum ada siapa pun, biarkan pencarian berjalan sebentar atau izinkan lebih banyak negara.
+q3: Apakah aku harus bisa bahasa lain?
+a3: Tidak. Kamu yang memilih negaranya, jadi kamu bisa tetap di negara yang memakai bahasamu. Aplikasinya sendiri tersedia dalam 24 bahasa, termasuk bahasa Indonesia.
+q4: Apakah orang lain bisa melihat di mana aku berada?
+a4: Tidak. Mereka melihat kota dan negaramu. Lokasi persismu tidak pernah keluar dari ponselmu.
+q5: Bagaimana aku tahu bahwa seseorang itu nyata?
+a5: Cari centang biru. Orang itu mengambil selfie dengan pose yang kami pilih, lalu kami membandingkannya dengan foto profilnya. Kamu bisa melaporkan dan memblokir siapa pun.
+end: Di mana kamu akan mendarat pertama kali?
+contact: Kontak
+open: Buka Flyntro
+play: Dapatkan di Google Play

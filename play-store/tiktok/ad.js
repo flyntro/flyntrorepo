@@ -5,7 +5,7 @@ const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, k) => 
 const back = x => { x = cl(x); return 1 + 2.2 * Math.pow(x - 1, 3) + 1.2 * Math.pow(x - 1, 2); };
 const ll = (la, lo, r = 1) => V(r * Math.cos(la * R) * Math.cos(lo * R), r * Math.sin(la * R), -r * Math.cos(la * R) * Math.sin(lo * R));
 let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647, gs = () => Math.sqrt(-2 * Math.log(rnd() + 1e-9)) * Math.cos(6.2832 * rnd());
-const [html, down, w50, J, jb] = await Promise.all([fetch('/index.html').then(r => r.text()), fetch('/download.html').then(r => r.text()), fetch('/lib/countries-50m-2.0.2.json').then(r => r.json()),
+const [html, down, w50, J, jb] = await Promise.all([fetch('/index.html').then(r => r.text()), fetch('/landing/earth.js').then(r => r.text()), fetch('/lib/countries-50m-2.0.2.json').then(r => r.json()),
   fetch('/jet/flyntro-jet.json').then(r => r.json()), fetch('/jet/flyntro-jet.bin').then(r => r.arrayBuffer())]);
 await new Promise(r => { const s = document.createElement('script'); s.src = '/lib/topojson-client-3.1.0.min.js'; s.onload = r; document.head.append(s); });
 $('#defs').innerHTML = html.match(/<defs><linearGradient id="lgF"[\s\S]*?<\/defs>/)[0];

@@ -1,0 +1,45 @@
+title: Flyntro : parlez avec des gens d’autres pays, faites-vous des amis
+desc: Application gratuite pour parler avec des gens d’autres pays. Touchez FLY, atterrissez dans la ville de quelqu’un qui cherche au même moment et discutez. Sans pub.
+h1a: Découvrez des gens
+h1b: du monde entier.
+lead: Touchez FLY : votre jet décolle au-dessus d’un vrai globe 3D, avec le jour et la nuit réels, et atterrit dans la ville d’une personne d’un autre pays qui cherche au même moment. Dites bonjour, faites-vous des amis, pratiquez des langues et découvrez d’autres cultures.
+qr: <b>Scannez avec votre téléphone</b> pour obtenir Flyntro sur Google Play.
+c1: De vraies personnes
+c1t: Touchez FLY et discutez avec quelqu’un qui en a envie maintenant, comme vous.
+c2: Position privée
+c2t: Les autres ne voient que votre ville et votre pays, jamais où vous êtes exactement.
+c3: Sécurité
+c3t: Le badge bleu indique qui est vérifié. Vous pouvez signaler et bloquer n’importe qui.
+more: Comment ça marche
+how: Comment parler avec quelqu’un d’un autre pays
+s1: Choisissez où vous voulez aller
+s1t: Tous les pays, certains seulement, ou tous sauf quelques-uns. Vous choisissez aussi la tranche d’âge.
+s2: Touchez FLY
+s2t: Votre jet traverse le globe, au-dessus du jour et de la nuit réels, et vole vers une personne qui cherche au même moment.
+s3: Atterrissez et dites bonjour
+s3t: Jusqu’à l’atterrissage, la personne reste une surprise. Puis la discussion s’ouvre et vous voyez quelle heure il est chez elle.
+ai: La personne sur l’image a été créée par IA.
+use: Faites-vous des amis, pratiquez une langue, découvrez la vie ailleurs
+u1: Des amis dans d’autres pays
+u1t: Parlez cuisine, musique, traditions et vie quotidienne avec quelqu’un qui vit sur place. Si vous vous entendez bien, ajoutez-vous en amis et continuez à discuter.
+u2: Pratiquer une langue
+u2t: Vous apprenez l’anglais, l’espagnol ou l’allemand ? Choisissez les pays où cette langue est parlée et écrivez à des personnes qui ont grandi avec elle.
+u3: Avant un voyage
+u3t: Demandez à quelqu’un qui vit sur place quoi voir, quoi manger et comment se déplacer.
+u4: Loin de chez vous
+u4t: Vous vivez à l’étranger ? Choisissez votre pays d’origine et parlez avec des gens de là-bas dans votre langue.
+faq: Questions et réponses
+q1: Flyntro est-il gratuit ?
+a1: Oui, et il n’y a pas de publicité.
+q2: Comment trouver quelqu’un à qui parler ?
+a2: Touchez FLY. Flyntro trouve une personne qui cherche au même moment et qui correspond à vos choix, comme vous aux siens. S’il n’y a encore personne, laissez la recherche tourner un moment ou autorisez plus de pays.
+q3: Faut-il parler une autre langue ?
+a3: Non. C’est vous qui choisissez les pays : vous pouvez donc rester sur ceux où l’on parle votre langue. L’application elle-même existe en 24 langues, dont le français.
+q4: Les autres peuvent-ils voir où je suis ?
+a4: Non. Ils voient votre ville et votre pays. Votre position exacte ne quitte jamais votre téléphone.
+q5: Comment savoir si une personne est réelle ?
+a5: Cherchez le badge bleu. Cette personne a pris un selfie dans une pose choisie par nous, et nous l’avons comparé à ses photos de profil. Vous pouvez signaler et bloquer n’importe qui.
+end: Où allez-vous atterrir en premier ?
+contact: Contact
+open: Ouvrir Flyntro
+play: Disponible sur Google Play

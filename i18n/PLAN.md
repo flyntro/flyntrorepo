@@ -7,7 +7,7 @@ if Flyntro does not have that language, it uses English. When everything is done
 (`./bump-version.sh`, commit, push the branch and `main`), delete the scheduled task `trig_01QSHULEdysYGF1S3WgtQJrW`
 (hourly check-in that resumes this work if a usage limit stopped the session), tell the owner in Albanian.
 
-Not translated on purpose: Terms and Privacy pages (English stays the official text), download.html / 404.html,
+Not translated on purpose: Terms and Privacy pages (English stays the official text), 404.html (download.html and its 22 languages have their own texts in landing/texts since 2027-01-01),
 user content (names, bios, messages, city names). The store listing stays English for now.
 
 ## How it works

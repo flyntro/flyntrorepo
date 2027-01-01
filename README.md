@@ -15,15 +15,18 @@ Accounts, profiles and chats are real (Firebase). There are no demo profiles.
 | Change the web app | `index.html` (everything is in this one file) |
 | Change the Android app | `android/` (Kotlin, Jetpack Compose, OpenGL), notes in [`android/PROGRESS.md`](android/PROGRESS.md) |
 | Change a text people read | `i18n/strings.jsonl`, then `node i18n/build.mjs` (24 languages) |
+| Change the page for computers and Android browsers | `landing/` (layout `page.html`, words `texts/<language>.txt`), then `node landing/build.mjs` (23 languages) |
 | Change the legal texts | `terms.html`, `privacy.html` (**always update together with the app**, see `CLAUDE.md`) |
-| Publish | `./bump-version.sh`, commit, push to `main` (GitHub Pages puts the website online in 1 to 2 minutes; a change in `android/` goes to closed testing on Google Play by itself) |
+| Publish | `./bump-version.sh`, commit, push to `main` (GitHub Pages puts the website online in 1 to 2 minutes; nothing goes to Google Play by itself, see `CLAUDE.md`) |
 
 ## Files
 
 ```
 index.html       the web app: HTML + CSS + JavaScript (globe, flight, chat, accounts)
 sw.js            offline copy and notifications of the web app
-download.html    the page computers and Android browsers see (Google Play badge, QR code)
+download.html    the page computers and Android browsers see (Google Play badge, QR code), made by landing/build.mjs
+de.html, sq.html …  the same page in the 22 other languages of the Google Play listing, made by landing/build.mjs
+landing/         the sources of these pages: layout, words, the Earth
 auth.html        new password, email confirmation
 terms.html, privacy.html, child-safety.html, delete-account.html
 lib/, fonts/     the 3D library, the map data and the fonts (own copies, licenses inside)

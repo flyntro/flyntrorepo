@@ -1,0 +1,45 @@
+title: Flyntro: njihu me njerëz nga vende të tjera, bëj miq në mbarë botën
+desc: Aplikacion falas për t’u njohur me njerëz nga vende të tjera. Prek FLY, zbrit në qytetin e dikujt që po kërkon në të njëjtin moment dhe bisedo. Pa reklama.
+h1a: Njihu me njerëz
+h1b: nga mbarë bota.
+lead: Prek FLY dhe avioni yt ngrihet mbi një glob të vërtetë 3D, me ditë dhe natë të vërtetë, e zbret në qytetin e një personi nga një vend tjetër që po kërkon në të njëjtin moment. Përshëndet, bëj miq, ushtro gjuhë të huaja dhe njih kultura të tjera.
+qr: <b>Skanoje me telefon</b> dhe merre Flyntro-n në Google Play.
+c1: Njerëz të vërtetë
+c1t: Prek FLY dhe njihu me dikë që dëshiron të bisedojë pikërisht tani, ashtu si ti.
+c2: Vendndodhje private
+c2t: Të tjerët shohin vetëm qytetin dhe shtetin tënd, kurrë se ku je saktësisht.
+c3: Siguri
+c3t: Shenja blu tregon kush është i verifikuar. Mund ta raportosh dhe ta bllokosh këdo.
+more: Si funksionon
+how: Si njihesh me dikë nga një vend tjetër
+s1: Zgjidh ku dëshiron të shkosh
+s1t: Të gjitha vendet, vetëm disa prej tyre ose të gjitha përveç disave. Zgjedh edhe grupmoshën.
+s2: Prek FLY
+s2t: Avioni yt kalon mbi glob, me ditën dhe natën e vërtetë poshtë tij, dhe fluturon te dikush që po kërkon në të njëjtin moment.
+s3: Zbrit dhe përshëndet
+s3t: Kush është mbetet surprizë derisa të zbresësh. Pastaj hapet biseda dhe sheh sa është ora atje ku jeton ai person.
+ai: Personi në foto është krijuar me inteligjencë artificiale.
+use: Bëj miq, ushtro një gjuhë, shiko si jetojnë të tjerët
+u1: Miq në vende të tjera
+u1t: Dëgjo për ushqimin, muzikën, traditat dhe jetën e përditshme nga dikush që jeton atje. Nëse merreni vesh mirë, shtojeni njëri-tjetrin si miq dhe vazhdoni bisedën.
+u2: Ushtro një gjuhë
+u2t: Po mëson anglisht, gjermanisht ose spanjisht? Zgjidh vendet ku flitet ajo gjuhë dhe bisedo me njerëz që janë rritur me të.
+u3: Para një udhëtimi
+u3t: Pyet dikë që jeton atje çfarë të shohësh, çfarë të hash dhe si të lëvizësh.
+u4: Larg vendlindjes
+u4t: Jeton jashtë vendit? Zgjidh vendin nga vjen dhe bisedo me njerëzit atje në gjuhën tënde.
+faq: Pyetje dhe përgjigje
+q1: A është Flyntro falas?
+a1: Po, dhe nuk ka reklama.
+q2: Si gjej dikë për të biseduar?
+a2: Prek FLY. Flyntro gjen dikë që po kërkon në të njëjtin moment dhe që përshtatet me zgjedhjet e tua, ashtu si ti me të tijat. Nëse ende nuk ka askënd, lëre kërkimin të vazhdojë pak ose lejo më shumë vende.
+q3: A duhet të flas një gjuhë tjetër?
+a3: Jo. Vendet i zgjedh ti, ndaj mund të mbetesh te ato ku flitet gjuha jote. Vetë aplikacioni gjendet në 24 gjuhë, edhe në shqip.
+q4: A e shohin të tjerët ku jam?
+a4: Jo. Ata shohin qytetin dhe shtetin tënd. Vendndodhja jote e saktë nuk del kurrë nga telefoni.
+q5: Si ta di që dikush është i vërtetë?
+a5: Shiko a ka shenjën blu. Ai person ka bërë një selfie në një pozë që e zgjodhëm ne, dhe ne e krahasuam me fotot e profilit. Mund ta raportosh dhe ta bllokosh këdo.
+end: Ku do të zbresësh së pari?
+contact: Kontakt
+open: Hape Flyntro-n
+play: Merre në Google Play

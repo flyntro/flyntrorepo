@@ -1,0 +1,45 @@
+title: Flyntro: mensen uit andere landen ontmoeten en vrienden maken
+desc: Gratis app om mensen uit andere landen te ontmoeten. Tik op FLY, land in de stad van iemand die op hetzelfde moment zoekt en chat. Geen advertenties, 24 talen.
+h1a: Ontmoet mensen
+h1b: over de hele wereld.
+lead: Tik op FLY en je jet stijgt op boven een echte 3D-wereldbol met echte dag en nacht, en landt in de stad van iemand uit een ander land die op hetzelfde moment zoekt. Zeg hallo, maak vrienden, oefen talen en leer andere culturen kennen.
+qr: <b>Scan met je telefoon</b> om Flyntro via Google Play te krijgen.
+c1: Echte mensen
+c1t: Tik op FLY en ontmoet iemand die precies nu wil chatten, net als jij.
+c2: Locatie blijft privé
+c2t: Anderen zien alleen je stad en land, nooit waar je precies bent.
+c3: Veilig
+c3t: Een blauw vinkje laat zien wie geverifieerd is. Je kunt iedereen melden en blokkeren.
+more: Zo werkt het
+how: Zo ontmoet je iemand uit een ander land
+s1: Kies waar je heen wilt
+s1t: Alle landen, alleen een paar of alle behalve een paar. De leeftijd kies je ook zelf.
+s2: Tik op FLY
+s2t: Je jet vliegt over de wereldbol, met de echte dag en nacht eronder, naar iemand die op hetzelfde moment zoekt.
+s3: Land en zeg hallo
+s3t: Wie het is, blijft een verrassing tot je landt. Dan gaat de chat open en zie je hoe laat het is waar diegene woont.
+ai: De persoon op de afbeelding is gemaakt met AI.
+use: Maak vrienden, oefen een taal, ontdek hoe anderen leven
+u1: Vrienden in andere landen
+u1t: Hoor meer over eten, muziek, tradities en het dagelijks leven van iemand die er woont. Kunnen jullie goed met elkaar praten, voeg elkaar dan toe als vrienden en chat verder.
+u2: Talen oefenen
+u2t: Leer je Engels, Spaans of Frans? Kies de landen waar de taal wordt gesproken en schrijf met mensen die ermee zijn opgegroeid.
+u3: Voor een reis
+u3t: Vraag iemand die er woont wat je moet zien, wat je moet eten en hoe je je er verplaatst.
+u4: Ver van huis
+u4t: Woon je in het buitenland? Kies het land waar je vandaan komt en praat met mensen daar in je eigen taal.
+faq: Vragen en antwoorden
+q1: Is Flyntro gratis?
+a1: Ja, en er zijn geen advertenties.
+q2: Hoe vind ik iemand om mee te praten?
+a2: Tik op FLY. Flyntro vindt iemand die op hetzelfde moment zoekt en bij jouw keuzes past, net zoals jij bij die van de ander. Is er nog niemand, laat het zoeken dan een tijdje doorlopen of sta meer landen toe.
+q3: Moet ik een andere taal spreken?
+a3: Nee. Jij kiest de landen, dus je kunt bij de landen blijven waar jouw taal wordt gesproken. De app zelf is er in 24 talen, ook in het Nederlands.
+q4: Kunnen anderen zien waar ik ben?
+a4: Nee. Ze zien je stad en je land. Je exacte locatie verlaat je telefoon nooit.
+q5: Hoe weet ik of iemand echt is?
+a5: Let op het blauwe vinkje. Die persoon heeft een selfie gemaakt in een houding die wij kozen, en wij hebben die vergeleken met de profielfoto’s. Je kunt iedereen melden en blokkeren.
+end: Waar land jij als eerste?
+contact: Contact
+open: Flyntro openen
+play: Ontdek het op Google Play

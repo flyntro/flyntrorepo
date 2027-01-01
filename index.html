@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="Flyntro">
 <title>Flyntro: Meet People Worldwide</title>
 <meta name="description" content="Meet people worldwide: spin the globe, tap FLY, land in another country and chat. Make friends, practice languages and share cultures.">
-<link rel="canonical" href="https://flyntro.com/">
+<link rel="canonical" href="https://flyntro.com/download">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Flyntro">
 <meta property="og:title" content="Flyntro: Meet People Worldwide">
@@ -22,23 +22,40 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Flyntro","url":"https://flyntro.com/"}</script>
 <script>
-/* computers (owner, 2026-12-05) and Android phones and tablets (owner, 2027-01-01) get the page with the Google Play button instead of the app;
-   iPhone and iPad get the app, and so does everybody who opens the web app installed on the Home Screen. Search engines read this page as before.
-   Keep the rule the same as in download.html. localhost / 127.0.0.1 always get the app (development and tests) */
+/* computers (owner, 2026-12-05) and Android phones and tablets (owner, 2027-01-01) get the page with the Google Play button instead of the app, in the first
+   language of their browser that we have a page for (English: download); iPhone and iPad get the app, and so does everybody who opens the web app installed on
+   the Home Screen. Search engines are sent on like everybody else, so they read those pages and not the login form (that is why canonical names /download).
+   Keep the rule the same as in landing/page.html. localhost / 127.0.0.1 always get the app (development and tests) */
 (function () {
+  var PAGES = ' sq id da de es es-419 fr it nl no pl pt-br pt fi sv tr el ru sr ja zh-cn zh-tw ';   /* landing/build.mjs writes this line */
+  function page() {
+    var ls = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en'];
+    for (var i = 0; i < ls.length; i++) {
+      var l = String(ls[i]).toLowerCase(), p = l.split('-')[0], land = l.split('-')[1] || '';
+      if (p === 'en') break;
+      if (p === 'es' && land && land !== 'es') p = 'es-419';
+      if (p === 'pt' && land === 'br') p = 'pt-br';
+      if (p === 'zh') p = /-(tw|hk|mo|hant)/.test(l) ? 'zh-tw' : 'zh-cn';
+      if (p === 'nb' || p === 'nn') p = 'no';
+      if (p === 'in') p = 'id';
+      if (PAGES.indexOf(' ' + p + ' ') >= 0) return p;
+    }
+    return 'download';
+  }
   try {
     var h = location.hostname; if (h === 'localhost' || h === '127.0.0.1') return;
     var u = navigator.userAgent, touch = navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches;
     var droid = /Android/i.test(u) || (touch && /Linux/i.test(u));   // (Chrome's "Desktop site" on Android says only Linux)
-    if (droid ? !matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)').matches && !/bot|crawl|spider|Google-InspectionTool/i.test(u)
-      : !touch && !/iPhone|iPad|iPod|Mobile/i.test(u)) location.replace('download');
+    if (droid ? !matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)').matches
+      : !touch && !/iPhone|iPad|iPod|Mobile/i.test(u)) location.replace(page());
   } catch (e) {}
 })();
 </script>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20270101130600';
+window.APP_VERSION='20270101135946';
 window.APP_RELEASE='1.2.0';   /* the version people see (Settings); bump-version.sh copies it from android/app/build.gradle.kts */
 (function () {
   var V = window.APP_VERSION;
@@ -597,7 +614,7 @@ button:active:not(:disabled),[role=button]:active,.pic:active,.chatb:active{tran
 .ptr{height:0;overflow:hidden;display:flex;justify-content:center;align-items:flex-end}.ptr canvas{width:120px;height:64px;flex:none}
 </style>
 </head>
-<body class="docked"><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="lgF" x1="20" y1="20" x2="80" y2="80" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#5ff0ff"/><stop offset=".5" stop-color="#3a8bff"/><stop offset="1" stop-color="#5b4bff"/></linearGradient><radialGradient id="lgH" cx="56" cy="50" r="38" gradientUnits="userSpaceOnUse"><stop offset=".7" stop-color="#3a8bff" stop-opacity=".45"/><stop offset="1" stop-color="#3a8bff" stop-opacity="0"/></radialGradient><g id="wmP"><g transform="translate(-588 -2820) scale(42)"><circle cx="56" cy="50" r="38" fill="url(#lgH)"/><circle cx="50" cy="50" r="30" fill="#0a1a38"/><path d="M50 20A30 30 0 0 1 50 80A22 30 0 0 0 50 20Z" fill="url(#lgF)"/><circle cx="50" cy="50" r="30" fill="none" stroke="#5ff0ff" stroke-opacity=".33" stroke-width="1"/><path d="M28 62Q44 54 61 41" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-opacity=".55"/><path d="M71.60 33.22C71.97 33.76 71.25 34.56 70.17 35.28L67.80 36.88L68.20 43.05L67.12 43.77L65.43 38.48L62.63 40.37L62.50 42.50L61.63 43.08L60.72 40.56L58.73 38.77L59.59 38.19L61.61 38.86L64.41 36.97L60.14 33.43L61.22 32.70L66.78 35.37L69.16 33.77C70.23 33.05 71.24 32.68 71.60 33.22Z" fill="#fff"/></g><path transform="translate(3544 0)" d="M140 0V-1440H1020V-1168H412V-856H900V-584H412V0ZM1520 0V-1440H1792V-254H2412V0ZM3234 0V-586L2742 -1440H3060L3372 -898L3684 -1440H4002L3510 -586V0ZM4442 0V-1440H4718L5344 -480V-1440H5620V0H5344L4718 -960V0ZM6534 0V-1186H6080V-1440H7260V-1186H6806V0ZM7720 0V-1440H8328Q8349 -1440 8384.5 -1438.5Q8420 -1437 8448 -1432Q8577 -1412 8659.5 -1347Q8742 -1282 8781 -1183.5Q8820 -1085 8820 -964Q8820 -783 8730 -654.5Q8640 -526 8448 -496L8328 -488H7992V0ZM8532 0 8248 -586 8528 -640 8840 0ZM7992 -742H8316Q8337 -742 8362 -744Q8387 -746 8408 -752Q8463 -767 8493 -802.5Q8523 -838 8534.5 -881.5Q8546 -925 8546 -964Q8546 -1003 8534.5 -1046.5Q8523 -1090 8493 -1125.5Q8463 -1161 8408 -1176Q8387 -1182 8362 -1184Q8337 -1186 8316 -1186H7992ZM9978 30Q9762 30 9605.5 -64Q9449 -158 9364.5 -327Q9280 -496 9280 -720Q9280 -944 9364.5 -1113Q9449 -1282 9605.5 -1376Q9762 -1470 9978 -1470Q10194 -1470 10350.5 -1376Q10507 -1282 10591.5 -1113Q10676 -944 10676 -720Q10676 -496 10591.5 -327Q10507 -158 10350.5 -64Q10194 30 9978 30ZM9978 -226Q10115 -224 10206 -285Q10297 -346 10342.5 -458Q10388 -570 10388 -720Q10388 -870 10342.5 -980Q10297 -1090 10206 -1151Q10115 -1212 9978 -1214Q9841 -1216 9750 -1155Q9659 -1094 9613.5 -982Q9568 -870 9568 -720Q9568 -570 9613.5 -460Q9659 -350 9750 -289Q9841 -228 9978 -226Z" fill="#fff"/></g></defs></svg>
+<body class="docked"><noscript><p style="position:fixed;inset:0;z-index:9999;margin:0;padding:2rem;background:#030810;color:#eaf4ff;font:1.1rem/1.6 sans-serif;text-align:center">Flyntro: meet people worldwide. The app needs JavaScript. <a href="/download" style="color:#33d6ff">How Flyntro works</a></p></noscript><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="lgF" x1="20" y1="20" x2="80" y2="80" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#5ff0ff"/><stop offset=".5" stop-color="#3a8bff"/><stop offset="1" stop-color="#5b4bff"/></linearGradient><radialGradient id="lgH" cx="56" cy="50" r="38" gradientUnits="userSpaceOnUse"><stop offset=".7" stop-color="#3a8bff" stop-opacity=".45"/><stop offset="1" stop-color="#3a8bff" stop-opacity="0"/></radialGradient><g id="wmP"><g transform="translate(-588 -2820) scale(42)"><circle cx="56" cy="50" r="38" fill="url(#lgH)"/><circle cx="50" cy="50" r="30" fill="#0a1a38"/><path d="M50 20A30 30 0 0 1 50 80A22 30 0 0 0 50 20Z" fill="url(#lgF)"/><circle cx="50" cy="50" r="30" fill="none" stroke="#5ff0ff" stroke-opacity=".33" stroke-width="1"/><path d="M28 62Q44 54 61 41" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-opacity=".55"/><path d="M71.60 33.22C71.97 33.76 71.25 34.56 70.17 35.28L67.80 36.88L68.20 43.05L67.12 43.77L65.43 38.48L62.63 40.37L62.50 42.50L61.63 43.08L60.72 40.56L58.73 38.77L59.59 38.19L61.61 38.86L64.41 36.97L60.14 33.43L61.22 32.70L66.78 35.37L69.16 33.77C70.23 33.05 71.24 32.68 71.60 33.22Z" fill="#fff"/></g><path transform="translate(3544 0)" d="M140 0V-1440H1020V-1168H412V-856H900V-584H412V0ZM1520 0V-1440H1792V-254H2412V0ZM3234 0V-586L2742 -1440H3060L3372 -898L3684 -1440H4002L3510 -586V0ZM4442 0V-1440H4718L5344 -480V-1440H5620V0H5344L4718 -960V0ZM6534 0V-1186H6080V-1440H7260V-1186H6806V0ZM7720 0V-1440H8328Q8349 -1440 8384.5 -1438.5Q8420 -1437 8448 -1432Q8577 -1412 8659.5 -1347Q8742 -1282 8781 -1183.5Q8820 -1085 8820 -964Q8820 -783 8730 -654.5Q8640 -526 8448 -496L8328 -488H7992V0ZM8532 0 8248 -586 8528 -640 8840 0ZM7992 -742H8316Q8337 -742 8362 -744Q8387 -746 8408 -752Q8463 -767 8493 -802.5Q8523 -838 8534.5 -881.5Q8546 -925 8546 -964Q8546 -1003 8534.5 -1046.5Q8523 -1090 8493 -1125.5Q8463 -1161 8408 -1176Q8387 -1182 8362 -1184Q8337 -1186 8316 -1186H7992ZM9978 30Q9762 30 9605.5 -64Q9449 -158 9364.5 -327Q9280 -496 9280 -720Q9280 -944 9364.5 -1113Q9449 -1282 9605.5 -1376Q9762 -1470 9978 -1470Q10194 -1470 10350.5 -1376Q10507 -1282 10591.5 -1113Q10676 -944 10676 -720Q10676 -496 10591.5 -327Q10507 -158 10350.5 -64Q10194 30 9978 30ZM9978 -226Q10115 -224 10206 -285Q10297 -346 10342.5 -458Q10388 -570 10388 -720Q10388 -870 10342.5 -980Q10297 -1090 10206 -1151Q10115 -1212 9978 -1214Q9841 -1216 9750 -1155Q9659 -1094 9613.5 -982Q9568 -870 9568 -720Q9568 -570 9613.5 -460Q9659 -350 9750 -289Q9841 -228 9978 -226Z" fill="#fff"/></g></defs></svg>
 <canvas id="c"></canvas>
 <div id="tlabel"></div>
 <div class="citylabel" id="landLabel"><b></b><small></small></div>
@@ -1017,7 +1034,7 @@ const FIREBASE_CONFIG = {
 };
 // Firebase App Check (blocks bots and copies of the app from using your quota): reCAPTCHA Enterprise (Fraud Defense) site key, registered in Firebase console -> App Check -> Flyntro Web. Not enforced yet.
 const APP_CHECK_KEY = '6LdCqD8uAAAAAFA8dBlt1eydkOmPnFguIDNkuKg2';
-const LEGAL_VERSION = '2026-12-31';   // change this date every time terms.html or privacy.html change
+const LEGAL_VERSION = '2027-01-01';   // change this date every time terms.html or privacy.html change
 // throwaway email services are not allowed (the same list is in firestore.rules and android Accounts.kt)
 const TEMP_MAIL = /@([a-z0-9-]+\.)*(mailinator\.com|guerrillamail\.com|guerrillamail\.net|guerrillamail\.org|guerrillamailblock\.com|sharklasers\.com|grr\.la|10minutemail\.com|10minutemail\.net|temp-mail\.org|temp-mail\.io|tempmail\.com|tempmail\.net|tempmail\.dev|tempmailo\.com|tmpmail\.org|tmpmail\.net|throwawaymail\.com|yopmail\.com|yopmail\.net|yopmail\.fr|getnada\.com|nada\.email|trashmail\.com|trashmail\.de|dispostable\.com|maildrop\.cc|mailnesia\.com|mohmal\.com|emailondeck\.com|fakeinbox\.com|tempail\.com|mintemail\.com|mailcatch\.com|spamgourmet\.com|1secmail\.com|1secmail\.org|1secmail\.net|minuteinbox\.com|burnermail\.io|moakt\.com|tempr\.email|discard\.email|mail\.tm|inboxkitten\.com|emailfake\.com|crazymailing\.com|mytemp\.email|dropmail\.me|tempinbox\.com|spambox\.us|getairmail\.com|mailpoof\.com|tempmailaddress\.com|fakemail\.net|emailtemporanea\.com|luxusmail\.org|internxt\.com|byom\.de|mail7\.io|33mail\.com|anonaddy\.me|mailsac\.com)$/i;
 const LS = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };

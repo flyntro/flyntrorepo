@@ -1,0 +1,45 @@
+title: Flyntro: poznaj ludzi z innych krajów i rozmawiaj z całym światem
+desc: Darmowa aplikacja do poznawania ludzi z innych krajów. Stuknij FLY, wyląduj w mieście kogoś, kto szuka w tej samej chwili, i rozmawiaj. Bez reklam, 24 języki.
+h1a: Poznawaj ludzi
+h1b: z całego świata.
+lead: Stuknij FLY, a twój odrzutowiec wystartuje nad prawdziwym globusem 3D, z prawdziwym dniem i nocą, i wyląduje w mieście osoby z innego kraju, która szuka w tej samej chwili. Przywitaj się, zdobywaj przyjaciół, ćwicz języki i poznawaj inne kultury.
+qr: <b>Zeskanuj telefonem</b> i pobierz Flyntro z Google Play.
+c1: Prawdziwi ludzie
+c1t: Stuknij FLY i poznaj kogoś, kto chce porozmawiać właśnie teraz, tak jak ty.
+c2: Prywatna lokalizacja
+c2t: Inni widzą tylko twoje miasto i kraj, nigdy to, gdzie dokładnie jesteś.
+c3: Bezpieczeństwo
+c3t: Niebieska odznaka pokazuje, kto jest zweryfikowany. Każdego możesz zgłosić i zablokować.
+more: Jak to działa
+how: Jak poznać kogoś z innego kraju
+s1: Wybierz, dokąd chcesz lecieć
+s1t: Wszystkie kraje, tylko niektóre albo wszystkie oprócz kilku. Wybierasz też przedział wiekowy.
+s2: Stuknij FLY
+s2t: Twój odrzutowiec leci nad globusem, na którym widać prawdziwy dzień i noc, do kogoś, kto szuka w tej samej chwili.
+s3: Wyląduj i przywitaj się
+s3t: Kto to jest, pozostaje niespodzianką aż do lądowania. Potem otwiera się czat i widzisz, która godzina jest tam, gdzie mieszka ta osoba.
+ai: Osoba na obrazku została stworzona przez AI.
+use: Zdobywaj przyjaciół, ćwicz język, zobacz, jak żyją inni
+u1: Przyjaciele w innych krajach
+u1t: Dowiedz się więcej o jedzeniu, muzyce, tradycjach i codziennym życiu od kogoś, kto tam mieszka. Jeśli dobrze się wam rozmawia, dodajcie się do znajomych i piszcie dalej.
+u2: Ćwiczenie języków
+u2t: Uczysz się angielskiego, hiszpańskiego lub niemieckiego? Wybierz kraje, w których mówi się w tym języku, i pisz z ludźmi, którzy z nim dorastali.
+u3: Przed podróżą
+u3t: Zapytaj kogoś, kto tam mieszka, co zobaczyć, co zjeść i jak się poruszać.
+u4: Daleko od domu
+u4t: Mieszkasz za granicą? Wybierz kraj, z którego pochodzisz, i rozmawiaj z ludźmi stamtąd w swoim języku.
+faq: Pytania i odpowiedzi
+q1: Czy Flyntro jest darmowe?
+a1: Tak, i nie ma w nim reklam.
+q2: Jak znaleźć kogoś do rozmowy?
+a2: Stuknij FLY. Flyntro znajdzie kogoś, kto szuka w tej samej chwili i pasuje do twoich ustawień, tak jak ty do ustawień tej osoby. Jeśli nikogo jeszcze nie ma, zostaw wyszukiwanie włączone na jakiś czas albo dopuść więcej krajów.
+q3: Czy muszę znać inny język?
+a3: Nie. To ty wybierasz kraje, więc możesz zostać przy tych, w których mówi się w twoim języku. Sama aplikacja jest dostępna w 24 językach, także po polsku.
+q4: Czy inni widzą, gdzie jestem?
+a4: Nie. Widzą twoje miasto i kraj. Twoja dokładna lokalizacja nigdy nie opuszcza telefonu.
+q5: Skąd mam wiedzieć, że ktoś jest prawdziwy?
+a5: Szukaj niebieskiej odznaki. Ta osoba zrobiła selfie w wybranej przez nas pozie, a my porównaliśmy je ze zdjęciami w profilu. Każdego możesz zgłosić i zablokować.
+end: Gdzie wylądujesz najpierw?
+contact: Kontakt
+open: Otwórz Flyntro
+play: Pobierz z Google Play
