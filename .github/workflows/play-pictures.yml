@@ -1,0 +1,69 @@
+name: Play store pictures
+
+# Run by hand. Replaces the phone pictures of the English store page with play-store/phone-1...png to phone-N...png (in this order; the other
+# languages show the same ones). "test" throws the edit away and changes nothing. "save" keeps them in Play Console under Publishing overview
+# WITHOUT sending anything for review (changesNotSentForReview): the owner sends them there, together with what else is waiting.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: test changes nothing, save keeps the pictures in Play Console (not sent for review)
+        type: choice
+        options: [test, save]
+        default: test
+
+concurrency:
+  group: play-release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  pictures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Pictures
+        env:
+          SA: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          python3 -m pip install --quiet --user google-auth requests
+          python3 -u - <<'EOF'
+          import glob, hashlib, json, os, requests, struct, time
+          from google.oauth2 import service_account
+          from google.auth.transport.requests import Request
+          files = sorted(glob.glob('play-store/phone-*.png'))
+          data = [open(f, 'rb').read() for f in files]
+          if not 2 <= len(files) <= 8 or any(struct.unpack('>II', d[16:24]) != (1080, 1920) for d in data): raise SystemExit('REFUSED pictures: 2 to 8, 1080 x 1920')
+          want = [hashlib.sha256(d).hexdigest() for d in data]
+          cr = service_account.Credentials.from_service_account_info(json.loads(os.environ['SA']), scopes=['https://www.googleapis.com/auth/androidpublisher'])
+          cr.refresh(Request())
+          h = {'Authorization': 'Bearer ' + cr.token}
+          app = 'androidpublisher/v3/applications/com.flyntro.app/edits'
+          base = 'https://androidpublisher.googleapis.com/' + app
+          def call(m, u, head={}, **k):   # one try each: a repeated upload would add a picture twice; on any error the edit is thrown away
+              r = requests.request(m, u, headers={**h, **head}, timeout=90, **k)
+              if not r.ok: raise SystemExit('REFUSED %s %s %s' % (m, r.status_code, r.text[:800]))
+              return r.json() if r.text.strip() else {}
+          i = call('POST', base, json={})['id']; e = base + '/' + i
+          done = False
+          try:
+              langs = [x['language'] for x in call('GET', e + '/listings')['listings']]
+              for l in langs:
+                  n = {t: len(call('GET', e + '/listings/%s/%s' % (l, t)).get('images', [])) for t in ['phoneScreenshots', 'sevenInchScreenshots', 'tenInchScreenshots']}
+                  if any(n.values()): print('NOW', l, n)
+              p = '/listings/en-US/phoneScreenshots'
+              call('DELETE', e + p)
+              for f, d in zip(files, data):
+                  call('POST', 'https://androidpublisher.googleapis.com/upload/' + app + '/' + i + p + '?uploadType=media', head={'Content-Type': 'image/png'}, data=d); print('uploaded', f)
+              got = [x.get('sha256') for x in call('GET', e + p).get('images', [])]
+              if got != want: raise SystemExit('REFUSED the pictures or their order are not the same: %s' % got)
+              print('SAME pictures, same order:', len(got))
+              if os.environ['MODE'] == 'save':
+                  call('POST', e + ':commit?changesNotSentForReview=true'); done = True; print('SAVED, not sent for review')
+          finally:
+              if not done: print('thrown away', requests.delete(e, headers=h, timeout=60).status_code)
+          EOF
