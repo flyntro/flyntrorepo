@@ -2,14 +2,14 @@ name: Play store pictures
 
 # Run by hand. Replaces the phone pictures of the English store page with play-store/phone-1...png to phone-N...png (in this order; the other
 # languages show the same ones). "test" throws the edit away and changes nothing. "save" keeps them in Play Console under Publishing overview
-# WITHOUT sending anything for review (changesNotSentForReview): the owner sends them there, together with what else is waiting.
+# WITHOUT sending anything for review. "send" sends them for review at once (with everything else that waits there: look first, only on the owner's word).
 on:
   workflow_dispatch:
     inputs:
       mode:
-        description: test changes nothing, save keeps the pictures in Play Console (not sent for review)
+        description: test changes nothing, save keeps them in Play Console (not sent for review), send sends them for review
         type: choice
-        options: [test, save]
+        options: [test, save, send]
         default: test
 
 concurrency:
@@ -64,6 +64,8 @@ jobs:
               print('SAME pictures, same order:', len(got))
               if os.environ['MODE'] == 'save':
                   call('POST', e + ':commit?changesNotSentForReview=true'); done = True; print('SAVED, not sent for review')
+              if os.environ['MODE'] == 'send':
+                  call('POST', e + ':commit'); done = True; print('SENT for review')
           finally:
               if not done: print('thrown away', requests.delete(e, headers=h, timeout=60).status_code)
           EOF
