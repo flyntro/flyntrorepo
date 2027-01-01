@@ -13,7 +13,7 @@ Prepared 2026-12-22. App: **Flyntro** (`com.flyntro.app`). Owner's choice: **kee
 - On the device the exact position is **rounded to about 2 km** before anything is looked up. Only that rounded point is sent to the city lookup service (BigDataCloud), and only city, country and the city centre (2 decimals) are stored. The exact GPS position is never stored or shared.
 - People who allow only approximate location can still use the app. If the phone gives no position at all, the city comes from the internet connection.
 - Without any location permission the app cannot be used (a lock screen explains why), because FLY needs a city.
-- Privacy policy: https://flyntro.com/privacy (section about location). Data safety form: "Approximate location", collected, not shared, required, App functionality.
+- Privacy policy: https://flyntro.com/privacy (section about location). Data safety form: "Approximate location" and (since 2027-01-01) "Precise location", collected, not shared, required, App functionality.
 
 ## Steps for the local Claude session
 

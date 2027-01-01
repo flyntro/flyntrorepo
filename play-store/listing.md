@@ -68,7 +68,7 @@ Data is encrypted in transit: **Yes**. Users can request data deletion: **Yes** 
 | User IDs | Yes | Account management | Required |
 | Other info: age, gender | Yes | App functionality (who you can meet), shown to others | Required |
 | Approximate location (city and its rounded coordinates) | Yes | App functionality | Required |
-| Precise location | **No.** The app reads GPS (precise) on the phone, but the position is rounded on the device to about 2 km before it is sent anywhere and never stored, so precise location is not collected (do not tick) | – | – |
+| Precise location (since 2027-01-01: Google refused 1.2.0 without it; the rounded position covers under 3 km2 in the north, which Google counts as precise) | Yes, not shared | App functionality | Required |
 | Photos (up to 4 profile photos the user adds; view-once photos sent in chats, deleted when opened or after 7 days; profile picture from Google sign-in) | Yes, optional | App functionality, Account management | Optional |
 | Messages (in-app chat) | Yes | App functionality | Required for chat |
 | Other user-generated content (bio, reports) | Yes | App functionality, safety | Optional |
