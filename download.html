@@ -55,14 +55,15 @@ h1 span{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-backgro
 .pt b{display:block;font:700 .95rem "Space Grotesk",sans-serif;margin-bottom:.25rem}.pt span{font-size:.82rem;color:var(--muted);line-height:1.45;display:block}
 footer{padding:0 0 1.6rem;font-size:.82rem;color:var(--muted);display:flex;gap:1.1rem;flex-wrap:wrap}
 footer a{color:#9fd8ff;text-decoration:none}footer a:hover{text-decoration:underline}
-.globe{display:none}
+.globe,.fade{display:none}
 .droid .qr{display:none}
 /* phones (and narrow windows): text and button on top, the Earth rises under them, the cards come after it */
 @media (max-width:900px){
 html{font-size:16px}
 /* sky, Earth and jet belong to the page here and scroll with it: fixed to the screen they jumped when Chrome's address bar slid away */
 body{position:relative}
-.sky,#earth,#fly{position:absolute;inset:0 0 auto;height:100vh;height:100lvh;-webkit-mask-image:linear-gradient(#000 74%,transparent 99%);mask-image:linear-gradient(#000 74%,transparent 99%)}
+.sky,#earth,#fly{position:absolute;inset:0 0 auto;height:100vh;height:100lvh}
+.fade{display:block;position:absolute;left:0;right:0;top:0;height:100vh;height:100lvh;pointer-events:none;background:linear-gradient(transparent 74%,#030810 99%)}   /* (a cover, not a CSS mask: a mask over moving canvases made scrolling lag) */
 .sky{background:radial-gradient(120vw 60vh at 50% 78%,#0b2a52 0%,#061529 50%,#030810 82%)}
 .wrap{padding-left:0}
 main{width:auto;display:block;padding:calc(1.5rem + env(safe-area-inset-top)) 1.5rem 1.5rem;max-width:36rem;margin:0 auto}
@@ -75,13 +76,13 @@ h1{font-size:min(3.1rem,12.4vw);margin:1.5rem 0 .8rem}
 .globe{display:block;flex:1;min-height:13rem;width:100%}
 .pts{grid-template-columns:1fr;margin:0}
 .pt{background:#0a1a30f2;padding:1rem 1.1rem}.pt b{font-size:1.05rem}.pt span{font-size:.92rem;color:var(--soft)}
-footer{justify-content:center;gap:.2rem 1.1rem;padding:.9rem 1.5rem calc(1.4rem + env(safe-area-inset-bottom));font-size:.88rem;background:#030810e6}footer a{padding:.5rem 0}footer span{width:100%;text-align:center}
+footer{justify-content:center;gap:.2rem 1.1rem;padding:.9rem 1.5rem calc(1.4rem + env(safe-area-inset-bottom));font-size:.88rem;background:#030810e6}footer a{padding:.5rem 0}footer>span{width:100%;text-align:center}
 }
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="lgF" x1="20" y1="20" x2="80" y2="80" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#5ff0ff"/><stop offset=".5" stop-color="#3a8bff"/><stop offset="1" stop-color="#5b4bff"/></linearGradient><radialGradient id="lgH" cx="56" cy="50" r="38" gradientUnits="userSpaceOnUse"><stop offset=".7" stop-color="#3a8bff" stop-opacity=".45"/><stop offset="1" stop-color="#3a8bff" stop-opacity="0"/></radialGradient><g id="wmP"><g transform="translate(-588 -2820) scale(42)"><circle cx="56" cy="50" r="38" fill="url(#lgH)"/><circle cx="50" cy="50" r="30" fill="#0a1a38"/><path d="M50 20A30 30 0 0 1 50 80A22 30 0 0 0 50 20Z" fill="url(#lgF)"/><circle cx="50" cy="50" r="30" fill="none" stroke="#5ff0ff" stroke-opacity=".33" stroke-width="1"/><path d="M28 62Q44 54 61 41" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-opacity=".55"/><path d="M71.60 33.22C71.97 33.76 71.25 34.56 70.17 35.28L67.80 36.88L68.20 43.05L67.12 43.77L65.43 38.48L62.63 40.37L62.50 42.50L61.63 43.08L60.72 40.56L58.73 38.77L59.59 38.19L61.61 38.86L64.41 36.97L60.14 33.43L61.22 32.70L66.78 35.37L69.16 33.77C70.23 33.05 71.24 32.68 71.60 33.22Z" fill="#fff"/></g><path transform="translate(3544 0)" d="M140 0V-1440H1020V-1168H412V-856H900V-584H412V0ZM1520 0V-1440H1792V-254H2412V0ZM3234 0V-586L2742 -1440H3060L3372 -898L3684 -1440H4002L3510 -586V0ZM4442 0V-1440H4718L5344 -480V-1440H5620V0H5344L4718 -960V0ZM6534 0V-1186H6080V-1440H7260V-1186H6806V0ZM7720 0V-1440H8328Q8349 -1440 8384.5 -1438.5Q8420 -1437 8448 -1432Q8577 -1412 8659.5 -1347Q8742 -1282 8781 -1183.5Q8820 -1085 8820 -964Q8820 -783 8730 -654.5Q8640 -526 8448 -496L8328 -488H7992V0ZM8532 0 8248 -586 8528 -640 8840 0ZM7992 -742H8316Q8337 -742 8362 -744Q8387 -746 8408 -752Q8463 -767 8493 -802.5Q8523 -838 8534.5 -881.5Q8546 -925 8546 -964Q8546 -1003 8534.5 -1046.5Q8523 -1090 8493 -1125.5Q8463 -1161 8408 -1176Q8387 -1182 8362 -1184Q8337 -1186 8316 -1186H7992ZM9978 30Q9762 30 9605.5 -64Q9449 -158 9364.5 -327Q9280 -496 9280 -720Q9280 -944 9364.5 -1113Q9449 -1282 9605.5 -1376Q9762 -1470 9978 -1470Q10194 -1470 10350.5 -1376Q10507 -1282 10591.5 -1113Q10676 -944 10676 -720Q10676 -496 10591.5 -327Q10507 -158 10350.5 -64Q10194 30 9978 30ZM9978 -226Q10115 -224 10206 -285Q10297 -346 10342.5 -458Q10388 -570 10388 -720Q10388 -870 10342.5 -980Q10297 -1090 10206 -1151Q10115 -1212 9978 -1214Q9841 -1216 9750 -1155Q9659 -1094 9613.5 -982Q9568 -870 9568 -720Q9568 -570 9613.5 -460Q9659 -350 9750 -289Q9841 -228 9978 -226Z" fill="#fff"/></g></defs></svg>
-<div class="sky"></div><canvas id="earth" aria-hidden="true"></canvas><canvas id="fly" aria-hidden="true"></canvas>
+<div class="sky"></div><canvas id="earth" aria-hidden="true"></canvas><canvas id="fly" aria-hidden="true"></canvas><div class="fade"></div>
 <div class="wrap">
 <main id="main">
   <div class="top">
@@ -100,8 +101,9 @@ footer{justify-content:center;gap:.2rem 1.1rem;padding:.9rem 1.5rem calc(1.4rem 
     <div class="pt"><b>Safe and secure</b><span>Verified profiles, confirmed accounts, one per phone, report and block.</span></div>
   </div>
 </main>
-<footer><span>© 2026 Flyntro</span><a href="terms">Terms of Service</a><a href="privacy">Privacy Policy</a><a href="delete-account">Delete account</a><a href="mailto:mendurb@gmail.com">Contact</a></footer>
+<footer><span>© <span id="yr">2027</span> Flyntro</span><a href="terms">Terms of Service</a><a href="privacy">Privacy Policy</a><a href="delete-account">Delete account</a><a href="mailto:mendurb@gmail.com">Contact</a></footer>
 </div>
+<script>/* the year goes on by itself */document.getElementById('yr').textContent = Math.max(2027, new Date().getFullYear());</script>
 <script src="lib/topojson-client-3.1.0.min.js"></script>
 <script type="module">
 /* a real 3D Earth (same look as the login screen: dark ocean, country lines, gold city lights) lit by the sun from the upper left,
@@ -248,13 +250,12 @@ function screen(o, out) {
 }
 
 const size = () => {
-  W = cv.clientWidth || innerWidth; H = cv.clientHeight || innerHeight; U = (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16; cityMat.uniforms.px.value = Math.min(2, devicePixelRatio || 1) * U; dprF = Math.min(2, devicePixelRatio || 1); fly.width = W * dprF; fly.height = H * dprF; renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1)); renderer.setSize(W, H, false);
+  const gl = document.getElementById('globe').getBoundingClientRect(); phase = gl.height ? 1.25 : 0;
+  W = cv.clientWidth || innerWidth; H = cv.clientHeight || innerHeight; U = (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16; dprF = Math.min(phase ? 1.5 : 2, devicePixelRatio || 1); fly.width = W * dprF; fly.height = H * dprF; renderer.setPixelRatio(dprF); renderer.setSize(W, H, false); cityMat.uniforms.px.value = dprF * U;
   camera.aspect = W / H; camera.updateProjectionMatrix();
   const h = camera.position.z * Math.tan(camera.fov / 2 * D), ppu = H / 2 / h;   // pixels per world unit at the Earth's distance
   // the Earth fills the space right of the text: as big as the height allows; on narrow screens it may go past the right edge
   const mr = document.getElementById('main').getBoundingClientRect().right, gap = Math.max(30, W * .03);
-  const gl = document.getElementById('globe').getBoundingClientRect();
-  phase = gl.height ? 1.25 : 0;
   if (gl.height) {   // phones: the Earth's top edge is a little under the button, the rest fades out above the cards
     const R = Math.min(W * .62, H * .42), top = gl.top + scrollY + Math.max(18, gl.height * .08);
     earthGrp.scale.setScalar(R / ppu); earthGrp.position.set(0, (H / 2 - top - R) / ppu, 0); return;
@@ -265,12 +266,13 @@ const size = () => {
 };
 size(); addEventListener('resize', () => { if (cv.clientWidth !== W || cv.clientHeight !== H) size(); });   // (not when only the address bar of the phone slides away)
 document.fonts && document.fonts.ready.then(size);   // the text above the Earth may be higher or lower with the real letters
-const t0 = performance.now(), p = new THREE.Vector3(), f = new THREE.Vector3(), q = new THREE.Vector3(), M = new THREE.Matrix4();
+let scrolled = -1e9, s = 0; addEventListener('scroll', () => { scrolled = performance.now(); }, { passive: true });
+const p = new THREE.Vector3(), f = new THREE.Vector3(), q = new THREE.Vector3(), M = new THREE.Matrix4();
 let last = 0;
 const frame = t => {
   requestAnimationFrame(frame);
-  if (document.hidden || t - last < 30 || (phase && scrollY > H)) return; last = t;   // (nothing to draw once the Earth is scrolled out of view)
-  const s = (t - t0) / 1000;
+  if (document.hidden || t - last < 30 || (phase && (scrollY > H || performance.now() - scrolled < 120))) { if (t - last > 200) last = t - 33; return; }
+  s += Math.min(200, t - last) / 1000; last = t;   // (phones: the picture rests while the page is being scrolled, so the scrolling gets all the power, and once the Earth is out of view)
   cityTick(s, Math.min(0.2, (t - (frame.lt || t)) / 1000)); frame.lt = t;
   spin.rotation.y = (-lon0 + s * 1.2) * D;            // the Earth: about 1.2 degrees a second
   const base = (s * SPEED + phase) % GAP;                      // the jets on the route: one every GAP radians
