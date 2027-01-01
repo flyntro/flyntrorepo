@@ -35,8 +35,8 @@
 </script>
 <script>
 /* auto-update: compare this page's version with version.json on the server; if newer, clear caches and reload */
-window.APP_VERSION='20261231201905';
-window.APP_RELEASE='1.1.1';   /* the version people see (Settings); bump-version.sh copies it from android/app/build.gradle.kts */
+window.APP_VERSION='20270101001253';
+window.APP_RELEASE='1.1.2';   /* the version people see (Settings); bump-version.sh copies it from android/app/build.gradle.kts */
 (function () {
   var V = window.APP_VERSION;
   // somebody is in the middle of something: any page, sheet, photo or chat is open, the login form is being filled in, a search or a flight is running.
@@ -1968,7 +1968,8 @@ const jetReady = Promise.all([fetch('jet/flyntro-jet.json').then(r => r.json()),
     g.setAttribute('matId', new THREE.BufferAttribute(mid, 1)); g.setIndex(new THREE.BufferAttribute(idx, 1));
     const mc = new Float32Array(72), ms = new Float32Array(72), mp = new Float32Array(72);
     J.mats.forEach((m, i) => { mc.set(m.slice(0, 3), i * 3); ms.set(m.slice(3, 6), i * 3); mp.set([m[6], m[7], m[8]], i * 3); });
-    const mat = new THREE.ShaderMaterial({ vertexShader: JET_VS, fragmentShader: JET_FS, uniforms: {
+    // both sides: the triangles of the model do not all face outwards, with front sides only the jet is drawn inside out (Android draws without culling too)
+    const mat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexShader: JET_VS, fragmentShader: JET_FS, uniforms: {
       uMatC: { value: mc }, uMatS: { value: ms }, uMatP: { value: mp }, uLight: jetLight,
       uQ: { value: new Float32Array(J.quad) }, uQR: { value: new Float32Array(J.quadR) }, uQT: { value: new Float32Array(J.quadT) }, uNQ: { value: J.nQuad },
       uS: { value: new Float32Array(J.seg) }, uSW: { value: new Float32Array(J.segW) }, uSC: { value: new Float32Array(J.segC) }, uNS: { value: J.nSeg },
