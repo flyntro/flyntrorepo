@@ -57,10 +57,12 @@ footer{padding:0 0 1.6rem;font-size:.82rem;color:var(--muted);display:flex;gap:1
 footer a{color:#9fd8ff;text-decoration:none}footer a:hover{text-decoration:underline}
 .globe{display:none}
 .droid .qr{display:none}
-/* phones (and narrow windows): text and button on top, the Earth rises under them, the cards slide over it */
+/* phones (and narrow windows): text and button on top, the Earth rises under them, the cards come after it */
 @media (max-width:900px){
 html{font-size:16px}
-#earth,#fly{height:100vh;height:100lvh}
+/* sky, Earth and jet belong to the page here and scroll with it: fixed to the screen they jumped when Chrome's address bar slid away */
+body{position:relative}
+.sky,#earth,#fly{position:absolute;inset:0 0 auto;height:100vh;height:100lvh;-webkit-mask-image:linear-gradient(#000 74%,transparent 99%);mask-image:linear-gradient(#000 74%,transparent 99%)}
 .sky{background:radial-gradient(120vw 60vh at 50% 78%,#0b2a52 0%,#061529 50%,#030810 82%)}
 .wrap{padding-left:0}
 main{width:auto;display:block;padding:calc(1.5rem + env(safe-area-inset-top)) 1.5rem 1.5rem;max-width:36rem;margin:0 auto}
@@ -252,8 +254,8 @@ const size = () => {
   // the Earth fills the space right of the text: as big as the height allows; on narrow screens it may go past the right edge
   const mr = document.getElementById('main').getBoundingClientRect().right, gap = Math.max(30, W * .03);
   const gl = document.getElementById('globe').getBoundingClientRect();
-  phase = gl.height ? 1 : 0;
-  if (gl.height) {   // phones: the Earth's top edge is a little under the button, the rest of it goes down behind the cards
+  phase = gl.height ? 1.25 : 0;
+  if (gl.height) {   // phones: the Earth's top edge is a little under the button, the rest fades out above the cards
     const R = Math.min(W * .62, H * .42), top = gl.top + scrollY + Math.max(18, gl.height * .08);
     earthGrp.scale.setScalar(R / ppu); earthGrp.position.set(0, (H / 2 - top - R) / ppu, 0); return;
   }
@@ -267,7 +269,7 @@ const t0 = performance.now(), p = new THREE.Vector3(), f = new THREE.Vector3(), 
 let last = 0;
 const frame = t => {
   requestAnimationFrame(frame);
-  if (document.hidden || t - last < 30) return; last = t;
+  if (document.hidden || t - last < 30 || (phase && scrollY > H)) return; last = t;   // (nothing to draw once the Earth is scrolled out of view)
   const s = (t - t0) / 1000;
   cityTick(s, Math.min(0.2, (t - (frame.lt || t)) / 1000)); frame.lt = t;
   spin.rotation.y = (-lon0 + s * 1.2) * D;            // the Earth: about 1.2 degrees a second
