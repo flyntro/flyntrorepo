@@ -1,0 +1,466 @@
+{
+ "lang": "de",
+ "from": [
+  52.52,
+  13.4
+ ],
+ "to": [
+  -33.87,
+  151.2
+ ],
+ "box": [
+  -22,
+  158,
+  -46,
+  66
+ ],
+ "near": [
+  [
+   44,
+   58,
+   3,
+   32
+  ],
+  [
+   48,
+   60,
+   18,
+   52
+  ],
+  [
+   -39,
+   -26,
+   138,
+   155
+  ]
+ ],
+ "lights": [],
+ "hide": [],
+ "scenes": {
+  "dusk": [
+   49.5,
+   37.0,
+   52.52,
+   13.4
+  ],
+  "start": [
+   0.012,
+   0.085
+  ],
+  "ask": [
+   0.17,
+   0.29
+  ],
+  "roll": -42,
+  "who": [
+   -22,
+   128
+  ],
+  "price": [
+   20,
+   -10
+  ],
+  "end": [
+   -8,
+   0
+  ]
+ },
+ "photo": "/play-store/tiktok/people/lena.jpg",
+ "pic": [
+  "50% 38%",
+  105,
+  100
+ ],
+ "av": [
+  "50% 30%",
+  "190px auto"
+ ],
+ "badge": "de",
+ "clock": "21:41",
+ "place": "Berlin, Deutschland",
+ "search": [
+  "SUCHE LÄUFT",
+  44
+ ],
+ "live": "Australien 🇦🇺",
+ "verified": "Verifiziertes Profil",
+ "origin": "Aus Deutschland 🇩🇪",
+ "name": "Lena, 27 🇩🇪",
+ "online": "Online",
+ "strip": "Sydney, Australien · {km} km entfernt",
+ "sep": ".",
+ "chat": [
+  [
+   "m",
+   "Eine Deutsche in Sydney?! 😂",
+   "j+.02"
+  ],
+  [
+   "ty",
+   "",
+   "j+.50",
+   "j+.95"
+  ],
+  [
+   "h",
+   "Uns gibt’s überall! 😄",
+   "j+.95"
+  ],
+  [
+   "m",
+   "Was vermisst du am meisten?",
+   "@du#2-.02"
+  ],
+  [
+   "ty",
+   "",
+   "@du#2+.55",
+   "@du#2+1.05"
+  ],
+  [
+   "h",
+   "Richtiges Brot! 🥹",
+   "@du#2+1.05"
+  ]
+ ],
+ "friend": [
+  "Du und Lena seid jetzt Freunde",
+  "@Freunde"
+ ],
+ "ai": "Lena und die Stimme wurden mit KI erstellt",
+ "hundred": "100 %",
+ "no": [
+  "Keine Kosten",
+  "Kein Abo",
+  "Keine Werbung"
+ ],
+ "words": [
+  [
+   "Diese App setzt dich|in ein *Flugzeug…*",
+   252,
+   110,
+   0,
+   "b-.06",
+   {
+    "pre": 1
+   }
+  ],
+  [
+   "und verrät dir|nicht, *wohin!*",
+   252,
+   116,
+   "b-.06",
+   "c-.12"
+  ],
+  [
+   "Du drückst in *Berlin*|einen Knopf",
+   250,
+   102,
+   "c-.1",
+   "d-.1"
+  ],
+  [
+   "und *hebst ab!*",
+   290,
+   132,
+   "d-.08",
+   "e-.25"
+  ],
+  [
+   "Wohin?",
+   254,
+   72,
+   "e-.1",
+   "h-.22"
+  ],
+  [
+   "Zu wem?",
+   555,
+   72,
+   "f-.1",
+   "h-.22"
+  ],
+  [
+   "*Überraschung!*",
+   876,
+   118,
+   "g-.06",
+   "h-.22"
+  ],
+  [
+   "Du landest in *Sydney!*",
+   285,
+   92,
+   "h-.1",
+   "i-.2"
+  ],
+  [
+   "Und da ist *Lena*",
+   268,
+   92,
+   "i-.1",
+   "i2-.12"
+  ],
+  [
+   "Auch aus *Deutschland!*",
+   268,
+   92,
+   "i2-.1",
+   "j-.12"
+  ],
+  [
+   "Sie zeigt dir *Sydney,*",
+   274,
+   82,
+   "j-.1",
+   "@du#2-.08"
+  ],
+  [
+   "du erzählst ihr|von *zu Hause*",
+   246,
+   70,
+   "@du#2-.08",
+   "@und#3-.1"
+  ],
+  [
+   "und schon seid|ihr *Freunde!*",
+   246,
+   70,
+   "@und#3-.1",
+   "k-.3"
+  ],
+  [
+   "Und was|kostet das?",
+   300,
+   112,
+   "k-.1",
+   "m-.02"
+  ],
+  [
+   "*Nichts!*",
+   800,
+   210,
+   "l-.05",
+   "m-.02"
+  ],
+  [
+   "Hundert Prozent gratis Keine Kosten Kein Abo Keine Werbung Die App heißt Flyntro"
+  ],
+  [
+   "Hol sie dir *kostenlos*",
+   480,
+   88,
+   "r-.06",
+   999,
+   {
+    "at": [
+     "r",
+     "r+.15",
+     "r+.3",
+     "@kostenlos"
+    ]
+   }
+  ],
+  [
+   "Hol sie dir kostenlos bei Google Play"
+  ],
+  [
+   "Und du? Wo|*landest du?*",
+   900,
+   96,
+   "s-.1",
+   999
+  ]
+ ],
+ "boards": {
+  "b1": {
+   "y": 345,
+   "rows": [
+    [
+     [
+      "e-.25",
+      "TOKIO",
+      2
+     ],
+     [
+      "e+.32",
+      "LIMA",
+      1
+     ],
+     [
+      "e+.68",
+      "SEOUL",
+      1
+     ],
+     [
+      "e+1.04",
+      "KAIRO",
+      1
+     ],
+     [
+      "e+1.40",
+      "OSLO",
+      1
+     ],
+     [
+      "g+.02",
+      "?",
+      2,
+      1
+     ]
+    ]
+   ]
+  },
+  "b2": {
+   "y": 652,
+   "rows": [
+    [
+     [
+      "f-.25",
+      "YUKI",
+      2
+     ],
+     [
+      "f+.30",
+      "LUCA",
+      1
+     ],
+     [
+      "f+.62",
+      "AMINA",
+      1
+     ],
+     [
+      "g+.10",
+      "?",
+      2,
+      1
+     ]
+    ]
+   ]
+  },
+  "b3": {
+   "y": 420,
+   "n": 7,
+   "rows": [
+    [
+     [
+      "h-.1",
+      "ROM",
+      1
+     ],
+     [
+      "h+.28",
+      "MADRID",
+      1
+     ],
+     [
+      "h+.66",
+      "PARIS",
+      1
+     ],
+     [
+      "h+.98",
+      "SYDNEY🇦🇺",
+      2,
+      1,
+      0.05
+     ]
+    ]
+   ]
+  },
+  "b4": {
+   "y": 580,
+   "rows": [
+    [
+     [
+      "k-.1",
+      " 499 €",
+      2
+     ],
+     [
+      "k+.32",
+      " 250 €",
+      1
+     ],
+     [
+      "k+.6",
+      "  99 €",
+      1
+     ],
+     [
+      "l-.06",
+      "   0 €",
+      1,
+      1,
+      0.02
+     ],
+     [
+      "m+.78",
+      "GRATIS",
+      2,
+      1,
+      0.05
+     ]
+    ]
+   ]
+  },
+  "b5": {
+   "y": 1146,
+   "rows": [
+    [
+     [
+      "s-.1",
+      "MADRID",
+      1
+     ],
+     [
+      "s+.42",
+      "TOKIO",
+      1
+     ],
+     [
+      "s+.78",
+      "PARIS",
+      1
+     ],
+     [
+      "s+1.14",
+      "SEOUL",
+      1
+     ],
+     [
+      "t+.9",
+      "?",
+      2,
+      1
+     ]
+    ]
+   ]
+  },
+  "b6": {
+   "y": 1128,
+   "rows": [
+    [
+     [
+      "i-.1",
+      "MIA",
+      2
+     ],
+     [
+      "i+.30",
+      "HANNAH",
+      1
+     ],
+     [
+      "i+.52",
+      "LENA",
+      2,
+      1,
+      0.04
+     ]
+    ]
+   ]
+  }
+ }
+}

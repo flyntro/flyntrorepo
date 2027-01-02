@@ -1,0 +1,47 @@
+{
+ "lang": "es",
+ "from": [19.43, -99.13], "to": [48.86, 2.35], "box": [-112, 14, 8, 66], "near": [[8, 60, -118, -60], [8, 60, -12, 20]], "hide": [4],
+ "scenes": { "dusk": [17.6, -93.5, 23.5, -104], "start": [0.012, 0.085], "ask": [0.30, 0.42], "globe": [28, -76, 3.3, 34, -34, 2.9], "who": [40, -6], "price": [20, -60], "end": [-8, -52] },
+ "photo": "/play-store/phone/emma.jpg", "pic": ["50% 53%", 118, 108], "av": ["-59px -140px", "230px auto"], "badge": "es-419",
+ "clock": "23:41", "place": "Ciudad de México, México", "search": ["BUSCANDO", 50],
+ "live": "Francia 🇫🇷", "verified": "Verificado", "name": "Emma, 30 🇫🇷", "online": "En línea", "strip": "París, Francia · a {km} km de ti", "sep": ",",
+ "chat": [
+  ["m", "¿«Qué padre» en francés?", "j+.02"],
+  ["ty", "", "j+.42", "j+.74"],
+  ["h", "Trop cool ! 😎", "j+.74"],
+  ["m", "Aquí decimos: ¡qué chido! 🤙", "@tú-.02"],
+  ["h", "¡Qué chido! 😂", "@tú+.84"],
+  ["ty", "", "@tú+1.42", "@amiga"]
+ ],
+ "friend": ["Emma ya está entre tus amigos", "@amiga"],
+ "ai": "Emma y la voz están creadas con IA",
+ "hundred": "100 %", "no": ["Sin pagos", "Sin suscripciones", "Sin anuncios"],
+ "words": [
+  ["Esta app te|sube a un *avión…*", 252, 110, 0, "b-.06", { "pre": 1 }],
+  ["y no te dice|*a dónde vas*", 252, 116, "b-.06", "c-.12"],
+  ["Tocas un botón|en *México*", 250, 102, "c-.1", "d-.1"],
+  ["¡y *despegas!*", 290, 132, "d-.08", "e-.25"],
+  ["¿A dónde?", 254, 72, "e-.1", "h-.22"],
+  ["¿Con quién?", 555, 72, "f-.1", "h-.22"],
+  ["¡Es *sorpresa!*", 876, 118, "g-.06", "h-.22"],
+  ["¡Aterrizas en *París!*", 285, 92, "h-.1", "i-.2"],
+  ["Ahí está *Emma*", 268, 92, "i-.1", "j-.12"],
+  ["Ella te enseña *francés,*", 274, 82, "j-.1", "@tú-.08"],
+  ["tú le enseñas *español*", 274, 82, "@tú-.08", "@y#2-.1"],
+  ["¡y ya tienes una|amiga en *Francia!*", 246, 62, "@y#2-.1", "k-.3"],
+  ["¿Y cuánto|cuesta?", 300, 112, "k-.1", "m-.02"],
+  ["*¡Nada!*", 800, 210, "l-.05", "m-.02"],
+  ["Es cien por ciento gratis Sin pagos Sin suscripciones Sin anuncios Se llama Flyntro"],
+  ["Descárgala *gratis*", 480, 88, "r-.06", 999, { "at": ["r", "@gratis#1"] }],
+  ["Descárgala gratis en Google Play"],
+  ["¿Y tú? ¿Dónde|vas a *aterrizar?*", 900, 96, "s-.1", 999]
+ ],
+ "boards": {
+  "b1": { "y": 345, "rows": [[["e-.25", "TOKIO", 2], ["e+.32", "LIMA", 1], ["e+.68", "SEÚL", 1], ["e+1.04", "CAIRO", 1], ["e+1.40", "OSLO", 1], ["g+.02", "?", 2, 1]]] },
+  "b2": { "y": 652, "rows": [[["f-.25", "YUKI", 2], ["f+.30", "LUCAS", 1], ["f+.62", "AMINA", 1], ["g+.10", "?", 2, 1]]] },
+  "b3": { "y": 420, "rows": [[["h-.1", "ROMA", 1], ["h+.28", "LISBOA", 1], ["h+.66", "BERLÍN", 1], ["h+.98", "PARÍS🇫🇷", 2, 1, 0.05]]] },
+  "b4": { "y": 580, "rows": [[["k-.1", "$  499", 2], ["k+.32", "$  250", 1], ["k+.6", "$   99", 1], ["l-.06", "$    0", 1, 1, 0.02], ["m+.78", "GRATIS", 2, 1, 0.05]]] },
+  "b5": { "y": 1146, "rows": [[["s-.1", "MADRID", 1], ["s+.42", "TOKIO", 1], ["s+.78", "PARÍS", 1], ["s+1.14", "CANCÚN", 1], ["t+.9", "?", 2, 1]]] },
+  "b6": { "y": 1128, "rows": [[["i-.1", "SOFÍA", 2], ["i+.30", "LUCÍA", 1], ["i+.52", "EMMA", 2, 1, 0.04]]] }
+ }
+}

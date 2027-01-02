@@ -1,0 +1,479 @@
+{
+ "lang": "sq",
+ "from": [
+  42.66,
+  21.16
+ ],
+ "to": [
+  35.68,
+  139.7
+ ],
+ "box": [
+  -12,
+  150,
+  22,
+  72
+ ],
+ "near": [
+  [
+   34,
+   50,
+   5,
+   32
+  ],
+  [
+   44,
+   62,
+   22,
+   62
+  ],
+  [
+   31,
+   41,
+   128,
+   143
+  ]
+ ],
+ "lights": [
+  [
+   42.66,
+   21.16,
+   0.7
+  ],
+  [
+   41.33,
+   19.82,
+   0.6
+  ],
+  [
+   42.0,
+   21.43,
+   0.5
+  ]
+ ],
+ "hide": [],
+ "scenes": {
+  "dusk": [
+   35.0,
+   37.9,
+   42.66,
+   21.16
+  ],
+  "start": [
+   0.012,
+   0.085
+  ],
+  "ask": [
+   0.17,
+   0.29
+  ],
+  "roll": -20,
+  "who": [
+   38,
+   118
+  ],
+  "price": [
+   20,
+   -10
+  ],
+  "end": [
+   -8,
+   0
+  ]
+ },
+ "photo": "/play-store/tiktok/people/arta.jpg",
+ "pic": [
+  "50% 42%",
+  118,
+  108
+ ],
+ "av": [
+  "50% 30%",
+  "190px auto"
+ ],
+ "badge": "sq",
+ "clock": "20:41",
+ "place": "Prishtinë, Kosovë",
+ "search": [
+  "DUKE KËRKUAR",
+  40
+ ],
+ "live": "Japoni 🇯🇵",
+ "verified": "Profil i verifikuar",
+ "origin": "Nga Shqipëria 🇦🇱",
+ "name": "Arta, 27 🇦🇱",
+ "online": "Në linjë",
+ "strip": "Tokio, Japoni · {km} km larg teje",
+ "sep": " ",
+ "chat": [
+  [
+   "m",
+   "Shqiptare në Tokio?! 😂",
+   "j+.02"
+  ],
+  [
+   "ty",
+   "",
+   "j+.50",
+   "j+.95"
+  ],
+  [
+   "h",
+   "Ne jemi kudo! 🇦🇱",
+   "j+.95"
+  ],
+  [
+   "m",
+   "Çfarë të mungon më shumë?",
+   "@ti-.02"
+  ],
+  [
+   "ty",
+   "",
+   "@ti+.55",
+   "@ti+1.05"
+  ],
+  [
+   "h",
+   "Byreku i nënës! 🥹",
+   "@ti+1.05"
+  ]
+ ],
+ "friend": [
+  "Arta tani është ndër miqtë e tu",
+  "@shoqe"
+ ],
+ "ai": "Arta dhe zëri janë krijuar me inteligjencë artificiale",
+ "hundred": "100 %",
+ "no": [
+  "Pa pagesa",
+  "Pa abonime",
+  "Pa reklama"
+ ],
+ "words": [
+  [
+   "Ky aplikacion|të çon me *avion…*",
+   252,
+   110,
+   0,
+   "b-.06",
+   {
+    "pre": 1
+   }
+  ],
+  [
+   "dhe nuk të|*tregon ku!*",
+   252,
+   116,
+   "b-.06",
+   "c-.12"
+  ],
+  [
+   "Prek një buton|në *Prishtinë*",
+   250,
+   102,
+   "c-.1",
+   "d-.1"
+  ],
+  [
+   "dhe *fluturon!*",
+   290,
+   132,
+   "d-.08",
+   "e-.25"
+  ],
+  [
+   "Ku?",
+   254,
+   72,
+   "e-.1",
+   "h-.22"
+  ],
+  [
+   "Te kush?",
+   555,
+   72,
+   "f-.1",
+   "h-.22"
+  ],
+  [
+   "Është *surprizë!*",
+   876,
+   118,
+   "g-.06",
+   "h-.22"
+  ],
+  [
+   "Zbret në *Tokio!*",
+   285,
+   92,
+   "h-.1",
+   "i-.2"
+  ],
+  [
+   "Aty është *Arta*",
+   268,
+   92,
+   "i-.1",
+   "i2-.12"
+  ],
+  [
+   "Edhe ajo *shqiptare!*",
+   268,
+   92,
+   "i2-.1",
+   "j-.12"
+  ],
+  [
+   "Ajo ta tregon *Tokion,*",
+   274,
+   82,
+   "j-.1",
+   "@ti-.08"
+  ],
+  [
+   "ti ia shuan mallin|për *shtëpinë*",
+   246,
+   70,
+   "@ti-.08",
+   "@dhe#2-.1"
+  ],
+  [
+   "dhe tani ke një|shoqe në *Japoni!*",
+   246,
+   70,
+   "@dhe#2-.1",
+   "k-.3"
+  ],
+  [
+   "E sa|kushton?",
+   300,
+   112,
+   "k-.1",
+   "m-.02"
+  ],
+  [
+   "*Asgjë!*",
+   800,
+   210,
+   "l-.05",
+   "m-.02"
+  ],
+  [
+   "Është njëqind për qind falas Pa pagesa Pa abonime Pa reklama Quhet Flyntro"
+  ],
+  [
+   "Shkarkoje *falas*",
+   480,
+   88,
+   "r-.06",
+   999,
+   {
+    "at": [
+     "r",
+     "@falas#1"
+    ]
+   }
+  ],
+  [
+   "Shkarkoje falas në Google Play"
+  ],
+  [
+   "Po ti? Ku do|të *zbresësh?*",
+   900,
+   96,
+   "s-.1",
+   999
+  ]
+ ],
+ "boards": {
+  "b1": {
+   "y": 345,
+   "rows": [
+    [
+     [
+      "e-.25",
+      "PARIS",
+      2
+     ],
+     [
+      "e+.32",
+      "MIAMI",
+      1
+     ],
+     [
+      "e+.68",
+      "SEUL",
+      1
+     ],
+     [
+      "e+1.04",
+      "KAJRO",
+      1
+     ],
+     [
+      "e+1.40",
+      "OSLO",
+      1
+     ],
+     [
+      "g+.02",
+      "?",
+      2,
+      1
+     ]
+    ]
+   ]
+  },
+  "b2": {
+   "y": 652,
+   "rows": [
+    [
+     [
+      "f-.25",
+      "SOFIA",
+      2
+     ],
+     [
+      "f+.30",
+      "LUCAS",
+      1
+     ],
+     [
+      "f+.62",
+      "AMINA",
+      1
+     ],
+     [
+      "g+.10",
+      "?",
+      2,
+      1
+     ]
+    ]
+   ]
+  },
+  "b3": {
+   "y": 420,
+   "rows": [
+    [
+     [
+      "h-.1",
+      "ROMË",
+      1
+     ],
+     [
+      "h+.28",
+      "MADRID",
+      1
+     ],
+     [
+      "h+.66",
+      "BERLIN",
+      1
+     ],
+     [
+      "h+.98",
+      "TOKIO🇯🇵",
+      2,
+      1,
+      0.05
+     ]
+    ]
+   ]
+  },
+  "b4": {
+   "y": 580,
+   "rows": [
+    [
+     [
+      "k-.1",
+      " 499 €",
+      2
+     ],
+     [
+      "k+.32",
+      " 250 €",
+      1
+     ],
+     [
+      "k+.6",
+      "  99 €",
+      1
+     ],
+     [
+      "l-.06",
+      "   0 €",
+      1,
+      1,
+      0.02
+     ],
+     [
+      "m+.78",
+      "FALAS!",
+      2,
+      1,
+      0.05
+     ]
+    ]
+   ]
+  },
+  "b5": {
+   "y": 1146,
+   "rows": [
+    [
+     [
+      "s-.1",
+      "MADRID",
+      1
+     ],
+     [
+      "s+.42",
+      "TOKIO",
+      1
+     ],
+     [
+      "s+.78",
+      "PARIS",
+      1
+     ],
+     [
+      "s+1.14",
+      "SIDNEJ",
+      1
+     ],
+     [
+      "t+.9",
+      "?",
+      2,
+      1
+     ]
+    ]
+   ]
+  },
+  "b6": {
+   "y": 1128,
+   "rows": [
+    [
+     [
+      "i-.1",
+      "SARA",
+      2
+     ],
+     [
+      "i+.30",
+      "DRITA",
+      1
+     ],
+     [
+      "i+.52",
+      "ARTA",
+      2,
+      1,
+      0.04
+     ]
+    ]
+   ]
+  }
+ }
+}

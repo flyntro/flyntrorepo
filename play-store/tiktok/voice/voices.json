@@ -1,0 +1,114 @@
+{
+ "sq": {
+  "program": "albanian",
+  "voice": "agon",
+  "speed": 1.04,
+  "lively": 1.28,
+  "pause": 12,
+  "text": [
+   "Ky aplikacion të çon me avion… dhe nuk të tregon ku! Prek një buton në Prishtinë… dhe fluturon! Ku? Te kush? Është surprizë!",
+   "Zbret në Tokio! Aty është Arta. Edhe ajo shqiptare! Ajo ta tregon Tokion, ti ja shuan mallin për shtëpinë… dhe tani ke një shoqe në Japoni!",
+   "E sa kushton? Asgjë! Është njëqind për qind falas. Pa pagesa. Pa abonime. Pa reklama. Quhet Flajntro. Shkarkoje falas në Gugëll Plej. Po ti? Ku do të zbresësh?"
+  ],
+  "plan": {
+   "speed": 1.0
+  },
+  "sound": {
+   "eq": "highpass=f=80,lowshelf=f=170:g=-2,equalizer=f=1100:t=q:w=.8:g=1.5,equalizer=f=3300:t=q:w=1:g=1",
+   "fill": 0,
+   "ess": -9
+  }
+ },
+ "fr": {
+  "program": "qwen",
+  "language": "French",
+  "seed": 22,
+  "voice": "Adult French woman, about 28, warm medium-low voice, slightly husky and very natural. She smiles while speaking and tells a friend about something amazing. Relaxed confidence, quick conversational pace, real emotion, no shouting. Neutral Parisian French, studio microphone close to the mouth.",
+  "text": "Cette appli te met dans un avion… sans te dire où tu vas ! Tu appuies sur un bouton à Paris… et tu décolles ! Vers où ? Vers qui ? C'est la surprise ! Tu atterris à Bali ! Là-bas, il y a Hugo. Français, comme toi ! Il te fait découvrir Bali, tu lui racontes Paris… et voilà, t'as un ami en Indonésie ! Et ça coûte combien ? Rien ! C'est cent pour cent gratuit. Zéro paiement. Zéro abonnement. Zéro pub. L'appli s'appelle Flaïntro. Télécharge-la gratuitement sur Google Play. Et toi ? Tu vas atterrir où ?",
+  "sample": [
+   18.53,
+   24.17,
+   "Il te fait découvrir Bali, tu lui racontes Paris… et voilà, t’as un ami en Indonésie !"
+  ],
+  "again": {
+   "c": [
+    "Tu appuies sur un bouton à Paris…",
+    1
+   ],
+   "p": [
+    "Zéro pub !",
+    1
+   ],
+   "q": [
+    "L’appli s’appelle Flyntro.",
+    2
+   ],
+   "r": [
+    "Télécharge-la gratuitement sur Google Play.",
+    1
+   ]
+  },
+  "plan": {
+   "speed": 1.04,
+   "later": 0.6
+  }
+ },
+ "tr": {
+  "program": "vox",
+  "seed": 31,
+  "voice": "A young Turkish woman, about 28, native Istanbul Turkish, warm medium-low voice, slightly husky, very natural. She smiles while speaking and tells a friend about something amazing. Dry studio recording, microphone close to the mouth, no echo, no background noise",
+  "text": "Bu uygulama seni uçuruyor… ama nereye, söylemiyor! İstanbul'da bir düğmeye bas… ve havalan! Nereye? Kime? Sürpriz! Seul'e iniyorsun! Karşında Elif! O da senin gibi Türk! O sana Seul'ü gezdiriyor, sen ona İstanbul'u anlatıyorsun… ve artık Kore'de bir arkadaşın var! Peki kaç para? Sıfır! Yüzde yüz bedava! Ödeme yok. Abonelik yok. Reklam yok. Adı Flayntro. Gugıl Pley'den ücretsiz indir. Peki ya sen? Nereye ineceksin?",
+  "plan": {
+   "speed": 1.0
+  },
+  "sound": {
+   "eq": "afftdn=nr=8:nf=-40:tn=1,highpass=f=90,lowshelf=f=180:g=-5,equalizer=f=950:t=q:w=.9:g=2.2,equalizer=f=4200:t=q:w=1.1:g=1.8,treble=g=2:f=9000"
+  }
+ },
+ "pt": {
+  "program": "qwen",
+  "language": "Portuguese",
+  "seed": 22,
+  "voice": "Adult Brazilian woman, about 28, warm medium-low voice, slightly husky and very natural. She smiles while speaking and tells a friend about something amazing. Relaxed confidence, quick conversational pace, real emotion, no shouting. Native Brazilian Portuguese from São Paulo, studio microphone close to the mouth.",
+  "text": "Esse app te coloca num avião… e não te conta pra onde você vai! Você toca num botão em São Paulo… e decola! Pra onde? Com quem? É surpresa! Você pousa em Dublin! Lá está o Lucas. Brasileiro, que nem você! Ele te mostra Dublin, mata a saudade do Brasil com você… e pronto: você tem um amigo na Irlanda! E quanto custa? Nada! É cem por cento grátis. Sem pagamentos. Sem assinatura. Sem anúncios. O app se chama Flaintro. Baixe grátis no Google Play. E você? Onde vai pousar?",
+  "sample": [
+   19.33,
+   25.37,
+   "Ele te mostra Dublin, mata a saudade do Brasil com você… e pronto: você tem um amigo na Irlanda!"
+  ],
+  "again": {
+   "q": [
+    "O app se chama Fláintro.",
+    2
+   ]
+  },
+  "plan": {
+   "speed": 1.04
+  }
+ },
+ "de": {
+  "program": "qwen",
+  "language": "German",
+  "seed": 21,
+  "voice": "Adult German woman, about 28, warm medium-low voice, slightly husky and very natural. She smiles while speaking and tells a friend about something amazing. Relaxed confidence, quick conversational pace, real emotion, no shouting. Clear standard German without dialect, studio microphone close to the mouth.",
+  "text": "Diese App setzt dich in ein Flugzeug… und verrät dir nicht, wohin! Du drückst in Berlin einen Knopf… und hebst ab! Wohin? Zu wem? Überraschung! Du landest in Sydney! Und da ist Lena. Auch aus Deutschland! Sie zeigt dir Sydney, du erzählst ihr von zu Hause… und schon seid ihr Freunde! Und was kostet das? Nichts! Hundert Prozent gratis! Keine Kosten. Kein Abo. Keine Werbung. Die App heißt Fleintro. Hol sie dir kostenlos bei Google Play. Und du? Wo landest du?",
+  "sample": [
+   14.58,
+   19.06,
+   "Sie zeigt dir Sydney, du erzählst ihr von zu Hause… und schon seid ihr Freunde!"
+  ],
+  "again": {
+   "a b": [
+    "Diese App setzt dich in ein Flugzeug… und verrät dir nicht, wohin!",
+    3
+   ],
+   "q": [
+    "Die App heißt Flyntro.",
+    1
+   ]
+  },
+  "plan": {
+   "speed": 1.03
+  }
+ }
+}
