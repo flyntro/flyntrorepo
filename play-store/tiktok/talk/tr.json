@@ -132,15 +132,7 @@
   ]
  },
  "photo": "/play-store/tiktok/people/elif.jpg",
- "pic": [
-  "50% 42%",
-  118,
-  108
- ],
- "av": [
-  "50% 30%",
-  "190px auto"
- ],
+ "pic": ["50% 40%", 106, 100], "av": ["-82px -53px", "270px auto"],
  "badge": "tr",
  "clock": "20:41",
  "place": "İstanbul, Türkiye",
@@ -193,7 +185,6 @@
   "Elif artık arkadaşınız",
   "@arkadaşın"
  ],
- "ai": "Elif ve ses, yapay zekâ ile oluşturuldu",
  "hundred": "%100",
  "no": [
   "Ödeme yok",

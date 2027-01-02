@@ -126,15 +126,7 @@
   ]
  },
  "photo": "/play-store/tiktok/people/hugo.jpg",
- "pic": [
-  "50% 42%",
-  118,
-  108
- ],
- "av": [
-  "50% 30%",
-  "190px auto"
- ],
+ "pic": ["50% 40%", 106, 100], "av": ["-83px -38px", "270px auto"],
  "badge": "fr",
  "clock": "21:41",
  "place": "Paris, France",
@@ -187,7 +179,6 @@
   "Hugo fait maintenant partie de vos amis",
   "@ami"
  ],
- "ai": "Hugo et la voix ont été créés par IA",
  "hundred": "100 %",
  "no": [
   "Zéro paiement",

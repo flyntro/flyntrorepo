@@ -66,15 +66,7 @@
   ]
  },
  "photo": "/play-store/tiktok/people/lena.jpg",
- "pic": [
-  "50% 38%",
-  105,
-  100
- ],
- "av": [
-  "50% 30%",
-  "190px auto"
- ],
+ "pic": ["50% 40%", 106, 100], "av": ["-87px -54px", "270px auto"],
  "badge": "de",
  "clock": "21:41",
  "place": "Berlin, Deutschland",
@@ -127,7 +119,6 @@
   "Du und Lena seid jetzt Freunde",
   "@Freunde"
  ],
- "ai": "Lena und die Stimme wurden mit KI erstellt",
  "hundred": "100 %",
  "no": [
   "Keine Kosten",

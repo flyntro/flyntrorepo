@@ -2,7 +2,7 @@
  "lang": "es",
  "from": [19.43, -99.13], "to": [48.86, 2.35], "box": [-112, 14, 8, 66], "near": [[8, 60, -118, -60], [8, 60, -12, 20]], "hide": [4],
  "scenes": { "dusk": [17.6, -93.5, 23.5, -104], "start": [0.012, 0.085], "ask": [0.30, 0.42], "globe": [28, -76, 3.3, 34, -34, 2.9], "who": [40, -6], "price": [20, -60], "end": [-8, -52] },
- "photo": "/play-store/phone/emma.jpg", "pic": ["50% 53%", 118, 108], "av": ["-59px -140px", "230px auto"], "badge": "es-419",
+ "photo": "/play-store/tiktok/people/emma.jpg", "pic": ["50% 40%", 106, 100], "av": ["-84px -53px", "270px auto"], "badge": "es-419",
  "clock": "23:41", "place": "Ciudad de México, México", "search": ["BUSCANDO", 50],
  "live": "Francia 🇫🇷", "verified": "Verificado", "name": "Emma, 30 🇫🇷", "online": "En línea", "strip": "París, Francia · a {km} km de ti", "sep": ",",
  "chat": [
@@ -14,7 +14,6 @@
   ["ty", "", "@tú+1.42", "@amiga"]
  ],
  "friend": ["Emma ya está entre tus amigos", "@amiga"],
- "ai": "Emma y la voz están creadas con IA",
  "hundred": "100 %", "no": ["Sin pagos", "Sin suscripciones", "Sin anuncios"],
  "words": [
   ["Esta app te|sube a un *avión…*", 252, 110, 0, "b-.06", { "pre": 1 }],

@@ -47,7 +47,7 @@ The speech leads: every word on the screen, every letter of the board, the cuts 
 
 **Rules for an ad with speech**
 - The voice talks to the viewer ("you") and never plays a user who tells a story of its own: that would be an invented review.
-- The voice and the person are made with AI. The small line in the scene of the person says so, and **the switch for AI content in TikTok must be on**.
+- The voice and the person are made with AI. The films do not say so themselves (owner, 2027-01-02: no line about AI in any language), so **the switch for AI content in TikTok must be on for every upload**.
 - No button that looks as if it could be pressed, except inside the phone.
 - Only what is true of the app: no payments, no subscriptions, no ads. No dating words, no Thailand (owner).
 
@@ -73,4 +73,4 @@ All are invented voices made on our own computer with programs whose licence (Ap
 - `es` is older than these scripts: seed 21, first of two takes, with this description: Adult Mexican woman, about 28, warm medium-low voice, slightly husky and very natural. She smiles while speaking and tells a friend about something amazing. Relaxed confidence, quick conversational pace, real emotion, no shouting. Neutral Latin American Spanish, studio microphone close to the mouth.
 
 ### The persons (`people/`)
-Invented people: no real person is shown or copied. Arta, Hugo and Elif were made with the picture tool of Canva, Lucas and Lena with Z-Image-Turbo (Apache 2.0) on our own computer, Emma is the person of the Google Play pictures (`play-store/phone/emma.jpg`). Look at every picture in full size first: hands, teeth, ears, letters in the background, and whether the place is really that place.
+Invented people: no real person is shown or copied. All six were made with Z-Image-Turbo (Apache 2.0) on our own computer, 768 x 896 = the shape of the card, so nothing is cut off. **The person stands far enough away** (owner, 2027-01-02: the photos were much too close): from the waist up, the face about one fifth of the width, the place visible on both sides, free sky above the head for the two labels; the yellow label sits on the chest, never on the face; in the round picture of the chat the whole head is visible (`av`). Say the country and the look of the person in the description, or the program takes the look from the place. Never widen a close photo by painting around it: the joint can be seen. Look at every picture in full size first: hands, teeth, ears, letters in the background, and whether the place is really that place.

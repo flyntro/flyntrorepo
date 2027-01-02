@@ -43,7 +43,7 @@ html,body{width:1080px;height:1920px;overflow:hidden;background:#02060f;color:#f
 #pic:after{content:"";position:absolute;inset:0;background:linear-gradient(#0000 55%,#050a16cc 100%)}
 #who{position:absolute;left:36px;top:36px;display:flex;gap:16px;font:600 40px "DM Sans","Noto Color Emoji"}#who span{display:inline-flex;gap:14px;align-items:center;height:78px;padding:0 30px;border-radius:99px;background:#0b1626b8;border:2px solid #ffffff38}
 .vtk{width:46px;height:46px}
-#orig{position:absolute;left:36px;top:132px;height:96px;padding:0 36px;border-radius:99px;background:#ffd24a;color:#04122b;font:800 50px/96px Manrope,"Noto Color Emoji";letter-spacing:-.02em;white-space:nowrap;transform-origin:0 50%;box-shadow:0 16px 50px #000a}
+#orig{position:absolute;z-index:1;left:36px;top:600px;height:96px;padding:0 36px;border-radius:99px;background:#ffd24a;color:#04122b;font:800 50px/96px Manrope,"Noto Color Emoji";letter-spacing:-.02em;white-space:nowrap;transform-origin:0 50%;box-shadow:0 16px 50px #000a}
 #chat{position:absolute;inset:0;background:radial-gradient(120% 60% at 50% 106%,#173f8a 0,#0a1a3c 45%,#071022 100%)}
 #chat .hd{display:flex;align-items:center;gap:22px;padding:34px 36px 24px}
 #chat .av{width:112px;height:112px;border-radius:50%}
@@ -53,7 +53,6 @@ html,body{width:1080px;height:1920px;overflow:hidden;background:#02060f;color:#f
 .b.m{right:34px;background:#28d3ff2e;border-color:#5fe3ffa6;color:#e9fbff;transform-origin:100% 100%}.b.h{left:34px;transform-origin:0 100%}
 .ty{display:flex;gap:14px;padding:36px 38px}.ty u{width:18px;height:18px;border-radius:50%;background:#cfe6ff}
 #frd{position:absolute;left:34px;right:34px;top:796px;display:flex;align-items:center;justify-content:center;gap:20px;height:124px;border-radius:40px;background:linear-gradient(95deg,#5ff0ff,#3a7bff);color:#04122b;font:800 41px Manrope;letter-spacing:-.02em;box-shadow:0 20px 60px #1b6dff80}#frd svg{width:54px;height:54px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-#ai{position:absolute;left:130px;width:790px;text-align:center;font-weight:500;font-size:27px;color:#d6e4f7b8;text-shadow:0 2px 10px #000}
 /* price */
 #cien{position:absolute;left:0;top:225px;width:1050px;text-align:center;font:800 300px/1 Manrope;letter-spacing:-.06em;color:#ffd24a;text-shadow:0 0 110px #ffb02e99,0 10px 50px #000a}
 .sin{position:absolute;left:130px;width:790px;display:flex;align-items:center;gap:28px;font:800 72px/1 Manrope;letter-spacing:-.03em;word-spacing:.09em;text-shadow:0 4px 30px #000c}
@@ -74,7 +73,7 @@ html,body{width:1080px;height:1920px;overflow:hidden;background:#02060f;color:#f
 <div class="lay" id="sWho"><div id="card"><div id="pic"><div id="who"><span id="live"></span><span class="vt"></span></div><div id="orig"></div></div>
  <div id="chat"><div class="hd"><div class="av"></div><div><b id="name"></b><small id="onl"></small></div></div><div class="st" id="strip"></div>
  <div id="frd"></div></div></div>
- <div id="ai" style="top:1387px"></div></div>
+ </div>
 <div class="lay" id="sFree"><div id="cien"></div><div class="sin" data-k="n"></div><div class="sin" data-k="o"></div><div class="sin" data-k="p"></div></div>
 <div class="lay" id="end"><svg class="wm" viewBox="0 -2232 14280 3024"><use href="#wmP"/></svg><img id="badge"></div>
 <div class="lay" id="boards"></div>

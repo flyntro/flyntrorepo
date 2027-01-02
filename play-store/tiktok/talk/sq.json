@@ -82,15 +82,7 @@
   ]
  },
  "photo": "/play-store/tiktok/people/arta.jpg",
- "pic": [
-  "50% 42%",
-  118,
-  108
- ],
- "av": [
-  "50% 30%",
-  "190px auto"
- ],
+ "pic": ["50% 40%", 106, 100], "av": ["-78px -48px", "270px auto"],
  "badge": "sq",
  "clock": "20:41",
  "place": "Prishtinë, Kosovë",
@@ -143,7 +135,6 @@
   "Arta tani është ndër miqtë e tu",
   "@shoqe"
  ],
- "ai": "Arta dhe zëri janë krijuar me inteligjencë artificiale",
  "hundred": "100 %",
  "no": [
   "Pa pagesa",
